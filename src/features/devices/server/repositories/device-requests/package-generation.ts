@@ -1,5 +1,7 @@
 import "server-only";
 
+import { getDeviceIngestBaseUrl } from "../../device-ingest-config";
+
 import { createDeviceKey, hashDeviceKey } from "../../device-key";
 import {
   createDownloadExpiresAt,
@@ -41,7 +43,7 @@ export async function createPackageForRequest({
   const deviceKey = createDeviceKey();
   const deviceKeyHash = hashDeviceKey(deviceKey);
   const firmwarePackage = await createFirmwarePackageBundle({
-    appBaseUrl,
+    appBaseUrl: getDeviceIngestBaseUrl(appBaseUrl),
     deviceKey,
     firmwareTemplate,
     hardwareProfile,

@@ -1,0 +1,93 @@
+import type { Metadata } from "next";
+import { ClipboardList } from "lucide-react";
+
+import { requirePageAdmin } from "@web/backend/guards";
+import { listAuthAuditEvents } from "@web/backend/audit";
+import { formatDateTimeJakarta } from "@/lib/format";
+import { Card } from "@/components/ui/card";
+
+export const metadata: Metadata = {
+  title: "Audit Keamanan | FTM",
+  description: "Log audit keamanan akun FTM untuk administrator.",
+};
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
+function formatMetadata(metadata: Record<string, unknown> | null) {
+  if (!metadata || Object.keys(metadata).length === 0) {
+    return "-";
+  }
+
+  return JSON.stringify(metadata);
+}
+
+export default async function AdminAuditPage() {
+  await requirePageAdmin();
+  const events = await listAuthAuditEvents();
+
+  return (
+    <div className="bg-[#f5faf8] text-zinc-950">
+      <div className="mx-auto flex max-w-[1540px] flex-col gap-5 px-4 py-5 sm:px-6 lg:px-8">
+        <Card>
+          <div className="flex items-start gap-3">
+            <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-700 ring-1 ring-blue-100">
+              <ClipboardList className="size-5" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-sm font-semibold uppercase text-zinc-500">
+                Audit keamanan
+              </p>
+              <h1 className="mt-1 text-2xl font-semibold sm:text-3xl">
+                Log aktivitas keamanan
+              </h1>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-500">
+                Catatan login, OTP, reset password, perubahan role, aktivasi,
+                dan event keamanan akun lain.
+              </p>
+            </div>
+          </div>
+        </Card>
+
+        <Card>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[980px] border-separate border-spacing-y-2 text-left text-sm">
+              <thead className="text-xs uppercase text-zinc-500">
+                <tr>
+                  <th className="px-3 py-2">Waktu</th>
+                  <th className="px-3 py-2">Event</th>
+                  <th className="px-3 py-2">Actor</th>
+                  <th className="px-3 py-2">Target</th>
+                  <th className="px-3 py-2">Metadata</th>
+                </tr>
+              </thead>
+              <tbody>
+                {events.map((event) => (
+                  <tr className="bg-zinc-50" key={event.id}>
+                    <td className="rounded-l-lg px-3 py-3 text-zinc-600">
+                      {formatDateTimeJakarta(event.createdAt)}
+                    </td>
+                    <td className="px-3 py-3 font-semibold text-zinc-950">
+                      {event.eventType}
+                    </td>
+                    <td className="px-3 py-3 text-zinc-600">
+                      {event.actorUserId ?? "-"}
+                    </td>
+                    <td className="px-3 py-3 text-zinc-600">
+                      {event.targetUserId ?? "-"}
+                    </td>
+                    <td className="rounded-r-lg px-3 py-3 text-zinc-600">
+                      <span className="block max-w-xl break-all">
+                        {formatMetadata(event.metadata)}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,75 @@
+"use server";
+
+import { runBackendAction } from "@web/backend/client";
+import type { DeviceRequestAdminActionState } from "@/backend/actions/devices";
+export type { DeviceRequestAdminActionState } from "@/backend/actions/devices";
+
+export async function approveDeviceRequestAction(
+  _state: DeviceRequestAdminActionState,
+  formData: FormData,
+): Promise<DeviceRequestAdminActionState> {
+  return runBackendAction<DeviceRequestAdminActionState>(
+    "devices.approveDeviceRequestAction",
+    formData,
+  );
+}
+
+export async function rejectDeviceRequestAction(
+  _state: DeviceRequestAdminActionState,
+  formData: FormData,
+): Promise<DeviceRequestAdminActionState> {
+  return runBackendAction<DeviceRequestAdminActionState>(
+    "devices.rejectDeviceRequestAction",
+    formData,
+  );
+}
+
+export async function resendDevicePackageAction(
+  _state: DeviceRequestAdminActionState,
+  formData: FormData,
+): Promise<DeviceRequestAdminActionState> {
+  return runBackendAction<DeviceRequestAdminActionState>(
+    "devices.resendDevicePackageAction",
+    formData,
+  );
+}
+
+export async function reissueDevicePackageAction(
+  _state: DeviceRequestAdminActionState,
+  formData: FormData,
+): Promise<DeviceRequestAdminActionState> {
+  return runBackendAction<DeviceRequestAdminActionState>(
+    "devices.reissueDevicePackageAction",
+    formData,
+  );
+}
+
+export async function revokeDeviceProvisioningAction(
+  _state: DeviceRequestAdminActionState,
+  formData: FormData,
+): Promise<DeviceRequestAdminActionState> {
+  return runBackendAction<DeviceRequestAdminActionState>(
+    "devices.revokeDeviceProvisioningAction",
+    formData,
+  );
+}
+
+export async function resetMonitoringDeviceDataAction(
+  _state: DeviceRequestAdminActionState,
+  formData: FormData,
+): Promise<DeviceRequestAdminActionState> {
+  return runBackendAction<DeviceRequestAdminActionState>(
+    "devices.resetMonitoringDeviceDataAction",
+    formData,
+  );
+}
+
+export async function cleanupDeviceRequestsAction(
+  _state: DeviceRequestAdminActionState,
+  formData: FormData,
+): Promise<DeviceRequestAdminActionState> {
+  return runBackendAction<DeviceRequestAdminActionState>(
+    "devices.cleanupDeviceRequestsAction",
+    formData,
+  );
+}

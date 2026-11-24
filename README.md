@@ -286,3 +286,9 @@ bukan lewat issue publik.
 
 Kode sumber berlisensi [MIT](LICENSE). Nama, logo, kredensial, data operasional,
 dan informasi pihak lain tidak termasuk dalam lisensi tersebut.
+
+# Deployment migrasi: PC + Vercel
+
+Frontend berada di `apps/web`; backend API tetap di root repositori. Lihat
+[panduan deployment PC dan Vercel](docs/deploy-pc-vercel.md) untuk perintah,
+konfigurasi, dan pemeriksaan. Root Directory Vercel sekarang **`apps/web`**.

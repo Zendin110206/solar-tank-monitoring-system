@@ -14,6 +14,24 @@ const eslintConfig = defineConfig([
   ...nextTs,
   // Matikan aturan gaya yang bertabrakan dengan Prettier; format diurus Prettier.
   prettier,
+  {
+    files: ["apps/web/src/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^@/(features/[^/]+/server/|backend/|lib/database/)",
+              allowTypeImports: true,
+              message:
+                "Frontend memakai adapter HTTP @web/backend; implementasi backend hanya boleh diimpor sebagai tipe.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   // Aturan lapisan ADR 0011: src/app mengambil data lewat layanan server/ modul,
   // bukan dari repositori SQL atau koneksi database.
   {
@@ -201,6 +219,8 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    "**/.next/**",
+    "**/next-env.d.ts",
     "out/**",
     "build/**",
     "next-env.d.ts",
