@@ -106,7 +106,7 @@ describe("dashboard overview view model", () => {
       ],
     });
 
-    expect(overview.latestRow.code).toBe("CONTOH-C");
+    expect(overview.latestRow).toMatchObject({ code: "CONTOH-C" });
   });
 
   it("keeps registered tanks visible even before their first reading arrives", () => {

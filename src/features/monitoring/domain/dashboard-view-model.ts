@@ -97,7 +97,7 @@ export type DashboardOverview = {
   generatedAt: string;
   rows: DashboardMonitoringSite[];
   priorityRows: DashboardMonitoringSite[];
-  latestRow: DashboardMonitoringSite;
+  latestRow: DashboardMonitoringSite | null;
   summary: DashboardSummary;
   healthCards: HealthCard[];
   healthSegments: HealthSegment[];
@@ -309,7 +309,10 @@ export function buildDashboardOverview({
     ];
   });
 
-  if (rows.length === 0) {
+  if (
+    rows.length === 0 &&
+    (sites.length > 0 || tanks.length > 0 || devices.length > 0)
+  ) {
     throw new Error("Dashboard overview requires at least one monitoring row.");
   }
 
@@ -321,10 +324,11 @@ export function buildDashboardOverview({
         a.runtimeHour - b.runtimeHour,
     );
 
-  const latestRow = [...rows].sort(
-    (a, b) =>
-      getReceivedTime(b.lastReceivedAt) - getReceivedTime(a.lastReceivedAt),
-  )[0];
+  const latestRow =
+    [...rows].sort(
+      (a, b) =>
+        getReceivedTime(b.lastReceivedAt) - getReceivedTime(a.lastReceivedAt),
+    )[0] ?? null;
   const onlineDevices = rows.filter(
     (row) => row.deviceStatus === "online",
   ).length;
@@ -353,7 +357,7 @@ export function buildDashboardOverview({
     offlineDevices,
     averageIntervalLabel: formatIntervalLabel(averageIntervalSec),
     syncLabel:
-      latestRow.lastReceivedAt === ""
+      !latestRow || latestRow.lastReceivedAt === ""
         ? "Belum ada data"
         : `Sinkron ${latestRow.updateLabel}`,
   };
@@ -408,6 +412,6 @@ export function buildDashboardOverview({
         tone: "bg-zinc-950",
       },
     ],
-    trendBars: buildTrendBars(latestRow.fillPercent),
+    trendBars: latestRow ? buildTrendBars(latestRow.fillPercent) : [],
   };
 }

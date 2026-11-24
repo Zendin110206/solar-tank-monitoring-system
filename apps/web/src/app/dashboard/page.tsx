@@ -1,6 +1,7 @@
 import { createAdminActionCsrfToken } from "@web/backend/csrf";
 import { requirePageUser } from "@web/backend/guards";
 import { SimpleDashboardView } from "@/features/monitoring/components/simple-dashboard-view";
+import { EmptyMonitoringState } from "@/features/monitoring/components/empty-monitoring-state";
 import { buildDashboardOverview } from "@/features/monitoring/domain/dashboard-view-model";
 import { getMonitoringReferenceDataWithSource } from "@web/backend/registry";
 import { listLatestMonitoringReadingsByTankWithSource } from "@web/backend/storage";
@@ -65,10 +66,14 @@ export default async function SimpleDashboardPage() {
     <div className="w-full min-w-0 overflow-x-hidden bg-[#f5faf8] text-zinc-950">
       <DashboardOverviewHero isAdmin={isAdmin} />
       <div className="mx-auto flex w-full max-w-[1540px] min-w-0 flex-col px-4 pb-5 pt-2 sm:px-6 lg:px-8">
-        <SimpleDashboardView
-          adminCleanupToken={adminCleanupToken}
-          sites={simpleSites}
-        />
+        {simpleSites.length === 0 ? (
+          <EmptyMonitoringState />
+        ) : (
+          <SimpleDashboardView
+            adminCleanupToken={adminCleanupToken}
+            sites={simpleSites}
+          />
+        )}
       </div>
     </div>
   );

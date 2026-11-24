@@ -100,7 +100,10 @@ paket firmware baru. Jika tidak diisi, pembuatan firmware mempertahankan perilak
 lama dengan alamat aplikasi; pada sistem terpisah ini alamat ingest wajib diisi.
 Path dan kontrak perangkat `/api/ingest` tidak berubah.
 
-Siapkan daftar lokasi, tangki, dan perangkat sebelum membuka dashboard. Data contoh hanya dipakai dalam database uji.
+Database baru tidak perlu diisi seed lokasi contoh. Dashboard menampilkan
+registry kosong sampai perangkat pertama didaftarkan; pemeriksaan kesiapan
+menandainya sebagai kondisi `degraded`. Registry yang terisi sebagian tetap
+ditolak sebagai inkonsistensi. Data contoh hanya dipakai dalam database uji.
 
 Backend menolak permintaan API tanpa kunci relay, kecuali `/api/health` dan
 `/api/ingest`. Ingest tetap memeriksa kunci perangkat memakai aturan yang ada.
