@@ -251,7 +251,8 @@ Sudah dikunci (per Oktober 2026):
 
 Belum final:
 
-- interval kirim yang baku (perangkat pilot sekitar 20 detik);
+- interval kirim yang baku (perangkat pilot sekitar 20 detik; firmware v2 yang hemat kirim
+  memakai kontrak yang sama, lihat [firmware v2](firmware-v2.md));
 - metode kalibrasi dan posisi sensor per lokasi;
 - cara rotasi kunci bila perangkat diganti atau kunci bocor.
 
