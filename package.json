@@ -7,11 +7,11 @@
     "node": "24.x"
   },
   "scripts": {
-    "dev": "next dev --hostname 127.0.0.1 -p 3001",
+    "dev": "node scripts/start-backend.mjs dev",
     "dev:lan": "next dev --hostname 0.0.0.0 -p 3000",
     "dev:webpack": "next dev --webpack",
     "build": "next build",
-    "start": "next start --hostname 127.0.0.1 -p 3001",
+    "start": "node scripts/start-backend.mjs start",
     "lint": "eslint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -37,8 +37,8 @@
     "db:backup:mysql": "node scripts/backup-mysql.mjs",
     "auth:create-admin": "node scripts/create-auth-admin.mjs",
     "check": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm build:web",
-    "dev:backend": "next dev --hostname 127.0.0.1 -p 3001",
-    "start:backend": "next start --hostname 127.0.0.1 -p 3001",
+    "dev:backend": "node scripts/start-backend.mjs dev",
+    "start:backend": "node scripts/start-backend.mjs start",
     "dev:web": "pnpm --filter @ftm/web dev",
     "build:web": "pnpm --filter @ftm/web build && node scripts/check-web-boundary.mjs",
     "start:web": "pnpm --filter @ftm/web start"
