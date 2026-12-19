@@ -11,6 +11,11 @@ dirilis ke `main`.
 
 ### Diubah
 
+- Database yang belum punya perangkat kini menampilkan petunjuk "Belum ada perangkat terdaftar" dengan tombol
+  "Ajukan Perangkat" di dashboard, bukan layar galat. Ringkasan dashboard bernilai nol dan pemeriksaan kesiapan
+  menandai registry kosong sebagai `degraded`; registry yang terisi sebagian tetap ditolak. Database yang sudah berisi
+  tidak berubah.
+
 - Aplikasi dipisah menjadi frontend web (`apps/web`: halaman, aset, dan perantara API) dan backend API di folder
   akar yang memegang database, email, Telegram, paket firmware, dan `/api/ingest`. Frontend meneruskan permintaan
   browser ke backend dengan kunci relay, dan perangkat tetap mengirim ke `/api/ingest` dengan kontrak v1 yang sama.
