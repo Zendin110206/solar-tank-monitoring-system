@@ -43,6 +43,24 @@ jobs:
       - name: Run project checks
         run: pnpm check
 
+  firmware:
+    name: Firmware host tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      # Tes logika firmware v2 dan simulasi 24 jam, dikompilasi dengan g++ bawaan runner.
+      # Kompilasi untuk ESP8266 (arduino-cli) tetap dijalankan lokal: pnpm firmware:compile.
+      - name: Run firmware host tests
+        run: node scripts/firmware-host-test.mjs
+
   integration:
     name: Integration tests (MySQL)
     runs-on: ubuntu-latest
