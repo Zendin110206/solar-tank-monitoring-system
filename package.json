@@ -20,6 +20,8 @@
     "test:watch": "vitest --passWithNoTests",
     "test:integration": "vitest run --config vitest.integration.config.mts",
     "simulate:device": "node scripts/simulate-device.mjs",
+    "firmware:test": "node scripts/firmware-host-test.mjs",
+    "firmware:compile": "node scripts/firmware-compile.mjs",
     "pilot:hash-key": "node scripts/generate-device-key.mjs",
     "pilot:registry": "node scripts/apply-pilot-registry.mjs",
     "pilot:smoke": "node scripts/smoke-pilot-ingest.mjs",
