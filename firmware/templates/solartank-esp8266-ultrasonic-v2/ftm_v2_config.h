@@ -1,0 +1,82 @@
+#pragma once
+
+/*
+  Pengaturan bawaan firmware v2 — semuanya di satu tempat.
+
+  Setiap nilai di bawah boleh ditimpa sebelum kompilasi (misalnya dengan
+  #define di device_config.h). Interval ukur, interval tanda hidup, dan ambang
+  perubahan juga bisa diubah lewat kabel serial lalu disimpan dengan SAVE
+  (lihat docs/firmware-v2.md). Nilai di sini hanya dipakai bila belum ada
+  pengaturan tersimpan.
+*/
+
+// Seberapa sering tangki diukur. 20 detik sama dengan v1, jadi perubahan
+// tetap cepat terlihat walau kiriman ke server jauh lebih jarang.
+#ifndef SOLARTANK_SAMPLE_INTERVAL_MS
+  #define SOLARTANK_SAMPLE_INTERVAL_MS 20000UL
+#endif
+
+// Kiriman "masih hidup" bila tidak ada kiriman lain selama ini. 2 menit
+// membuat setiap kotak ringkasan 5 menit di server tetap terisi minimal dua
+// bacaan. Nilai expected_report_interval_sec di payload ikut nilai ini.
+#ifndef SOLARTANK_HEARTBEAT_INTERVAL_MS
+  #define SOLARTANK_HEARTBEAT_INTERVAL_MS 120000UL
+#endif
+
+// Setelah perubahan terkonfirmasi, setiap pengukuran dikirim selama waktu ini
+// supaya pengisian atau pengurasan tampil sebagai kurva yang halus.
+#ifndef SOLARTANK_FAST_MODE_DURATION_MS
+  #define SOLARTANK_FAST_MODE_DURATION_MS 300000UL
+#endif
+
+// Berapa pengukuran valid berturut-turut (searah) yang harus melewati ambang
+// sebelum dianggap perubahan sungguhan. 3 x 20 detik = 40 detik setelah
+// perubahan pertama terlihat.
+#ifndef SOLARTANK_CHANGE_CONFIRM_COUNT
+  #define SOLARTANK_CHANGE_CONFIRM_COUNT 3
+#endif
+
+// Ambang perubahan bawaan = nilai terbesar dari dua angka berikut:
+// - persentase kapasitas tangki (3%), dan
+// - volume setara tinggi cairan 1,5 cm untuk bentuk tangki itu.
+// Riak bacaan sensor sekitar 1 cm dan pengaruh suhu bisa sampai sekitar 1,5 cm,
+// jadi perubahan yang lebih kecil dari itu tidak layak dikirim.
+#ifndef SOLARTANK_CHANGE_PERCENT_OF_CAPACITY
+  #define SOLARTANK_CHANGE_PERCENT_OF_CAPACITY 3.0f
+#endif
+
+#ifndef SOLARTANK_CHANGE_MIN_HEIGHT_CM
+  #define SOLARTANK_CHANGE_MIN_HEIGHT_CM 1.5f
+#endif
+
+// Isi angka liter di sini untuk memaksa ambang tertentu. 0 = hitung otomatis
+// dari dua aturan di atas.
+#ifndef SOLARTANK_CHANGE_THRESHOLD_LITER
+  #define SOLARTANK_CHANGE_THRESHOLD_LITER 0.0f
+#endif
+
+// Satu pengukuran memakai beberapa pantulan sensor. Pengukuran hanya dianggap
+// valid bila cukup banyak pantulan yang valid; nilainya diambil dari median
+// (nilai tengah) pantulan yang valid.
+#ifndef SOLARTANK_ECHO_SAMPLES
+  #define SOLARTANK_ECHO_SAMPLES 5
+#endif
+
+#ifndef SOLARTANK_ECHO_MIN_VALID
+  #define SOLARTANK_ECHO_MIN_VALID 3
+#endif
+
+// Aturan kirim ulang sama dengan v1: tiga kali percobaan untuk satu kiriman.
+#ifndef SOLARTANK_POST_RETRY_COUNT
+  #define SOLARTANK_POST_RETRY_COUNT 3
+#endif
+
+static_assert(SOLARTANK_ECHO_SAMPLES >= 3 && SOLARTANK_ECHO_SAMPLES <= 9,
+              "SOLARTANK_ECHO_SAMPLES harus 3 sampai 9.");
+static_assert(SOLARTANK_ECHO_MIN_VALID >= 1 &&
+                SOLARTANK_ECHO_MIN_VALID <= SOLARTANK_ECHO_SAMPLES,
+              "SOLARTANK_ECHO_MIN_VALID harus 1 sampai SOLARTANK_ECHO_SAMPLES.");
+static_assert(SOLARTANK_CHANGE_CONFIRM_COUNT >= 1,
+              "SOLARTANK_CHANGE_CONFIRM_COUNT minimal 1.");
+static_assert(SOLARTANK_HEARTBEAT_INTERVAL_MS >= SOLARTANK_SAMPLE_INTERVAL_MS,
+              "Interval tanda hidup tidak boleh lebih pendek dari interval ukur.");
