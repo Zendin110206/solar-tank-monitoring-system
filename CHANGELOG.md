@@ -11,6 +11,8 @@ dirilis ke `main`.
 
 ### Diubah
 
+- Perbarui alat pemeriksa pesan commit, format kode, dan tes, termasuk Vite 8.4.4 serta Vitest 5.1.2.
+  Versi turunan cross-spawn, minimatch, dan semver dikunci ke rilis perbaikan keamanan.
 - Alat pengembangan diperbarui: Prettier 3.9.10 ke 3.10.1 dan Vite (dipakai Vitest untuk menjalankan tes) 8.3.6 ke 8.3.8.
   Format kode tidak berubah, dan aplikasi yang dipakai pengguna tidak terpengaruh.
 
