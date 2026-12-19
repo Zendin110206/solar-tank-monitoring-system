@@ -11,6 +11,13 @@ dirilis ke `main`.
 
 ### Diubah
 
+- Aplikasi dipisah menjadi frontend web (`apps/web`: halaman, aset, dan perantara API) dan backend API di folder
+  akar yang memegang database, email, Telegram, paket firmware, dan `/api/ingest`. Frontend meneruskan permintaan
+  browser ke backend dengan kunci relay, dan perangkat tetap mengirim ke `/api/ingest` dengan kontrak v1 yang sama.
+  Tampilan, rute halaman, dan isi balasan API tidak berubah. Perintah lokal kini dua: `pnpm dev:backend`
+  (`127.0.0.1:3001`) dan `pnpm dev:web` (`127.0.0.1:3000`). Port backend lokal bisa dipindah lewat
+  `FTM_BACKEND_PORT` tanpa mengubah bawaan 3001.
+
 - Dua tes hash kata sandi (argon2id dan PBKDF2 lama) diberi batas waktu 30 detik. Saat semua berkas tes berjalan
   paralel di mesin yang sibuk, tes itu bisa melewati batas bawaan 5 detik walau sendirian selesai di bawah 1 detik.
   Isi pemeriksaannya tidak berubah.

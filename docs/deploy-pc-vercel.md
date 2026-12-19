@@ -1,6 +1,6 @@
 # Menjalankan FTM dengan frontend Vercel dan backend PC
 
-Repositori migrasi memiliki dua aplikasi Next.js. Root repositori menjalankan
+Repositori ini memiliki dua aplikasi Next.js. Root repositori menjalankan
 backend API. `apps/web` menjalankan halaman, aset, SSR, dan perantara HTTP untuk
 browser. Domain, tipe, dan komponen bersama di `src/` tidak disalin.
 
@@ -53,6 +53,12 @@ pnpm dev:backend
 ```powershell
 pnpm dev:web
 ```
+
+Backend selalu mendengarkan `127.0.0.1` dengan port bawaan 3001. Kalau port itu sudah
+dipakai aplikasi lain di komputer, isi `FTM_BACKEND_PORT` di terminal sebelum
+`pnpm dev:backend` (misalnya `$env:FTM_BACKEND_PORT="3011"`) dan samakan
+`FTM_BACKEND_URL` frontend. Variabel ini dibaca `scripts/start-backend.mjs`, bukan dari
+`.env.local`. Di PC server jangan diisi, supaya backend tetap di 3001.
 
 Buka `http://localhost:3000`. Mode memory hanya untuk latihan telemetri; login
 dan pengajuan akun/perangkat membutuhkan MySQL. Untuk integrasi lokal, gunakan

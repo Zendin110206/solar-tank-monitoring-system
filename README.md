@@ -51,24 +51,37 @@ perubahan perilaku. Arah besarnya dicatat di [catatan keputusan](docs/decisions/
 
 ## Arsitektur
 
-FTM adalah **satu aplikasi Next.js** (kerangka kerja web yang memuat tampilan dan
-API sekaligus) yang ditulis dalam TypeScript dan menyimpan data di MySQL. Isinya
-dipisah per modul (_modular monolith_: satu aplikasi yang dijalankan sebagai satu
-unit, tetapi bagian-bagiannya punya tanggung jawab yang jelas).
+FTM ditulis dengan Next.js (kerangka kerja web yang memuat tampilan dan API) dan
+TypeScript, lalu menyimpan data di MySQL. Logika bisnisnya dipisah per modul di
+`src/` (_modular monolith_: satu basis kode, tetapi bagian-bagiannya punya tanggung
+jawab yang jelas).
+
+Basis kode itu dijalankan sebagai dua aplikasi:
+
+- **Backend API** di folder akar repositori. Semua logika, akses database, email,
+  Telegram, pembuatan paket firmware, dan `/api/ingest` untuk perangkat ada di sini.
+  Bawaannya hanya mendengarkan `127.0.0.1:3001`.
+- **Frontend web** di `apps/web`. Isinya halaman, aset, dan perantara (_relay_) yang
+  meneruskan permintaan browser ke backend dengan kunci relay. Frontend tidak
+  memuat driver database, pengolah kata sandi, maupun pengirim email (dicek
+  otomatis oleh `pnpm build:web`).
 
 ```mermaid
 flowchart LR
   subgraph Lapangan
     DEV[Perangkat ESP8266 + sensor ultrasonik]
   end
-  subgraph App[Aplikasi FTM - Next.js]
+  subgraph Web[Frontend web - apps/web]
+    UI[Halaman dashboard]
+    RELAY[Perantara /api]
+  end
+  subgraph App[Backend API - Next.js]
     ING[/POST /api/ingest/]
     MON[Modul monitoring<br/>volume, status, riwayat]
     DEVMOD[Modul devices<br/>pengajuan dan paket firmware]
     AUTH[Modul akun<br/>login, peran, OTP]
     HD[Modul helpdesk]
     ADM[Modul admin<br/>perawatan data]
-    UI[Halaman dashboard]
   end
   DB[(MySQL)]
   MAIL[Email SMTP]
@@ -78,10 +91,12 @@ flowchart LR
   DEV -->|HTTPS, kunci per perangkat| ING
   ING --> MON
   MON --> DB
-  UI --> MON
-  UI --> DEVMOD
-  UI --> AUTH
-  UI --> ADM
+  UI --> RELAY
+  RELAY -->|HTTPS, kunci relay| MON
+  RELAY --> DEVMOD
+  RELAY --> AUTH
+  RELAY --> ADM
+  RELAY --> HD
   ADM --> DB
   DEVMOD --> DB
   DEVMOD --> MAIL
@@ -112,7 +127,10 @@ Penjelasan singkat:
   Kata sandi disimpan sebagai hash Argon2id (bentuk acak yang tidak bisa dibalik).
 
 Penjelasan tanpa istilah pemrograman ada di [docs/cara-kerja-ftm.md](docs/cara-kerja-ftm.md);
-rincian teknis ada di [docs/architecture.md](docs/architecture.md).
+rincian teknis ada di [docs/architecture.md](docs/architecture.md). Cara memasang
+frontend di Vercel dan backend di PC ada di
+[panduan deployment PC dan Vercel](docs/deploy-pc-vercel.md); untuk proyek Vercel
+frontend, Root Directory-nya **`apps/web`**.
 
 ## Menjalankan secara lokal
 
@@ -138,12 +156,13 @@ pnpm install --frozen-lockfile
 # 1. Nyalakan MySQL 8.4 dan penangkap email (Mailpit) di laptop
 docker compose -f deploy/local/compose.yaml up -d
 
-# 2. Buat file konfigurasi lokal dari contoh
+# 2. Buat file konfigurasi lokal dari contoh (backend dan frontend)
 Copy-Item .env.example .env.local
+Copy-Item apps/web/.env.example apps/web/.env.local
 ```
 
-Isi `.env.local` dengan nilai **lokal** berikut. Nilai yang lain boleh dibiarkan
-seperti contoh.
+Isi `.env.local` (backend) dengan nilai **lokal** berikut. Nilai yang lain boleh
+dibiarkan seperti contoh.
 
 ```dotenv
 SOLAR_TANK_STORAGE_DRIVER="mysql"
@@ -159,6 +178,15 @@ SMTP_PASS="local"
 SMTP_FROM="FTM <noreply@example.test>"
 SMTP_SECURE="false"
 DEVICE_PACKAGE_ENCRYPTION_KEY="<isi teks acak base64url 32 byte>"
+FTM_RELAY_SECRET="<isi teks acak minimal 32 karakter>"
+```
+
+Isi `apps/web/.env.local` (frontend) dengan alamat backend dan rahasia relay yang
+**sama** dengan backend:
+
+```dotenv
+FTM_BACKEND_URL="http://127.0.0.1:3001"
+FTM_RELAY_SECRET="<teks acak yang sama dengan backend>"
 ```
 
 Teks acak bisa dibuat dengan:
@@ -179,17 +207,26 @@ $env:AUTH_BOOTSTRAP_ADMIN_USERNAME="admin"
 $env:AUTH_BOOTSTRAP_ADMIN_PASSWORD="<kata sandi lokal minimal 10 karakter>"
 pnpm auth:create-admin
 
-# 5. Jalankan aplikasi
-pnpm dev
+# 5. Jalankan backend API (terminal pertama)
+pnpm dev:backend
+
+# 6. Jalankan frontend web (terminal kedua)
+pnpm dev:web
 ```
 
 Buka `http://localhost:3000`. Kode OTP admin dan email lain bisa dibaca di
 penangkap email lokal `http://127.0.0.1:8026`.
 
-Untuk mengirim data perangkat contoh ke server lokal:
+Kalau port 3001 di komputer sudah dipakai aplikasi lain, pindahkan backend lewat
+terminal, misalnya `$env:FTM_BACKEND_PORT="3011"` sebelum `pnpm dev:backend`, lalu
+samakan `FTM_BACKEND_URL` di `apps/web/.env.local` menjadi `http://127.0.0.1:3011`.
+Variabel port ini tidak dibaca dari `.env.local`.
+
+Perangkat mengirim langsung ke backend, bukan ke frontend. Untuk mengirim data
+perangkat contoh ke server lokal:
 
 ```powershell
-pnpm simulate:device --once
+pnpm simulate:device --base-url http://127.0.0.1:3001 --once
 ```
 
 Mematikan stack lokal: `docker compose -f deploy/local/compose.yaml stop`.
@@ -203,9 +240,11 @@ penerimaan data yang bisa dicoba. Login dan seluruh dashboard membutuhkan MySQL.
 
 | Perintah                                                          | Fungsi                                                                                                                                         |
 | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm dev`                                                        | Menjalankan aplikasi untuk pengembangan                                                                                                        |
-| `pnpm build` / `pnpm start`                                       | Membuat dan menjalankan versi produksi di laptop                                                                                               |
-| `pnpm check`                                                      | Pemeriksaan lengkap: format, tipe TypeScript, lint, tes, build                                                                                 |
+| `pnpm dev:backend` (sama dengan `pnpm dev`)                       | Menjalankan backend API untuk pengembangan di `127.0.0.1:3001` (bisa dipindah dengan `FTM_BACKEND_PORT`)                                       |
+| `pnpm dev:web`                                                    | Menjalankan frontend web untuk pengembangan di `127.0.0.1:3000`                                                                                |
+| `pnpm build` / `pnpm start:backend`                               | Membuat dan menjalankan versi produksi backend API                                                                                             |
+| `pnpm build:web` / `pnpm start:web`                               | Membuat versi produksi frontend (sekaligus memeriksa batas frontend) dan menjalankannya                                                        |
+| `pnpm check`                                                      | Pemeriksaan lengkap: format, tipe TypeScript (backend dan frontend), lint, tes, build backend, dan build frontend                              |
 | `pnpm format`                                                     | Merapikan format kode dengan Prettier                                                                                                          |
 | `pnpm typecheck`                                                  | Memeriksa tipe data TypeScript                                                                                                                 |
 | `pnpm lint`                                                       | Memeriksa pola kode dengan ESLint                                                                                                              |
@@ -223,6 +262,7 @@ penerimaan data yang bisa dicoba. Login dan seluruh dashboard membutuhkan MySQL.
 ```text
 .
 ├── .github/              # CI, template pull request dan issue, CODEOWNERS
+├── apps/web/             # frontend web: halaman, aset (public/), perantara API ke backend
 ├── config/               # templat registry yang aman dipublikasikan
 ├── database/
 │   ├── migrations/       # migrasi MySQL berurutan (001–009 sudah dipakai pilot)
@@ -230,10 +270,10 @@ penerimaan data yang bisa dicoba. Login dan seluruh dashboard membutuhkan MySQL.
 ├── deploy/local/         # MySQL dan penangkap email untuk laptop
 ├── docs/                 # dokumentasi; mulai dari docs/README.md
 ├── firmware/templates/   # templat firmware perangkat v1 (dibekukan)
-├── public/               # logo dan ikon
-├── scripts/              # migrasi, simulator, alat operasional
+├── scripts/              # migrasi, simulator, peluncur backend, alat operasional
 └── src/
-    ├── app/              # halaman, API (route handler), dan server action Next.js
+    ├── app/              # API backend (route handler Next.js), termasuk /api/ingest
+    ├── backend/          # batas akses backend, aksi dan kueri yang dipanggil frontend lewat relay
     ├── components/       # kerangka halaman bersama, akun, dan kit UI (components/ui/)
     ├── features/         # modul; tiap modul: components/, domain/, server/, tests/, types/
     │   ├── monitoring/   # tangki, pembacaan, status, dashboard, peta, penerimaan data perangkat
@@ -286,9 +326,3 @@ bukan lewat issue publik.
 
 Kode sumber berlisensi [MIT](LICENSE). Nama, logo, kredensial, data operasional,
 dan informasi pihak lain tidak termasuk dalam lisensi tersebut.
-
-# Deployment migrasi: PC + Vercel
-
-Frontend berada di `apps/web`; backend API tetap di root repositori. Lihat
-[panduan deployment PC dan Vercel](docs/deploy-pc-vercel.md) untuk perintah,
-konfigurasi, dan pemeriksaan. Root Directory Vercel sekarang **`apps/web`**.
