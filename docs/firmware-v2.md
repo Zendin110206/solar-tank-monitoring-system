@@ -6,7 +6,9 @@ Pembuat paket firmware di server **masih** memakai v1. v2 sudah dikompilasi dan 
 komputer, tetapi **belum diuji di alat fisik**.
 
 Sejak 20 Desember 2026, v2 juga **memeriksa sertifikat server** sebelum mengirim lewat
-`https://` (lihat [Pemeriksaan sertifikat server](#pemeriksaan-sertifikat-server-tls)).
+`https://` (lihat [Pemeriksaan sertifikat server](#pemeriksaan-sertifikat-server-tls)), dan
+pembaruan program lewat Wi-Fi hanya menerima **program bertanda tangan** (lihat
+[Pembaruan program lewat jaringan](#pembaruan-program-lewat-jaringan-ota-bertanda-tangan)).
 
 ## Kenapa ada v2
 
@@ -27,7 +29,7 @@ tidak perlu diubah, karena isi kirimannya sama persis dengan v1.
 | Pengukuran tidak valid                     | Tidak dikirim                                      | Tidak pernah dikirim                                                                                    | Server lama tidak menerima jarak kosong (yang akan dibaca sebagai tangki penuh) |
 | Kiriman gagal                              | Dibuang setelah 3 percobaan                        | Kiriman saat menyala dan kiriman perubahan disimpan di RAM, lalu dicoba lagi pada pengukuran berikutnya | Kejadian penting tidak hilang karena jaringan putus sebentar                    |
 | Pengaturan lewat kabel serial              | Hanya sampai alat restart                          | Alamat server, interval ukur, interval tanda hidup, dan ambang perubahan bisa disimpan (`SAVE`)         | Tetap ada setelah listrik padam                                                 |
-| Pembaruan program lewat Wi-Fi lokasi (OTA) | Sandi boleh kosong                                 | Sandi wajib; kompilasi gagal bila kosong atau kurang dari 8 karakter                                    | Orang lain di Wi-Fi lokasi tidak bisa mengganti program                         |
+| Pembaruan program lewat Wi-Fi lokasi (OTA) | Sandi boleh kosong                                 | Sandi wajib (minimal 8 karakter) dan program harus bertanda tangan; tanpa `public.key` OTA mati         | Hanya program resmi yang bisa dipasang lewat Wi-Fi lokasi                       |
 | Isi kiriman ke `/api/ingest`               | Kontrak v1                                         | Kolom, urutan, dan desimal sama persis                                                                  | Server dan database tidak perlu diubah                                          |
 | TLS (koneksi terenkripsi)                  | Tanpa memeriksa sertifikat server                  | Sertifikat server diperiksa terhadap tiga sertifikat akar; tanpa jam yang benar tidak mengirim          | Server palsu di jaringan lokasi tidak menerima bacaan dan kunci perangkat       |
 | Buffer TLS                                 | 512 B, hanya untuk server yang mendukung MFLN      | 512 B bila server mendukung rekaman kecil, 16 KB bila tidak (ditanyakan sekali per alamat)              | Bisa tersambung juga ke server tanpa rekaman kecil, misalnya tunnel HTTPS       |
@@ -230,6 +232,83 @@ akar (sekitar 3,5 KB). Memori bebas yang sebenarnya hanya bisa diukur di alat: l
 | `TLS gagal (kode 54) ...`                                                   | Sertifikat di luar masa berlaku, atau jam alat salah                         |
 | `PERINGATAN: kiriman ini memakai ...`                                       | Mode lab atau `http://` sedang dipakai                                       |
 
+## Pembaruan program lewat jaringan (OTA) bertanda tangan
+
+OTA (_over the air_) artinya program baru dikirim ke alat lewat Wi-Fi lokasi, tanpa kabel USB.
+Sebelumnya OTA hanya dijaga sandi: siapa pun yang tahu atau berhasil menebak sandinya bisa
+memasang program apa saja. Sekarang OTA dijaga dua hal sekaligus:
+
+1. **Sandi OTA** (`SOLARTANK_OTA_PASSWORD`, minimal 8 karakter, wajib saat kompilasi).
+2. **Tanda tangan.** Alat hanya mau memasang program yang ditandatangani kunci privat
+   (`private.key`) pasangan kunci publik (`public.key`) yang tertanam saat kompilasi. Program
+   tanpa tanda tangan, yang diubah sedikit saja, atau yang ditandatangani kunci lain ditolak,
+   dan program lama tetap berjalan.
+
+| Saat kompilasi                    | Akibat                                                                                                                                              |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `public.key` ada di folder sketsa | OTA aktif, hanya menerima program bertanda tangan dengan sandi. Serial: `OTA lewat jaringan: aktif, hanya program bertanda tangan dan dengan sandi` |
+| Tidak ada `public.key`            | OTA **mati**; pembaruan hanya lewat kabel USB. Serial: `OTA lewat jaringan: MATI (dikompilasi tanpa public.key) ...`                                |
+
+Tidak ada mode OTA dengan sandi saja. Pembaruan lewat kabel USB tidak memeriksa tanda tangan:
+siapa pun yang memegang alat secara fisik memang bisa memasang program apa pun.
+
+Cara kerjanya memakai fitur bawaan core ESP8266. Saat kompilasi, core membaca `public.key` di
+folder sketsa dan menanamkannya ke program. Sebelum program baru dipasang, pustaka pembaruan
+(Updater) memeriksa tanda tangannya. Sketsa juga memasang pemeriksa itu sendiri, supaya tetap
+aktif bila alat kompilasi memakai core hasil kompilasi lama yang dibuat tanpa kunci.
+
+Pesan serial saat pembaruan: `OTA: menerima program baru ...`, lalu
+`OTA: tanda tangan cocok, program baru dipasang` atau `OTA gagal: program DITOLAK: tidak
+ditandatangani kunci pasangan public.key alat, program lama tetap dipakai`. Sandi yang salah
+memberi `OTA gagal: sandi OTA salah`.
+
+### Membuat kunci dan menandatangani program
+
+`scripts/firmware-sign.mjs` hanya memakai Node.js (tanpa pustaka tambahan):
+
+```powershell
+node scripts/firmware-sign.mjs buat-kunci <folder-aman>
+node scripts/firmware-sign.mjs tandatangani --kunci-privat <folder-aman>\private.key solar_tank_firmware.ino.bin
+node scripts/firmware-sign.mjs periksa --kunci-publik <folder-aman>\public.key solar_tank_firmware.ino.bin.signed
+```
+
+1. Pemegang kunci membuat pasangan kunci sekali (RSA 2048 bit). Skrip menolak folder di dalam
+   repositori dan tidak menimpa kunci yang sudah ada.
+2. `public.key` disalin ke folder sketsa sebelum kompilasi, baik untuk pemasangan pertama lewat
+   USB maupun untuk program OTA berikutnya. `private.key` **tidak pernah** masuk folder sketsa.
+3. Program hasil kompilasi (`solar_tank_firmware.ino.bin` di folder build) ditandatangani pemegang
+   kunci menjadi `solar_tank_firmware.ino.bin.signed`, lalu diperiksa dengan perintah `periksa`
+   (aturannya sama dengan alat).
+4. Berkas `.signed` dikirim dengan `espota.py` bawaan core ESP8266:
+   `python espota.py -i <IP alat> -p 8266 --auth=<sandi OTA> -f solar_tank_firmware.ino.bin.signed`.
+   Tombol upload lewat port jaringan di Arduino IDE mengirim `.bin` yang **belum** bertanda
+   tangan, jadi ditolak alat. Itu perilaku yang benar.
+
+Format tanda tangannya sama persis dengan alat bawaan core (`tools/signing.py`, yang memakai
+`openssl dgst -sha256 -sign`), jadi program yang ditandatangani dengan cara itu juga diterima.
+
+### Pemegang kunci
+
+- Satu pasangan kunci untuk semua alat FTM. Kunci privat dipegang **satu penanggung jawab rilis
+  firmware**, disimpan **offline** (misalnya di flashdisk terenkripsi), dengan satu salinan
+  cadangan di tempat aman terpisah.
+- Kunci privat tidak pernah disimpan di repositori, dikirim lewat chat atau email, disimpan di
+  layanan awan, atau ditinggal di laptop teknisi. Teknisi hanya menerima `public.key` dan program
+  yang sudah bertanda tangan. `.gitignore` repositori juga mengabaikan `*.key` sebagai pengaman
+  tambahan.
+- **Kunci privat hilang:** alat tidak bisa diperbarui lewat OTA lagi, tetapi tetap berjalan
+  seperti biasa. Pembaruan dilakukan lewat kabel USB di setiap alat, dengan program yang memakai
+  `public.key` baru.
+- **Kunci privat bocor:** orang lain bisa membuat program yang diterima alat, tetapi tetap butuh
+  sandi OTA dan akses ke Wi-Fi lokasi. Segera buat pasangan kunci baru, ganti sandi OTA, dan
+  pasang program dengan `public.key` baru di setiap alat.
+- **Ganti kunci terencana:** kirim lewat OTA program yang ditandatangani kunci lama tetapi berisi
+  `public.key` baru. Setelah itu alat hanya menerima kunci baru.
+- Repositori sengaja **tidak** berisi kunci apa pun, termasuk kunci publik contoh. Kunci publik
+  contoh di templat akan ikut tertanam di setiap program yang dikompilasi dari templat, dan siapa
+  pun yang punya pasangannya bisa memperbarui alat itu. Pembuktian di komputer memakai pasangan
+  kunci sekali pakai yang dibuat saat itu juga dan langsung dibuang.
+
 ## Syarat sebelum alat dipasangi v2
 
 Firmware v2 **belum boleh dipasang di alat lapangan** sampai tiga syarat ini terpenuhi:
@@ -238,7 +317,9 @@ Firmware v2 **belum boleh dipasang di alat lapangan** sampai tiga syarat ini ter
    membuktikan koneksi ke alamat server sungguhan berhasil, server dengan sertifikat lain
    ditolak, kiriman ditahan selama jam belum disetel, dan memori cukup (lihat bagian
    pemeriksaan sertifikat).
-2. **Uji meja dengan alat sungguhan lulus** (sensor, Wi-Fi, listrik padam, LittleFS, OTA, TLS).
+2. **Uji meja dengan alat sungguhan lulus** (sensor, Wi-Fi, listrik padam, LittleFS, TLS, dan
+   OTA: program bertanda tangan diterima, program tanpa tanda tangan atau dengan kunci lain
+   ditolak).
 3. **Interval tersimpan di daftar perangkat sudah 120 detik** untuk alat itu (lihat di bawah).
 
 Dashboard menentukan status alat dari `expected_report_interval_sec` yang **tersimpan di daftar
@@ -310,7 +391,12 @@ PATH). Program tidak pernah diunggah ke alat. Perintah ini:
 
 1. mengompilasi v2 untuk NodeMCU (`esp8266:esp8266:nodemcuv2`) memakai konfigurasi **contoh** di
    `contoh-konfigurasi/`, mencetak ukuran flash dan RAM, dan memastikan tidak ada peringatan
-   kompilator serta program contoh bukan mode lab;
+   kompilator, program contoh bukan mode lab, dan tanpa `public.key` OTA mati;
+   - mengompilasi ulang dengan kunci publik **uji sekali pakai** (dibuat saat itu juga, tidak
+     disimpan), memastikan kuncinya tertanam, lalu menandatangani program ESP8266 hasilnya dan
+     memeriksanya dengan aturan Updater: yang bertanda tangan benar diterima; yang diubah satu
+     byte, yang ditandatangani kunci lain, dan `.bin` tanpa tanda tangan ditolak. Pemeriksaan ini
+     meniru alat, bukan bukti perilaku ESP8266;
 2. memastikan konfigurasi yang menyalakan saklar lab `SOLARTANK_TLS_INSECURE_LAB` ditolak
    sebelum kompilasi, lalu dengan sengaja mengompilasi varian lab sebagai bukti bahwa varian itu
    memberi peringatan kompilator dan peringatan saat alat menyala;
@@ -321,15 +407,17 @@ pertama sekitar 6 menit dan berikutnya lebih cepat. Folder itu aman dihapus.
 
 Ukuran program dengan konfigurasi contoh (core ESP8266 3.1.2, dikompilasi 20 Desember 2026):
 
-| Memori                     | v2 sebelum pemeriksaan sertifikat | v2 dengan pemeriksaan sertifikat |
-| -------------------------- | --------------------------------: | -------------------------------: |
-| RAM global (dari 80.192 B) |                    34.168 B (42%) |                   33.160 B (41%) |
-| IRAM (dari 65.536 B)       |                    61.339 B (93%) |                   61.339 B (93%) |
-| Flash (dari 1.048.576 B)   |                   451.036 B (43%) |                  471.412 B (44%) |
+| Memori                     | v2 sebelum pemeriksaan sertifikat | Sekarang, tanpa `public.key` (OTA mati) | Sekarang, dengan `public.key` |
+| -------------------------- | --------------------------------: | --------------------------------------: | ----------------------------: |
+| RAM global (dari 80.192 B) |                    34.168 B (42%) |                          33.156 B (41%) |                34.044 B (42%) |
+| IRAM (dari 65.536 B)       |                    61.339 B (93%) |                          61.327 B (93%) |                61.339 B (93%) |
+| Flash (dari 1.048.576 B)   |                   451.036 B (43%) |                         468.796 B (44%) |               476.584 B (45%) |
 
-RAM global turun walau ada kode TLS baru, karena teks pesan serial kini disimpan di flash
+RAM global tidak naik walau ada kode TLS baru, karena teks pesan serial kini disimpan di flash
 (`F("...")`). Sertifikat akar juga disimpan di flash dan baru disalin ke memori saat alat menyala
-(lihat bagian memori di atas). IRAM 93% sudah sama sejak v1 dan berasal dari core serta Wi-Fi.
+(lihat bagian memori di atas). Kunci publik OTA menambah sekitar 0,9 KB RAM global; pemeriksa tanda
+tangannya ada dua (di core dan di sketsa, lihat bagian OTA), masing-masing memakai sekitar 0,3 KB
+memori saat menyala. IRAM 93% sudah sama sejak v1 dan berasal dari core serta Wi-Fi.
 
 Untuk alat sungguhan, gunakan `device_config.h` dan `hardware_profile.h` dari paket firmware
 perangkat itu, lalu isi `SOLARTANK_WIFI_SSID`, `SOLARTANK_WIFI_PASSWORD`, dan
@@ -337,6 +425,9 @@ perangkat itu, lalu isi `SOLARTANK_WIFI_SSID`, `SOLARTANK_WIFI_PASSWORD`, dan
 
 ## Batas yang diketahui
 
+- **OTA bertanda tangan belum diuji di alat.** Format tanda tangan dan aturan pemeriksaannya
+  dibuktikan di komputer dengan program ESP8266 hasil kompilasi, tetapi pemasangan sungguhan
+  lewat Wi-Fi baru dibuktikan di uji meja.
 - **Pemeriksaan sertifikat belum diuji di alat.** Semua bukti di atas berasal dari kompilasi, tes
   di komputer, dan bukti cara kerja dengan Node.js.
 - **Pencabutan sertifikat tidak diperiksa.** Pustaka TLS di ESP8266 tidak mendukung daftar
