@@ -26,6 +26,7 @@ import {
 } from "./monitoring-storage";
 import {
   activateApprovedDeviceOnFirstPing,
+  activateFirmwareChangeOnFirstPing,
   type ActivateApprovedDeviceResult,
 } from "@/features/devices/server/device-request-service";
 
@@ -322,14 +323,35 @@ export async function ingestTelemetry({
     };
   }
 
-  if (
-    !verifyDeviceKey({
-      device,
-      suppliedDeviceKey: cleanDeviceKey,
-      fallbackDeviceKey: expectedDeviceKey,
-      allowGlobalFallback: allowGlobalDeviceKeyFallback,
-    })
-  ) {
+  let deviceKeyAccepted = verifyDeviceKey({
+    device,
+    suppliedDeviceKey: cleanDeviceKey,
+    fallbackDeviceKey: expectedDeviceKey,
+    allowGlobalFallback: allowGlobalDeviceKeyFallback,
+  });
+
+  // Kunci yang tidak cocok bisa jadi kunci baru dari paket ganti firmware yang
+  // baru dipasang di perangkat ini. Kiriman pertama dengan kunci itu
+  // mengganti kunci dan interval perangkat (aturan di firmware-change.ts).
+  // Untuk perangkat lain, hasilnya tetap 401 seperti sebelumnya.
+  if (!deviceKeyAccepted && getMonitoringStorageDriver() === "mysql") {
+    const firmwareChange = await activateFirmwareChangeOnFirstPing({
+      deviceId: device.id,
+      deviceKey: cleanDeviceKey,
+      receivedAt,
+    });
+
+    if (firmwareChange.ok) {
+      device = {
+        ...device,
+        apiKeyHash: firmwareChange.apiKeyHash,
+        expectedReportIntervalSec: firmwareChange.expectedReportIntervalSec,
+      };
+      deviceKeyAccepted = true;
+    }
+  }
+
+  if (!deviceKeyAccepted) {
     return {
       ok: false,
       status: 401,
