@@ -21,6 +21,16 @@ dirilis ke `main`.
 
 ### Diubah
 
+- Firmware v2 kini tetap mengukur tiap 20 detik walau Wi-Fi putus atau server lambat, macet, atau mati. Jadwal ukur
+  tetap (tidak bergeser), satu siklus ukur paling banyak memakai jaringan satu kali, setiap langkah jaringan dibatasi
+  (DNS 2 detik, sambung/TLS/kirim/tunggu jawaban 5 detik, sebelumnya 15 detik), dan percobaan ulang pindah ke siklus
+  berikutnya dengan jarak 1, 2, 4, lalu paling jauh 6 siklus. Wi-Fi tidak lagi ditunggu setelah alat menyala.
+  Simulasi kini menghitung percobaan HTTP, koneksi, byte, dan keterlambatan pengukuran untuk empat belas keadaan
+  (termasuk server mati 1 jam, server macet, server lambat, dan Wi-Fi putus-sambung). Akibatnya server yang butuh
+  lebih dari 5 detik untuk menjawab dianggap gagal. Bacaan yang gagal terkirim tetap tidak disimpan di berkas: tes
+  integrasi baru menunjukkan server sekarang menaruh bacaan susulan di ringkasan 5 menit waktu terima dan
+  menimpakannya ke snapshot terbaru. Belum diuji di alat fisik.
+
 - Database yang belum punya perangkat kini menampilkan petunjuk "Belum ada perangkat terdaftar" dengan tombol
   "Ajukan Perangkat" di dashboard, bukan layar galat. Ringkasan dashboard bernilai nol dan pemeriksaan kesiapan
   menandai registry kosong sebagai `degraded`; registry yang terisi sebagian tetap ditolak. Database yang sudah berisi
