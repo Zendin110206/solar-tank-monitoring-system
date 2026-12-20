@@ -45,6 +45,13 @@ dirilis ke `main`.
 
 ### Keamanan
 
+- Pembaruan program firmware v2 lewat Wi-Fi lokasi (OTA) kini hanya menerima program yang ditandatangani kunci privat
+  pasangan `public.key` yang tertanam saat kompilasi, selain tetap wajib bersandi. Firmware yang dikompilasi tanpa
+  `public.key` mematikan OTA (pembaruan hanya lewat kabel USB); tidak ada lagi OTA dengan sandi saja. Skrip baru
+  `scripts/firmware-sign.mjs` membuat pasangan kunci di luar repositori, menandatangani, dan memeriksa program dengan
+  format yang sama seperti alat bawaan core ESP8266. Repositori tidak berisi kunci apa pun; `pnpm firmware:compile` dan
+  `pnpm firmware:test` membuktikannya dengan kunci sekali pakai. Belum diuji di alat fisik.
+
 - Firmware v2 kini memeriksa sertifikat server sebelum mengirim lewat `https://`, menggantikan `setInsecure()`.
   Rantai sertifikat harus berujung di salah satu dari tiga sertifikat akar di `trust_anchors.h` (ISRG Root X2, ISRG
   Root YE, GTS Root R1), nama server harus cocok, dan tanggalnya harus berlaku. Selama jam alat belum disetel lewat

@@ -558,6 +558,23 @@ void testTrustAnchorsHeader() {
   }
 }
 
+void testOtaPolicy() {
+  // Tidak ada OTA tanpa tanda tangan: tanpa kunci publik, OTA mati.
+  CHECK_EQ(otaModeForBuild(true), OTA_SIGNED_ONLY);
+  CHECK_EQ(otaModeForBuild(false), OTA_DISABLED_NO_KEY);
+  CHECK(std::strstr(otaModeName(OTA_SIGNED_ONLY), "bertanda tangan") != nullptr);
+  CHECK(std::strstr(otaModeName(OTA_DISABLED_NO_KEY), "USB") != nullptr);
+  // Tanda tangan salah punya pesan sendiri; galat akhir lain tidak menyebut tanda tangan.
+  const char *signature = otaErrorHint(OTA_ERROR_END, UPDATE_ERROR_SIGNATURE);
+  CHECK(std::strstr(signature, "DITOLAK") != nullptr);
+  CHECK(std::strstr(otaErrorHint(OTA_ERROR_END, 5), "DITOLAK") == nullptr);
+  CHECK(std::strstr(otaErrorHint(OTA_ERROR_AUTH, 0), "sandi") != nullptr);
+  CHECK(std::strcmp(otaErrorHint(OTA_ERROR_CONNECT, 0), otaErrorHint(OTA_ERROR_RECEIVE, 0)) == 0);
+  // Setiap galat menyebut bahwa program lama tetap dipakai, kecuali sandi salah (tidak pernah mulai).
+  const int errors[] = {OTA_ERROR_BEGIN, OTA_ERROR_CONNECT, OTA_ERROR_RECEIVE, OTA_ERROR_END, 99};
+  for (int error : errors) CHECK(std::strstr(otaErrorHint(error, 0), "program lama") != nullptr);
+}
+
 /* ---------------- Isi kiriman: harus sama dengan v1 ---------------- */
 
 struct PayloadCase {
@@ -716,6 +733,7 @@ int main(int argc, char **argv) {
   testTlsBuffersAndMemory();
   testTlsErrorHints();
   testTrustAnchorsHeader();
+  testOtaPolicy();
   testPayloadMatchesV1(fixturesDir, updateFixtures);
 
   std::printf("Tes firmware: %d pemeriksaan, %d gagal\n", testsupport::checks(), testsupport::failures());

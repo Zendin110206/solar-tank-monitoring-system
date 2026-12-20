@@ -9,7 +9,10 @@
     median pantulan valid. Pengukuran yang tidak valid tidak pernah dikirim.
   - Alamat server, interval ukur, interval tanda hidup, dan ambang perubahan
     bisa diubah lewat kabel serial lalu disimpan (SAVE) di LittleFS.
-  - Pembaruan program lewat jaringan lokal (OTA) wajib memakai sandi.
+  - Pembaruan program lewat jaringan lokal (OTA) wajib memakai sandi DAN hanya
+    menerima program yang ditandatangani kunci pasangan public.key yang ada di
+    folder sketsa saat kompilasi. Tanpa public.key, OTA mati (lihat
+    docs/firmware-v2.md bagian pembaruan bertanda tangan).
   - Koneksi https:// memeriksa sertifikat server terhadap sertifikat akar di
     trust_anchors.h. Selama jam alat belum disetel lewat NTP, bacaan tidak
     dikirim (pengukuran tetap jalan). Tidak ada jalan pintas ke koneksi tanpa
@@ -55,6 +58,16 @@
 #endif
 static_assert(sizeof(SOLARTANK_OTA_PASSWORD) > 8,
               "Isi SOLARTANK_OTA_PASSWORD (minimal 8 karakter) sebelum kompilasi.");
+
+// Core ESP8266 membuat Updater_Signing.h saat kompilasi dari public.key di folder
+// sketsa: ARDUINO_SIGNING 1 beserta kuncinya, atau ARDUINO_SIGNING 0 bila tidak
+// ada public.key. Kunci PRIVAT tidak pernah ditaruh di folder sketsa.
+#if __has_include(<Updater_Signing.h>)
+  #include <Updater_Signing.h>
+#endif
+#ifndef ARDUINO_SIGNING
+  #define ARDUINO_SIGNING 0
+#endif
 
 #ifndef SOLARTANK_SITE_LATITUDE
   #define SOLARTANK_SITE_LATITUDE 0
@@ -108,6 +121,25 @@ ftm::ReportPolicyState policyState;
 
 // Sertifikat akar, ukuran buffer TLS, dan pemeriksaan memori (https_connection.h).
 ftm::HttpsConnection httpsConnection;
+
+/* ===================== Pembaruan program lewat jaringan (OTA) ===================== */
+const ftm::OtaMode OTA_MODE = ftm::otaModeForBuild(ARDUINO_SIGNING);
+bool otaActive = false;
+
+static_assert(ftm::OTA_ERROR_AUTH == OTA_AUTH_ERROR && ftm::OTA_ERROR_BEGIN == OTA_BEGIN_ERROR &&
+                ftm::OTA_ERROR_CONNECT == OTA_CONNECT_ERROR &&
+                ftm::OTA_ERROR_RECEIVE == OTA_RECEIVE_ERROR && ftm::OTA_ERROR_END == OTA_END_ERROR,
+              "Nomor galat OTA berubah.");
+static_assert(ftm::UPDATE_ERROR_SIGNATURE == UPDATE_ERROR_SIGN, "Nomor galat pembaruan berubah.");
+
+#if ARDUINO_SIGNING
+// Pemeriksa tanda tangan juga dipasang langsung oleh sketsa (selain oleh core),
+// supaya tetap aktif walau alat kompilasi memakai core hasil kompilasi lama yang
+// dibuat tanpa kunci.
+BearSSL::PublicKey otaSigningKey(signing_pubkey);
+BearSSL::HashSHA256 otaSigningHash;
+BearSSL::SigningVerifier otaSigningVerifier(&otaSigningKey);
+#endif
 
 /* ===================== Hasil pengukuran terakhir ===================== */
 ftm::EchoSummary lastEcho = {false, 0.0f, 0, 0, 0};
@@ -243,6 +275,8 @@ void printConfig() {
   Serial.print(F(" "));
   Serial.print(tank.capacityLiter, 0);
   Serial.println(F(" L"));
+  Serial.print(F("  OTA lewat jaringan: "));
+  Serial.println(ftm::otaModeName(otaActive ? OTA_MODE : ftm::OTA_DISABLED_NO_KEY));
   Serial.print(F("  Penyimpanan: "));
   Serial.println(storageReady ? "LittleFS siap" : "LittleFS tidak siap");
   Serial.println(F("Perintah:"));
@@ -633,6 +667,32 @@ void handleAPI() {
   server.send(200, "application/json", json);
 }
 
+/* ===================== OTA ===================== */
+void startOta() {
+#if ARDUINO_SIGNING
+  // Kunci publik yang rusak tidak boleh membuat OTA terbuka: OTA tetap mati.
+  if (!otaSigningKey.isRSA() && !otaSigningKey.isEC()) {
+    Serial.println(F("PERINGATAN: public.key tidak bisa dibaca. OTA lewat jaringan MATI."));
+    return;
+  }
+  Update.installSignature(&otaSigningHash, &otaSigningVerifier);
+  ArduinoOTA.setHostname(mdnsHostName.c_str());
+  ArduinoOTA.setPassword(SOLARTANK_OTA_PASSWORD);
+  ArduinoOTA.onStart([]() { Serial.println(F("OTA: menerima program baru ...")); });
+  ArduinoOTA.onEnd([]() {
+    Serial.println(F("OTA: tanda tangan cocok, program baru dipasang. Alat menyala ulang."));
+  });
+  ArduinoOTA.onError([](ota_error_t error) {
+    Serial.print(F("OTA gagal: "));
+    Serial.println(ftm::otaErrorHint((int)error, (int)Update.getError()));
+  });
+  ArduinoOTA.begin();
+  otaActive = true;
+#endif
+  Serial.print(F("OTA lewat jaringan: "));
+  Serial.println(ftm::otaModeName(otaActive ? OTA_MODE : ftm::OTA_DISABLED_NO_KEY));
+}
+
 /* ===================== Siklus hidup Arduino ===================== */
 void setup() {
   Serial.begin(115200);
@@ -688,9 +748,7 @@ void setup() {
     yield();
   }
 
-  ArduinoOTA.setHostname(mdnsHostName.c_str());
-  ArduinoOTA.setPassword(SOLARTANK_OTA_PASSWORD);
-  ArduinoOTA.begin();
+  startOta();
 
   if (MDNS.begin(mdnsHostName.c_str())) {
     MDNS.addService("http", "tcp", 80);
@@ -706,7 +764,7 @@ void setup() {
 }
 
 void loop() {
-  ArduinoOTA.handle();
+  if (otaActive) ArduinoOTA.handle();
   server.handleClient();
   MDNS.update();
   readSerialCommands();
