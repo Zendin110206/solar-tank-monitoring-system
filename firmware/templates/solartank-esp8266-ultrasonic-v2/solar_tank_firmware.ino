@@ -17,6 +17,10 @@
     trust_anchors.h. Selama jam alat belum disetel lewat NTP, bacaan tidak
     dikirim (pengukuran tetap jalan). Tidak ada jalan pintas ke koneksi tanpa
     pemeriksaan, kecuali saklar lab SOLARTANK_TLS_INSECURE_LAB.
+  - Pengukuran mengikuti jadwal tetap tiap 20 detik walau Wi-Fi atau server
+    bermasalah: satu siklus ukur paling banyak memakai jaringan satu kali,
+    setiap langkah jaringan punya batas waktu, dan percobaan ulang pindah ke
+    siklus berikutnya dengan jarak yang makin panjang (network_schedule.h).
   - Isi kiriman ke /api/ingest sama persis dengan v1 (kontrak perangkat v1).
 
   Sebelum kompilasi, isi SOLARTANK_WIFI_SSID, SOLARTANK_WIFI_PASSWORD, dan
@@ -93,6 +97,7 @@ static_assert(sizeof(SOLARTANK_OTA_PASSWORD) > 8,
 #include "payload_v1.h"
 #include "security_policy.h"
 #include "https_connection.h"
+#include "network_schedule.h"
 
 /* ===================== Identitas dan jaringan ===================== */
 const char FIRMWARE_VERSION[] = "v2";
@@ -103,10 +108,11 @@ String apiKey = SOLARTANK_DEVICE_KEY;
 String deviceIdActive;
 String mdnsHostName;
 
-const unsigned long WIFI_CONNECT_TIMEOUT_MS = 15000UL;
-const unsigned long HTTP_TIMEOUT_MS = 15000UL;
-const unsigned long POST_RETRY_DELAY_MS = 1200UL;
+// Hanya dipakai saat menyala, sebelum pengukuran pertama. Setelah itu Wi-Fi
+// tidak pernah ditunggu (lihat maintainWifi).
+const unsigned long WIFI_BOOT_CONNECT_TIMEOUT_MS = 15000UL;
 const unsigned long ECHO_TIMEOUT_US = 30000UL;
+const unsigned long ECHO_GAP_MS = 30UL;
 const float ECHO_MIN_RAW_CM = 2.0f;
 const char SETTINGS_PATH[] = "/ftm-settings.txt";
 
@@ -121,6 +127,12 @@ ftm::ReportPolicyState policyState;
 
 // Sertifikat akar, ukuran buffer TLS, dan pemeriksaan memori (https_connection.h).
 ftm::HttpsConnection httpsConnection;
+
+/* ===================== Jadwal ukur dan jaringan ===================== */
+const ftm::NetworkLimits NETWORK_LIMITS = {SOLARTANK_DNS_TIMEOUT_MS, SOLARTANK_HTTP_STEP_TIMEOUT_MS};
+ftm::SampleSchedule sampleSchedule;
+ftm::RetryState retryState;
+ftm::WifiReconnect wifiReconnect;
 
 /* ===================== Pembaruan program lewat jaringan (OTA) ===================== */
 const ftm::OtaMode OTA_MODE = ftm::otaModeForBuild(ARDUINO_SIGNING);
@@ -145,8 +157,6 @@ BearSSL::SigningVerifier otaSigningVerifier(&otaSigningKey);
 ftm::EchoSummary lastEcho = {false, 0.0f, 0, 0, 0};
 ftm::LevelReading lastLevel = {NAN, NAN, 0.0f, 0.0f, 0.0f, 0};
 bool hasValidLevel = false;
-unsigned long lastSampleMs = 0;
-bool firstSampleDone = false;
 
 ESP8266WebServer server(80);
 
@@ -267,6 +277,17 @@ void printConfig() {
   Serial.print(F("  Tanda hidup tiap: "));
   Serial.print(activeSettings.heartbeatIntervalMs / 1000UL);
   Serial.println(F(" detik"));
+  Serial.print(F("  Batas jaringan: DNS "));
+  Serial.print(NETWORK_LIMITS.dnsTimeoutMs);
+  Serial.print(F(" ms, tiap langkah HTTP/TLS "));
+  Serial.print(NETWORK_LIMITS.httpStepTimeoutMs);
+  Serial.print(F(" ms, satu operasi paling lama "));
+  Serial.print(ftm::worstOperationMs(NETWORK_LIMITS));
+  Serial.println(F(" ms"));
+  Serial.print(F("  Pengukuran terlambat paling lama: "));
+  Serial.print(ftm::worstMeasurementDelayMs(ftm::worstOperationMs(NETWORK_LIMITS),
+                                            activeSettings.sampleIntervalMs, measurementWorstMs()));
+  Serial.println(F(" ms (bila server menahan setiap langkah sampai batasnya)"));
   Serial.print(F("  Ambang perubahan: "));
   Serial.print(policyConfig.changeThresholdLiter, 2);
   Serial.println(activeSettings.changeThresholdLiter > 0.0f ? " L (diatur)" : " L (otomatis)");
@@ -308,10 +329,12 @@ void applySerialCommand(String line) {
   } else if (command == "WIFI" && value.length() > 0) {
     wifiSsid = value;
     WiFi.disconnect();
+    ftm::resetWifiReconnect(wifiReconnect);  // sambung ulang di putaran berikutnya
     Serial.println(F("WiFi SSID diganti sampai restart."));
   } else if (command == "PASS" && value.length() > 0) {
     wifiPass = value;
     WiFi.disconnect();
+    ftm::resetWifiReconnect(wifiReconnect);
     Serial.println(F("WiFi password diganti sampai restart."));
   } else if (command == "DEVICE" && value.length() > 0) {
     deviceId = value;
@@ -334,6 +357,7 @@ void applySerialCommand(String line) {
                               ftm::SAMPLE_INTERVAL_MAX_MS, ms) &&
         ms <= activeSettings.heartbeatIntervalMs) {
       activeSettings.sampleIntervalMs = ms;
+      ftm::resetSampleSchedule(sampleSchedule);  // jadwal baru mulai dari pengukuran berikutnya
       Serial.println(F("Interval ukur diganti. Ketik SAVE supaya tetap ada."));
     } else {
       Serial.println(F("SAMPLE ditolak. Isi 5-300 detik dan tidak lebih dari HEARTBEAT."));
@@ -375,26 +399,12 @@ void readSerialCommands() {
   }
 }
 
-/* ===================== Wi-Fi ===================== */
-void ensureWifi() {
-  if (WiFi.status() == WL_CONNECTED) return;
-
-  if (wifiSsid.length() == 0) {
-    Serial.println(F("WiFi SSID belum diisi. Edit SOLARTANK_WIFI_SSID atau kirim perintah WIFI <ssid>."));
-    return;
-  }
-
-  WiFi.disconnect();
-  WiFi.begin(wifiSsid.c_str(), wifiPass.c_str());
-
-  unsigned long startMs = millis();
-  while (WiFi.status() != WL_CONNECTED && millis() - startMs < WIFI_CONNECT_TIMEOUT_MS) {
-    delay(250);
-    yield();
-  }
+/* ===================== Pengukuran ===================== */
+// Lama satu pengukuran paling lama (semua pantulan menunggu sampai batasnya).
+uint32_t measurementWorstMs() {
+  return ftm::measurementWorstCaseMs(SOLARTANK_ECHO_SAMPLES, ECHO_TIMEOUT_US, ECHO_GAP_MS);
 }
 
-/* ===================== Pengukuran ===================== */
 ftm::EchoSummary readEchoes() {
   unsigned long durationsUs[SOLARTANK_ECHO_SAMPLES];
   for (uint8_t i = 0; i < SOLARTANK_ECHO_SAMPLES; i++) {
@@ -404,7 +414,7 @@ ftm::EchoSummary readEchoes() {
     delayMicroseconds(10);
     digitalWrite(SOLARTANK_TRIGGER_PIN, LOW);
     durationsUs[i] = pulseIn(SOLARTANK_ECHO_PIN, HIGH, ECHO_TIMEOUT_US);
-    delay(30);
+    delay(ECHO_GAP_MS);
   }
   return ftm::summarizeEchoes(durationsUs, SOLARTANK_ECHO_SAMPLES, ECHO_MIN_RAW_CM,
                               ftm::maxRawDistanceCm(tank), SOLARTANK_ECHO_MIN_VALID);
@@ -437,146 +447,15 @@ void printMeasurement() {
   Serial.println();
 }
 
-/* ===================== Kiriman ke server ===================== */
-ftm::PayloadInputs collectPayloadInputs() {
-  ftm::PayloadInputs in;
-  in.deviceId = deviceIdActive;
-  in.deviceLabel = SOLARTANK_DEVICE_LABEL;
-  in.expectedReportIntervalSec = activeSettings.heartbeatIntervalMs / 1000UL;
-  in.timestamp = (uint32_t)time(nullptr);
-  in.siteCode = SOLARTANK_SITE_CODE;
-  in.siteName = SOLARTANK_SITE_NAME;
-  in.areaLabel = SOLARTANK_AREA_LABEL;
-  in.regionalLabel = SOLARTANK_REGIONAL_LABEL;
-  in.wilayahLabel = SOLARTANK_WILAYAH_LABEL;
-  in.latitude = SOLARTANK_SITE_LATITUDE;
-  in.longitude = SOLARTANK_SITE_LONGITUDE;
-  in.tankShape = SOLARTANK_TANK_SHAPE;
-  in.capacityLiter = SOLARTANK_TANK_CAPACITY_LITER;
-  in.lengthCm = SOLARTANK_TANK_LENGTH_CM;
-  in.widthCm = SOLARTANK_TANK_WIDTH_CM;
-  in.heightCm = SOLARTANK_TANK_HEIGHT_CM;
-  in.diameterCm = SOLARTANK_TANK_DIAMETER_CM;
-  in.sensorMountHeightCm = SOLARTANK_SENSOR_MOUNT_HEIGHT_CM;
-  in.lowLevelPercent = SOLARTANK_LOW_LEVEL_PERCENT;
-  in.criticalLevelPercent = SOLARTANK_CRITICAL_LEVEL_PERCENT;
-  in.consumptionLiterPerHour = SOLARTANK_CONSUMPTION_LITER_PER_HOUR;
-  in.distanceRawCm = lastLevel.distanceRawCm;
-  in.distanceCm = lastLevel.distanceCm;
-  in.fuelHeightCm = lastLevel.fuelHeightCm;
-  in.volumeLiter = lastLevel.volumeLiter;
-  in.fillPercent = lastLevel.fillPercent;
-  in.batteryVoltage = readBatteryVoltage();
-  in.rssi = WiFi.RSSI();
-  in.ip = WiFi.localIP().toString();
-  in.ultraValidSamples = lastEcho.validSamples;
-  in.ultraTimeoutSamples = lastEcho.timeoutSamples;
-  in.ultraOutOfRangeSamples = lastEcho.outOfRangeSamples;
-  return in;
-}
-
-template <typename ClientType>
-bool postTelemetryWithClient(ClientType &client, const String &payload) {
-  HTTPClient http;
-  http.setTimeout(HTTP_TIMEOUT_MS);
-  http.setReuse(false);
-
-  if (!http.begin(client, activeSettings.apiUrl)) {
-    Serial.println(F("HTTP begin gagal."));
-    return false;
-  }
-
-  http.addHeader("Content-Type", "application/json");
-  http.addHeader("X-Device-Id", deviceIdActive);
-  http.addHeader("X-Api-Key", apiKey);
-  http.addHeader("X-Device-Key", apiKey);
-
-  int code = http.POST(payload);
-  Serial.print(F("POST "));
-  Serial.print(activeSettings.apiUrl);
-  Serial.print(F(" -> "));
-  Serial.println(code);
-
-  if (code > 0) {
-    Serial.println(http.getString());
-  } else {
-    Serial.println(http.errorToString(code));
-    ftm::printTransportError(client);
-  }
-
-  http.end();
-  return code == 200 || code == 201;
-}
-
-bool postHttps(const String &payload, bool verifyCertificate, uint32_t epochNow) {
-  BearSSL::WiFiClientSecure client;
-  if (!httpsConnection.prepare(client, activeSettings.apiUrl, verifyCertificate, epochNow,
-                               HTTP_TIMEOUT_MS)) {
-    return false;
-  }
-  bool ok = postTelemetryWithClient(client, payload);
-  httpsConnection.finish(ok);
-  return ok;
-}
-
-void printLabConnectionWarning(ftm::ConnectionMode mode) {
-  Serial.print(F("PERINGATAN: kiriman ini memakai "));
-  Serial.print(ftm::connectionModeName(mode));
-  Serial.println(F(". Hanya untuk uji lab, jangan dipakai di alat lapangan."));
-}
-
-bool postTelemetry() {
-  // Pengaman terakhir: tanpa jarak valid, tidak ada kiriman.
-  if (!hasValidLevel || !lastEcho.valid || !isfinite(lastLevel.distanceCm)) {
-    Serial.println(F("Kirim dibatalkan: belum ada pengukuran valid."));
-    return false;
-  }
-
-  ftm::ConnectionMode mode =
-    ftm::connectionModeFor(activeSettings.apiUrl, SOLARTANK_TLS_INSECURE_LAB);
-
-  ensureWifi();
-  if (WiFi.status() != WL_CONNECTED) {
-    Serial.println(F("Kirim dilewati: WiFi belum tersambung."));
-    return false;
-  }
-
-  // Jam diperiksa setelah Wi-Fi tersambung, karena NTP butuh jaringan.
-  uint32_t epochNow = (uint32_t)time(nullptr);
-  ftm::SendGate gate =
-    ftm::checkBeforeSend(mode, epochNow, SOLARTANK_CLOCK_MIN_EPOCH,
-                         httpsConnection.trustAnchorsReady());
-  if (gate != ftm::SEND_ALLOWED) {
-    Serial.print(F("Kirim ditahan: "));
-    Serial.println(ftm::sendGateMessage(gate));
-    return false;
-  }
-
-  String payload = ftm::buildContractV1Payload(collectPayloadInputs());
-
-  if (mode == ftm::CONNECTION_HTTPS_VERIFIED) return postHttps(payload, true, epochNow);
-
-  printLabConnectionWarning(mode);
-  if (mode == ftm::CONNECTION_HTTPS_INSECURE_LAB) return postHttps(payload, false, epochNow);
-
-  WiFiClient client;
-  return postTelemetryWithClient(client, payload);
-}
-
-bool postTelemetryWithRetry() {
-  for (uint8_t attempt = 1; attempt <= SOLARTANK_POST_RETRY_COUNT; attempt++) {
-    if (postTelemetry()) return true;
-    Serial.print(F("Kirim ulang "));
-    Serial.print(attempt);
-    Serial.print(F("/"));
-    Serial.println(SOLARTANK_POST_RETRY_COUNT);
-    delay(POST_RETRY_DELAY_MS * attempt);
-  }
-  return false;
-}
-
 /* ===================== Satu siklus ukur ===================== */
-void runMeasurementCycle(unsigned long nowMs) {
+void runMeasurementCycle(unsigned long nowMs, const ftm::SampleStart &start) {
+  if (start.lateMs >= 1000UL) {
+    Serial.print(F("Pengukuran terlambat "));
+    Serial.print(start.lateMs);
+    Serial.print(F(" ms dari jadwal, jadwal terlewat: "));
+    Serial.println(start.missedSlots);
+  }
+
   lastEcho = readEchoes();
 
   if (lastEcho.valid) {
@@ -589,6 +468,10 @@ void runMeasurementCycle(unsigned long nowMs) {
     Serial.println();
   }
 
+  // Dihitung di setiap siklus, ada kiriman atau tidak, supaya jarak percobaan
+  // ulang tetap dalam satuan siklus ukur.
+  bool networkAllowed = ftm::retryAllowsThisCycle(retryState);
+
   ftm::ReportReason reason =
     ftm::decideReport(policyState, policyConfig, nowMs, lastEcho.valid, lastLevel.volumeLiter);
   if (reason == ftm::REPORT_NONE) return;
@@ -599,9 +482,9 @@ void runMeasurementCycle(unsigned long nowMs) {
   Serial.print(lastLevel.volumeLiter, 1);
   Serial.println(F(" L"));
 
-  bool ok = postTelemetryWithRetry();
+  bool ok = reportOnce(networkAllowed);
   ftm::recordReportResult(policyState, policyConfig, nowMs, reason, ok, lastLevel.volumeLiter);
-  Serial.println(ok ? "Kirim OK" : "Kirim GAGAL, dicoba lagi pada pengukuran berikutnya bila perlu");
+  Serial.println(ok ? "Kirim OK" : "Belum terkirim. BOOT/CHANGE dan tanda hidup dicoba lagi pada pengukuran berikutnya.");
 }
 
 /* ===================== Halaman lokal (hanya baca) ===================== */
@@ -726,19 +609,23 @@ void setup() {
   loadSettings();
   applySettingsToPolicy();
   ftm::resetReportPolicy(policyState);
+  ftm::resetSampleSchedule(sampleSchedule);
+  ftm::resetRetry(retryState);
+  ftm::resetWifiReconnect(wifiReconnect);
 
   deviceIdActive = deviceId.length() > 0 ? deviceId : makeDeviceId();
   mdnsHostName = makeHostName();
 
   WiFi.mode(WIFI_STA);
   WiFi.setSleepMode(WIFI_NONE_SLEEP);
-  ensureWifi();
+  WiFi.setAutoReconnect(true);
+  connectWifiAtBoot();
 
   if (WiFi.status() == WL_CONNECTED) {
     Serial.print(F("WiFi OK, IP: "));
     Serial.println(WiFi.localIP());
   } else {
-    Serial.println(F("WiFi belum tersambung. Alat mencoba lagi sebelum kirim."));
+    Serial.println(F("WiFi belum tersambung. Pengukuran tetap jalan, sambung ulang berjalan sendiri."));
   }
 
   configTime(0, 0, "pool.ntp.org", "time.google.com");
@@ -746,6 +633,15 @@ void setup() {
   while (time(nullptr) < 8 * 3600 * 2 && millis() - ntpStartMs < 5000UL) {
     delay(250);
     yield();
+  }
+
+  // Ukuran rekaman TLS ditanyakan sekali di sini, sebelum pengukuran pertama,
+  // supaya kiriman BOOT tidak perlu menunggu satu siklus ukur (network_report.ino).
+  ftm::ConnectionMode bootMode =
+    ftm::connectionModeFor(activeSettings.apiUrl, SOLARTANK_TLS_INSECURE_LAB);
+  if (WiFi.status() == WL_CONNECTED && (bootMode == ftm::CONNECTION_HTTPS_VERIFIED ||
+                                        bootMode == ftm::CONNECTION_HTTPS_INSECURE_LAB)) {
+    httpsConnection.probe(activeSettings.apiUrl, NETWORK_LIMITS.dnsTimeoutMs);
   }
 
   startOta();
@@ -768,12 +664,15 @@ void loop() {
   server.handleClient();
   MDNS.update();
   readSerialCommands();
+  maintainWifi();
 
+  // Jadwal tetap: waktu ukur berikutnya dihitung dari jadwal, bukan dari kapan
+  // pengukuran ini selesai (network_schedule.h).
   unsigned long nowMs = millis();
-  if (!firstSampleDone || nowMs - lastSampleMs >= activeSettings.sampleIntervalMs) {
-    firstSampleDone = true;
-    lastSampleMs = nowMs;
-    runMeasurementCycle(nowMs);
+  if (ftm::sampleDue(sampleSchedule, nowMs)) {
+    ftm::SampleStart start =
+      ftm::startSample(sampleSchedule, nowMs, activeSettings.sampleIntervalMs);
+    runMeasurementCycle(nowMs, start);
   }
 
   delay(20);

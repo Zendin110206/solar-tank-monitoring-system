@@ -8,6 +8,7 @@
 #include "arduino_shim.h"
 #include "ftm_v2_config.h"
 #include "measurement_filter.h"
+#include "network_schedule_tests.h"
 #include "payload_v1.h"
 #include "report_policy.h"
 #include "security_policy.h"
@@ -734,6 +735,7 @@ int main(int argc, char **argv) {
   testTlsErrorHints();
   testTrustAnchorsHeader();
   testOtaPolicy();
+  networktests::runAll();
   testPayloadMatchesV1(fixturesDir, updateFixtures);
 
   std::printf("Tes firmware: %d pemeriksaan, %d gagal\n", testsupport::checks(), testsupport::failures());
