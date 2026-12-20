@@ -106,6 +106,15 @@ function revalidateMonitoringDevicePages() {
   revalidatePath("/dashboard/ringkas/tanks/[tankId]", "page");
 }
 
+// Kolom pilihan yang boleh kosong; kosong = perilaku bawaan.
+function getOptionalFormValue(
+  formData: FormData,
+  name: string,
+): string | undefined {
+  const value = formData.get(name);
+  return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
+
 function getRequestIdsFromForm(formData: FormData): string[] {
   return formData
     .getAll("requestIds")
@@ -127,6 +136,7 @@ export async function approveDeviceRequestAction(
     const approval = await approveDeviceRequest({
       adminUserId: admin.id,
       appBaseUrl: getAppBaseUrl(),
+      firmwareTemplateId: getOptionalFormValue(formData, "firmwareTemplateId"),
       requestId,
     });
     const downloadUrl = buildDevicePackageDownloadUrl(approval.downloadToken);

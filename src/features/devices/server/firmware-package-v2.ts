@@ -1,0 +1,196 @@
+import "server-only";
+
+import { randomBytes } from "node:crypto";
+import { readdir, readFile } from "node:fs/promises";
+import path from "node:path";
+
+import type {
+  FirmwarePackagePurpose,
+  MonitoringDeviceRequest,
+  MonitoringFirmwareTemplate,
+  MonitoringHardwareProfile,
+} from "@/features/monitoring/types/monitoring";
+
+// Isi paket firmware v2. Paket v1 dibuat oleh firmware-package.ts dan tidak
+// disentuh berkas ini, supaya paket v1 tetap sama persis.
+//
+// Bedanya dengan v1:
+// - sketsa v2 terdiri dari beberapa berkas (.ino utama, tab kedua, dan .h);
+//   semuanya ikut, di dalam folder solar_tank_firmware/ supaya Arduino IDE
+//   langsung bisa membuka dan mengompilasinya;
+// - device_config.h memuat isi yang sama dengan v1, ditambah tempat Wi-Fi yang
+//   diisi teknisi dan sandi OTA acak khusus paket ini;
+// - tidak ada public.key: OTA lewat jaringan mati, pembaruan lewat kabel USB.
+
+export const FIRMWARE_V2_SKETCH_FOLDER = "solar_tank_firmware";
+const MAIN_SKETCH_FILE = "solar_tank_firmware.ino";
+// Dibuat server untuk setiap perangkat; berkas contoh di templat tidak ikut.
+const GENERATED_FILES = new Set(["device_config.h", "hardware_profile.h"]);
+
+export type FirmwareV2SourceFile = {
+  name: string;
+  content: string;
+};
+
+// Semua berkas sketsa v2 (.ino dan .h) dari folder templat, berkas utama dulu.
+export async function readFirmwareV2SourceFiles(
+  templatePath: string,
+): Promise<FirmwareV2SourceFile[]> {
+  const entries = await readdir(templatePath, { withFileTypes: true });
+  const names = entries
+    .filter(
+      (entry) =>
+        entry.isFile() &&
+        (entry.name.endsWith(".ino") || entry.name.endsWith(".h")) &&
+        !GENERATED_FILES.has(entry.name),
+    )
+    .map((entry) => entry.name)
+    .sort((left, right) => {
+      if (left === MAIN_SKETCH_FILE) return -1;
+      if (right === MAIN_SKETCH_FILE) return 1;
+      return left.localeCompare(right);
+    });
+
+  if (!names.includes(MAIN_SKETCH_FILE)) {
+    throw new Error(
+      "Templat firmware v2 tidak memiliki solar_tank_firmware.ino.",
+    );
+  }
+
+  return Promise.all(
+    names.map(async (name) => ({
+      name,
+      content: await readFile(path.join(templatePath, name), "utf8"),
+    })),
+  );
+}
+
+// Sandi OTA acak per paket. Firmware v2 menolak kompilasi tanpa sandi OTA,
+// tetapi paket ini dibuat tanpa public.key sehingga OTA tetap mati. Sandi ini
+// hanya ada di device_config.h (yang memang sudah rahasia karena berisi kunci
+// perangkat) dan tidak pernah ditulis ke manifest, event, atau log.
+export function createOtaPassword(): string {
+  return randomBytes(18).toString("base64url");
+}
+
+export function renderFirmwareV2ConfigAppendix(otaPassword: string): string {
+  if (!/^[A-Za-z0-9_-]{16,64}$/.test(otaPassword)) {
+    throw new Error("Sandi OTA paket tidak valid.");
+  }
+
+  return `
+// ---------------- Khusus firmware v2 ----------------
+
+// Isi nama dan sandi Wi-Fi lokasi di komputer teknisi sebelum upload. Jangan
+// dikirim balik ke siapa pun. Bila dibiarkan kosong, alat tetap menyala tetapi
+// tidak tersambung (bisa diisi sementara lewat perintah serial WIFI dan PASS).
+#define SOLARTANK_WIFI_SSID ""
+#define SOLARTANK_WIFI_PASSWORD ""
+
+// Sandi OTA acak khusus paket ini. OTA lewat jaringan tetap MATI karena paket
+// dibuat tanpa public.key; sandi ini hanya syarat kompilasi firmware v2.
+#define SOLARTANK_OTA_PASSWORD "${otaPassword}"
+`;
+}
+
+export function renderFirmwareV2Readme({
+  hardwareProfile,
+  packagePurpose,
+  request,
+}: {
+  hardwareProfile: MonitoringHardwareProfile;
+  packagePurpose: FirmwarePackagePurpose;
+  request: MonitoringDeviceRequest;
+}): string {
+  const changeNote =
+    packagePurpose === "firmware_change"
+      ? `
+## Ganti firmware perangkat yang sudah aktif
+
+Paket ini untuk perangkat yang sudah terdaftar dan sudah mengirim data. ID
+perangkat, STO, tangki, dan riwayat bacaan tetap sama.
+
+- Kunci perangkat di paket ini baru. Kunci lama di alat tetap berlaku sampai alat
+  mengirim bacaan pertama dengan firmware dari paket ini. Setelah itu kunci lama
+  tidak berlaku lagi.
+- Bila upload gagal atau alat tidak bisa tersambung, alat dengan firmware lama
+  tetap bisa dipakai seperti biasa. Hubungi admin untuk membuat paket baru bila
+  perlu.
+`
+      : "";
+
+  return `# Langkah Upload Firmware FTM v2
+
+Paket ini dibuat untuk:
+
+- STO: ${request.siteName} (${request.siteCode})
+- Regional: ${request.regionalLabel}
+- Wilayah: ${request.wilayahLabel}
+- Area: ${request.areaLabel}
+- Device: ${request.deviceCode}
+- Hardware: ${hardwareProfile.name}
+- Tangki: ${request.tankShape === "rectangular" ? "balok" : "silinder horizontal"}
+- Kapasitas: ${request.capacityLiter} liter
+${changeNote}
+## Cara upload (kabel USB)
+
+1. Ekstrak ZIP ini. Folder \`${FIRMWARE_V2_SKETCH_FOLDER}\` berisi semua berkas sketsa;
+   jangan dipisah-pisah.
+2. Buka \`${FIRMWARE_V2_SKETCH_FOLDER}/${MAIN_SKETCH_FILE}\` di Arduino IDE (core
+   ESP8266 3.1.2).
+3. Di \`device_config.h\`, isi \`SOLARTANK_WIFI_SSID\` dan \`SOLARTANK_WIFI_PASSWORD\` dengan
+   Wi-Fi lokasi. Bagian lain di berkas itu sudah diisi server; jangan diubah.
+4. Pilih board ${hardwareProfile.boardLabel} dan port USB, lalu klik Upload.
+5. Buka Serial Monitor 115200 baud. Harus terlihat \`Ukur OK\` tiap 20 detik, lalu
+   \`Kirim BOOT\` dan \`Kirim OK\`.
+
+## Yang perlu diketahui
+
+- Firmware v2 mengukur tiap 20 detik tetapi hanya mengirim saat menyala, saat isi
+  tangki berubah, beberapa menit setelah perubahan, dan tanda hidup tiap 2 menit.
+- Firmware v2 memeriksa sertifikat server. Jam alat harus sudah disetel lewat
+  internet sebelum kiriman pertama, jadi kiriman pertama bisa butuh beberapa detik.
+- Pembaruan lewat Wi-Fi (OTA) mati di paket ini. Pembaruan berikutnya lewat kabel
+  USB dengan paket baru dari dashboard.
+- Jangan membagikan \`device_config.h\`: berkas itu berisi kunci perangkat. Bila
+  paket salah kirim atau hilang, hubungi admin agar akses dicabut dan paket baru
+  dibuat.
+`;
+}
+
+export function getFirmwareV2PackagePaths(sourceNames: string[]): string[] {
+  return [
+    ...sourceNames,
+    "device_config.h",
+    "hardware_profile.h",
+    "README_LANGKAH_UPLOAD.md",
+    "manifest.json",
+  ].map((name) => `${FIRMWARE_V2_SKETCH_FOLDER}/${name}`);
+}
+
+export function renderFirmwareV2Manifest({
+  baseManifest,
+  firmwareTemplate,
+  packagePurpose,
+  sourceNames,
+}: {
+  baseManifest: string;
+  firmwareTemplate: MonitoringFirmwareTemplate;
+  packagePurpose: FirmwarePackagePurpose;
+  sourceNames: string[];
+}): string {
+  const manifest = JSON.parse(baseManifest) as Record<string, unknown>;
+
+  return JSON.stringify(
+    {
+      ...manifest,
+      expectedReportIntervalSec:
+        firmwareTemplate.expectedReportIntervalSec ?? null,
+      files: getFirmwareV2PackagePaths(sourceNames),
+      otaEnabled: false,
+      packagePurpose,
+    },
+    null,
+    2,
+  );
+}

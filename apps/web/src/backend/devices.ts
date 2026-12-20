@@ -18,3 +18,9 @@ export async function listDeviceHardwareProfiles(
 ) {
   return backendQuery("hardwareProfiles", args);
 }
+import type { listDeviceFirmwareTemplates as listDeviceFirmwareTemplatesType } from "@/features/devices/server/device-request-service";
+export async function listDeviceFirmwareTemplates(
+  ...args: Parameters<typeof listDeviceFirmwareTemplatesType>
+) {
+  return backendQuery("firmwareTemplates", args);
+}

@@ -19,6 +19,10 @@ export type DeviceRequestStatus =
 export type FirmwarePackageStatus =
   "ready" | "downloaded" | "expired" | "revoked" | "activated" | "failed";
 
+// initial = paket saat pengajuan disetujui; firmware_change = paket untuk
+// mengganti firmware perangkat yang sudah aktif.
+export type FirmwarePackagePurpose = "initial" | "firmware_change";
+
 export type HardwareBoardFamily = "esp8266" | "esp32" | "unknown";
 
 export type HardwareTankShapeSupport = TankShape | "any";
@@ -37,6 +41,8 @@ export type MonitoringFirmwareTemplate = {
   version: string;
   displayName: string;
   sourcePath: string;
+  // null = mengikuti interval profil hardware (perilaku firmware v1).
+  expectedReportIntervalSec?: number | null;
   checksumSha256?: string | null;
   isActive: boolean;
 };
@@ -140,6 +146,7 @@ export type MonitoringFirmwarePackage = {
   requestId: string;
   deviceId?: string | null;
   packageStatus: FirmwarePackageStatus;
+  packagePurpose: FirmwarePackagePurpose;
   deviceKeyHash: string;
   downloadTokenHash: string;
   downloadExpiresAt: string;

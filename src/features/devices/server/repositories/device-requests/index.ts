@@ -6,7 +6,10 @@ export {
   rowToDeviceRequest,
   rowToFirmwarePackage,
 } from "./row-mappers";
-export { listHardwareProfilesFromMysql } from "./catalog";
+export {
+  listFirmwareTemplatesFromMysql,
+  listHardwareProfilesFromMysql,
+} from "./catalog";
 export {
   listDeviceRequestsForUserFromMysql,
   listDeviceRequestsForAdminFromMysql,

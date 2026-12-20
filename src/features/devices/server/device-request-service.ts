@@ -11,6 +11,7 @@ export {
   downloadDevicePackageByTokenFromMysql as downloadDevicePackage,
   listDeviceRequestsForAdminFromMysql as listDeviceRequestsForAdmin,
   listDeviceRequestsForUserFromMysql as listDeviceRequestsForUser,
+  listFirmwareTemplatesFromMysql as listDeviceFirmwareTemplates,
   listHardwareProfilesFromMysql as listDeviceHardwareProfiles,
   recordFirmwarePackageEmailDeliveryInMysql as recordDevicePackageEmailDelivery,
   refreshDevicePackageDownloadTokenInMysql as refreshDevicePackageDownload,

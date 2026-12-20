@@ -21,6 +21,7 @@ import {
 import {
   listDeviceRequestsForAdmin,
   listDeviceRequestsForUser,
+  listDeviceFirmwareTemplates,
   listDeviceHardwareProfiles,
 } from "@/features/devices/server/device-request-service";
 
@@ -35,6 +36,7 @@ const adminQueries = new Set([
   "pendingUsers",
   "audit",
   "deviceRequestsAdmin",
+  "firmwareTemplates",
 ]);
 function text(value: unknown): string {
   if (typeof value !== "string" || !value.trim() || value.length > 200)
@@ -102,6 +104,10 @@ export async function executeWebQuery(name: string, args: unknown[]) {
         activeOnly:
           user.role !== "admin" || record(args[0] ?? {}).activeOnly === true,
       });
+    case "firmwareTemplates":
+      // Hanya admin (adminQueries): pilihan firmware saat menyetujui dan
+      // saat menyiapkan paket ganti firmware.
+      return listDeviceFirmwareTemplates({ activeOnly: true });
     case "pendingUsers":
       return listPendingAccessRequests();
     case "users":
