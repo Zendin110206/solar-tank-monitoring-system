@@ -204,6 +204,11 @@ Tabel yang termasuk data operasional monitoring:
 | `monitoring_device_provisioning_events` | event approve, reject, reissue, revoke, dan email paket |
 | `monitoring_ingest_events`              | event ingest device                                     |
 
+Sejak migrasi 010 (21 Desember 2026), `monitoring_firmware_templates` punya kolom
+`expected_report_interval_sec` (kosong = ikut profil hardware, seperti firmware v1; firmware v2
+= 120 detik) dan baris firmware v2. `monitoring_device_packages` punya kolom `package_purpose`:
+`initial` untuk paket saat pengajuan disetujui. Lihat [firmware v2](firmware-v2.md).
+
 Untuk pembersihan satu atau beberapa pengajuan, sistem hanya menghapus site,
 tangki, dan device yang terkait dengan pilihan tersebut. Jika site atau tangki
 masih dipakai data lain, data itu tidak ikut dihapus.

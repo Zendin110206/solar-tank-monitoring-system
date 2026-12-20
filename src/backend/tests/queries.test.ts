@@ -41,7 +41,13 @@ describe("query authorization on the PC", () => {
       role: "user",
       sessionId: "session-a",
     });
-    for (const name of ["users", "audit", "csrf", "deviceRequestsAdmin"]) {
+    for (const name of [
+      "users",
+      "audit",
+      "csrf",
+      "deviceRequestsAdmin",
+      "firmwareTemplates",
+    ]) {
       await expect(executeWebQuery(name, [])).rejects.toMatchObject({
         status: 403,
       });

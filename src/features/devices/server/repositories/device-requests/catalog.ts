@@ -61,6 +61,7 @@ export async function findFirmwareTemplateById({
         version,
         display_name,
         source_path,
+        expected_report_interval_sec,
         checksum_sha256,
         is_active
       FROM monitoring_firmware_templates
@@ -92,6 +93,7 @@ export async function listFirmwareTemplatesFromMysql({
         version,
         display_name,
         source_path,
+        expected_report_interval_sec,
         checksum_sha256,
         is_active
       FROM monitoring_firmware_templates

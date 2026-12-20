@@ -12,10 +12,20 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 import type {
+  FirmwarePackagePurpose,
   MonitoringDeviceRequest,
   MonitoringFirmwareTemplate,
   MonitoringHardwareProfile,
 } from "@/features/monitoring/types/monitoring";
+import { isFirmwareV2Template } from "../domain/firmware-catalog";
+import {
+  FIRMWARE_V2_SKETCH_FOLDER,
+  createOtaPassword,
+  readFirmwareV2SourceFiles,
+  renderFirmwareV2ConfigAppendix,
+  renderFirmwareV2Manifest,
+  renderFirmwareV2Readme,
+} from "./firmware-package-v2";
 
 const DEFAULT_PACKAGE_PREFIX = "solartank";
 const DEFAULT_DEVICE_SEGMENT = "device";
@@ -53,6 +63,8 @@ type FirmwarePackageContext = {
   deviceKey: string;
   firmwareTemplate: MonitoringFirmwareTemplate;
   hardwareProfile: MonitoringHardwareProfile;
+  // Hanya dipakai paket v2 (catatan pemasangan dan manifest); paket v1 tetap sama.
+  packagePurpose?: FirmwarePackagePurpose;
   request: MonitoringDeviceRequest;
 };
 
@@ -609,16 +621,83 @@ function renderFirmwareManifest({
   );
 }
 
-export async function createFirmwarePackageBundle({
+// Paket v2: semua berkas sketsa v2 di dalam satu folder, ditambah berkas buatan
+// server. Lihat firmware-package-v2.ts.
+async function createFirmwareV2Files({
   appBaseUrl,
   deviceKey,
   firmwareTemplate,
+  generatedAt,
+  hardwareProfile,
+  packagePurpose,
+  request,
+}: FirmwarePackageContext & {
+  generatedAt: Date;
+  packagePurpose: FirmwarePackagePurpose;
+}): Promise<FirmwarePackageFile[]> {
+  const sources = await readFirmwareV2SourceFiles(
+    resolveFirmwareTemplatePath(firmwareTemplate.sourcePath),
+  );
+  const inFolder = (name: string) => `${FIRMWARE_V2_SKETCH_FOLDER}/${name}`;
+  const deviceConfig =
+    renderDeviceConfigHeader({ appBaseUrl, deviceKey, request }) +
+    renderFirmwareV2ConfigAppendix(createOtaPassword());
+
+  return [
+    ...sources.map((source) => ({
+      path: inFolder(source.name),
+      content: Buffer.from(source.content, "utf8"),
+    })),
+    {
+      path: inFolder("device_config.h"),
+      content: Buffer.from(deviceConfig, "utf8"),
+    },
+    {
+      path: inFolder("hardware_profile.h"),
+      content: Buffer.from(
+        renderHardwareProfileHeader({ hardwareProfile }),
+        "utf8",
+      ),
+    },
+    {
+      path: inFolder("README_LANGKAH_UPLOAD.md"),
+      content: Buffer.from(
+        renderFirmwareV2Readme({ hardwareProfile, packagePurpose, request }),
+        "utf8",
+      ),
+    },
+    {
+      path: inFolder("manifest.json"),
+      content: Buffer.from(
+        renderFirmwareV2Manifest({
+          baseManifest: renderFirmwareManifest({
+            firmwareTemplate,
+            generatedAt,
+            hardwareProfile,
+            request,
+          }),
+          firmwareTemplate,
+          packagePurpose,
+          sourceNames: sources.map((source) => source.name),
+        }),
+        "utf8",
+      ),
+    },
+  ];
+}
+
+async function createFirmwareV1Files({
+  appBaseUrl,
+  deviceKey,
+  firmwareTemplate,
+  generatedAt,
   hardwareProfile,
   request,
-}: FirmwarePackageContext): Promise<FirmwarePackageBundle> {
-  const generatedAt = new Date();
+}: FirmwarePackageContext & {
+  generatedAt: Date;
+}): Promise<FirmwarePackageFile[]> {
   const firmwareSource = await readFirmwareTemplateSource(firmwareTemplate);
-  const files: FirmwarePackageFile[] = [
+  return [
     {
       path: "solar_tank_firmware.ino",
       content: Buffer.from(firmwareSource, "utf8"),
@@ -657,6 +736,29 @@ export async function createFirmwarePackageBundle({
       ),
     },
   ];
+}
+
+export async function createFirmwarePackageBundle({
+  appBaseUrl,
+  deviceKey,
+  firmwareTemplate,
+  hardwareProfile,
+  packagePurpose = "initial",
+  request,
+}: FirmwarePackageContext): Promise<FirmwarePackageBundle> {
+  const generatedAt = new Date();
+  const isV2 = isFirmwareV2Template(firmwareTemplate);
+  const context = {
+    appBaseUrl,
+    deviceKey,
+    firmwareTemplate,
+    generatedAt,
+    hardwareProfile,
+    request,
+  };
+  const files = isV2
+    ? await createFirmwareV2Files({ ...context, packagePurpose })
+    : await createFirmwareV1Files(context);
 
   assertNoUnresolvedPlaceholders(files);
 
@@ -668,6 +770,7 @@ export async function createFirmwarePackageBundle({
     filename: createFirmwarePackageFilename({
       deviceCode: request.deviceCode,
       generatedAt,
+      ...(isV2 ? { prefix: "solartank-v2" } : {}),
     }),
     generatedAt,
     zipBuffer,

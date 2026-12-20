@@ -27,6 +27,8 @@ import {
   type DeviceRequestAdminActionState,
 } from "./actions";
 import { CLEANUP_SINGLE_CONFIRMATION } from "@/features/devices/domain/device-request-constants";
+import { SelectField } from "@/components/ui/select-field";
+import type { MonitoringFirmwareTemplate } from "@/features/monitoring/types/monitoring";
 
 const INITIAL_STATE: DeviceRequestAdminActionState = {
   status: "idle",
@@ -177,13 +179,61 @@ function ConfirmedSubmitButton({
   );
 }
 
+const FIRMWARE_SELECT_CLASS =
+  "h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-950 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-600/15 disabled:bg-zinc-100 disabled:text-zinc-400";
+
+// Pilihan firmware untuk paket. Hanya tampil bila ada lebih dari satu versi.
+function FirmwareChoiceField({
+  choices,
+  defaultValue,
+  id,
+  label,
+}: {
+  choices: MonitoringFirmwareTemplate[];
+  defaultValue: string;
+  id: string;
+  label: string;
+}) {
+  if (choices.length < 2) {
+    return null;
+  }
+
+  return (
+    <div className="grid gap-1">
+      <label className="text-xs font-semibold text-zinc-600" htmlFor={id}>
+        {label}
+      </label>
+      <SelectField
+        className={FIRMWARE_SELECT_CLASS}
+        defaultValue={defaultValue}
+        id={id}
+        name="firmwareTemplateId"
+      >
+        {choices.map((template) => (
+          <option
+            key={template.id}
+            title={template.displayName}
+            value={template.id}
+          >
+            Firmware {template.version}
+          </option>
+        ))}
+      </SelectField>
+    </div>
+  );
+}
+
 export function ApproveDeviceRequestForm({
   csrfToken,
+  defaultFirmwareTemplateId,
   disabled,
+  firmwareChoices = [],
   requestId,
 }: {
   csrfToken: string;
+  defaultFirmwareTemplateId: string;
   disabled?: boolean;
+  firmwareChoices?: MonitoringFirmwareTemplate[];
   requestId: string;
 }) {
   const [state, formAction] = useActionState(
@@ -195,6 +245,12 @@ export function ApproveDeviceRequestForm({
     <form action={formAction} className="grid gap-1.5">
       <input name="csrfToken" type="hidden" value={csrfToken} />
       <input name="requestId" type="hidden" value={requestId} />
+      <FirmwareChoiceField
+        choices={firmwareChoices}
+        defaultValue={defaultFirmwareTemplateId}
+        id={`approve-firmware-${requestId}`}
+        label="Firmware untuk paket"
+      />
       <SubmitButton disabled={disabled} icon="check" variant="primary">
         Setujui
       </SubmitButton>

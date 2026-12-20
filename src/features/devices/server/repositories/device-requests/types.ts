@@ -16,6 +16,7 @@ export type FirmwareTemplateRow = RowDataPacket & {
   version: string;
   display_name: string;
   source_path: string;
+  expected_report_interval_sec: number | string | null;
   checksum_sha256: string | null;
   is_active: number | boolean;
 };
@@ -80,6 +81,7 @@ export type FirmwarePackageRow = RowDataPacket & {
   request_id: string;
   device_id: string | null;
   package_status: string;
+  package_purpose?: string | null;
   device_key_hash: string;
   download_token_hash: string;
   download_expires_at: Date | string;

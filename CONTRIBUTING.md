@@ -146,7 +146,7 @@ tinggi atau kritis pada dependensi produksi membuat pull request gagal.
 - `pnpm test`: tes unit dan tes karakterisasi (tes yang mengunci perilaku sekarang,
   termasuk perilaku yang tercatat perlu diperbaiki; namanya menyebut nomor temuannya).
 - `pnpm test:integration`: tes dengan MySQL sungguhan. Setiap berkas tes membuat
-  database sementara, menerapkan migrasi 001–009, lalu menghapusnya. Tes ini hanya
+  database sementara, menerapkan migrasi 001–010, lalu menghapusnya. Tes ini hanya
   mau berjalan ke MySQL di `localhost`/`127.0.0.1`:
 
   ```powershell

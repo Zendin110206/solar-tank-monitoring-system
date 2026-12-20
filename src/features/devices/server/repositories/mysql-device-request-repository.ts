@@ -7,6 +7,7 @@ export {
   rowToHardwareProfile,
   rowToDeviceRequest,
   rowToFirmwarePackage,
+  listFirmwareTemplatesFromMysql,
   listHardwareProfilesFromMysql,
   listDeviceRequestsForUserFromMysql,
   listDeviceRequestsForAdminFromMysql,

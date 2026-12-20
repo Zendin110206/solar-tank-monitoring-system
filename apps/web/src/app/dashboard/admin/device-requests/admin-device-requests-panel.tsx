@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import type {
   DeviceRequestStatus,
   MonitoringDeviceRequest,
+  MonitoringFirmwareTemplate,
   MonitoringHardwareProfile,
   TankShape,
 } from "@/features/monitoring/types/monitoring";
@@ -25,6 +26,7 @@ import { getDeviceRequestStatusClass } from "@/features/devices/components/devic
 type AdminDeviceRequestsPanelProps = {
   csrfToken: string;
   filteredRequests: MonitoringDeviceRequest[];
+  firmwareTemplates: MonitoringFirmwareTemplate[];
   hardwareProfiles: MonitoringHardwareProfile[];
   isMysqlEnabled: boolean;
   totalRequestCount: number;
@@ -132,13 +134,34 @@ function RequestStatusBadge({ status }: { status: DeviceRequestStatus }) {
   );
 }
 
+// Versi lain dari keluarga firmware yang sama dengan firmware pengajuan ini
+// (pin dan sensor sama), untuk pilihan admin.
+function getFirmwareChoices(
+  request: MonitoringDeviceRequest,
+  firmwareTemplates: MonitoringFirmwareTemplate[],
+): MonitoringFirmwareTemplate[] {
+  const current = firmwareTemplates.find(
+    (template) => template.id === request.firmwareTemplateId,
+  );
+
+  if (!current) {
+    return [];
+  }
+
+  return firmwareTemplates.filter(
+    (template) => template.templateKey === current.templateKey,
+  );
+}
+
 function RequestDetailModal({
   csrfToken,
+  firmwareTemplates,
   onClose,
   profile,
   request,
 }: {
   csrfToken: string;
+  firmwareTemplates: MonitoringFirmwareTemplate[];
   onClose: () => void;
   profile: MonitoringHardwareProfile | undefined;
   request: MonitoringDeviceRequest;
@@ -362,6 +385,11 @@ function RequestDetailModal({
                     <>
                       <ApproveDeviceRequestForm
                         csrfToken={csrfToken}
+                        defaultFirmwareTemplateId={request.firmwareTemplateId}
+                        firmwareChoices={getFirmwareChoices(
+                          request,
+                          firmwareTemplates,
+                        )}
                         requestId={request.id}
                       />
                       <RejectDeviceRequestForm
@@ -426,6 +454,7 @@ function RequestDetailModal({
 export function AdminDeviceRequestsPanel({
   csrfToken,
   filteredRequests,
+  firmwareTemplates,
   hardwareProfiles,
   isMysqlEnabled,
   totalRequestCount,
@@ -548,6 +577,7 @@ export function AdminDeviceRequestsPanel({
       {activeRequest ? (
         <RequestDetailModal
           csrfToken={csrfToken}
+          firmwareTemplates={firmwareTemplates}
           onClose={() => setActiveRequestId(null)}
           profile={profileById.get(activeRequest.hardwareProfileId)}
           request={activeRequest}

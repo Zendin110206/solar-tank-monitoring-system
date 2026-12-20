@@ -26,7 +26,7 @@ Arti status:
 | ------------------------------------------------------ | -------------------------------------------------------------- | ----------------------------------------------------------------------- | ----------- |
 | [api-contract.md](api-contract.md)                     | Endpoint API dan bentuk datanya, termasuk kontrak perangkat v1 | Perlu diperbarui: belum memuat pemisahan web dan backend API (Des 2026) | 31 Okt 2026 |
 | [device-ingestion.md](device-ingestion.md)             | Cara data perangkat masuk, autentikasi, normalisasi            | Perlu diperbarui: belum memuat pemisahan web dan backend API (Des 2026) | 31 Okt 2026 |
-| [firmware-v2.md](firmware-v2.md)                       | Firmware v2 hemat kirim: aturan kirim, pengaturan, uji, batas  | Terkini                                                                 | 20 Des 2026 |
+| [firmware-v2.md](firmware-v2.md)                       | Firmware v2: aturan kirim, paket dari dashboard, uji, batas    | Terkini                                                                 | 21 Des 2026 |
 | [data-model.md](data-model.md)                         | Tabel dan hubungan data                                        | Terkini                                                                 | 31 Okt 2026 |
 | [domain-model.md](domain-model.md)                     | Rumus volume, status, dan sisa jam genset                      | Terkini                                                                 | 31 Okt 2026 |
 | [database-backup.md](database-backup.md)               | Skrip backup dan batas pemulihan                               | Terkini                                                                 | 31 Okt 2026 |

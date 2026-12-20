@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getDeviceIngestBaseUrl } from "../../device-ingest-config";
+import { getExpectedReportIntervalSec } from "../../../domain/firmware-catalog";
 
 import { createDeviceKey, hashDeviceKey } from "../../device-key";
 import {
@@ -57,10 +58,11 @@ export async function createPackageForRequest({
   const deviceId = await createInactiveRegistryForApprovedRequest({
     connection,
     deviceKeyHash,
-    expectedReportIntervalSec: Math.max(
-      Math.round(hardwareProfile.reportIntervalMs / 1000),
-      5,
-    ),
+    // v1: dari profil hardware (20 detik, sama seperti sebelumnya); v2: 120 detik.
+    expectedReportIntervalSec: getExpectedReportIntervalSec({
+      firmwareTemplate,
+      hardwareProfile,
+    }),
     request,
   });
   const devicePackage = await insertFirmwarePackage({

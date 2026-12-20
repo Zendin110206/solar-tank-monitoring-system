@@ -33,7 +33,7 @@ tidak diperlukan untuk pemeriksaan lokal.
 ## 2. Jalankan dengan MySQL dan email lokal
 
 Ikuti [Menjalankan secara lokal](../README.md#menjalankan-secara-lokal) di README.
-Bagian itu memuat konfigurasi lokal, migrasi 001–009 (pembuatan struktur tabel),
+Bagian itu memuat konfigurasi lokal, migrasi 001–010 (pembuatan struktur tabel),
 data contoh, akun admin `admin@example.test`, dan cara menjalankan aplikasi.
 Gunakan database lokal yang khusus disiapkan untuk pemeriksaan.
 

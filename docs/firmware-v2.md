@@ -1,9 +1,10 @@
 # Firmware v2: hemat kirim
 
-Per 20 Desember 2026. Templat firmware v2 ada di
+Per 21 Desember 2026. Templat firmware v2 ada di
 `firmware/templates/solartank-esp8266-ultrasonic-v2/`, di samping v1 yang tetap dibekukan.
-Pembuat paket firmware di server **masih** memakai v1. v2 sudah dikompilasi dan diuji di
-komputer, tetapi **belum diuji di alat fisik**.
+Admin bisa memilih firmware v2 saat menyetujui perangkat baru, dan server membuat paket v2
+lengkap (lihat [Paket v2 dari dashboard](#paket-v2-dari-dashboard)). Pilihan bawaan tetap v1.
+v2 sudah dikompilasi dan diuji di komputer, tetapi **belum diuji di alat fisik**.
 
 Sejak 20 Desember 2026, v2 juga **memeriksa sertifikat server** sebelum mengirim lewat
 `https://` (lihat [Pemeriksaan sertifikat server](#pemeriksaan-sertifikat-server-tls)), dan
@@ -412,6 +413,47 @@ Antrean baru masuk akal setelah kontrak perangkat v2 ada, misalnya: ringkasan 5 
 waktu ukur bila waktunya dari alat, snapshot terbaru dibandingkan dengan waktu ukur, kiriman
 susulan diberi tanda, dan umur susulan dibatasi di bawah 24 jam.
 
+## Paket v2 dari dashboard
+
+Sejak 21 Desember 2026, firmware v2 terdaftar di katalog template firmware (migrasi
+`010_add_firmware_v2_catalog_mysql.sql`) dan bisa dipilih admin saat **menyetujui** pengajuan
+perangkat baru:
+
+1. Admin membuka pengajuan di **Admin → Pengajuan perangkat**, memilih **Firmware untuk paket**
+   (bawaannya firmware v1, sama seperti sebelumnya), lalu klik **Setujui**.
+2. Server membuat paket ZIP, mengirim link unduhnya ke pengaju, dan mendaftarkan perangkat
+   (belum aktif) dengan interval lapor sesuai firmware: **20 detik untuk v1, 120 detik untuk v2**.
+3. Perangkat aktif seperti biasa pada kiriman pertama dengan kunci dari paket itu.
+
+Formulir pengajuan untuk pengguna biasa **tidak berubah**: profil hardware tetap memakai v1, dan
+pilihan firmware hanya ada di halaman admin.
+
+Isi paket v2 (semua di dalam folder `solar_tank_firmware/`, supaya Arduino IDE langsung bisa
+membuka dan mengompilasinya):
+
+| Berkas                                   | Asal                                                                                              |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `solar_tank_firmware.ino` dan tab `.ino` | Salinan apa adanya dari templat v2                                                                |
+| Semua berkas `.h` templat v2             | Salinan apa adanya (tanpa folder `contoh-konfigurasi`)                                            |
+| `device_config.h`                        | Dibuat server: isi sama dengan paket v1 (alamat, ID, kunci perangkat, tangki), ditambah bagian v2 |
+| `hardware_profile.h`                     | Dibuat server, sama dengan paket v1                                                               |
+| `README_LANGKAH_UPLOAD.md`               | Catatan pemasangan singkat                                                                        |
+| `manifest.json`                          | Ringkasan paket (tanpa kunci perangkat dan tanpa sandi OTA)                                       |
+
+Bagian v2 di `device_config.h`:
+
+- `SOLARTANK_WIFI_SSID` dan `SOLARTANK_WIFI_PASSWORD` **kosong**. Teknisi mengisinya di
+  komputernya sendiri sebelum upload; server tidak pernah menyimpan nama atau sandi Wi-Fi lokasi.
+- `SOLARTANK_OTA_PASSWORD` berisi **sandi acak 24 karakter khusus paket itu**. Firmware v2
+  menolak kompilasi tanpa sandi OTA, sedangkan paket dibuat **tanpa `public.key`**, jadi OTA
+  lewat jaringan tetap mati dan pembaruan berikutnya lewat kabel USB. Sandi ini hanya ada di
+  `device_config.h` (yang memang rahasia karena berisi kunci perangkat), tidak di manifest,
+  catatan audit, atau log.
+- Server tidak pernah membuat, menyimpan, atau mengirim kunci tanda tangan OTA. Menyalakan OTA
+  untuk alat lapangan adalah keputusan terpisah.
+
+Paket v1 tetap sama persis byte demi byte (tes snapshot paket v1).
+
 ## Syarat sebelum alat dipasangi v2
 
 Firmware v2 **belum boleh dipasang di alat lapangan** sampai tiga syarat ini terpenuhi:
@@ -423,7 +465,8 @@ Firmware v2 **belum boleh dipasang di alat lapangan** sampai tiga syarat ini ter
 2. **Uji meja dengan alat sungguhan lulus** (sensor, Wi-Fi, listrik padam, LittleFS, TLS, dan
    OTA: program bertanda tangan diterima, program tanpa tanda tangan atau dengan kunci lain
    ditolak).
-3. **Interval tersimpan di daftar perangkat sudah 120 detik** untuk alat itu (lihat di bawah).
+3. **Interval tersimpan di daftar perangkat sudah 120 detik** untuk alat itu (lihat di bawah). Untuk
+   perangkat baru yang disetujui dengan firmware v2, server mengisinya otomatis.
 
 Dashboard menentukan status alat dari `expected_report_interval_sec` yang **tersimpan di daftar
 perangkat** (tabel `monitoring_devices`), bukan dari isi kiriman. Nilai itu diisi saat pengajuan
@@ -437,9 +480,8 @@ perangkat disetujui, dari profil perangkat keras (20 detik). Aturan di
 | 120 detik (untuk v2) | ≤ 240 detik | ≤ 480 detik | > 480 detik |
 
 Dengan nilai 20 detik, alat v2 yang sehat akan tampil offline di antara dua tanda hidup.
-Karena itu, untuk setiap alat yang dipasangi v2, nilai interval tersimpan harus diubah ke 120
-detik **sebelum** pemasangan. Langkah ini dilakukan petugas yang berwenang atas database
-server; firmware dan kode server di paket ini tidak mengubahnya.
+Perangkat baru yang disetujui dengan firmware v2 langsung disimpan dengan 120 detik. Perangkat
+yang sudah aktif dengan v1 belum bisa dipindah ke v2 dari dashboard; nilainya tetap 20 detik.
 
 ## Menguji di komputer
 
@@ -607,7 +649,8 @@ perangkat itu, lalu isi `SOLARTANK_WIFI_SSID`, `SOLARTANK_WIFI_PASSWORD`, dan
   langkah itu, satu percobaan bisa lebih lama dari angka terburuk di atas.
 - **Selama satu operasi jaringan, OTA, halaman lokal, dan serial menunggu** (paling lama 27 detik
   pada server yang menahan setiap langkah, biasanya sekitar 2 detik).
-- **Pembuat paket firmware di server masih v1.** Paket v2 belum bisa diunduh dari dashboard.
+- **Paket v2 hanya untuk perangkat baru.** Perangkat yang sudah aktif belum bisa dipindah ke v2
+  dari dashboard.
 - Tegangan baterai tetap dikirim 3,70 V dan kecepatan suara tetap 29,1 µs per cm, sama dengan
   v1.
 - RSSI dibaca sekali per kiriman dan dipakai untuk ketiga kolom RSSI. Di v1 nilainya dibaca tiga
