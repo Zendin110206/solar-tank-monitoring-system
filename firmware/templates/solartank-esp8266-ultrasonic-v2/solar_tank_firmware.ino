@@ -10,6 +10,10 @@
   - Alamat server, interval ukur, interval tanda hidup, dan ambang perubahan
     bisa diubah lewat kabel serial lalu disimpan (SAVE) di LittleFS.
   - Pembaruan program lewat jaringan lokal (OTA) wajib memakai sandi.
+  - Koneksi https:// memeriksa sertifikat server terhadap sertifikat akar di
+    trust_anchors.h. Selama jam alat belum disetel lewat NTP, bacaan tidak
+    dikirim (pengukuran tetap jalan). Tidak ada jalan pintas ke koneksi tanpa
+    pemeriksaan, kecuali saklar lab SOLARTANK_TLS_INSECURE_LAB.
   - Isi kiriman ke /api/ingest sama persis dengan v1 (kontrak perangkat v1).
 
   Sebelum kompilasi, isi SOLARTANK_WIFI_SSID, SOLARTANK_WIFI_PASSWORD, dan
@@ -74,6 +78,8 @@ static_assert(sizeof(SOLARTANK_OTA_PASSWORD) > 8,
 #include "report_policy.h"
 #include "settings_store.h"
 #include "payload_v1.h"
+#include "security_policy.h"
+#include "https_connection.h"
 
 /* ===================== Identitas dan jaringan ===================== */
 const char FIRMWARE_VERSION[] = "v2";
@@ -99,6 +105,9 @@ bool storageReady = false;
 
 ftm::ReportPolicyConfig policyConfig;
 ftm::ReportPolicyState policyState;
+
+// Sertifikat akar, ukuran buffer TLS, dan pemeriksaan memori (https_connection.h).
+ftm::HttpsConnection httpsConnection;
 
 /* ===================== Hasil pengukuran terakhir ===================== */
 ftm::EchoSummary lastEcho = {false, 0.0f, 0, 0, 0};
@@ -204,6 +213,18 @@ void printConfig() {
   Serial.println(maskSecret(wifiPass));
   Serial.print("  API URL: ");
   Serial.println(activeSettings.apiUrl);
+  Serial.print("  Koneksi: ");
+  Serial.println(ftm::connectionModeName(
+    ftm::connectionModeFor(activeSettings.apiUrl, SOLARTANK_TLS_INSECURE_LAB)));
+  Serial.print("  Sertifikat akar: ");
+  Serial.print((unsigned)httpsConnection.trustAnchorsLoaded());
+  Serial.print("/");
+  Serial.print((unsigned)ftm::TRUST_ANCHOR_COUNT);
+  Serial.println(" dimuat");
+  Serial.print("  Jam: ");
+  Serial.println(ftm::clockIsValid((uint32_t)time(nullptr), SOLARTANK_CLOCK_MIN_EPOCH)
+                   ? "sudah disetel (NTP)"
+                   : "belum disetel, kiriman https menunggu NTP");
   Serial.print("  Device ID: ");
   Serial.println(deviceIdActive);
   Serial.print("  Device key: ");
@@ -446,10 +467,28 @@ bool postTelemetryWithClient(ClientType &client, const String &payload) {
     Serial.println(http.getString());
   } else {
     Serial.println(http.errorToString(code));
+    ftm::printTransportError(client);
   }
 
   http.end();
   return code == 200 || code == 201;
+}
+
+bool postHttps(const String &payload, bool verifyCertificate, uint32_t epochNow) {
+  BearSSL::WiFiClientSecure client;
+  if (!httpsConnection.prepare(client, activeSettings.apiUrl, verifyCertificate, epochNow,
+                               HTTP_TIMEOUT_MS)) {
+    return false;
+  }
+  bool ok = postTelemetryWithClient(client, payload);
+  httpsConnection.finish(ok);
+  return ok;
+}
+
+void printLabConnectionWarning(ftm::ConnectionMode mode) {
+  Serial.print("PERINGATAN: kiriman ini memakai ");
+  Serial.print(ftm::connectionModeName(mode));
+  Serial.println(". Hanya untuk uji lab, jangan dipakai di alat lapangan.");
 }
 
 bool postTelemetry() {
@@ -459,23 +498,32 @@ bool postTelemetry() {
     return false;
   }
 
+  ftm::ConnectionMode mode =
+    ftm::connectionModeFor(activeSettings.apiUrl, SOLARTANK_TLS_INSECURE_LAB);
+
   ensureWifi();
   if (WiFi.status() != WL_CONNECTED) {
     Serial.println("Kirim dilewati: WiFi belum tersambung.");
     return false;
   }
 
+  // Jam diperiksa setelah Wi-Fi tersambung, karena NTP butuh jaringan.
+  uint32_t epochNow = (uint32_t)time(nullptr);
+  ftm::SendGate gate =
+    ftm::checkBeforeSend(mode, epochNow, SOLARTANK_CLOCK_MIN_EPOCH,
+                         httpsConnection.trustAnchorsReady());
+  if (gate != ftm::SEND_ALLOWED) {
+    Serial.print("Kirim ditahan: ");
+    Serial.println(ftm::sendGateMessage(gate));
+    return false;
+  }
+
   String payload = ftm::buildContractV1Payload(collectPayloadInputs());
 
-  // TLS sama dengan v1: koneksi terenkripsi tanpa memeriksa sertifikat server.
-  // Pemeriksaan sertifikat direncanakan di paket berikutnya.
-  if (strncmp(activeSettings.apiUrl, "https://", 8) == 0) {
-    BearSSL::WiFiClientSecure client;
-    client.setInsecure();
-    client.setBufferSizes(512, 512);
-    client.setTimeout(HTTP_TIMEOUT_MS);
-    return postTelemetryWithClient(client, payload);
-  }
+  if (mode == ftm::CONNECTION_HTTPS_VERIFIED) return postHttps(payload, true, epochNow);
+
+  printLabConnectionWarning(mode);
+  if (mode == ftm::CONNECTION_HTTPS_INSECURE_LAB) return postHttps(payload, false, epochNow);
 
   WiFiClient client;
   return postTelemetryWithClient(client, payload);
@@ -590,6 +638,18 @@ void setup() {
   Serial.begin(115200);
   delay(100);
 
+#if SOLARTANK_TLS_INSECURE_LAB
+  Serial.println();
+  Serial.println("************************************************************");
+  Serial.println("PERINGATAN: FIRMWARE LAB. Sertifikat server TIDAK diperiksa.");
+  Serial.println("Server palsu bisa menerima bacaan dan kunci perangkat.");
+  Serial.println("Jangan dipasang di alat lapangan.");
+  Serial.println("************************************************************");
+#endif
+
+  // Sertifikat akar dan tumpukan TLS disiapkan sebelum Wi-Fi, saat memori masih lega.
+  httpsConnection.begin();
+
   pinMode(SOLARTANK_TRIGGER_PIN, OUTPUT);
   pinMode(SOLARTANK_ECHO_PIN, INPUT);
   digitalWrite(SOLARTANK_TRIGGER_PIN, LOW);
@@ -642,6 +702,7 @@ void setup() {
 
   printConfig();
   Serial.println("Server lokal (hanya baca) berjalan.");
+  ftm::printHeap("Memori setelah persiapan");
 }
 
 void loop() {

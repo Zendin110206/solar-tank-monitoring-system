@@ -71,6 +71,45 @@
   #define SOLARTANK_POST_RETRY_COUNT 3
 #endif
 
+/* ---------------- Keamanan koneksi (lihat security_policy.h) ---------------- */
+
+// SAKLAR LAB. 0 (bawaan) = sertifikat server selalu diperiksa. 1 = koneksi
+// https:// TIDAK memeriksa sertifikat, hanya untuk uji di lab dengan server
+// buatan sendiri. Jangan pernah dipakai untuk alat lapangan.
+// `pnpm firmware:compile` menolak konfigurasi yang menyalakan saklar ini
+// kecuali diminta dengan sengaja (--izinkan-tls-lab).
+#ifndef SOLARTANK_TLS_INSECURE_LAB
+  #define SOLARTANK_TLS_INSECURE_LAB 0
+#endif
+
+#if SOLARTANK_TLS_INSECURE_LAB
+  #warning "SOLARTANK_TLS_INSECURE_LAB aktif: sertifikat server TIDAK diperiksa. Hanya untuk uji lab."
+#endif
+
+// Jam alat dianggap benar bila sudah lewat tanggal ini (1 Desember 2026,
+// 00:00 UTC, dalam detik sejak 1970). Sebelum NTP menyetel jam, nilainya
+// mendekati 0, jadi sertifikat belum bisa diperiksa dan kiriman ditahan.
+#ifndef SOLARTANK_CLOCK_MIN_EPOCH
+  #define SOLARTANK_CLOCK_MIN_EPOCH 1796083200UL
+#endif
+
+// Buffer terima TLS untuk server yang tidak mendukung rekaman kecil (MFLN).
+// 16 KB adalah ukuran rekaman TLS terbesar, jadi selalu cukup.
+#ifndef SOLARTANK_TLS_FULL_RECEIVE_BUFFER
+  #define SOLARTANK_TLS_FULL_RECEIVE_BUFFER 16384
+#endif
+
+// Cadangan memori yang harus tetap tersisa di luar kebutuhan TLS itu sendiri
+// (pesan HTTP, buffer jaringan, halaman lokal) sebelum koneksi dimulai.
+#ifndef SOLARTANK_TLS_HEAP_RESERVE_BYTES
+  #define SOLARTANK_TLS_HEAP_RESERVE_BYTES 4096UL
+#endif
+
+static_assert(SOLARTANK_TLS_INSECURE_LAB == 0 || SOLARTANK_TLS_INSECURE_LAB == 1,
+              "SOLARTANK_TLS_INSECURE_LAB harus 0 atau 1.");
+static_assert(SOLARTANK_TLS_FULL_RECEIVE_BUFFER >= 512 && SOLARTANK_TLS_FULL_RECEIVE_BUFFER <= 16384,
+              "SOLARTANK_TLS_FULL_RECEIVE_BUFFER harus 512 sampai 16384.");
+
 static_assert(SOLARTANK_ECHO_SAMPLES >= 3 && SOLARTANK_ECHO_SAMPLES <= 9,
               "SOLARTANK_ECHO_SAMPLES harus 3 sampai 9.");
 static_assert(SOLARTANK_ECHO_MIN_VALID >= 1 &&

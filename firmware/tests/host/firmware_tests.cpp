@@ -10,9 +10,11 @@
 #include "measurement_filter.h"
 #include "payload_v1.h"
 #include "report_policy.h"
+#include "security_policy.h"
 #include "settings_store.h"
 #include "tank_geometry.h"
 #include "test_support.h"
+#include "trust_anchors.h"
 #include "v1_reference.h"
 
 using namespace ftm;
@@ -386,6 +388,176 @@ void testSettingsParsing() {
   CHECK(!parseLiter("1300", 1200.0f, liter));
 }
 
+/* ---------------- Keamanan koneksi ---------------- */
+
+void testConnectionMode() {
+  // Bawaan: https selalu diperiksa. Tidak ada keadaan yang menurunkannya.
+  CHECK_EQ(connectionModeFor("https://server.example.test/api/ingest", false), CONNECTION_HTTPS_VERIFIED);
+  CHECK_EQ(connectionModeFor("https://server.example.test/api/ingest", false), CONNECTION_HTTPS_VERIFIED);
+  // Hanya saklar lab yang mematikan pemeriksaan.
+  CHECK_EQ(connectionModeFor("https://server.example.test/api/ingest", true), CONNECTION_HTTPS_INSECURE_LAB);
+  // http tetap http, dengan atau tanpa saklar.
+  CHECK_EQ(connectionModeFor("http://127.0.0.1:3011/api/ingest", false), CONNECTION_HTTP_LAB);
+  CHECK_EQ(connectionModeFor("http://127.0.0.1:3011/api/ingest", true), CONNECTION_HTTP_LAB);
+  const char *invalid[] = {"", "https://", "http://", "ftp://server.example.test", "HTTPS://server.example.test",
+                           "/api/ingest", "server.example.test"};
+  for (const char *url : invalid) {
+    CHECK_EQ(connectionModeFor(url, false), CONNECTION_INVALID_URL);
+    CHECK_EQ(connectionModeFor(url, true), CONNECTION_INVALID_URL);
+  }
+  CHECK_EQ(connectionModeFor(nullptr, false), CONNECTION_INVALID_URL);
+  // Nama mode yang dicetak ke serial jelas berbeda.
+  CHECK(std::strstr(connectionModeName(CONNECTION_HTTPS_VERIFIED), "diperiksa") != nullptr);
+  CHECK(std::strstr(connectionModeName(CONNECTION_HTTPS_INSECURE_LAB), "TANPA") != nullptr);
+}
+
+void testClockRule() {
+  // 1 Desember 2026 00:00 UTC = 20.788 hari sejak 1 Januari 1970.
+  CHECK_EQ(static_cast<unsigned long>(SOLARTANK_CLOCK_MIN_EPOCH), 20788UL * 86400UL);
+  const uint32_t min = SOLARTANK_CLOCK_MIN_EPOCH;
+  CHECK(!clockIsValid(0, min));        // baru menyala, NTP belum jalan
+  CHECK(!clockIsValid(5, min));        // beberapa detik setelah menyala
+  CHECK(!clockIsValid(min - 1, min));
+  CHECK(clockIsValid(min, min));
+  CHECK(clockIsValid(1798160000u, min));  // Desember 2026
+
+  // https terverifikasi: jam salah atau akar gagal dimuat = tidak kirim.
+  CHECK_EQ(checkBeforeSend(CONNECTION_HTTPS_VERIFIED, 5, min, true), SEND_BLOCKED_CLOCK);
+  CHECK_EQ(checkBeforeSend(CONNECTION_HTTPS_VERIFIED, 1798160000u, min, false), SEND_BLOCKED_NO_TRUST_ANCHORS);
+  CHECK_EQ(checkBeforeSend(CONNECTION_HTTPS_VERIFIED, 5, min, false), SEND_BLOCKED_NO_TRUST_ANCHORS);
+  CHECK_EQ(checkBeforeSend(CONNECTION_HTTPS_VERIFIED, 1798160000u, min, true), SEND_ALLOWED);
+  // Mode lab tidak memeriksa sertifikat, jadi tidak butuh jam (server lab sering tanpa internet).
+  CHECK_EQ(checkBeforeSend(CONNECTION_HTTPS_INSECURE_LAB, 5, min, false), SEND_ALLOWED);
+  CHECK_EQ(checkBeforeSend(CONNECTION_HTTP_LAB, 5, min, false), SEND_ALLOWED);
+  CHECK_EQ(checkBeforeSend(CONNECTION_INVALID_URL, 1798160000u, min, true), SEND_BLOCKED_INVALID_URL);
+  CHECK(std::strstr(sendGateMessage(SEND_BLOCKED_CLOCK), "NTP") != nullptr);
+}
+
+// Kiriman yang ditahan karena jam dicatat gagal: BOOT dan CHANGE tetap menunggu,
+// lalu terkirim dengan angka terbaru setelah jam benar.
+void testClockBlockKeepsPendingReports() {
+  ReportPolicyConfig config = defaultPolicy();
+  ReportPolicyState state;
+  resetReportPolicy(state);
+  const uint32_t min = SOLARTANK_CLOCK_MIN_EPOCH;
+  auto stepWithClock = [&](uint32_t nowMs, float liter, uint32_t epoch) {
+    ReportReason reason = decideReport(state, config, nowMs, true, liter);
+    const bool sent = reason != REPORT_NONE &&
+                      checkBeforeSend(CONNECTION_HTTPS_VERIFIED, epoch, min, true) == SEND_ALLOWED;
+    recordReportResult(state, config, nowMs, reason, sent, liter);
+    return reason;
+  };
+  // Jam belum benar selama 2 menit pertama: BOOT diputuskan tiap pengukuran, tidak pernah terkirim.
+  for (uint32_t t = 0; t < 120000; t += 20000) {
+    CHECK_EQ(stepWithClock(t, 600.0f, t / 1000), REPORT_BOOT);
+    CHECK(!state.hasReported);
+  }
+  // Jam benar: BOOT terkirim sekali.
+  CHECK_EQ(stepWithClock(120000, 601.0f, min + 120), REPORT_BOOT);
+  CHECK(state.hasReported);
+  CHECK_EQ(stepWithClock(140000, 601.0f, min + 140), REPORT_NONE);
+
+  // Perubahan terkonfirmasi saat jam sempat hilang (misalnya alat restart tanpa
+  // internet): CHANGE tertunda, terkirim begitu jam benar lagi.
+  stepWithClock(160000, 700.0f, min + 160);
+  stepWithClock(180000, 700.0f, min + 180);
+  CHECK_EQ(stepWithClock(200000, 700.0f, 7), REPORT_CHANGE);
+  CHECK(state.changePending);
+  CHECK_EQ(stepWithClock(220000, 702.0f, min + 220), REPORT_CHANGE);
+  CHECK(!state.changePending);
+  CHECK_NEAR(state.lastReportedLiter, 702.0, 0.001);
+}
+
+void testUrlHostPort() {
+  struct Case {
+    const char *url;
+    const char *host;
+    uint16_t port;
+  };
+  const Case good[] = {
+    {"https://server.example.test/api/ingest", "server.example.test", 443},
+    {"https://server.example.test", "server.example.test", 443},
+    {"https://server.example.test:8443/api/ingest", "server.example.test", 8443},
+    {"http://127.0.0.1:3011/api/ingest", "127.0.0.1", 3011},
+    {"http://server.example.test/api/ingest", "server.example.test", 80},
+    {"https://nama:sandi@server.example.test/api/ingest", "server.example.test", 443},
+    {"https://server.example.test?x=1", "server.example.test", 443},
+    {"https://server.example.test#bagian", "server.example.test", 443},
+    {"https://server.example.test:65535/", "server.example.test", 65535},
+  };
+  for (const Case &c : good) {
+    char host[URL_HOST_MAX_LENGTH] = "";
+    uint16_t port = 0;
+    CHECK(parseUrlHostPort(c.url, host, sizeof(host), port));
+    CHECK_EQ(std::string(host), std::string(c.host));
+    CHECK_EQ(port, c.port);
+  }
+  const char *bad[] = {"ftp://server.example.test/", "https://", "https:///api/ingest", "https://:443/",
+                       "https://server.example.test:/", "https://server.example.test:0/",
+                       "https://server.example.test:65536/", "https://server.example.test:12a/",
+                       "https://server.example.test:123456/", "https://[::1]:443/", "https://ser ver.example.test/",
+                       "https://nama@/"};
+  for (const char *url : bad) {
+    char host[URL_HOST_MAX_LENGTH] = "";
+    uint16_t port = 0;
+    CHECK(!parseUrlHostPort(url, host, sizeof(host), port));
+  }
+  // Nama host lebih panjang dari tempatnya ditolak, bukan dipotong.
+  std::string longHost = "https://" + std::string(URL_HOST_MAX_LENGTH, 'a') + ".example.test/";
+  char host[URL_HOST_MAX_LENGTH];
+  uint16_t port = 0;
+  CHECK(!parseUrlHostPort(longHost.c_str(), host, sizeof(host), port));
+  CHECK(!parseUrlHostPort(nullptr, host, sizeof(host), port));
+}
+
+void testTlsBuffersAndMemory() {
+  TlsBufferPlan small = planTlsBuffers(true, SOLARTANK_TLS_FULL_RECEIVE_BUFFER);
+  CHECK_EQ(small.receiveBytes, 512);
+  CHECK_EQ(small.sendBytes, 512);
+  TlsBufferPlan full = planTlsBuffers(false, SOLARTANK_TLS_FULL_RECEIVE_BUFFER);
+  CHECK_EQ(full.receiveBytes, 16384);
+  CHECK_EQ(full.sendBytes, 512);
+
+  // Kebutuhan = buffer + tambahan protokol + konteks TLS 3.408 B + pemeriksa X.509 3.064 B.
+  CHECK_EQ(tlsHeapNeeded(small), 512u + 325u + 512u + 85u + 3408u + 3064u);  // 7.906 B
+  CHECK_EQ(tlsHeapNeeded(full), 16384u + 325u + 512u + 85u + 3408u + 3064u);  // 23.778 B
+
+  const uint32_t reserve = SOLARTANK_TLS_HEAP_RESERVE_BYTES;
+  const uint32_t needFull = tlsHeapNeeded(full) + reserve;
+  const uint32_t blockFull = 16384u + 325u;
+  CHECK(enoughHeapForTls(full, needFull, blockFull, reserve));
+  CHECK(!enoughHeapForTls(full, needFull - 1, blockFull, reserve));   // total kurang 1 B
+  CHECK(!enoughHeapForTls(full, 60000, blockFull - 1, reserve));      // blok terbesar kurang 1 B
+  CHECK(enoughHeapForTls(small, tlsHeapNeeded(small) + reserve, 837, reserve));
+  // Contoh nyata: sisa 30 KB dengan blok terbesar 14 KB cukup untuk server
+  // dengan rekaman kecil, tetapi tidak untuk server tanpa rekaman kecil.
+  CHECK(enoughHeapForTls(small, 30000, 14000, reserve));
+  CHECK(!enoughHeapForTls(full, 30000, 14000, reserve));
+}
+
+void testTlsErrorHints() {
+  const int codes[] = {TLS_ERROR_OUT_OF_MEMORY, TLS_ERROR_RECORD_TOO_LARGE, TLS_ERROR_EXPIRED,
+                       TLS_ERROR_BAD_SERVER_NAME, TLS_ERROR_NOT_TRUSTED};
+  const char *fallback = tlsErrorHint(9999);
+  for (int code : codes) CHECK(std::strcmp(tlsErrorHint(code), fallback) != 0);
+  CHECK(std::strstr(tlsErrorHint(TLS_ERROR_NOT_TRUSTED), "palsu") != nullptr);
+  CHECK(std::strstr(tlsErrorHint(TLS_ERROR_EXPIRED), "jam") != nullptr);
+  CHECK_EQ(std::string(tlsErrorHint(TLS_ERROR_TIME_UNKNOWN)), std::string(tlsErrorHint(TLS_ERROR_EXPIRED)));
+}
+
+void testTrustAnchorsHeader() {
+  // Isinya dicek lebih rinci oleh bukti TLS (scripts/firmware-tls-proof.mjs).
+  CHECK_EQ(TRUST_ANCHOR_COUNT, static_cast<size_t>(3));
+  for (size_t i = 0; i < TRUST_ANCHOR_COUNT; i++) {
+    const std::string pem = TRUST_ANCHORS[i];
+    CHECK(pem.find("-----BEGIN CERTIFICATE-----") == 1);
+    CHECK(pem.size() > 600);
+    CHECK(pem.rfind("-----END CERTIFICATE-----\n") == pem.size() - 26);
+    CHECK(pem.find("PRIVATE") == std::string::npos);
+    CHECK(std::count(pem.begin(), pem.end(), '-') == 20);  // tepat satu sertifikat per blok
+  }
+}
+
 /* ---------------- Isi kiriman: harus sama dengan v1 ---------------- */
 
 struct PayloadCase {
@@ -537,6 +709,13 @@ int main(int argc, char **argv) {
   testMillisWraparound();
   testIngestUrlMatchesV1();
   testSettingsParsing();
+  testConnectionMode();
+  testClockRule();
+  testClockBlockKeepsPendingReports();
+  testUrlHostPort();
+  testTlsBuffersAndMemory();
+  testTlsErrorHints();
+  testTrustAnchorsHeader();
   testPayloadMatchesV1(fixturesDir, updateFixtures);
 
   std::printf("Tes firmware: %d pemeriksaan, %d gagal\n", testsupport::checks(), testsupport::failures());

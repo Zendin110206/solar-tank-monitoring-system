@@ -1,9 +1,11 @@
-// Menjalankan tes firmware v2 di komputer (tanpa ESP8266) dan simulasi 24 jam.
+// Menjalankan tes firmware v2 di komputer (tanpa ESP8266), simulasi 24 jam, dan
+// bukti pemeriksaan sertifikat TLS (scripts/firmware-tls-proof.mjs).
 //
-//   pnpm firmware:test                     tes + simulasi
+//   pnpm firmware:test                     tes + simulasi + bukti TLS
 //   pnpm firmware:test --update-fixtures   tulis ulang contoh payload di firmware/tests/fixtures
 //
-// Butuh kompilator C++ (g++). Pakai variabel CXX bila g++ tidak ada di PATH.
+// Butuh kompilator C++ (g++) dan openssl. Pakai variabel CXX atau OPENSSL bila
+// keduanya tidak ada di PATH.
 // Fungsi asli firmware v1 diambil langsung dari templatnya ke folder sementara,
 // lalu dikompilasi bersama tes sebagai pembanding. Tidak ada berkas yang ditulis
 // di repositori kecuali dengan --update-fixtures.
@@ -13,6 +15,8 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { runTlsProof } from "./firmware-tls-proof.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const v1Sketch = path.join(
@@ -51,7 +55,7 @@ function run(command, args, options = {}) {
   return result.status ?? 1;
 }
 
-function main() {
+async function main() {
   const updateFixtures = process.argv.includes("--update-fixtures");
   const compiler = process.env.CXX || "g++";
   const buildDir = mkdtempSync(path.join(tmpdir(), "ftm-firmware-host-"));
@@ -106,7 +110,11 @@ function main() {
     if (status !== 0) return status;
 
     console.log("\nSimulasi skenario:");
-    return run(simulatorBinary, []);
+    status = run(simulatorBinary, []);
+    if (status !== 0) return status;
+
+    console.log("\nBukti pemeriksaan sertifikat TLS:");
+    return await runTlsProof();
   } catch (error) {
     if (error && error.code === "ENOENT") {
       console.error(
@@ -124,4 +132,4 @@ const calledDirectly =
   process.argv[1] !== undefined &&
   path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
-if (calledDirectly) process.exitCode = main();
+if (calledDirectly) process.exitCode = await main();
