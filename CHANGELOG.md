@@ -45,6 +45,15 @@ dirilis ke `main`.
 
 ### Keamanan
 
+- Firmware v2 kini memeriksa sertifikat server sebelum mengirim lewat `https://`, menggantikan `setInsecure()`.
+  Rantai sertifikat harus berujung di salah satu dari tiga sertifikat akar di `trust_anchors.h` (ISRG Root X2, ISRG
+  Root YE, GTS Root R1), nama server harus cocok, dan tanggalnya harus berlaku. Selama jam alat belum disetel lewat
+  NTP, bacaan ditahan (pengukuran tetap jalan dan kiriman BOOT/CHANGE tetap menunggu). Buffer TLS kini 512 B untuk
+  server yang mendukung rekaman kecil dan 16 KB untuk server yang tidak, dengan pemeriksaan memori sebelum setiap
+  koneksi. Saklar lab `SOLARTANK_TLS_INSECURE_LAB` (bawaan mati) ditolak `pnpm firmware:compile` kecuali diminta
+  dengan sengaja. `pnpm firmware:test` kini juga membuktikan pemeriksaan sertifikat dengan server HTTPS lokal dan CA uji
+  sekali pakai (butuh `openssl`). Firmware v1, server, dan database tidak berubah. Belum diuji di alat fisik.
+
 - Next.js dinaikkan dari 16.4.3 ke 16.4.6 untuk menutup 7 kerentanan tingkat sedang (moderate) yang diumumkan awal
   November 2026. Di antaranya kebocoran dan peracunan cache pada fitur `use cache` dan Cache Components, celah penolakan
   SVG pada optimasi gambar, dan header internal yang bisa membuka cookie HttpOnly pada runtime Edge. FTM tidak memakai
