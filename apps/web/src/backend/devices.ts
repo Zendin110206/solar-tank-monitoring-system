@@ -1,0 +1,20 @@
+import "server-only";
+import { backendQuery } from "./client";
+import type { listDeviceRequestsForAdmin as listDeviceRequestsForAdminType } from "@/features/devices/server/device-request-service";
+export async function listDeviceRequestsForAdmin(
+  ...args: Parameters<typeof listDeviceRequestsForAdminType>
+) {
+  return backendQuery("deviceRequestsAdmin", args);
+}
+import type { listDeviceRequestsForUser as listDeviceRequestsForUserType } from "@/features/devices/server/device-request-service";
+export async function listDeviceRequestsForUser(
+  ...args: Parameters<typeof listDeviceRequestsForUserType>
+) {
+  return backendQuery("deviceRequestsUser", args);
+}
+import type { listDeviceHardwareProfiles as listDeviceHardwareProfilesType } from "@/features/devices/server/device-request-service";
+export async function listDeviceHardwareProfiles(
+  ...args: Parameters<typeof listDeviceHardwareProfilesType>
+) {
+  return backendQuery("hardwareProfiles", args);
+}

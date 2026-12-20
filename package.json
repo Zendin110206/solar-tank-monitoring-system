@@ -7,15 +7,15 @@
     "node": "24.x"
   },
   "scripts": {
-    "dev": "next dev",
+    "dev": "node scripts/start-backend.mjs dev",
     "dev:lan": "next dev --hostname 0.0.0.0 -p 3000",
     "dev:webpack": "next dev --webpack",
     "build": "next build",
-    "start": "next start",
+    "start": "node scripts/start-backend.mjs start",
     "lint": "eslint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && pnpm --filter @ftm/web typecheck",
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest --passWithNoTests",
     "test:integration": "vitest run --config vitest.integration.config.mts",
@@ -36,7 +36,12 @@
     "db:setup:mysql": "pnpm db:migrate:mysql && pnpm db:migrate:auth && pnpm db:migrate:auth-recovery && pnpm db:migrate:device-provisioning && pnpm db:migrate:device-request-fields && pnpm db:migrate:helpdesk && pnpm db:migrate:reading-rollup && pnpm db:migrate:auth-telegram && pnpm db:migrate:site-taxonomy && pnpm db:seed:mysql",
     "db:backup:mysql": "node scripts/backup-mysql.mjs",
     "auth:create-admin": "node scripts/create-auth-admin.mjs",
-    "check": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build"
+    "check": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm build:web",
+    "dev:backend": "node scripts/start-backend.mjs dev",
+    "start:backend": "node scripts/start-backend.mjs start",
+    "dev:web": "pnpm --filter @ftm/web dev",
+    "build:web": "pnpm --filter @ftm/web build && node scripts/check-web-boundary.mjs",
+    "start:web": "pnpm --filter @ftm/web start"
   },
   "dependencies": {
     "argon2": "^0.44.0",

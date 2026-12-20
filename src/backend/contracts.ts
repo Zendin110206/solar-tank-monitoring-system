@@ -1,0 +1,35 @@
+import type { getCurrentSessionUser as session } from "@/features/auth/server/auth-session";
+import type { isAccessRequestEnabled as settings } from "@/features/auth/server/auth-config";
+import type { createAdminActionCsrfToken as csrf } from "@/features/auth/server/auth-csrf";
+import type { getMonitoringStorageDriver as storage } from "@/features/monitoring/server/monitoring-storage";
+import type { getMonitoringReferenceData as reference } from "@/features/monitoring/server/monitoring-registry";
+import type { getMonitoringReferenceDataWithSource as referenceSource } from "@/features/monitoring/server/monitoring-registry";
+import type { listLatestMonitoringReadingsByTankWithSource as latestReadings } from "@/features/monitoring/server/monitoring-storage";
+import type { listMonitoringReadingsForTank as readings } from "@/features/monitoring/server/monitoring-storage";
+import type { listMonitoringReadingsForTankInRange as readingsRange } from "@/features/monitoring/server/monitoring-storage";
+import type { listCurrentUserSessions as sessions } from "@/features/auth/server/auth-service";
+import type { listAuthUsersForAdmin as users } from "@/features/auth/server/user-admin-service";
+import type { listPendingAccessRequests as pendingUsers } from "@/features/auth/server/user-admin-service";
+import type { listAuthAuditEvents as audit } from "@/features/auth/server/audit-service";
+import type { listDeviceRequestsForAdmin as deviceRequestsAdmin } from "@/features/devices/server/device-request-service";
+import type { listDeviceRequestsForUser as deviceRequestsUser } from "@/features/devices/server/device-request-service";
+import type { listDeviceHardwareProfiles as hardwareProfiles } from "@/features/devices/server/device-request-service";
+
+export type WebQueryResults = {
+  session: Awaited<ReturnType<typeof session>>;
+  settings: Awaited<ReturnType<typeof settings>>;
+  csrf: Awaited<ReturnType<typeof csrf>>;
+  storage: Awaited<ReturnType<typeof storage>>;
+  reference: Awaited<ReturnType<typeof reference>>;
+  referenceSource: Awaited<ReturnType<typeof referenceSource>>;
+  latestReadings: Awaited<ReturnType<typeof latestReadings>>;
+  readings: Awaited<ReturnType<typeof readings>>;
+  readingsRange: Awaited<ReturnType<typeof readingsRange>>;
+  sessions: Awaited<ReturnType<typeof sessions>>;
+  users: Awaited<ReturnType<typeof users>>;
+  pendingUsers: Awaited<ReturnType<typeof pendingUsers>>;
+  audit: Awaited<ReturnType<typeof audit>>;
+  deviceRequestsAdmin: Awaited<ReturnType<typeof deviceRequestsAdmin>>;
+  deviceRequestsUser: Awaited<ReturnType<typeof deviceRequestsUser>>;
+  hardwareProfiles: Awaited<ReturnType<typeof hardwareProfiles>>;
+};

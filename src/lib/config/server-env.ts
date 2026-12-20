@@ -6,6 +6,18 @@ import "server-only";
 // sehingga perubahan nilai saat tes tetap terbaca. Contoh nilai ada di .env.example.
 // Nilai yang boleh terlihat di browser (NEXT_PUBLIC_*) ada di public-env.ts.
 export const serverEnv = {
+  /** Rahasia khusus koneksi frontend ke backend; minimal 32 karakter. */
+  get FTM_RELAY_SECRET() {
+    return process.env.FTM_RELAY_SECRET;
+  },
+  /** Origin HTTPS backend PC, atau HTTP loopback untuk pengujian lokal. */
+  get FTM_BACKEND_URL() {
+    return process.env.FTM_BACKEND_URL;
+  },
+  /** Origin perangkat; terpisah dari alamat frontend dan tautan email. */
+  get DEVICE_INGEST_BASE_URL() {
+    return process.env.DEVICE_INGEST_BASE_URL;
+  },
   // Lingkungan aplikasi
   /** Diisi Next.js: "development", "production", atau "test". */
   get NODE_ENV() {

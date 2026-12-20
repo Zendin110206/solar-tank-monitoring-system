@@ -1,0 +1,170 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { NextRequest } from "next/server";
+import { relayApi } from "../relay";
+import { backendFetch } from "../transport";
+
+const fetchMock = vi.fn();
+beforeEach(() => {
+  vi.stubEnv("FTM_BACKEND_URL", "http://127.0.0.1:3001");
+  vi.stubEnv("FTM_RELAY_SECRET", "test-relay-secret-at-least-32-characters");
+  vi.stubGlobal("fetch", fetchMock);
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  vi.resetAllMocks();
+});
+describe("frontend API relay", () => {
+  it("blocks internal APIs and device ingest on the frontend", async () => {
+    for (const path of [
+      "/api/internal/query",
+      "/api/internal/action",
+      "/api/ingest",
+    ]) {
+      expect(
+        (await relayApi(new NextRequest(`https://web.example.test${path}`)))
+          .status,
+      ).toBe(404);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it("rejects cross-origin browser mutations before connecting to the PC", async () => {
+    const response = await relayApi(
+      new NextRequest("https://web.example.test/api/auth/logout", {
+        method: "POST",
+        headers: { origin: "https://evil.example" },
+      }),
+    );
+    expect(response.status).toBe(403);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it("accepts the real browser host when Next.js normalizes the internal URL", async () => {
+    fetchMock.mockResolvedValue(new Response('{"ok":true}'));
+    const response = await relayApi(
+      new NextRequest("http://localhost:3000/api/auth/logout", {
+        method: "POST",
+        headers: { host: "127.0.0.1:3000", origin: "http://127.0.0.1:3000" },
+      }),
+    );
+    expect(response.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+  it("forwards cookies and replaces spoofed relay credentials, then preserves all Set-Cookie headers", async () => {
+    const headers = new Headers({
+      "content-type": "application/json",
+      "content-encoding": "gzip",
+      "content-length": "999",
+    });
+    headers.append(
+      "set-cookie",
+      "session=abc; Path=/; HttpOnly; Secure; SameSite=Lax",
+    );
+    headers.append("set-cookie", "other=xyz; Path=/; HttpOnly");
+    fetchMock.mockResolvedValue(new Response('{"ok":true}', { headers }));
+    const response = await relayApi(
+      new NextRequest("https://web.example.test/api/auth/me", {
+        headers: {
+          cookie: "session=abc",
+          "x-ftm-relay-key": "attacker",
+          "x-forwarded-for": "attacker",
+          "x-vercel-forwarded-for": "192.0.2.1",
+        },
+      }),
+    );
+    const options = fetchMock.mock.calls[0][1];
+    expect(options.headers.get("cookie")).toBe("session=abc");
+    expect(options.headers.get("x-ftm-relay-key")).toBe(
+      "test-relay-secret-at-least-32-characters",
+    );
+    expect(options.headers.get("x-forwarded-for")).toBe("192.0.2.1");
+    expect(options.cache).toBe("no-store");
+    expect(options.redirect).toBe("manual");
+    expect(response.headers.getSetCookie()).toHaveLength(2);
+    expect(response.headers.has("content-encoding")).toBe(false);
+    expect(response.headers.has("content-length")).toBe(false);
+    expect(response.headers.has("x-ftm-relay-key")).toBe(false);
+    expect(await response.json()).toEqual({ ok: true });
+  });
+  it("rewrites the email verification redirect to the frontend", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(null, {
+        status: 307,
+        headers: { location: "http://127.0.0.1:3001/login?verified=1" },
+      }),
+    );
+    const response = await relayApi(
+      new NextRequest(
+        "https://web.example.test/api/auth/email/verify?token=test",
+      ),
+    );
+    expect(response.headers.get("location")).toBe(
+      "https://web.example.test/login?verified=1",
+    );
+  });
+  it("preserves an explicit frontend redirect from the backend behind a tunnel", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(null, {
+        status: 307,
+        headers: { location: "https://web.example.test/login?verified=0" },
+      }),
+    );
+    const response = await relayApi(
+      new NextRequest("https://web.example.test/api/auth/email/verify"),
+    );
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(
+      "https://web.example.test/login?verified=0",
+    );
+  });
+  it("blocks redirects to an unrelated origin", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(null, {
+        status: 307,
+        headers: { location: "https://evil.example/login" },
+      }),
+    );
+    expect(
+      (
+        await relayApi(
+          new NextRequest("https://web.example.test/api/auth/email/verify"),
+        )
+      ).status,
+    ).toBe(503);
+  });
+  it("preserves binary package downloads", async () => {
+    const bytes = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0, 0xff]);
+    fetchMock.mockResolvedValue(
+      new Response(bytes, {
+        headers: {
+          "content-type": "application/zip",
+          "content-disposition": 'attachment; filename="firmware.zip"',
+        },
+      }),
+    );
+    const response = await relayApi(
+      new NextRequest(
+        "https://web.example.test/api/device-packages/download?token=test",
+      ),
+    );
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes);
+    expect(response.headers.get("content-disposition")).toContain(
+      "firmware.zip",
+    );
+  });
+  it("returns an unavailable response without leaking backend details", async () => {
+    fetchMock.mockRejectedValue(new Error("secret upstream details"));
+    const response = await relayApi(
+      new NextRequest("https://web.example.test/api/auth/me"),
+    );
+    expect(response.status).toBe(503);
+    expect(await response.text()).not.toContain("secret upstream details");
+  });
+  it("rejects insecure nonlocal backend origins and absolute target paths", async () => {
+    vi.stubEnv("FTM_BACKEND_URL", "http://external.example");
+    await expect(backendFetch("/api/health", new Headers())).rejects.toThrow();
+    await expect(
+      backendFetch("https://external.example/api/health", new Headers()),
+    ).rejects.toThrow();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
