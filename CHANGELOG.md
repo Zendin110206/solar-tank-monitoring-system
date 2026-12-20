@@ -11,8 +11,13 @@ dirilis ke `main`.
 
 ### Diubah
 
+- Dua tes hash kata sandi (argon2id dan PBKDF2 lama) diberi batas waktu 30 detik. Saat semua berkas tes berjalan
+  paralel di mesin yang sibuk, tes itu bisa melewati batas bawaan 5 detik walau sendirian selesai di bawah 1 detik.
+  Isi pemeriksaannya tidak berubah.
+
 - Perbarui alat pemeriksa pesan commit, format kode, dan tes, termasuk Vite 8.4.4 serta Vitest 5.1.2.
   Versi turunan cross-spawn, minimatch, dan semver dikunci ke rilis perbaikan keamanan.
+
 - Alat pengembangan diperbarui: Prettier 3.9.10 ke 3.10.1 dan Vite (dipakai Vitest untuk menjalankan tes) 8.3.6 ke 8.3.8.
   Format kode tidak berubah, dan aplikasi yang dipakai pengguna tidak terpengaruh.
 
