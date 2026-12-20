@@ -210,8 +210,12 @@ function FirmwareChoiceField({
         name="firmwareTemplateId"
       >
         {choices.map((template) => (
-          <option key={template.id} value={template.id}>
-            Firmware {template.version} · {template.displayName}
+          <option
+            key={template.id}
+            title={template.displayName}
+            value={template.id}
+          >
+            Firmware {template.version}
           </option>
         ))}
       </SelectField>
