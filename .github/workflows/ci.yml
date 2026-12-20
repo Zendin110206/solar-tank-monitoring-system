@@ -56,7 +56,8 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      # Tes logika firmware v2 dan simulasi 24 jam, dikompilasi dengan g++ bawaan runner.
+      # Tes logika firmware v2 dan simulasi 24 jam (g++ bawaan runner), lalu bukti pemeriksaan
+      # sertifikat TLS dengan server HTTPS lokal dan CA uji sekali pakai (openssl bawaan runner).
       # Kompilasi untuk ESP8266 (arduino-cli) tetap dijalankan lokal: pnpm firmware:compile.
       - name: Run firmware host tests
         run: node scripts/firmware-host-test.mjs

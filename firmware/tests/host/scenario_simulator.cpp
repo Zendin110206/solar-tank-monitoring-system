@@ -15,6 +15,7 @@
 #include "ftm_v2_config.h"
 #include "measurement_filter.h"
 #include "report_policy.h"
+#include "security_policy.h"
 #include "tank_geometry.h"
 
 using namespace ftm;
@@ -48,10 +49,14 @@ struct Scenario {
   std::function<bool(uint32_t)> sensorBlind; // semua pantulan gagal
   std::function<bool(uint32_t)> serverDown;  // kiriman gagal
   std::vector<uint32_t> rebootsAtMs;
+  std::function<bool(uint32_t)> clockNotSet;  // jam belum disetel NTP: kiriman https ditahan
 };
 
 struct Result {
   uint32_t reports = 0;          // jumlah kiriman (satu kiriman bisa 1-3 percobaan HTTP)
+  uint32_t heldByClock = 0;      // kiriman yang ditahan karena jam belum disetel (tanpa HTTP)
+  uint32_t sentWhileClockNotSet = 0;  // harus 0
+  uint32_t firstSuccessMs = 0;   // waktu kiriman sukses pertama sejak menyala
   uint32_t httpAttempts = 0;
   uint32_t byReason[5] = {0, 0, 0, 0, 0};
   uint32_t invalidMeasurements = 0;
@@ -134,11 +139,23 @@ Result runScenario(const TankGeometry &tank, const Scenario &scenario, uint32_t 
 
     if (reason != REPORT_NONE) {
       if (!echo.valid) result.reportsWithoutValidMeasurement++;
-      const bool down = scenario.serverDown && scenario.serverDown(t);
-      result.reports++;
-      result.httpAttempts += down ? SOLARTANK_POST_RETRY_COUNT : 1;
-      recordReportResult(state, config, t, reason, !down, level.volumeLiter);
-      if (!down) {
+      // Sama dengan sketsa: sebelum menyambung, jam diperiksa (security_policy.h).
+      const bool clockNotSet = scenario.clockNotSet && scenario.clockNotSet(t);
+      const uint32_t epoch = clockNotSet ? t / 1000UL : SOLARTANK_CLOCK_MIN_EPOCH + t / 1000UL;
+      const bool held = checkBeforeSend(CONNECTION_HTTPS_VERIFIED, epoch, SOLARTANK_CLOCK_MIN_EPOCH, true) !=
+                        SEND_ALLOWED;
+      const bool down = !held && scenario.serverDown && scenario.serverDown(t);
+      if (held) {
+        result.heldByClock++;
+      } else {
+        result.reports++;
+        result.httpAttempts += down ? SOLARTANK_POST_RETRY_COUNT : 1;
+      }
+      const bool sent = !held && !down;
+      recordReportResult(state, config, t, reason, sent, level.volumeLiter);
+      if (sent) {
+        if (clockNotSet) result.sentWhileClockNotSet++;
+        if (!haveReported) result.firstSuccessMs = t;
         result.byReason[reason]++;
         haveReported = true;
         lastReportedTrueLiter = trueLiter;
@@ -159,7 +176,8 @@ Result runScenario(const TankGeometry &tank, const Scenario &scenario, uint32_t 
     // Perubahan besar yang dibiarkan terlalu lama tanpa laporan dihitung sebagai
     // terlewat. Waktu sensor buta atau server mati tidak dihitung (alat tidak
     // bisa tahu atau tidak bisa mengirim).
-    const bool excused = blind || (scenario.serverDown && scenario.serverDown(t));
+    const bool excused = blind || (scenario.serverDown && scenario.serverDown(t)) ||
+                         (scenario.clockNotSet && scenario.clockNotSet(t));
     const float gap = std::fabs(trueLiter - lastReportedTrueLiter);
     if (haveReported && !excused && gap > result.maxGapLiter) result.maxGapLiter = gap;
     if (haveReported && !excused && gap >= config.changeThresholdLiter + noiseMarginLiter) {
@@ -188,7 +206,7 @@ std::vector<Scenario> buildScenarios(const TankGeometry &tank) {
   const float base = cap * 0.60f;
   std::vector<Scenario> list;
 
-  list.push_back({"a", "stabil, riak +-1 cm", [=](uint32_t) { return base; }, 0.0f, nullptr, nullptr, {}});
+  list.push_back({"a", "stabil, riak +-1 cm", [=](uint32_t) { return base; }, 0.0f, nullptr, nullptr, {}, nullptr});
 
   list.push_back({"b", "isi ulang +30% dalam 5 menit",
                   [=](uint32_t t) {
@@ -197,7 +215,7 @@ std::vector<Scenario> buildScenarios(const TankGeometry &tank) {
                     if (t >= end) return base + 0.30f * cap;
                     return base + 0.30f * cap * float(t - start) / float(end - start);
                   },
-                  0.0f, nullptr, nullptr, {}});
+                  0.0f, nullptr, nullptr, {}, nullptr});
 
   // Genset 4 jam dengan konsumsi 3% kapasitas per jam (1200 L -> 36 L/jam).
   list.push_back({"c", "genset jalan 4 jam, turun pelan",
@@ -208,7 +226,7 @@ std::vector<Scenario> buildScenarios(const TankGeometry &tank) {
                     if (t >= end) return base - perMs * float(end - start);
                     return base - perMs * float(t - start);
                   },
-                  0.0f, nullptr, nullptr, {}});
+                  0.0f, nullptr, nullptr, {}, nullptr});
 
   list.push_back({"d", "turun mendadak -20% dalam 1 menit",
                   [=](uint32_t t) {
@@ -217,7 +235,7 @@ std::vector<Scenario> buildScenarios(const TankGeometry &tank) {
                     if (t >= end) return base - 0.20f * cap;
                     return base - 0.20f * cap * float(t - start) / float(end - start);
                   },
-                  0.0f, nullptr, nullptr, {}});
+                  0.0f, nullptr, nullptr, {}, nullptr});
 
   // 30% pantulan hilang acak, tiga kali sensor buta 10 menit, dan isi ulang
   // yang terjadi saat sensor sedang buta.
@@ -229,7 +247,7 @@ std::vector<Scenario> buildScenarios(const TankGeometry &tank) {
                            (t >= hours(6.0f) && t < hours(6.0f) + 600000UL) ||
                            (t >= hours(20.0f) && t < hours(20.0f) + 600000UL);
                   },
-                  nullptr, {}});
+                  nullptr, {}, nullptr});
 
   list.push_back({"f", "restart di tengah (2x), saat stabil dan saat turun",
                   [=](uint32_t t) {
@@ -238,7 +256,7 @@ std::vector<Scenario> buildScenarios(const TankGeometry &tank) {
                     if (t >= end) return base - 0.10f * cap;
                     return base - 0.10f * cap * float(t - start) / float(end - start);
                   },
-                  0.0f, nullptr, nullptr, {hours(12.0f), hours(14.5f)}});
+                  0.0f, nullptr, nullptr, {hours(12.0f), hours(14.5f)}, nullptr});
 
   list.push_back({"g", "server mati 10 menit saat isi ulang",
                   [=](uint32_t t) {
@@ -248,7 +266,20 @@ std::vector<Scenario> buildScenarios(const TankGeometry &tank) {
                     return base + 0.30f * cap * float(t - start) / float(end - start);
                   },
                   0.0f, nullptr,
-                  [](uint32_t t) { return t >= hours(9.0f) && t < hours(9.0f) + 600000UL; }, {}});
+                  [](uint32_t t) { return t >= hours(9.0f) && t < hours(9.0f) + 600000UL; }, {}, nullptr});
+
+  // Alat menyala tanpa jam (NTP belum menjawab) selama 10 menit, dan isi ulang
+  // terjadi di menit ke-4. Kiriman https ditahan; pengukuran tetap tiap 20 detik.
+  // Begitu jam benar, BOOT terkirim dengan isi tangki terbaru (sudah termasuk
+  // isi ulang), jadi tidak ada perubahan yang hilang.
+  list.push_back({"h", "jam belum disetel 10 menit setelah nyala, isi ulang di menit ke-4",
+                  [=](uint32_t t) {
+                    const uint32_t start = 4UL * 60000UL, end = start + 5UL * 60000UL;
+                    if (t < start) return base;
+                    if (t >= end) return base + 0.30f * cap;
+                    return base + 0.30f * cap * float(t - start) / float(end - start);
+                  },
+                  0.0f, nullptr, nullptr, {}, [](uint32_t t) { return t < 10UL * 60000UL; }});
   return list;
 }
 
@@ -293,10 +324,16 @@ int main() {
                   r.byReason[REPORT_CHANGE], r.byReason[REPORT_FAST], r.byReason[REPORT_HEARTBEAT],
                   r.invalidMeasurements, r.reportsWithoutValidMeasurement, delay, r.maxGapLiter,
                   r.missedChanges);
-      if (r.delayedByServerMs > 0) {
+      if (r.delayedByServerMs > 0 && r.heldByClock == 0) {
         std::printf("|  catatan (%s): CHANGE yang gagal karena server mati terkirim %lu s setelah konfirmasi, "
                     "begitu server hidup |  |  |  |  |  |  |  |  |  |  |  |\n",
                     scenario.code, (unsigned long)(r.delayedByServerMs / 1000UL));
+      }
+      if (r.heldByClock > 0) {
+        std::printf("|  catatan (%s): %u kiriman ditahan karena jam belum disetel (tanpa koneksi), 0 terkirim "
+                    "selama itu; BOOT terkirim %lu s setelah menyala dengan isi tangki terbaru |  |  |  |  |  |  "
+                    "|  |  |  |  |  |\n",
+                    scenario.code, r.heldByClock, (unsigned long)(r.firstSuccessMs / 1000UL));
       }
 
       if (r.reportsWithoutValidMeasurement != 0) failures++;
@@ -309,8 +346,14 @@ int main() {
           (r.byReason[REPORT_CHANGE] == 0 || r.byReason[REPORT_FAST] == 0)) {
         failures++;
       }
-      if (code != "g" && r.maxDelayAfterFirstSeenMs > MAX_DELAY_AFTER_CONFIRM_MS) failures++;
+      if (code != "g" && code != "h" && r.maxDelayAfterFirstSeenMs > MAX_DELAY_AFTER_CONFIRM_MS) failures++;
       if (std::string(scenario.code) == "f" && r.byReason[REPORT_BOOT] != 3) failures++;
+      // Jam belum disetel: tidak ada yang terkirim selama itu, kiriman memang
+      // ditahan, BOOT tetap sekali dan terkirim tepat saat jam benar.
+      if (code == "h" && (r.sentWhileClockNotSet != 0 || r.heldByClock == 0 || r.byReason[REPORT_BOOT] != 1 ||
+                          r.firstSuccessMs != 10UL * 60000UL)) {
+        failures++;
+      }
     }
     std::printf("\n");
   }

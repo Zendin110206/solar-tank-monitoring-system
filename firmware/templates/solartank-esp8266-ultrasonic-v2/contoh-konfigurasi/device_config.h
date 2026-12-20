@@ -32,6 +32,10 @@
 #define SOLARTANK_DIESEL_ENGINE_CAPACITY_KVA 40
 #define SOLARTANK_COS_PHI 0.8
 
+// Firmware v2 selalu memeriksa sertifikat server untuk alamat https://. Jangan
+// menambahkan SOLARTANK_TLS_INSECURE_LAB di sini: saklar itu hanya untuk uji lab,
+// dan `pnpm firmware:compile` menolaknya kecuali diminta dengan sengaja.
+
 // Firmware v2 menolak kompilasi tanpa sandi OTA. Ganti dengan sandi sungguhan
 // (minimal 8 karakter) di komputer teknisi, jangan disimpan ke Git.
 #define SOLARTANK_OTA_PASSWORD "ganti-sandi-ota"

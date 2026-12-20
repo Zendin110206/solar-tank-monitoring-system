@@ -2,22 +2,32 @@
 // Tidak pernah mengunggah ke alat.
 //
 //   pnpm firmware:compile
+//   pnpm firmware:compile --izinkan-tls-lab   (lihat langkah 2)
 //
 // Butuh arduino-cli dengan core esp8266:esp8266 terpasang. Pakai variabel
 // ARDUINO_CLI bila arduino-cli tidak ada di PATH. FQBN bisa diganti lewat
 // FTM_FIRMWARE_FQBN (bawaan esp8266:esp8266:nodemcuv2).
 //
 // Langkah:
-// 1. Kompilasi dengan contoh konfigurasi (harus berhasil), lalu cetak ukuran
-//    flash dan RAM dari keluaran kompilator.
-// 2. Kompilasi ulang tanpa SOLARTANK_OTA_PASSWORD (harus GAGAL), untuk
+// 1. Kompilasi dengan contoh konfigurasi (harus berhasil, tanpa peringatan),
+//    lalu cetak ukuran flash dan RAM dari keluaran kompilator.
+// 2. Saklar lab SOLARTANK_TLS_INSECURE_LAB (koneksi https tanpa memeriksa
+//    sertifikat). Konfigurasi yang menyalakannya DITOLAK sebelum kompilasi,
+//    kecuali skrip dijalankan dengan --izinkan-tls-lab. Untuk bukti, skrip
+//    memastikan penolakan itu bekerja, lalu dengan sengaja mengompilasi varian
+//    lab: harus berhasil, memberi peringatan kompilator, dan programnya memuat
+//    peringatan yang dicetak saat alat menyala.
+// 3. Kompilasi ulang tanpa SOLARTANK_OTA_PASSWORD (harus GAGAL), untuk
 //    membuktikan firmware menolak OTA tanpa sandi.
+//
+// Hasil antara disimpan di folder sementara sistem (ftm-firmware-compile)
+// supaya kompilasi berikutnya lebih cepat. Folder itu aman dihapus kapan saja.
 
 import { spawnSync } from "node:child_process";
 import {
   copyFileSync,
+  existsSync,
   mkdirSync,
-  mkdtempSync,
   readFileSync,
   readdirSync,
   rmSync,
@@ -36,10 +46,40 @@ const exampleFolder = path.join(v2Folder, "contoh-konfigurasi");
 const sketchName = "solar_tank_firmware";
 const cli = process.env.ARDUINO_CLI || "arduino-cli";
 const fqbn = process.env.FTM_FIRMWARE_FQBN || "esp8266:esp8266:nodemcuv2";
-const OTA_GUARD_MESSAGE = "Isi SOLARTANK_OTA_PASSWORD";
+const cacheFolder = path.join(tmpdir(), "ftm-firmware-compile");
+const sketchDir = path.join(cacheFolder, "sketsa", sketchName);
+const buildDir = path.join(cacheFolder, "build");
 
-function prepareSketch(workDir, { withOtaPassword }) {
-  const sketchDir = path.join(workDir, sketchName);
+const OTA_GUARD_MESSAGE = "Isi SOLARTANK_OTA_PASSWORD";
+const LAB_SWITCH = "SOLARTANK_TLS_INSECURE_LAB";
+const LAB_BOOT_WARNING = "PERINGATAN: FIRMWARE LAB";
+const ALLOW_LAB_FLAG = "--izinkan-tls-lab";
+
+// Saklar lab aktif bila ada #define SOLARTANK_TLS_INSECURE_LAB bernilai selain 0.
+export function labSwitchEnabled(sourceText) {
+  const pattern = new RegExp(
+    `^\\s*#\\s*define\\s+${LAB_SWITCH}\\s+(\\S+)`,
+    "gm",
+  );
+  for (const match of sourceText.matchAll(pattern)) {
+    if (match[1] !== "0") return true;
+  }
+  return false;
+}
+
+// Penjaga sebelum kompilasi: tolak saklar lab kecuali diizinkan dengan sengaja.
+export function checkLabSwitch(folder, { allowLab }) {
+  const enabledIn = readdirSync(folder).filter(
+    (name) =>
+      (name.endsWith(".h") || name.endsWith(".ino")) &&
+      labSwitchEnabled(readFileSync(path.join(folder, name), "utf8")),
+  );
+  if (enabledIn.length === 0) return { ok: true, enabledIn };
+  return { ok: allowLab, enabledIn };
+}
+
+function prepareSketch({ withOtaPassword = true, labSwitch = false } = {}) {
+  rmSync(sketchDir, { recursive: true, force: true });
   mkdirSync(sketchDir, { recursive: true });
   for (const name of readdirSync(v2Folder)) {
     if (name.endsWith(".ino") || name.endsWith(".h")) {
@@ -60,11 +100,14 @@ function prepareSketch(workDir, { withOtaPassword }) {
       "",
     );
   }
+  if (labSwitch) {
+    deviceConfig += `\n#define ${LAB_SWITCH} 1\n`;
+  }
   writeFileSync(path.join(sketchDir, "device_config.h"), deviceConfig);
-  return sketchDir;
 }
 
-function compile(sketchDir, buildDir) {
+function compile() {
+  mkdirSync(buildDir, { recursive: true });
   const result = spawnSync(
     cli,
     [
@@ -80,60 +123,139 @@ function compile(sketchDir, buildDir) {
     { encoding: "utf8" },
   );
   if (result.error) throw result.error;
+  const output = `${result.stdout ?? ""}${result.stderr ?? ""}`;
   return {
     status: result.status ?? 1,
-    output: `${result.stdout ?? ""}${result.stderr ?? ""}`,
+    output,
+    warnings: output
+      .split(/\r?\n/)
+      .filter((line) => /warning:/.test(line) && line.includes(sketchName)),
   };
 }
 
-function main() {
-  const workDir = mkdtempSync(path.join(tmpdir(), "ftm-firmware-compile-"));
-  try {
-    console.log(
-      `Kompilasi firmware v2 (${fqbn}) dengan konfigurasi contoh ...`,
+function sizeLines(output) {
+  return output
+    .split(/\r?\n/)
+    .filter((line) =>
+      /(Sketch uses|Global variables use|IROM|IRAM|DATA|RODATA|BSS|used \d+ \/ \d+ bytes)/.test(
+        line,
+      ),
     );
-    const ok = compile(
-      prepareSketch(path.join(workDir, "contoh"), { withOtaPassword: true }),
-      path.join(workDir, "build-contoh"),
-    );
-    if (ok.status !== 0) {
-      console.error(ok.output);
-      console.error("Kompilasi firmware v2 GAGAL.");
-      return 1;
-    }
-    const sizeLines = ok.output
-      .split(/\r?\n/)
-      .filter((line) =>
-        /(Sketch uses|Global variables use|IROM|IRAM|DATA|RODATA|BSS|used \d+ \/ \d+ bytes)/.test(
-          line,
-        ),
-      );
-    console.log(sizeLines.join("\n"));
-    const warnings = ok.output
-      .split(/\r?\n/)
-      .filter((line) => /warning:/.test(line) && line.includes(sketchName));
-    console.log(
-      warnings.length === 0
-        ? "Tidak ada peringatan kompilator pada berkas firmware v2."
-        : `Peringatan kompilator:\n${warnings.join("\n")}`,
-    );
+}
 
-    console.log("\nKompilasi tanpa sandi OTA (harus ditolak) ...");
-    const guard = compile(
-      prepareSketch(path.join(workDir, "tanpa-ota"), {
-        withOtaPassword: false,
-      }),
-      path.join(workDir, "build-tanpa-ota"),
+function binaryContains(text) {
+  const binary = path.join(buildDir, `${sketchName}.ino.bin`);
+  return existsSync(binary) && readFileSync(binary).includes(Buffer.from(text));
+}
+
+function compileExample({ labAllowed }) {
+  console.log(
+    `1. Kompilasi firmware v2 (${fqbn}) dengan konfigurasi contoh ...`,
+  );
+  prepareSketch();
+  const ok = compile();
+  if (labAllowed) {
+    // Konfigurasi contoh sengaja disunting ke mode lab dan diizinkan.
+    console.log(sizeLines(ok.output).join("\n"));
+    console.log(
+      `PERINGATAN: ${ALLOW_LAB_FLAG} dipakai. Program ini TIDAK memeriksa sertifikat server. Hanya untuk lab.`,
     );
-    if (guard.status === 0 || !guard.output.includes(OTA_GUARD_MESSAGE)) {
-      console.error(guard.output);
-      console.error("Firmware v2 TIDAK menolak sandi OTA kosong.");
+    return ok.status === 0;
+  }
+  if (ok.status !== 0) {
+    console.error(ok.output);
+    console.error("Kompilasi firmware v2 GAGAL.");
+    return false;
+  }
+  console.log(sizeLines(ok.output).join("\n"));
+  if (ok.warnings.length > 0) {
+    console.error(`Peringatan kompilator:\n${ok.warnings.join("\n")}`);
+    return false;
+  }
+  if (binaryContains(LAB_BOOT_WARNING)) {
+    console.error(
+      "Firmware contoh memuat peringatan mode lab. Seharusnya tidak.",
+    );
+    return false;
+  }
+  console.log(
+    "Tidak ada peringatan kompilator pada berkas firmware v2; sertifikat server diperiksa (bukan mode lab).",
+  );
+  return true;
+}
+
+function checkLabSwitchGuard({ allowLab }) {
+  console.log(`\n2. Saklar lab ${LAB_SWITCH} ...`);
+  prepareSketch();
+  if (!checkLabSwitch(sketchDir, { allowLab: false }).ok) {
+    console.error(
+      `Konfigurasi contoh menyalakan ${LAB_SWITCH}. Kembalikan ke bawaan.`,
+    );
+    return false;
+  }
+  prepareSketch({ labSwitch: true });
+  const refused = checkLabSwitch(sketchDir, { allowLab: false });
+  if (refused.ok || refused.enabledIn.length === 0) {
+    console.error("Penjaga saklar lab TIDAK menolak konfigurasi lab.");
+    return false;
+  }
+  console.log(
+    `Tanpa ${ALLOW_LAB_FLAG}: konfigurasi lab ditolak sebelum kompilasi (${refused.enabledIn.join(", ")}).`,
+  );
+
+  // Bukti bahwa varian lab memang bisa dibuat bila diminta dengan sengaja.
+  if (!checkLabSwitch(sketchDir, { allowLab: true }).ok) return false;
+  const lab = compile();
+  const labWarning = lab.warnings.some((line) => line.includes(LAB_SWITCH));
+  if (lab.status !== 0 || !labWarning || !binaryContains(LAB_BOOT_WARNING)) {
+    console.error(lab.output);
+    console.error(
+      "Varian lab harus terkompilasi dengan peringatan kompilator dan peringatan saat menyala.",
+    );
+    return false;
+  }
+  console.log(
+    "Varian lab (diminta dengan sengaja untuk bukti): terkompilasi, kompilator memberi peringatan, " +
+      `dan program mencetak "${LAB_BOOT_WARNING}" saat menyala.`,
+  );
+  if (allowLab) {
+    console.log(`${ALLOW_LAB_FLAG} dipakai: konfigurasi lab diizinkan.`);
+  }
+  return true;
+}
+
+function checkOtaPasswordGuard() {
+  console.log("\n3. Kompilasi tanpa sandi OTA (harus ditolak) ...");
+  prepareSketch({ withOtaPassword: false });
+  const guard = compile();
+  if (guard.status === 0 || !guard.output.includes(OTA_GUARD_MESSAGE)) {
+    console.error(guard.output);
+    console.error("Firmware v2 TIDAK menolak sandi OTA kosong.");
+    return false;
+  }
+  console.log(
+    `Ditolak sesuai harapan: "${OTA_GUARD_MESSAGE} (minimal 8 karakter) sebelum kompilasi."`,
+  );
+  return true;
+}
+
+function main() {
+  const allowLab = process.argv.includes(ALLOW_LAB_FLAG);
+  try {
+    prepareSketch();
+    const guard = checkLabSwitch(sketchDir, { allowLab });
+    if (!guard.ok) {
+      console.error(
+        `Konfigurasi contoh menyalakan ${LAB_SWITCH} (${guard.enabledIn.join(", ")}): sertifikat server tidak akan ` +
+          `diperiksa. Ditolak. Jalankan dengan ${ALLOW_LAB_FLAG} hanya untuk uji lab yang disengaja.`,
+      );
       return 1;
     }
-    console.log(
-      `Ditolak sesuai harapan: "${OTA_GUARD_MESSAGE} (minimal 8 karakter) sebelum kompilasi."`,
-    );
-    return warnings.length === 0 ? 0 : 1;
+    if (!compileExample({ labAllowed: guard.enabledIn.length > 0 })) return 1;
+    if (guard.enabledIn.length > 0) return 0;
+    if (!checkLabSwitchGuard({ allowLab })) return 1;
+    if (!checkOtaPasswordGuard()) return 1;
+    return 0;
   } catch (error) {
     if (error && error.code === "ENOENT") {
       console.error(
@@ -142,9 +264,11 @@ function main() {
       return 1;
     }
     throw error;
-  } finally {
-    rmSync(workDir, { recursive: true, force: true });
   }
 }
 
-process.exitCode = main();
+const calledDirectly =
+  process.argv[1] !== undefined &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (calledDirectly) process.exitCode = main();
