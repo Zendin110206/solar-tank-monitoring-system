@@ -19,7 +19,7 @@ tidak perlu diubah, karena isi kirimannya sama persis dengan v1.
 | Hal                                        | v1                                                 | v2                                                                                                      | Dampak                                                                          |
 | ------------------------------------------ | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | Mengukur                                   | Setiap putaran program (kira-kira 0,3 detik)       | Setiap 20 detik                                                                                         | Sama cepat untuk melihat perubahan, lebih ringan untuk alat                     |
-| Mengirim                                   | Setiap 20 detik, 4.320 kali per hari               | Saat menyala, saat volume berubah, 5 menit setelah perubahan, dan tanda hidup tiap 2 menit              | Kondisi stabil: 720 kiriman per hari (83% lebih sedikit)                        |
+| Mengirim                                   | Setiap 20 detik, 4.320 kali per hari               | Saat menyala, saat volume berubah, 5 menit setelah perubahan, dan tanda hidup tiap 2 menit              | Simulasi kondisi stabil: 720 kiriman per hari (83% lebih sedikit)               |
 | Pengukuran valid                           | Cukup 1 dari 5 pantulan, diambil nilai tengah atas | Minimal 3 dari 5 pantulan, diambil median                                                               | Satu pantulan nyasar tidak bisa dikirim sebagai isi tangki                      |
 | Pengukuran tidak valid                     | Tidak dikirim                                      | Tidak pernah dikirim                                                                                    | Server lama tidak menerima jarak kosong (yang akan dibaca sebagai tangki penuh) |
 | Kiriman gagal                              | Dibuang setelah 3 percobaan                        | Kiriman saat menyala dan kiriman perubahan disimpan di RAM, lalu dicoba lagi pada pengukuran berikutnya | Kejadian penting tidak hilang karena jaringan putus sebentar                    |
@@ -112,6 +112,15 @@ batas, v2 kembali ke nilai kompilasi.
 
 ## Syarat sebelum alat dipasangi v2
 
+Firmware v2 **belum boleh dipasang di alat lapangan** sampai tiga syarat ini terpenuhi:
+
+1. **Pemeriksaan sertifikat TLS sudah ada.** v2 masih memakai `setInsecure()`, sama dengan v1,
+   jadi alat belum memeriksa bahwa server yang dihubunginya benar. Ini penghambat rilis ke alat
+   nyata, bukan sekadar catatan. Pengembangan dan uji logika dengan konfigurasi contoh yang
+   terpisah tetap boleh.
+2. **Uji meja dengan alat sungguhan lulus** (sensor, Wi-Fi, listrik padam, LittleFS, OTA).
+3. **Interval tersimpan di daftar perangkat sudah 120 detik** untuk alat itu (lihat di bawah).
+
 Dashboard menentukan status alat dari `expected_report_interval_sec` yang **tersimpan di daftar
 perangkat** (tabel `monitoring_devices`), bukan dari isi kiriman. Nilai itu diisi saat pengajuan
 perangkat disetujui, dari profil perangkat keras (20 detik). Aturan di
@@ -146,7 +155,9 @@ Contoh payload hasil tes disimpan di `firmware/tests/fixtures/`. Tes server
 `/api/ingest` dan memastikan baris yang tersimpan sama dengan kiriman v1.
 
 Hasil simulasi per 20 Desember 2026 (tangki balok 1.200 L; tangki harian 242,5 L memberi angka
-kiriman yang sama):
+kiriman yang sama). Angka ini berlaku untuk tujuh keadaan buatan di bawah, bukan janji untuk semua
+keadaan lapangan. Riak sensor nyata yang lebih besar dari ±1 cm, atau isi tangki yang sering
+berubah, menambah jumlah kiriman; angka lapangan baru diketahui dari uji alat:
 
 | Keadaan                                        | Kiriman per hari | Dibanding v1 | Catatan                                                           |
 | ---------------------------------------------- | ---------------- | ------------ | ----------------------------------------------------------------- |
@@ -177,7 +188,8 @@ perangkat itu, lalu isi `SOLARTANK_WIFI_SSID`, `SOLARTANK_WIFI_PASSWORD`, dan
 
 - **TLS belum memeriksa sertifikat server**, sama dengan v1 (`setInsecure`). Koneksi tetap
   terenkripsi, tetapi alat belum bisa memastikan lawan bicaranya server yang benar.
-  Pemeriksaan sertifikat direncanakan di paket berikutnya.
+  Pemeriksaan sertifikat direncanakan di paket berikutnya dan menjadi syarat sebelum v2 dipasang
+  di alat lapangan.
 - **Belum ada konfigurasi jarak jauh.** Pengaturan diubah lewat kabel serial atau kompilasi
   ulang.
 - **Belum ada penyimpanan kiriman di berkas.** Selama server mati, hanya kiriman BOOT atau
