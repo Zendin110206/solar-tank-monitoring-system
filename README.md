@@ -251,6 +251,8 @@ penerimaan data yang bisa dicoba. Login dan seluruh dashboard membutuhkan MySQL.
 | `pnpm test`                                                       | Menjalankan tes otomatis (Vitest)                                                                                                              |
 | `pnpm test:integration`                                           | Menjalankan tes integrasi terhadap MySQL lokal (butuh `FTM_TEST_MYSQL_URL`, lihat CONTRIBUTING)                                                |
 | `pnpm simulate:device`                                            | Mengirim data perangkat contoh ke server lokal                                                                                                 |
+| `pnpm firmware:test`                                              | Tes firmware v2 dan simulasi 24 jam di komputer (butuh `g++`), termasuk perbandingan dengan firmware v1                                        |
+| `pnpm firmware:compile`                                           | Kompilasi firmware v2 untuk NodeMCU dengan konfigurasi contoh (butuh `arduino-cli` dan core ESP8266), tanpa mengunggah ke alat                 |
 | `pnpm db:setup:mysql`                                             | Membuat tabel dan data contoh di database lokal yang masih kosong                                                                              |
 | `pnpm db:migrate:*`                                               | Menjalankan satu migrasi (skrip perubahan struktur database)                                                                                   |
 | `pnpm auth:create-admin`                                          | Membuat akun admin pertama                                                                                                                     |
@@ -269,7 +271,9 @@ penerimaan data yang bisa dicoba. Login dan seluruh dashboard membutuhkan MySQL.
 │   └── seeds/            # data contoh khusus pengembangan
 ├── deploy/local/         # MySQL dan penangkap email untuk laptop
 ├── docs/                 # dokumentasi; mulai dari docs/README.md
-├── firmware/templates/   # templat firmware perangkat v1 (dibekukan)
+├── firmware/
+│   ├── templates/        # firmware v1 (dibekukan) dan v2 hemat kirim (lihat docs/firmware-v2.md)
+│   └── tests/            # tes dan simulasi firmware v2 di komputer
 ├── scripts/              # migrasi, simulator, peluncur backend, alat operasional
 └── src/
     ├── app/              # API backend (route handler Next.js), termasuk /api/ingest

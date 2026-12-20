@@ -9,6 +9,16 @@ dirilis ke `main`.
 
 ## [Belum dirilis]
 
+### Ditambahkan
+
+- Templat firmware v2 "hemat kirim" di samping v1 (`firmware/templates/solartank-esp8266-ultrasonic-v2/`). Alat tetap
+  mengukur tiap 20 detik, tetapi hanya mengirim saat menyala, saat volume berubah, 5 menit setelah perubahan, dan
+  tanda hidup tiap 2 menit (simulasi kondisi stabil: 720 kiriman per hari, 83% lebih sedikit dari v1). Pengukuran
+  valid butuh minimal 3 dari 5 pantulan, pengaturan bisa disimpan di LittleFS, dan OTA wajib bersandi. Isi kiriman sama
+  persis dengan v1, jadi server tidak berubah. Pembuat paket firmware masih v1, dan v2 belum diuji di alat fisik.
+  Perintah baru: `pnpm firmware:test` (tes dan simulasi di komputer, juga dijalankan CI) dan `pnpm firmware:compile`
+  (kompilasi ESP8266 lokal). Penjelasan di [docs/firmware-v2.md](docs/firmware-v2.md).
+
 ### Diubah
 
 - Database yang belum punya perangkat kini menampilkan petunjuk "Belum ada perangkat terdaftar" dengan tombol
