@@ -391,6 +391,10 @@ dengan alasan yang tertulis; nama tanpa awalan berada di `src/features/`, nama h
 | `dashboard/detail/page.tsx`, `dashboard/ringkas/tanks/[tankId]/page.tsx`, `dashboard/tanks/[tankId]/page.tsx`, `dashboard/admin/users/page.tsx`                                                                                                                                                                                                                                                                                                                                                    | Satu komponen halaman dengan markup panjang. Bagian yang dipakai ulang sudah dipisah; pemecahan lanjutan baru berguna saat tampilan dibenahi.                                               |
 | `dashboard/devices/request/device-request-form.tsx`, `dashboard/admin/device-requests/admin-device-requests-panel.tsx`, `dashboard/admin/users/admin-action-controls.tsx`, `dashboard/account/security/security-panel.tsx`, `monitoring/components/simple-dashboard-cards.tsx`, `monitoring/components/simple-tank-volume-chart.tsx`, `monitoring/components/operational-map.tsx`, `monitoring/components/simple-dashboard-map.tsx`, `monitoring/components/tank-3d/horizontal-cylinder-scene.tsx` | Satu komponen interaktif beserta keadaannya. Pemecahannya ditunda sampai tampilan dibenahi, supaya perilaku tidak berubah tanpa tes tampilan.                                               |
 
+Sejak 21 Desember 2026, `dashboard/admin/device-requests/admin-device-request-controls.tsx` juga di atas
+400 baris dengan alasan yang sama seperti panel pengajuan admin di tabel: satu kumpulan form aksi
+admin beserta keadaannya (setujui, tolak, paket, ganti firmware, cabut).
+
 ## Alur penerimaan data perangkat
 
 ```mermaid

@@ -11,6 +11,13 @@ dirilis ke `main`.
 
 ### Ditambahkan
 
+- Admin bisa memindahkan perangkat yang sudah aktif ke firmware lain (misalnya v1 ke v2) dari halaman pengajuan
+  perangkat, tanpa mendaftarkannya ulang: ID perangkat, STO, tangki, dan riwayat bacaan tetap. Paket ganti firmware
+  membawa kunci perangkat baru; kunci lama tetap berlaku sampai alat mengirim pertama kali dengan kunci baru, lalu
+  ditolak. Pada kiriman itu juga interval lapor perangkat berganti ke interval firmware baru (v2: 120 detik), jadi
+  perangkat v2 yang lapor tiap 2 menit tampil online. Halaman admin menampilkan firmware yang terpasang dan paket
+  ganti firmware yang menunggu. Hanya admin yang bisa menyiapkan paket ini. Belum diuji di alat fisik.
+
 - Firmware v2 masuk katalog template firmware (migrasi `010_add_firmware_v2_catalog_mysql.sql`, aditif: kolom
   interval lapor di template, baris firmware v2, dan kolom tujuan paket). Admin bisa memilih firmware v2 saat
   menyetujui perangkat baru; pilihan bawaan tetap v1 dan formulir pengajuan pengguna tidak berubah. Paket v2 berisi

@@ -260,6 +260,12 @@ Belum final:
 
 Jangan menaruh key production di kode.
 
+Sejak 21 Desember 2026, satu perangkat aktif bisa sementara punya dua kunci yang sah: kunci
+yang sedang dipakai, dan kunci baru dari paket ganti firmware yang sudah diunduh. Kiriman pertama
+dengan kunci baru mengganti kunci perangkat, dan sejak itu kunci lama ditolak (401). Jalur, header,
+isi kiriman, kode status, dan jawaban `/api/ingest` tidak berubah. Rinciannya di
+[firmware v2](firmware-v2.md#aturan-kunci-perangkat).
+
 Yang sudah berjalan: hash kunci per perangkat di database, HTTPS, dan batas jumlah kiriman.
 
 Yang tetap perlu dijaga di production:
