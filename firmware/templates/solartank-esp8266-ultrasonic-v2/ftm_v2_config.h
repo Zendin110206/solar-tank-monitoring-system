@@ -66,10 +66,36 @@
   #define SOLARTANK_ECHO_MIN_VALID 3
 #endif
 
-// Aturan kirim ulang sama dengan v1: tiga kali percobaan untuk satu kiriman.
-#ifndef SOLARTANK_POST_RETRY_COUNT
-  #define SOLARTANK_POST_RETRY_COUNT 3
+/* ---------------- Jaringan (lihat network_schedule.h) ---------------- */
+
+// Batas waktu mencari alamat IP server (DNS) sebelum setiap koneksi.
+#ifndef SOLARTANK_DNS_TIMEOUT_MS
+  #define SOLARTANK_DNS_TIMEOUT_MS 2000UL
 #endif
+
+// Batas waktu setiap langkah HTTP/TLS: sambung, jabat tangan TLS, kirim,
+// tunggu jawaban, baca jawaban. v1 memakai 15 detik. Dengan 5 detik, satu
+// percobaan paling lama 2 + 5 x 5 = 27 detik walau server menahan setiap
+// langkah, dan server yang berhenti menjawab menahan alat sekitar 5 detik saja.
+// Jabat tangan TLS dengan pemeriksaan sertifikat harus selesai dalam batas ini:
+// ukur lamanya di uji meja sebelum mengubah nilai ini.
+#ifndef SOLARTANK_HTTP_STEP_TIMEOUT_MS
+  #define SOLARTANK_HTTP_STEP_TIMEOUT_MS 5000UL
+#endif
+
+// Selama Wi-Fi putus, alat memulai sambung ulang paling sering setiap selang
+// ini, tanpa menunggu hasilnya. Pengukuran tetap berjalan.
+#ifndef SOLARTANK_WIFI_RETRY_INTERVAL_MS
+  #define SOLARTANK_WIFI_RETRY_INTERVAL_MS 30000UL
+#endif
+
+static_assert(SOLARTANK_DNS_TIMEOUT_MS >= 500 && SOLARTANK_DNS_TIMEOUT_MS <= 10000,
+              "SOLARTANK_DNS_TIMEOUT_MS harus 500 sampai 10000.");
+// Pustaka HTTP menyimpan batas waktu sebagai uint16_t (paling besar 65535 ms).
+static_assert(SOLARTANK_HTTP_STEP_TIMEOUT_MS >= 1000 && SOLARTANK_HTTP_STEP_TIMEOUT_MS <= 15000,
+              "SOLARTANK_HTTP_STEP_TIMEOUT_MS harus 1000 sampai 15000.");
+static_assert(SOLARTANK_WIFI_RETRY_INTERVAL_MS >= 5000,
+              "SOLARTANK_WIFI_RETRY_INTERVAL_MS minimal 5000.");
 
 /* ---------------- Keamanan koneksi (lihat security_policy.h) ---------------- */
 

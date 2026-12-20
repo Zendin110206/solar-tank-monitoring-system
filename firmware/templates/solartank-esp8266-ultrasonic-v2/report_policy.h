@@ -20,10 +20,11 @@
   Aturan pengaman:
   - Pengukuran yang tidak valid TIDAK PERNAH dikirim. Server lama mengartikan
     jarak yang hilang sebagai 0 cm (tangki penuh), jadi lebih baik diam.
-  - BOOT atau CHANGE yang gagal terkirim (setelah tiga percobaan) tidak
-    dilupakan. Alasan itu dikirim lagi pada pengukuran valid berikutnya,
-    dengan angka terbaru. Tanda hidup yang gagal otomatis dicoba lagi karena
-    waktunya belum diperbarui.
+  - BOOT atau CHANGE yang belum terkirim (gagal, ditahan, atau menunggu
+    giliran percobaan ulang di network_schedule.h) tidak dilupakan. Alasan itu
+    dikirim lagi pada pengukuran valid berikutnya, dengan angka terbaru. Tanda
+    hidup yang belum terkirim otomatis dicoba lagi karena waktunya belum
+    diperbarui.
 
   Berkas ini tidak memanggil fungsi Arduino, jadi bisa diuji di komputer.
   Waktu memakai millis() dalam milidetik; pengurangan unsigned tetap benar
@@ -129,7 +130,7 @@ inline ReportReason decideReport(ReportPolicyState &state,
   return REPORT_NONE;
 }
 
-// Dipanggil setelah kiriman selesai (sukses atau gagal setelah semua percobaan).
+// Dipanggil sekali per alasan kirim: sukses, atau belum terkirim di siklus ini.
 inline void recordReportResult(ReportPolicyState &state,
                                const ReportPolicyConfig &config,
                                uint32_t nowMs, ReportReason reason,

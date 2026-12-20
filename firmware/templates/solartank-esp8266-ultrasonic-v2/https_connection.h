@@ -87,17 +87,55 @@ class HttpsConnection {
   bool trustAnchorsReady() const { return ready_; }
   size_t trustAnchorsLoaded() const { return loaded_; }
 
-  // Menyiapkan klien untuk satu kiriman ke url. Hasil false berarti memori
-  // tidak cukup: koneksi tidak dimulai dan kiriman dicoba lagi nanti sesuai
-  // aturan kirim.
-  bool prepare(BearSSL::WiFiClientSecure &client, const char *url, bool verifyCertificate,
-               uint32_t epochNow, unsigned long timeoutMs) {
+  // true bila ukuran rekaman TLS server di url belum diketahui. Sketsa lalu
+  // memakai satu siklus ukur untuk bertanya (probe) dan mengirim di siklus
+  // berikutnya, supaya satu siklus paling banyak memakai satu operasi jaringan.
+  bool needsProbe(const char *url) const {
     char host[URL_HOST_MAX_LENGTH];
     uint16_t port = 443;
+    if (!parseUrlHostPort(url, host, sizeof(host), port)) return false;
+    return !(probePort_ == port && strcmp(probeHost_, host) == 0);
+  }
+
+  // Bertanya ke server apakah mau memakai rekaman TLS kecil (MFLN). Alamat IP
+  // dicari sendiri dengan batas waktu dnsTimeoutMs, karena fungsi bawaan core
+  // menunggu DNS sampai 10 detik. Hasilnya disimpan per host dan port.
+  // Hasil false berarti nama server tidak ditemukan (dihitung sebagai percobaan
+  // gagal oleh sketsa); jawaban server yang tidak mendukung rekaman kecil, atau
+  // server yang tidak menjawab, tetap true dengan buffer terima 16 KB.
+  bool probe(const char *url, uint32_t dnsTimeoutMs) {
+    char host[URL_HOST_MAX_LENGTH];
+    uint16_t port = 443;
+    if (!parseUrlHostPort(url, host, sizeof(host), port)) return false;
+
+    IPAddress address;
     bool smallRecords = false;
-    if (parseUrlHostPort(url, host, sizeof(host), port)) {
-      smallRecords = serverAcceptsSmallRecords(host, port);
+    if (WiFi.hostByName(host, address, dnsTimeoutMs) == 1) {
+      smallRecords =
+        BearSSL::WiFiClientSecure::probeMaxFragmentLength(address, port, TLS_SMALL_RECORD_BYTES);
+    } else {
+      Serial.println(F("Nama server tidak ditemukan (DNS). Ukuran rekaman TLS ditanyakan lagi nanti."));
+      return false;
     }
+    probeSmallRecords_ = smallRecords;
+    strncpy(probeHost_, host, sizeof(probeHost_) - 1);
+    probeHost_[sizeof(probeHost_) - 1] = '\0';
+    probePort_ = port;
+
+    Serial.print(F("Server "));
+    Serial.print(host);
+    Serial.println(probeSmallRecords_ ? " mendukung rekaman TLS kecil: buffer terima 512 B."
+                                      : " tidak mendukung rekaman TLS kecil: buffer terima 16 KB.");
+    return true;
+  }
+
+  // Menyiapkan klien untuk satu kiriman ke url, memakai hasil tanya ukuran
+  // rekaman yang tersimpan (bila belum ada: buffer terima penuh, selalu cukup).
+  // Hasil false berarti memori tidak cukup: koneksi tidak dimulai dan kiriman
+  // dicoba lagi nanti sesuai aturan kirim.
+  bool prepare(BearSSL::WiFiClientSecure &client, const char *url, bool verifyCertificate,
+               uint32_t epochNow, unsigned long timeoutMs) {
+    bool smallRecords = !needsProbe(url) && probeSmallRecords_;
     TlsBufferPlan plan = planTlsBuffers(smallRecords, SOLARTANK_TLS_FULL_RECEIVE_BUFFER);
 
     printHeap("Memori sebelum TLS");
@@ -138,24 +176,6 @@ class HttpsConnection {
   }
 
  private:
-  // Bertanya ke server apakah mau memakai rekaman TLS kecil (MFLN). Hasilnya
-  // disimpan per host dan port, supaya tidak ditanyakan setiap kiriman.
-  bool serverAcceptsSmallRecords(const char *host, uint16_t port) {
-    if (probePort_ == port && strcmp(probeHost_, host) == 0) return probeSmallRecords_;
-
-    probeSmallRecords_ =
-      BearSSL::WiFiClientSecure::probeMaxFragmentLength(host, port, TLS_SMALL_RECORD_BYTES);
-    strncpy(probeHost_, host, sizeof(probeHost_) - 1);
-    probeHost_[sizeof(probeHost_) - 1] = '\0';
-    probePort_ = port;
-
-    Serial.print(F("Server "));
-    Serial.print(host);
-    Serial.println(probeSmallRecords_ ? " mendukung rekaman TLS kecil: buffer terima 512 B."
-                                      : " tidak mendukung rekaman TLS kecil: buffer terima 16 KB.");
-    return probeSmallRecords_;
-  }
-
   BearSSL::X509List *anchors_ = nullptr;
   size_t loaded_ = 0;
   bool ready_ = false;

@@ -10,6 +10,12 @@ Sejak 20 Desember 2026, v2 juga **memeriksa sertifikat server** sebelum mengirim
 pembaruan program lewat Wi-Fi hanya menerima **program bertanda tangan** (lihat
 [Pembaruan program lewat jaringan](#pembaruan-program-lewat-jaringan-ota-bertanda-tangan)).
 
+Juga sejak 20 Desember 2026, pengukuran **tetap berjalan tiap 20 detik** walau Wi-Fi putus atau
+server lambat, macet, atau mati (lihat [Saat jaringan bermasalah](#saat-jaringan-bermasalah)).
+Bacaan yang gagal terkirim **tidak** disimpan untuk dikirim belakangan, karena server sekarang
+belum menyimpan bacaan susulan dengan benar (lihat
+[Kenapa belum ada antrean kiriman](#kenapa-belum-ada-antrean-kiriman)).
+
 ## Kenapa ada v2
 
 Firmware v1 mengirim bacaan ke server setiap 20 detik, yaitu 4.320 kiriman per alat per hari.
@@ -28,6 +34,7 @@ tidak perlu diubah, karena isi kirimannya sama persis dengan v1.
 | Pengukuran valid                           | Cukup 1 dari 5 pantulan, diambil nilai tengah atas | Minimal 3 dari 5 pantulan, diambil median                                                               | Satu pantulan nyasar tidak bisa dikirim sebagai isi tangki                      |
 | Pengukuran tidak valid                     | Tidak dikirim                                      | Tidak pernah dikirim                                                                                    | Server lama tidak menerima jarak kosong (yang akan dibaca sebagai tangki penuh) |
 | Kiriman gagal                              | Dibuang setelah 3 percobaan                        | Kiriman saat menyala dan kiriman perubahan disimpan di RAM, lalu dicoba lagi pada pengukuran berikutnya | Kejadian penting tidak hilang karena jaringan putus sebentar                    |
+| Jaringan bermasalah                        | Wi-Fi ditunggu sampai 15 s, 3 percobaan beruntun   | Satu operasi jaringan per siklus ukur, tiap langkah dibatasi, percobaan ulang di siklus berikutnya      | Pengukuran tetap tiap 20 detik, server mati tidak dihubungi terus-menerus       |
 | Pengaturan lewat kabel serial              | Hanya sampai alat restart                          | Alamat server, interval ukur, interval tanda hidup, dan ambang perubahan bisa disimpan (`SAVE`)         | Tetap ada setelah listrik padam                                                 |
 | Pembaruan program lewat Wi-Fi lokasi (OTA) | Sandi boleh kosong                                 | Sandi wajib (minimal 8 karakter) dan program harus bertanda tangan; tanpa `public.key` OTA mati         | Hanya program resmi yang bisa dipasang lewat Wi-Fi lokasi                       |
 | Isi kiriman ke `/api/ingest`               | Kontrak v1                                         | Kolom, urutan, dan desimal sama persis                                                                  | Server dan database tidak perlu diubah                                          |
@@ -64,9 +71,10 @@ Aturan pengaman:
 
 - Pengukuran yang tidak valid tidak pernah dikirim, termasuk saat tanda hidup sudah waktunya.
   Bila sensor rusak terus, alat diam dan dashboard menampilkannya terlambat lalu offline.
-- Kiriman BOOT atau CHANGE yang gagal setelah 3 percobaan dicoba lagi pada pengukuran valid
-  berikutnya, dengan angka terbaru. Tanda hidup yang gagal otomatis dicoba lagi karena
-  waktunya belum diperbarui.
+- Kiriman BOOT atau CHANGE yang belum terkirim (gagal, ditahan, atau menunggu giliran percobaan
+  ulang) dicoba lagi pada pengukuran valid berikutnya, dengan angka terbaru. Tanda hidup yang
+  belum terkirim otomatis dicoba lagi karena waktunya belum diperbarui. Kiriman FAST yang gagal
+  tidak diulang; pengukuran berikutnya mengirim angka yang lebih baru.
 
 ## Pengaturan dan nilai bawaan
 
@@ -84,7 +92,9 @@ Semua nilai bawaan ada di satu berkas, `ftm_v2_config.h`. Setiap nilai bisa diti
 | `SOLARTANK_CHANGE_THRESHOLD_LITER`     | 0 (otomatis) | Isi angka liter untuk memaksa ambang tertentu                                                     |
 | `SOLARTANK_ECHO_SAMPLES`               | 5            | Jumlah pantulan per pengukuran                                                                    |
 | `SOLARTANK_ECHO_MIN_VALID`             | 3            | Minimal pantulan valid agar pengukuran valid                                                      |
-| `SOLARTANK_POST_RETRY_COUNT`           | 3            | Sama dengan v1                                                                                    |
+| `SOLARTANK_DNS_TIMEOUT_MS`             | 2.000 ms     | Batas mencari alamat IP server sebelum setiap koneksi                                             |
+| `SOLARTANK_HTTP_STEP_TIMEOUT_MS`       | 5.000 ms     | Batas setiap langkah sambung, TLS, kirim, dan tunggu jawaban (v1: 15.000 ms)                      |
+| `SOLARTANK_WIFI_RETRY_INTERVAL_MS`     | 30.000 ms    | Selang paling pendek antara dua kali memulai sambung ulang Wi-Fi                                  |
 | `SOLARTANK_TLS_INSECURE_LAB`           | 0            | Saklar lab: 1 = https tanpa pemeriksaan sertifikat. Jangan dipakai untuk alat lapangan            |
 | `SOLARTANK_CLOCK_MIN_EPOCH`            | 1796083200   | Jam alat dianggap benar setelah 1 Desember 2026 (angka ini dalam detik sejak 1970)                |
 | `SOLARTANK_TLS_FULL_RECEIVE_BUFFER`    | 16.384 B     | Buffer terima untuk server tanpa rekaman TLS kecil                                                |
@@ -309,6 +319,99 @@ Format tanda tangannya sama persis dengan alat bawaan core (`tools/signing.py`, 
   pun yang punya pasangannya bisa memperbarui alat itu. Pembuktian di komputer memakai pasangan
   kunci sekali pakai yang dibuat saat itu juga dan langsung dibuang.
 
+## Saat jaringan bermasalah
+
+Sebelumnya satu kiriman bisa menahan alat cukup lama: Wi-Fi ditunggu sampai 15 detik, lalu
+ada tiga percobaan beruntun dengan jeda 1,2, 2,4, dan 3,6 detik, dan setiap langkah HTTP/TLS
+boleh menunggu 15 detik. Saat server mati, satu siklus bisa memakan lebih dari satu menit,
+sehingga beberapa jadwal ukur 20 detik terlewat. Sekarang aturannya:
+
+1. **Jadwal ukur tetap.** Pengukuran dilakukan pada 0, 20, 40, 60 detik, dan seterusnya sejak
+   pengukuran pertama. Pengukuran yang sempat terlambat tidak menggeser jadwal berikutnya.
+2. **Satu operasi jaringan per siklus.** Tepat setelah mengukur, alat memakai jaringan paling
+   banyak sekali: satu percobaan kirim, atau satu kali menanyakan ukuran rekaman TLS ke server.
+   Tidak ada lagi percobaan beruntun di dalam satu siklus.
+3. **Setiap langkah dibatasi waktu** (tabel di bawah).
+4. **Operasi hanya dimulai bila muat.** Operasi jaringan dimulai hanya bila, walau berjalan
+   sampai batasnya, pengukuran berikutnya tidak lebih terlambat dari angka terburuk di bawah.
+   Siklus yang pengukurannya sudah terlambat tidak memakai jaringan, jadi keterlambatan tidak
+   bisa menumpuk.
+5. **Percobaan ulang pindah ke siklus berikutnya** dengan jarak yang makin panjang: 1, 2, 4,
+   lalu paling jauh 6 siklus (sama dengan interval tanda hidup, 2 menit). Kiriman sukses
+   mengembalikan jaraknya ke setiap siklus.
+6. **Wi-Fi tidak pernah ditunggu** setelah alat menyala. Bila putus, alat memulai sambung ulang
+   tanpa menunggu, paling sering tiap 30 detik, dan pengukuran tetap berjalan.
+7. **Ukuran rekaman TLS ditanyakan saat menyala**, sebelum pengukuran pertama. Bila perlu
+   ditanyakan lagi (setelah kiriman gagal), pertanyaan itu memakai satu siklus dan bacaan dikirim
+   di siklus berikutnya.
+
+| Langkah                                       | Batas                   | Dari mana                                                  |
+| --------------------------------------------- | ----------------------- | ---------------------------------------------------------- |
+| Mencari alamat IP server (DNS)                | 2 s                     | `SOLARTANK_DNS_TIMEOUT_MS`, dicari sendiri sebelum koneksi |
+| Sambung TCP                                   | 5 s                     | `SOLARTANK_HTTP_STEP_TIMEOUT_MS`                           |
+| Jabat tangan TLS (memeriksa sertifikat)       | 5 s                     | sama                                                       |
+| Mengirim permintaan                           | 5 s                     | sama                                                       |
+| Menunggu jawaban (jeda tanpa data)            | 5 s                     | sama                                                       |
+| Membaca isi jawaban                           | 5 s                     | sama                                                       |
+| Tanya ukuran rekaman TLS                      | 5 s sambung + 5 s jawab | batas tetap fungsi bawaan core ESP8266 3.1.2               |
+| Sambung ulang Wi-Fi                           | tidak ditunggu          | `SOLARTANK_WIFI_RETRY_INTERVAL_MS`                         |
+| Menyala (Wi-Fi dan NTP, sebelum ukur pertama) | 15 s + 5 s              | sama dengan sebelumnya                                     |
+
+Dengan nilai bawaan:
+
+- Satu percobaan kirim paling lama **27 detik** (2 + 5 × 5), dan itu hanya terjadi bila server
+  menahan **setiap** langkah hampir sampai batasnya. Server yang berhenti menjawab hanya menahan
+  satu langkah, jadi percobaan berakhir sekitar 5 detik kemudian.
+- Tanya ukuran rekaman TLS paling lama **12 detik**.
+- Karena itu pengukuran paling lama **terlambat 7,3 detik** (27 detik dikurangi sisa waktu siklus
+  19,7 detik), tidak pernah terlewat. Angka ini dicetak oleh `SHOW`.
+- Selama satu operasi berjalan, OTA, halaman lokal, dan perintah serial menunggu (paling lama
+  27 detik, biasanya sekitar 2 detik).
+
+Harga yang dibayar: server yang butuh **lebih dari 5 detik** untuk menjawab dianggap gagal,
+padahal v1 masih menunggunya sampai 15 detik. Jabat tangan TLS dengan pemeriksaan sertifikat juga
+harus selesai dalam 5 detik. Lama jabat tangan di ESP8266 sungguhan belum diukur; serial mencetak
+`Operasi jaringan selesai dalam ... ms` untuk setiap operasi supaya angkanya bisa diukur di uji
+meja. Bila perlu, batasnya bisa dinaikkan (misalnya 8 detik), dengan akibat keterlambatan
+terburuk ikut naik.
+
+Pesan serial yang berkaitan:
+
+| Pesan                                                        | Artinya                                                                 |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| `Operasi jaringan selesai dalam ... ms`                      | Lama satu percobaan kirim atau satu kali tanya ukuran rekaman TLS       |
+| `Kirim ditunda: menunggu giliran percobaan ulang (...)`      | Server baru saja gagal; dicoba lagi setelah sejumlah pengukuran         |
+| `Kirim ditunda: pengukuran ini terlambat ...`                | Operasi sebelumnya lama; jaringan dipakai lagi di pengukuran berikutnya |
+| `Kirim dilewati: WiFi belum tersambung ...`                  | Wi-Fi putus; sambung ulang berjalan sendiri                             |
+| `WiFi belum tersambung. Mulai sambung ulang tanpa menunggu.` | Alat memulai sambung ulang (paling sering tiap 30 detik)                |
+| `Bacaan dikirim pada pengukuran berikutnya.`                 | Siklus ini dipakai untuk tanya ukuran rekaman TLS                       |
+| `Pengukuran terlambat ... ms dari jadwal ...`                | Pengukuran mulai lebih dari 1 detik setelah jadwalnya                   |
+
+## Kenapa belum ada antrean kiriman
+
+Ide awalnya: bacaan BOOT, CHANGE, atau FAST yang gagal terkirim disimpan di LittleFS, lalu
+dikirim belakangan saat server hidup lagi. Sebelum membangunnya, perilaku server diperiksa
+dengan tes otomatis terhadap MySQL lokal
+(`src/features/monitoring/tests/integration/ingest-late-reading.integration.test.ts`, tanpa
+mengubah kode server). Hasilnya per 20 Desember 2026:
+
+| Syarat agar kiriman susulan aman                           | Hasil                                                                                              |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Waktu ukur dari alat (`ts`) disimpan                       | Ya, bila selisihnya dengan waktu server di bawah 24 jam                                            |
+| Bacaan lama tidak menimpa snapshot terbaru yang lebih baru | **Tidak.** Snapshot terbaru ikut kiriman yang paling akhir **diterima**, walau bacaannya lebih tua |
+| Ringkasan 5 menit tetap benar                              | **Tidak.** Bacaan lama masuk kotak 5 menit **waktu terima** dan dirata-rata dengan bacaan sekarang |
+| Pembatas jumlah permintaan tidak menolak rentetan kecil    | Ya, 10 kiriman beruntun diterima (batas 120 per menit per alat dan alamat)                         |
+
+Jadi bila alat mengirim bacaan susulan, dashboard bisa menampilkan isi tangki yang sudah lama
+sebagai isi sekarang, dan grafik riwayat ikut salah. Karena itu antrean **tidak** dibangun.
+Yang tetap ada: kiriman BOOT atau CHANGE yang tertunda disimpan di RAM dan dikirim dengan angka
+**terbaru**, bukan angka lama. Bacaan di antara itu tidak dikirim ulang, dan semuanya hilang bila
+listrik padam sebelum terkirim.
+
+Antrean baru masuk akal setelah kontrak perangkat v2 ada, misalnya: ringkasan 5 menit memakai
+waktu ukur bila waktunya dari alat, snapshot terbaru dibandingkan dengan waktu ukur, kiriman
+susulan diberi tanda, dan umur susulan dibatasi di bawah 24 jam.
+
 ## Syarat sebelum alat dipasangi v2
 
 Firmware v2 **belum boleh dipasang di alat lapangan** sampai tiga syarat ini terpenuhi:
@@ -351,7 +454,13 @@ Butuh `g++` dan `openssl` (atau isi variabel `CXX` dan `OPENSSL`). Perintah ini:
   tidaknya memori, isi `trust_anchors.h`);
 - mengambil fungsi asli firmware v1 dari templatnya, lalu membuktikan bahwa rumus tangki, alamat
   ingest, dan isi kiriman v2 sama persis dengan v1 untuk masukan yang sama;
-- menjalankan simulasi 24 jam untuk delapan keadaan, lalu gagal bila target tidak terpenuhi;
+- menjalankan tes jadwal ukur dan pemakaian jaringan (`network_schedule.h`: jadwal tetap, jarak
+  percobaan ulang, urutan keputusan, rumus waktu terburuk, sambung ulang Wi-Fi);
+- menjalankan simulasi 24 jam untuk empat belas keadaan, termasuk server mati, macet, lambat, dan
+  Wi-Fi putus-sambung, dengan waktu yang berjalan sungguhan (operasi jaringan yang lama mendorong
+  pengukuran berikutnya). Simulasi yang sama dijalankan juga dengan model firmware sebelumnya
+  sebagai pembanding, lalu gagal bila target tidak terpenuhi, misalnya bila ada jadwal ukur yang
+  terlewat;
 - menjalankan bukti pemeriksaan sertifikat (`scripts/firmware-tls-proof.mjs`, tanpa internet):
   komentar setiap sertifikat akar cocok dengan isinya, perantara yang dipakai server sekarang
   memang ditandatangani akar itu, lalu server HTTPS lokal dengan CA uji sekali pakai ditolak oleh
@@ -362,23 +471,60 @@ Butuh `g++` dan `openssl` (atau isi variabel `CXX` dan `OPENSSL`). Perintah ini:
 
 Contoh payload hasil tes disimpan di `firmware/tests/fixtures/`. Tes server
 (`src/features/monitoring/tests/ingest-firmware-v2-payload.test.ts`) mengirim contoh itu ke
-`/api/ingest` dan memastikan baris yang tersimpan sama dengan kiriman v1.
+`/api/ingest` dan memastikan baris yang tersimpan sama dengan kiriman v1. Tes integrasi
+`ingest-late-reading.integration.test.ts` (MySQL lokal, `pnpm test:integration`) mengunci cara
+server menyimpan bacaan yang datang terlambat (lihat
+[Kenapa belum ada antrean kiriman](#kenapa-belum-ada-antrean-kiriman)).
 
 Hasil simulasi per 20 Desember 2026 (tangki balok 1.200 L; tangki harian 242,5 L memberi angka
-kiriman yang sama). Angka ini berlaku untuk delapan keadaan buatan di bawah, bukan janji untuk semua
+kiriman yang sama). Angka ini berlaku untuk keadaan buatan di bawah, bukan janji untuk semua
 keadaan lapangan. Riak sensor nyata yang lebih besar dari ±1 cm, atau isi tangki yang sering
-berubah, menambah jumlah kiriman; angka lapangan baru diketahui dari uji alat:
+berubah, menambah jumlah kiriman; angka lapangan baru diketahui dari uji alat. Lama setiap
+operasi jaringan memakai anggapan yang ditulis di `firmware/tests/host/simulator_model.h`
+(misalnya jabat tangan TLS 1,5 detik), bukan hasil ukur alat.
 
-| Keadaan                                                             | Kiriman per hari | Dibanding v1 | Catatan                                                                                                  |
-| ------------------------------------------------------------------- | ---------------- | ------------ | -------------------------------------------------------------------------------------------------------- |
-| Stabil, riak ±1 cm                                                  | 720              | −83,3%       | 1 BOOT + 719 tanda hidup                                                                                 |
-| Isi ulang +30% dalam 5 menit                                        | 732              | −83,1%       | CHANGE 40 detik sejak terlihat, lalu 14 kiriman cepat                                                    |
-| Genset 4 jam, turun pelan                                           | 720              | −83,3%       | Terbawa tanda hidup; selisih terbesar dengan kiriman terakhir 1 L                                        |
-| Turun mendadak −20% dalam 1 menit                                   | 733              | −83,0%       | CHANGE 40 detik sejak terlihat                                                                           |
-| 30% pantulan hilang + sensor buta 3 × 10 menit                      | 684              | −84,2%       | 768 pengukuran tidak valid, 0 dikirim                                                                    |
-| Restart dua kali                                                    | 720              | −83,3%       | BOOT dikirim lagi setiap kali                                                                            |
-| Server mati 10 menit saat isi ulang                                 | 757              | −82,5%       | CHANGE yang gagal terkirim begitu server hidup                                                           |
-| Jam belum disetel 10 menit setelah menyala, isi ulang di menit ke-4 | 715              | −83,4%       | 30 kiriman ditahan tanpa koneksi; BOOT terkirim di detik ke-600 dengan isi terbaru, 0 perubahan terlewat |
+Kolom "kiriman sukses" menghitung kiriman yang diterima server. Tabel versi sebelumnya
+menghitung kiriman yang dicoba, termasuk yang gagal, sehingga keadaan (g) dulu tertulis 757.
+
+| Keadaan                                                              | Kiriman sukses per hari | Dibanding v1 | Catatan                                                                                                  |
+| -------------------------------------------------------------------- | ----------------------- | ------------ | -------------------------------------------------------------------------------------------------------- |
+| (a) Stabil, riak ±1 cm                                               | 720                     | −83,3%       | 1 BOOT + 719 tanda hidup                                                                                 |
+| (b) Isi ulang +30% dalam 5 menit                                     | 732                     | −83,1%       | CHANGE 40 detik sejak terlihat, lalu 14 kiriman cepat                                                    |
+| (c) Genset 4 jam, turun pelan                                        | 720                     | −83,3%       | Terbawa tanda hidup; selisih terbesar dengan kiriman terakhir 1 L                                        |
+| (d) Turun mendadak −20% dalam 1 menit                                | 733                     | −83,0%       | CHANGE 40 detik sejak terlihat                                                                           |
+| (e) 30% pantulan hilang + sensor buta 3 × 10 menit                   | 684                     | −84,2%       | 768 pengukuran tidak valid, 0 dikirim                                                                    |
+| (f) Restart dua kali                                                 | 720                     | −83,3%       | BOOT dikirim lagi setiap kali                                                                            |
+| (g) Server mati 10 menit saat isi ulang                              | 727                     | −83,2%       | CHANGE yang tertunda terkirim 22 detik setelah server hidup                                              |
+| (h) Jam belum disetel 10 menit setelah menyala, isi ulang menit ke-4 | 715                     | −83,4%       | 30 kiriman ditahan tanpa koneksi; BOOT terkirim di detik ke-600 dengan isi terbaru, 0 perubahan terlewat |
+| (i) Server mati 1 jam (tidak menjawab), isi ulang di tengahnya       | 701                     | −83,8%       | CHANGE terkirim 102 detik setelah server hidup                                                           |
+| (j) Server macet 1 jam (menerima sambungan lalu diam)                | 701                     | −83,8%       | Sama dengan (i); setiap percobaan berhenti sekitar 5 detik                                               |
+| (k) Server lambat 2 jam (jawab 3 detik, di bawah batas)              | 732                     | −83,1%       | Sama dengan normal; satu kiriman sekitar 5 detik                                                         |
+| (l) Server lambat 1 jam (jawab 8 detik, di atas batas 5 detik)       | 701                     | −83,8%       | Semua kiriman selama itu gagal (v1 dan versi sebelumnya masih menunggu sampai 15 detik)                  |
+| (m) Server menahan setiap langkah sampai batasnya selama 1 jam       | 725                     | −83,2%       | Setiap kiriman 27 detik; pengukuran terlambat paling lama 7,3 detik, tidak ada yang terlewat             |
+| (n) Wi-Fi putus 1 menit setiap 3 menit selama 4 jam                  | 689                     | −84,1%       | Kiriman cepat di menit Wi-Fi putus tidak diulang; CHANGE terkirim begitu tersambung lagi                 |
+
+Angka jaringan untuk keadaan yang sama, **sebelum** paket ini (model firmware 20 Desember 2026
+pagi: tiga percobaan beruntun, batas 15 detik, Wi-Fi ditunggu) → **sesudah**:
+
+| Keadaan | Percobaan HTTP per hari (gagal) | Tanya ukuran rekaman TLS | Pengukuran per hari | Jadwal ukur terlewat | Pengukuran terlambat paling lama | Perubahan terlihat → terkirim |
+| ------- | ------------------------------- | ------------------------ | ------------------- | -------------------- | -------------------------------- | ----------------------------- |
+| (a)     | 720 → 720 (0 → 0)               | 1 → 1                    | 4.320 → 4.320       | 0 → 0                | 0 → 0 detik                      | –                             |
+| (g)     | 754 → 733 (27 → 6)              | 28 → 7                   | 4.299 → 4.320       | 18 → 0               | 47,8 → 0 detik                   | 582 detik                     |
+| (i)     | 862 → 729 (160 → 28)            | 161 → 29                 | 4.194 → 4.320       | 106 → 0              | 47,8 → 0 detik                   | 2.462 detik                   |
+| (j)     | 859 → 729 (158 → 28)            | 159 → 29                 | 4.193 → 4.320       | 105 → 0              | 48,4 → 0 detik                   | 2.462 detik                   |
+| (l)     | 732 → 729 (0 → 28)              | 1 → 29                   | 4.320 → 4.320       | 0 → 0                | 0 → 0 detik                      | 2.462 detik                   |
+| (m)     | 720 → 725 (0 → 0)               | 1 → 1                    | 4.223 → 4.320       | 90 → 0               | 65,3 → 7,3 detik                 | 67 detik                      |
+| (n)     | 730 → 689 (0 → 0)               | 1 → 1                    | 4.316 → 4.320       | 3 → 0                | 32,5 → 0 detik                   | 42 / 62 / 62 detik            |
+
+Kolom terakhir adalah jeda dari pengukuran pertama yang melihat perubahan sampai kiriman sukses
+berikutnya (paling cepat / tengah / paling lama bila ada lebih dari satu kejadian). Untuk (i),
+(j), dan (l) jedanya panjang karena isi ulang terjadi 20 menit setelah server bermasalah.
+
+Perkiraan byte di jaringan (anggapan: setiap kiriman membuka koneksi TLS baru sekitar 5,5 KB,
+ditambah kepala HTTP persis seperti pustaka ESP8266, isi kiriman persis, dan jawaban server
+sekitar 0,8 KB): v1 sekitar **35.600 KB per hari**, v2 keadaan stabil sekitar **5.900 KB per
+hari**, dan isi kirimannya sendiri sekitar 1.050 KB. Angka ini **perkiraan**, bukan hasil ukur;
+ukuran sebenarnya bergantung pada rantai sertifikat server dan dibuktikan di uji meja.
 
 ## Mengompilasi
 
@@ -407,11 +553,14 @@ pertama sekitar 6 menit dan berikutnya lebih cepat. Folder itu aman dihapus.
 
 Ukuran program dengan konfigurasi contoh (core ESP8266 3.1.2, dikompilasi 20 Desember 2026):
 
-| Memori                     | v2 sebelum pemeriksaan sertifikat | Sekarang, tanpa `public.key` (OTA mati) | Sekarang, dengan `public.key` |
-| -------------------------- | --------------------------------: | --------------------------------------: | ----------------------------: |
-| RAM global (dari 80.192 B) |                    34.168 B (42%) |                          33.156 B (41%) |                34.044 B (42%) |
-| IRAM (dari 65.536 B)       |                    61.339 B (93%) |                          61.327 B (93%) |                61.339 B (93%) |
-| Flash (dari 1.048.576 B)   |                   451.036 B (43%) |                         468.796 B (44%) |               476.584 B (45%) |
+| Memori                     | v2 sebelum pemeriksaan sertifikat | Sebelum jadwal ukur tetap, tanpa `public.key` | Sekarang, tanpa `public.key` (OTA mati) | Sekarang, dengan `public.key` |
+| -------------------------- | --------------------------------: | --------------------------------------------: | --------------------------------------: | ----------------------------: |
+| RAM global (dari 80.192 B) |                    34.168 B (42%) |                                33.156 B (41%) |                          33.192 B (41%) |                34.080 B (42%) |
+| IRAM (dari 65.536 B)       |                    61.339 B (93%) |                                61.327 B (93%) |                          61.327 B (93%) |                61.339 B (93%) |
+| Flash (dari 1.048.576 B)   |                   451.036 B (43%) |                               468.796 B (44%) |                         470.604 B (44%) |               478.376 B (45%) |
+
+Jadwal ukur tetap dan aturan jaringan menambah 36 B RAM global (variabel jadwal dan percobaan
+ulang) dan sekitar 1,8 KB flash. Tidak ada buffer besar baru.
 
 RAM global tidak naik walau ada kode TLS baru, karena teks pesan serial kini disimpan di flash
 (`F("...")`). Sertifikat akar juga disimpan di flash dan baru disalin ke memori saat alat menyala
@@ -445,9 +594,19 @@ perangkat itu, lalu isi `SOLARTANK_WIFI_SSID`, `SOLARTANK_WIFI_PASSWORD`, dan
   diukur di alat.
 - **Belum ada konfigurasi jarak jauh.** Pengaturan diubah lewat kabel serial atau kompilasi
   ulang.
-- **Belum ada penyimpanan kiriman di berkas.** Selama server mati, hanya kiriman BOOT atau
-  CHANGE terakhir yang diingat (di RAM). Tanda hidup yang terlewat tidak dikirim ulang, dan
-  semuanya hilang bila listrik padam sebelum terkirim.
+- **Belum ada penyimpanan kiriman di berkas**, karena server belum menyimpan bacaan susulan dengan
+  benar (lihat [Kenapa belum ada antrean kiriman](#kenapa-belum-ada-antrean-kiriman)). Selama
+  server mati, hanya kiriman BOOT atau CHANGE terakhir yang diingat (di RAM, dengan angka terbaru).
+  Tanda hidup yang terlewat tidak dikirim ulang, dan semuanya hilang bila listrik padam sebelum
+  terkirim.
+- **Batas 5 detik per langkah jaringan belum diukur di alat.** Bila jabat tangan TLS di ESP8266
+  ternyata lebih lama, kiriman https gagal terus sampai batasnya dinaikkan. Server yang butuh lebih
+  dari 5 detik untuk menjawab juga dianggap gagal.
+- **Cache DNS dianggap terisi.** Alat mencari alamat server sendiri (batas 2 detik) supaya pustaka
+  TLS tidak perlu menunggu DNS sampai 10 detik. Bila cache DNS alat kosong lagi di antara dua
+  langkah itu, satu percobaan bisa lebih lama dari angka terburuk di atas.
+- **Selama satu operasi jaringan, OTA, halaman lokal, dan serial menunggu** (paling lama 27 detik
+  pada server yang menahan setiap langkah, biasanya sekitar 2 detik).
 - **Pembuat paket firmware di server masih v1.** Paket v2 belum bisa diunduh dari dashboard.
 - Tegangan baterai tetap dikirim 3,70 V dan kecepatan suara tetap 29,1 µs per cm, sama dengan
   v1.

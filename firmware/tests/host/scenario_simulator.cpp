@@ -1,10 +1,15 @@
 // Simulasi 24 jam firmware v2 tanpa alat fisik.
 //
-// Simulasi memakai kode yang SAMA dengan firmware (penyaring pantulan, rumus
-// tangki, dan aturan kirim). Yang dibuat-buat hanya isi tangki sebenarnya,
-// riak pantulan sensor, pantulan yang hilang, restart, dan server yang mati.
+// Simulasi memakai kode yang SAMA dengan firmware: penyaring pantulan, rumus
+// tangki, aturan kirim, aturan jam, jadwal ukur, dan percobaan ulang. Yang
+// dibuat-buat hanya isi tangki sebenarnya, riak dan hilangnya pantulan,
+// restart, keadaan Wi-Fi dan server, serta lama setiap operasi jaringan
+// (simulator_model.h). Waktu berjalan sungguhan: operasi jaringan yang lama
+// mendorong pengukuran berikutnya, persis seperti di alat.
+//
 // Program keluar dengan kode 1 bila salah satu target tidak terpenuhi.
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -12,21 +17,24 @@
 #include <string>
 #include <vector>
 
-#include "ftm_v2_config.h"
-#include "measurement_filter.h"
 #include "report_policy.h"
 #include "security_policy.h"
-#include "tank_geometry.h"
+#include "scenario_list.h"
+#include "simulated_device.h"
+#include "simulator_model.h"
 
 using namespace ftm;
+using namespace sim;
 
 namespace {
 
-const uint32_t SAMPLE_MS = SOLARTANK_SAMPLE_INTERVAL_MS;
 const uint32_t DAY_MS = 24UL * 60UL * 60UL * 1000UL;
 const uint32_t V1_POSTS_PER_DAY = DAY_MS / 20000UL;  // v1: satu kiriman tiap 20 detik
 const uint32_t MAX_POSTS_STABLE = 864;               // target: minimal 80% lebih sedikit dari v1
 const uint32_t MAX_DELAY_AFTER_CONFIRM_MS = 60000;   // target: jeda laporan perubahan paling lama 60 s
+// Target: setelah jaringan pulih, kiriman sukses pertama paling lama selang
+// percobaan ulang terjauh ditambah dua siklus (satu untuk tanya ukuran rekaman TLS).
+const uint32_t RECOVERY_ALLOWANCE_MS = (MAX_SPACING + 2UL) * SAMPLE_MS;
 
 // Pembangkit angka acak sederhana dan tetap (hasil selalu sama tiap dijalankan).
 struct Random {
@@ -41,320 +49,257 @@ struct Random {
   float uniform() { return (next() & 0xFFFFFF) / float(0x1000000); }  // 0..1
 };
 
-struct Scenario {
-  const char *code;
-  const char *name;
-  std::function<float(uint32_t)> trueLiter;  // isi tangki sebenarnya pada waktu t
-  float echoDropRate;                        // peluang satu pantulan hilang
-  std::function<bool(uint32_t)> sensorBlind; // semua pantulan gagal
-  std::function<bool(uint32_t)> serverDown;  // kiriman gagal
-  std::vector<uint32_t> rebootsAtMs;
-  std::function<bool(uint32_t)> clockNotSet;  // jam belum disetel NTP: kiriman https ditahan
-};
-
-struct Result {
-  uint32_t reports = 0;          // jumlah kiriman (satu kiriman bisa 1-3 percobaan HTTP)
-  uint32_t heldByClock = 0;      // kiriman yang ditahan karena jam belum disetel (tanpa HTTP)
-  uint32_t sentWhileClockNotSet = 0;  // harus 0
-  uint32_t firstSuccessMs = 0;   // waktu kiriman sukses pertama sejak menyala
-  uint32_t httpAttempts = 0;
-  uint32_t byReason[5] = {0, 0, 0, 0, 0};
-  uint32_t invalidMeasurements = 0;
-  uint32_t reportsWithoutValidMeasurement = 0;
-  // Jeda dari pengukuran pertama yang melewati ambang sampai CHANGE sukses terkirim
-  // (server hidup). CHANGE dikirim pada pengukuran yang sama dengan konfirmasinya.
-  uint32_t maxDelayAfterFirstSeenMs = 0;
-  uint32_t missedChanges = 0;            // selisih besar yang tidak segera dilaporkan
-  uint32_t delayedByServerMs = 0;        // jeda terlama karena server mati (dicatat terpisah)
-  float maxGapLiter = 0.0f;              // selisih terbesar isi tangki vs kiriman sukses terakhir
-};
-
-float heightForLiter(const TankGeometry &tank, float liter) {
-  // Tangki balok: tinggi = volume / luas alas.
-  return liter * 1000.0f / (tank.lengthCm * tank.widthCm);
-}
-
-float rawDistanceForLiter(const TankGeometry &tank, float liter) {
-  return tank.sensorTopOffsetCm + (maxFuelHeightCm(tank) - heightForLiter(tank, liter));
-}
-
-unsigned long cmToDurationUs(float cm) {
-  return static_cast<unsigned long>(cm * 29.1f * 2.0f + 0.5f);
-}
-
-Result runScenario(const TankGeometry &tank, const Scenario &scenario, uint32_t seed) {
+Result runScenario(const TankGeometry &tank, const Scenario &sc, uint32_t seed, bool legacy) {
   Random random(seed);
-  Result result;
-  ReportPolicyConfig config{SOLARTANK_HEARTBEAT_INTERVAL_MS, SOLARTANK_FAST_MODE_DURATION_MS,
-                            defaultChangeThresholdLiter(tank, SOLARTANK_CHANGE_PERCENT_OF_CAPACITY,
-                                                        SOLARTANK_CHANGE_MIN_HEIGHT_CM,
-                                                        SOLARTANK_CHANGE_THRESHOLD_LITER),
-                            SOLARTANK_CHANGE_CONFIRM_COUNT};
-  ReportPolicyState state;
-  resetReportPolicy(state);
+  Result r;
+  Device d{tank, sc, legacy, r, {}, {}, {}, {}};
+  d.config = {SOLARTANK_HEARTBEAT_INTERVAL_MS, SOLARTANK_FAST_MODE_DURATION_MS,
+              defaultChangeThresholdLiter(tank, SOLARTANK_CHANGE_PERCENT_OF_CAPACITY,
+                                          SOLARTANK_CHANGE_MIN_HEIGHT_CM, SOLARTANK_CHANGE_THRESHOLD_LITER),
+              SOLARTANK_CHANGE_CONFIRM_COUNT};
+  d.boot(0);
 
-  const float litersPerCm = litersPerCmAtWidest(tank);
-  const float noiseMarginLiter = 1.0f * litersPerCm;  // riak +-1 cm
+  const float noiseMarginLiter = 1.0f * litersPerCmAtWidest(tank);  // riak +-1 cm
   size_t nextReboot = 0;
-  bool haveReported = false;
+  bool haveReported = false, gapOpen = false, confirmOpen = false, eventOpen = false;
+  bool anyMeasurement = false, wasDown = false, recoveryOpen = false, pendingWhileDown = false;
   float lastReportedTrueLiter = 0.0f;
-  uint32_t gapSinceMs = 0;
-  bool gapOpen = false;
-  uint32_t streakStartMs = 0;
-  uint32_t firstSeenMs = 0;
-  uint32_t confirmMs = 0;
-  bool confirmOpen = false;
+  uint32_t gapSinceMs = 0, streakStartMs = 0, firstSeenMs = 0, confirmMs = 0, eventSinceMs = 0;
+  uint32_t lastMeasurementMs = 0, lastDownMs = 0, downEndedMs = 0;
 
-  for (uint32_t t = 0; t < DAY_MS; t += SAMPLE_MS) {
-    if (nextReboot < scenario.rebootsAtMs.size() && t >= scenario.rebootsAtMs[nextReboot]) {
-      resetReportPolicy(state);  // listrik padam lalu menyala: semua di RAM hilang
+  while (true) {
+    const uint32_t due = legacy ? (d.legacyStarted ? d.legacyLastStart + SAMPLE_MS : d.t)
+                                : (d.schedule.started ? d.schedule.nextDueMs : d.t);
+    const uint32_t start = std::max(d.t, due);
+    if (nextReboot < sc.rebootsAtMs.size() && sc.rebootsAtMs[nextReboot] <= start) {
+      d.boot(std::max(d.t, sc.rebootsAtMs[nextReboot++]));  // listrik padam: semua di RAM hilang
       confirmOpen = false;
-      nextReboot++;
+      continue;
     }
+    if (start >= DAY_MS) break;
+
+    // Jadwal ukur: lama vs tetap (network_schedule.h).
+    uint32_t lateMs = start - due;
+    if (legacy) {
+      r.missedSlots += lateMs / SAMPLE_MS;
+      d.legacyStarted = true;
+      d.legacyLastStart = start;
+    } else {
+      SampleStart s = startSample(d.schedule, start, SAMPLE_MS);
+      lateMs = s.lateMs;
+      r.missedSlots += s.missedSlots;
+    }
+    r.measurements++;
+    r.maxLateMs = std::max(r.maxLateMs, lateMs);
+    if (anyMeasurement) r.maxMeasurementGapMs = std::max(r.maxMeasurementGapMs, start - lastMeasurementMs);
+    anyMeasurement = true;
+    lastMeasurementMs = start;
+    d.t = start + MEASUREMENT_MS;
 
     // Lima pantulan dari isi tangki sebenarnya, dengan riak dan pantulan hilang.
-    const float trueLiter = scenario.trueLiter(t);
-    const float rawCm = rawDistanceForLiter(tank, trueLiter);
+    const float trueLiter = sc.trueLiter(start);
+    const float rawCm = tank.sensorTopOffsetCm + (maxFuelHeightCm(tank) - heightForLiter(tank, trueLiter));
     unsigned long echoes[SOLARTANK_ECHO_SAMPLES];
-    const bool blind = scenario.sensorBlind && scenario.sensorBlind(t);
+    const bool blind = flagAt(sc.sensorBlind, start);
     for (int i = 0; i < SOLARTANK_ECHO_SAMPLES; i++) {
       const float noise = (random.uniform() * 2.0f - 1.0f) * 1.0f;
-      const bool dropped = blind || random.uniform() < scenario.echoDropRate;
+      const bool dropped = blind || random.uniform() < sc.echoDropRate;
       echoes[i] = dropped ? 0 : cmToDurationUs(rawCm + noise);
     }
     EchoSummary echo = summarizeEchoes(echoes, SOLARTANK_ECHO_SAMPLES, 2.0f, maxRawDistanceCm(tank),
                                        SOLARTANK_ECHO_MIN_VALID);
-    if (!echo.valid) result.invalidMeasurements++;
+    if (!echo.valid) r.invalidMeasurements++;
     LevelReading level = echo.valid ? levelFromRawDistance(tank, echo.distanceRawCm) : LevelReading{};
 
-    // Catat kapan perubahan pertama terlihat (hitungan = 1) dan kapan
-    // terkonfirmasi (CHANGE pertama untuk kejadian itu), untuk mengukur jeda.
-    ReportReason reason = decideReport(state, config, t, echo.valid, level.volumeLiter);
-    if (echo.valid && state.changeStreak == 1) streakStartMs = t;
+    // Sama dengan sketsa: giliran percobaan ulang dihitung di setiap siklus.
+    const bool networkAllowed = legacy || retryAllowsThisCycle(d.retry);
+    ReportReason reason = decideReport(d.policy, d.config, start, echo.valid, level.volumeLiter);
+    if (echo.valid && d.policy.changeStreak == 1) streakStartMs = start;
     if (reason == REPORT_CHANGE && !confirmOpen) {
       confirmOpen = true;
-      confirmMs = t;
+      confirmMs = start;
       firstSeenMs = streakStartMs;
     }
 
     if (reason != REPORT_NONE) {
-      if (!echo.valid) result.reportsWithoutValidMeasurement++;
-      // Sama dengan sketsa: sebelum menyambung, jam diperiksa (security_policy.h).
-      const bool clockNotSet = scenario.clockNotSet && scenario.clockNotSet(t);
-      const uint32_t epoch = clockNotSet ? t / 1000UL : SOLARTANK_CLOCK_MIN_EPOCH + t / 1000UL;
-      const bool held = checkBeforeSend(CONNECTION_HTTPS_VERIFIED, epoch, SOLARTANK_CLOCK_MIN_EPOCH, true) !=
-                        SEND_ALLOWED;
-      const bool down = !held && scenario.serverDown && scenario.serverDown(t);
-      if (held) {
-        result.heldByClock++;
-      } else {
-        result.reports++;
-        result.httpAttempts += down ? SOLARTANK_POST_RETRY_COUNT : 1;
-      }
-      const bool sent = !held && !down;
-      recordReportResult(state, config, t, reason, sent, level.volumeLiter);
+      if (!echo.valid) r.reportsWithoutValidMeasurement++;
+      const bool clockNotSet = flagAt(sc.clockNotSet, start);
+      const uint32_t epoch = clockNotSet ? start / 1000UL : SOLARTANK_CLOCK_MIN_EPOCH + start / 1000UL;
+      const SendGate gate = checkBeforeSend(CONNECTION_HTTPS_VERIFIED, epoch, SOLARTANK_CLOCK_MIN_EPOCH, true);
+      const uint32_t payload = payloadBytesFor(tank, level, echo, epoch);
+      const bool sent = legacy ? d.reportLegacy(gate, payload) : d.reportNow(networkAllowed, gate, payload);
+      recordReportResult(d.policy, d.config, start, reason, sent, level.volumeLiter);
+      if (!sent && reason != REPORT_FAST) pendingWhileDown = true;
       if (sent) {
-        if (clockNotSet) result.sentWhileClockNotSet++;
-        if (!haveReported) result.firstSuccessMs = t;
-        result.byReason[reason]++;
+        if (clockNotSet) r.sentWhileClockNotSet++;
+        if (!haveReported) r.firstSuccessMs = start;
+        r.delivered++;
+        r.byReason[reason]++;
         haveReported = true;
         lastReportedTrueLiter = trueLiter;
+        if (eventOpen) r.eventDelaysMs.push_back(d.t - eventSinceMs);
+        eventOpen = false;
+        if (recoveryOpen) r.maxRecoveryMs = std::max(r.maxRecoveryMs, d.t - downEndedMs);
+        recoveryOpen = false;
+        pendingWhileDown = false;
         if (reason == REPORT_CHANGE && confirmOpen) {
-          const uint32_t afterConfirm = t - confirmMs;
-          const uint32_t afterFirstSeen = t - firstSeenMs;
-          if (afterConfirm > 0) {
-            // Kiriman sempat gagal (server mati): dicatat terpisah dari target.
-            if (afterConfirm > result.delayedByServerMs) result.delayedByServerMs = afterConfirm;
-          } else if (afterFirstSeen > result.maxDelayAfterFirstSeenMs) {
-            result.maxDelayAfterFirstSeenMs = afterFirstSeen;
+          // Terkirim di pengukuran yang sama dengan konfirmasinya = jaringan normal.
+          if (start == confirmMs) {
+            r.maxDelayAfterFirstSeenMs = std::max(r.maxDelayAfterFirstSeenMs, start - firstSeenMs);
+          } else {
+            r.delayedByNetworkMs = std::max(r.delayedByNetworkMs, start - confirmMs);
           }
           confirmOpen = false;
         }
       }
     }
+    r.maxBlockMs = std::max(r.maxBlockMs, d.t - start);
+
+    // Jaringan tidak bisa mengantar kiriman (server, Wi-Fi, atau jam): dicatat
+    // untuk mengukur pemulihan dan untuk memaafkan perubahan yang tertunda.
+    const bool down = !serverDelivers(serverAt(sc, start), LIMITS.httpStepTimeoutMs) ||
+                      !wifiConnected(sc, start) || flagAt(sc.clockNotSet, start);
+    if (down) lastDownMs = start;
+    // Pemulihan diukur hanya bila ada kiriman BOOT/CHANGE/tanda hidup yang tertunda.
+    if (wasDown && !down && pendingWhileDown) {
+      recoveryOpen = true;
+      downEndedMs = start;
+    }
+    wasDown = down;
 
     // Perubahan besar yang dibiarkan terlalu lama tanpa laporan dihitung sebagai
-    // terlewat. Waktu sensor buta atau server mati tidak dihitung (alat tidak
-    // bisa tahu atau tidak bisa mengirim).
-    const bool excused = blind || (scenario.serverDown && scenario.serverDown(t)) ||
-                         (scenario.clockNotSet && scenario.clockNotSet(t));
+    // terlewat. Waktu sensor buta, jaringan terganggu, dan masa pulih setelahnya
+    // tidak dihitung (alat tidak bisa tahu atau tidak bisa mengirim).
+    const bool excused = blind || (lastDownMs != 0 && start - lastDownMs <= RECOVERY_ALLOWANCE_MS) || down;
     const float gap = std::fabs(trueLiter - lastReportedTrueLiter);
-    if (haveReported && !excused && gap > result.maxGapLiter) result.maxGapLiter = gap;
-    if (haveReported && !excused && gap >= config.changeThresholdLiter + noiseMarginLiter) {
+    if (haveReported && gap >= d.config.changeThresholdLiter && !eventOpen) {
+      eventOpen = true;
+      eventSinceMs = start;
+    }
+    if (haveReported && !excused && gap > r.maxGapLiter) r.maxGapLiter = gap;
+    if (haveReported && !excused && gap >= d.config.changeThresholdLiter + noiseMarginLiter) {
       if (!gapOpen) {
         gapOpen = true;
-        gapSinceMs = t;
-      } else if (t - gapSinceMs > (SOLARTANK_CHANGE_CONFIRM_COUNT * SAMPLE_MS) + MAX_DELAY_AFTER_CONFIRM_MS) {
-        result.missedChanges++;
-        gapSinceMs = t;
+        gapSinceMs = start;
+      } else if (start - gapSinceMs > (SOLARTANK_CHANGE_CONFIRM_COUNT * SAMPLE_MS) + MAX_DELAY_AFTER_CONFIRM_MS) {
+        r.missedChanges++;
+        gapSinceMs = start;
       }
     } else {
       gapOpen = false;
     }
   }
-  return result;
+  return r;
 }
 
-float clamp(float value, float low, float high) {
-  return value < low ? low : (value > high ? high : value);
+std::string delayStats(std::vector<uint32_t> delays) {
+  if (delays.empty()) return "-";
+  std::sort(delays.begin(), delays.end());
+  const uint32_t median = delays[delays.size() / 2];
+  char text[64];
+  std::snprintf(text, sizeof(text), "%lu / %lu / %lu s (%u)", (unsigned long)(delays.front() / 1000UL),
+                (unsigned long)(median / 1000UL), (unsigned long)(delays.back() / 1000UL),
+                (unsigned)delays.size());
+  return text;
 }
 
-uint32_t hours(float h) { return static_cast<uint32_t>(h * 3600000.0f); }
+double kb(uint64_t bytes) { return double(bytes) / 1000.0; }
 
-std::vector<Scenario> buildScenarios(const TankGeometry &tank) {
-  const float cap = tank.capacityLiter;
-  const float base = cap * 0.60f;
-  std::vector<Scenario> list;
+int failures = 0;
 
-  list.push_back({"a", "stabil, riak +-1 cm", [=](uint32_t) { return base; }, 0.0f, nullptr, nullptr, {}, nullptr});
-
-  list.push_back({"b", "isi ulang +30% dalam 5 menit",
-                  [=](uint32_t t) {
-                    const uint32_t start = hours(10.0f), end = start + 5UL * 60000UL;
-                    if (t < start) return base;
-                    if (t >= end) return base + 0.30f * cap;
-                    return base + 0.30f * cap * float(t - start) / float(end - start);
-                  },
-                  0.0f, nullptr, nullptr, {}, nullptr});
-
-  // Genset 4 jam dengan konsumsi 3% kapasitas per jam (1200 L -> 36 L/jam).
-  list.push_back({"c", "genset jalan 4 jam, turun pelan",
-                  [=](uint32_t t) {
-                    const uint32_t start = hours(13.0f), end = hours(17.0f);
-                    const float perMs = 0.03f * cap / 3600000.0f;
-                    if (t < start) return base;
-                    if (t >= end) return base - perMs * float(end - start);
-                    return base - perMs * float(t - start);
-                  },
-                  0.0f, nullptr, nullptr, {}, nullptr});
-
-  list.push_back({"d", "turun mendadak -20% dalam 1 menit",
-                  [=](uint32_t t) {
-                    const uint32_t start = hours(2.5f), end = start + 60000UL;
-                    if (t < start) return base;
-                    if (t >= end) return base - 0.20f * cap;
-                    return base - 0.20f * cap * float(t - start) / float(end - start);
-                  },
-                  0.0f, nullptr, nullptr, {}, nullptr});
-
-  // 30% pantulan hilang acak, tiga kali sensor buta 10 menit, dan isi ulang
-  // yang terjadi saat sensor sedang buta.
-  list.push_back({"e", "pantulan hilang 30% + sensor buta 3x10 menit",
-                  [=](uint32_t t) { return t < hours(6.05f) ? base : clamp(base + 0.25f * cap, 0.0f, cap); },
-                  0.30f,
-                  [](uint32_t t) {
-                    return (t >= hours(1.0f) && t < hours(1.0f) + 600000UL) ||
-                           (t >= hours(6.0f) && t < hours(6.0f) + 600000UL) ||
-                           (t >= hours(20.0f) && t < hours(20.0f) + 600000UL);
-                  },
-                  nullptr, {}, nullptr});
-
-  list.push_back({"f", "restart di tengah (2x), saat stabil dan saat turun",
-                  [=](uint32_t t) {
-                    const uint32_t start = hours(14.0f), end = hours(15.0f);
-                    if (t < start) return base;
-                    if (t >= end) return base - 0.10f * cap;
-                    return base - 0.10f * cap * float(t - start) / float(end - start);
-                  },
-                  0.0f, nullptr, nullptr, {hours(12.0f), hours(14.5f)}, nullptr});
-
-  list.push_back({"g", "server mati 10 menit saat isi ulang",
-                  [=](uint32_t t) {
-                    const uint32_t start = hours(9.0f), end = start + 5UL * 60000UL;
-                    if (t < start) return base;
-                    if (t >= end) return base + 0.30f * cap;
-                    return base + 0.30f * cap * float(t - start) / float(end - start);
-                  },
-                  0.0f, nullptr,
-                  [](uint32_t t) { return t >= hours(9.0f) && t < hours(9.0f) + 600000UL; }, {}, nullptr});
-
-  // Alat menyala tanpa jam (NTP belum menjawab) selama 10 menit, dan isi ulang
-  // terjadi di menit ke-4. Kiriman https ditahan; pengukuran tetap tiap 20 detik.
-  // Begitu jam benar, BOOT terkirim dengan isi tangki terbaru (sudah termasuk
-  // isi ulang), jadi tidak ada perubahan yang hilang.
-  list.push_back({"h", "jam belum disetel 10 menit setelah nyala, isi ulang di menit ke-4",
-                  [=](uint32_t t) {
-                    const uint32_t start = 4UL * 60000UL, end = start + 5UL * 60000UL;
-                    if (t < start) return base;
-                    if (t >= end) return base + 0.30f * cap;
-                    return base + 0.30f * cap * float(t - start) / float(end - start);
-                  },
-                  0.0f, nullptr, nullptr, {}, [](uint32_t t) { return t < 10UL * 60000UL; }});
-  return list;
+void expect(bool ok, const char *code, const char *what) {
+  if (ok) return;
+  failures++;
+  std::printf("TARGET GAGAL (%s): %s\n", code, what);
 }
 
 }  // namespace
 
 int main() {
-  struct NamedTank {
-    const char *name;
-    TankGeometry tank;
-  };
   const NamedTank tanks[] = {
     {"balok 1200 L (150x80x100 cm, 12 L/cm)", TankGeometry{false, 150.0f, 80.0f, 100.0f, 0.0f, 1200.0f, 10.0f}},
     {"harian 242,5 L (97x50x50 cm, 4,85 L/cm)", TankGeometry{false, 97.0f, 50.0f, 50.0f, 0.0f, 242.5f, 8.0f}},
   };
+  const uint32_t worstDelay = worstMeasurementDelayMs(worstOperationMs(LIMITS), SAMPLE_MS, MEASUREMENT_MS);
 
-  int failures = 0;
   std::printf("Simulasi 24 jam, ukur tiap %lu s, tanda hidup %lu s, mode cepat %lu s, konfirmasi %d x.\n",
               (unsigned long)(SAMPLE_MS / 1000UL), (unsigned long)(SOLARTANK_HEARTBEAT_INTERVAL_MS / 1000UL),
               (unsigned long)(SOLARTANK_FAST_MODE_DURATION_MS / 1000UL), SOLARTANK_CHANGE_CONFIRM_COUNT);
-  std::printf("v1 mengirim %lu kali per hari per alat.\n\n", (unsigned long)V1_POSTS_PER_DAY);
+  std::printf("Batas jaringan: DNS %lu ms, tiap langkah HTTP/TLS %lu ms; satu operasi paling lama %lu ms; "
+              "pengukuran terlambat paling lama %lu ms.\n",
+              (unsigned long)LIMITS.dnsTimeoutMs, (unsigned long)LIMITS.httpStepTimeoutMs,
+              (unsigned long)worstOperationMs(LIMITS), (unsigned long)worstDelay);
+  std::printf("v1 mengirim %lu kali per hari per alat, perkiraan %.0f KB per hari.\n\n",
+              (unsigned long)V1_POSTS_PER_DAY, kb(uint64_t(V1_POSTS_PER_DAY) * estimatedFullExchangeBytes(1477)));
 
   for (const NamedTank &named : tanks) {
-    const float threshold = defaultChangeThresholdLiter(named.tank, SOLARTANK_CHANGE_PERCENT_OF_CAPACITY,
-                                                        SOLARTANK_CHANGE_MIN_HEIGHT_CM,
-                                                        SOLARTANK_CHANGE_THRESHOLD_LITER);
-    std::printf("Tangki %s, ambang perubahan %.2f L\n", named.name, threshold);
-    std::printf("| Skenario | Kiriman/hari | vs v1 | BOOT | CHANGE | FAST | HEARTBEAT | Ukur tidak valid | "
-                "Kirim tanpa ukur valid | Jeda CHANGE sejak terlihat | Selisih terbesar vs kiriman terakhir | "
-                "Perubahan terlewat |\n");
+    std::printf("Tangki %s, ambang perubahan %.2f L\n", named.name,
+                defaultChangeThresholdLiter(named.tank, SOLARTANK_CHANGE_PERCENT_OF_CAPACITY,
+                                            SOLARTANK_CHANGE_MIN_HEIGHT_CM, SOLARTANK_CHANGE_THRESHOLD_LITER));
+    std::printf("| Skenario | Kiriman sukses/hari | vs v1 | BOOT | CHANGE | FAST | HEARTBEAT | Ukur tidak valid | "
+                "Kirim tanpa ukur valid | Jeda CHANGE sejak terlihat | Selisih terbesar | Perubahan terlewat |\n");
     std::printf("|---|---|---|---|---|---|---|---|---|---|---|---|\n");
-
+    std::vector<std::string> network;
     uint32_t seed = 12345;
-    for (const Scenario &scenario : buildScenarios(named.tank)) {
-      Result r = runScenario(named.tank, scenario, seed++);
-      const double saving = 100.0 * (1.0 - double(r.reports) / double(V1_POSTS_PER_DAY));
-      char delay[32] = "-";
-      if (r.byReason[REPORT_CHANGE] > 0 && r.delayedByServerMs == 0) {
+    for (const Scenario &sc : buildScenarios(named.tank)) {
+      const uint32_t scenarioSeed = seed++;
+      Result r = runScenario(named.tank, sc, scenarioSeed, false);
+      Result old = runScenario(named.tank, sc, scenarioSeed, true);
+      const std::string code = sc.code;
+      char delay[48] = "-";
+      if (r.delayedByNetworkMs > 0) {
+        std::snprintf(delay, sizeof(delay), "+%lu s setelah konfirmasi (jaringan)", (unsigned long)(r.delayedByNetworkMs / 1000UL));
+      } else if (r.maxDelayAfterFirstSeenMs > 0) {
         std::snprintf(delay, sizeof(delay), "%lu s", (unsigned long)(r.maxDelayAfterFirstSeenMs / 1000UL));
       }
-      std::printf("| (%s) %s | %u | -%.1f%% | %u | %u | %u | %u | %u | %u | %s | %.1f L | %u |\n",
-                  scenario.code, scenario.name, r.reports, saving, r.byReason[REPORT_BOOT],
+      std::printf("| (%s) %s | %u | -%.1f%% | %u | %u | %u | %u | %u | %u | %s | %.1f L | %u |\n", sc.code, sc.name,
+                  r.delivered, 100.0 * (1.0 - double(r.delivered) / double(V1_POSTS_PER_DAY)), r.byReason[REPORT_BOOT],
                   r.byReason[REPORT_CHANGE], r.byReason[REPORT_FAST], r.byReason[REPORT_HEARTBEAT],
-                  r.invalidMeasurements, r.reportsWithoutValidMeasurement, delay, r.maxGapLiter,
-                  r.missedChanges);
-      if (r.delayedByServerMs > 0 && r.heldByClock == 0) {
-        std::printf("|  catatan (%s): CHANGE yang gagal karena server mati terkirim %lu s setelah konfirmasi, "
-                    "begitu server hidup |  |  |  |  |  |  |  |  |  |  |  |\n",
-                    scenario.code, (unsigned long)(r.delayedByServerMs / 1000UL));
-      }
-      if (r.heldByClock > 0) {
-        std::printf("|  catatan (%s): %u kiriman ditahan karena jam belum disetel (tanpa koneksi), 0 terkirim "
-                    "selama itu; BOOT terkirim %lu s setelah menyala dengan isi tangki terbaru |  |  |  |  |  |  "
-                    "|  |  |  |  |  |\n",
-                    scenario.code, r.heldByClock, (unsigned long)(r.firstSuccessMs / 1000UL));
-      }
+                  r.invalidMeasurements, r.reportsWithoutValidMeasurement, delay, r.maxGapLiter, r.missedChanges);
 
-      if (r.reportsWithoutValidMeasurement != 0) failures++;
-      if (r.missedChanges != 0) failures++;
-      if (std::string(scenario.code) == "a" && r.reports > MAX_POSTS_STABLE) failures++;
-      // Kejadian cepat harus memicu CHANGE dan mode cepat. Perubahan pelan cukup
-      // terbawa tanda hidup tiap 2 menit (lihat kolom selisih terbesar).
-      const std::string code = scenario.code;
-      if ((code == "b" || code == "d" || code == "g") &&
-          (r.byReason[REPORT_CHANGE] == 0 || r.byReason[REPORT_FAST] == 0)) {
-        failures++;
-      }
-      if (code != "g" && code != "h" && r.maxDelayAfterFirstSeenMs > MAX_DELAY_AFTER_CONFIRM_MS) failures++;
-      if (std::string(scenario.code) == "f" && r.byReason[REPORT_BOOT] != 3) failures++;
-      // Jam belum disetel: tidak ada yang terkirim selama itu, kiriman memang
-      // ditahan, BOOT tetap sekali dan terkirim tepat saat jam benar.
-      if (code == "h" && (r.sentWhileClockNotSet != 0 || r.heldByClock == 0 || r.byReason[REPORT_BOOT] != 1 ||
-                          r.firstSuccessMs != 10UL * 60000UL)) {
-        failures++;
-      }
+      char row[512];
+      std::snprintf(row, sizeof(row),
+                    "| (%s) | %u -> %u (gagal %u -> %u) | %u -> %u | %.0f -> %.0f KB | %.0f KB | %u -> %u | %u -> %u | %.1f -> %.1f s | "
+                    "%.1f s | %s | %s |\n",
+                    sc.code, old.httpAttempts, r.httpAttempts, old.failedAttempts, r.failedAttempts, old.probes, r.probes, kb(old.estimatedBytes),
+                    kb(r.estimatedBytes), kb(r.payloadBytes), old.measurements, r.measurements, old.missedSlots,
+                    r.missedSlots, old.maxLateMs / 1000.0, r.maxLateMs / 1000.0, r.maxBlockMs / 1000.0,
+                    delayStats(r.eventDelaysMs).c_str(),
+                    r.maxRecoveryMs ? (std::to_string(r.maxRecoveryMs / 1000UL) + " s").c_str() : "-");
+      network.push_back(row);
+
+      // Target FW-01 (tetap berlaku).
+      const char *c = sc.code;
+      expect(r.reportsWithoutValidMeasurement == 0, c, "ada kiriman tanpa pengukuran valid");
+      expect(r.missedChanges == 0, c, "ada perubahan yang terlewat");
+      expect(code != "a" || r.delivered <= MAX_POSTS_STABLE, c, "kiriman keadaan stabil terlalu banyak");
+      expect(!sc.expectChange || (r.byReason[REPORT_CHANGE] > 0 && r.byReason[REPORT_FAST] > 0), c,
+             "kejadian cepat tanpa CHANGE dan FAST");
+      expect(sc.networkTrouble || r.maxDelayAfterFirstSeenMs <= MAX_DELAY_AFTER_CONFIRM_MS, c,
+             "jeda CHANGE lebih dari 60 s");
+      expect(code != "f" || r.byReason[REPORT_BOOT] == 3, c, "BOOT tidak terkirim setiap restart");
+      expect(code != "h" || (r.sentWhileClockNotSet == 0 && r.heldByClock > 0 && r.byReason[REPORT_BOOT] == 1 &&
+                             r.firstSuccessMs == 10UL * 60000UL),
+             c, "aturan jam");
+      // Target FW-04: jadwal ukur tidak pernah terlewat, hanya terlambat pada
+      // server yang menahan setiap langkah, paling lama sesuai rumus.
+      expect(r.missedSlots == 0, c, "ada jadwal ukur yang terlewat");
+      expect(r.measurements + 1 + sc.rebootsAtMs.size() >= DAY_MS / SAMPLE_MS, c, "jumlah pengukuran kurang");
+      expect(code == "m" ? (r.maxLateMs > 0 && r.maxLateMs <= worstDelay) : r.maxLateMs == 0, c,
+             "keterlambatan pengukuran di luar batas");
+      expect(r.maxBlockMs <= MEASUREMENT_MS + worstOperationMs(LIMITS), c, "loop tertahan melebihi batas");
+      expect(r.maxRecoveryMs <= RECOVERY_ALLOWANCE_MS, c, "kiriman tertunda terlalu lama setelah jaringan pulih");
+      // Alat ukur harus peka: model lama memang melewatkan jadwal saat server macet.
+      expect(code != "j" || old.missedSlots > 0, c, "model lama tidak menunjukkan masalah (alat ukur tidak peka)");
+      expect((code != "i" && code != "j") || r.failedAttempts * 3 <= old.failedAttempts, c,
+             "percobaan HTTP gagal saat server mati tidak berkurang");
     }
+    std::printf("\nAngka jaringan, sebelum -> sesudah paket ini (perkiraan byte = anggapan, lihat simulator_model.h)\n");
+    std::printf("| Skenario | Percobaan HTTP | Tanya rekaman TLS | Perkiraan byte di jaringan | Isi kiriman (persis) | "
+                "Pengukuran | Jadwal ukur terlewat | Ukur terlambat maks | Loop tertahan maks | "
+                "Jeda perubahan -> terkirim (min/median/maks, jumlah) | Pulih -> terkirim |\n");
+    std::printf("|---|---|---|---|---|---|---|---|---|---|---|\n");
+    for (const std::string &row : network) std::printf("%s", row.c_str());
     std::printf("\n");
   }
 
