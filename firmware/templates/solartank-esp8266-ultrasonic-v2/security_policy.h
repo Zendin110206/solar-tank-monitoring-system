@@ -17,6 +17,10 @@
     jalan dan kiriman BOOT/CHANGE tetap menunggu.
   - http:// tanpa enkripsi tetap bisa dipakai, tetapi hanya untuk server uji di
     lab. Sketsa memberi peringatan setiap kali mengirim lewat http://.
+  - Pembaruan program lewat jaringan lokal (OTA) hanya menyala bila firmware
+    dikompilasi dengan kunci publik (public.key). Program baru harus
+    ditandatangani kunci privat pasangannya dan dikirim dengan sandi OTA.
+    Tanpa kunci publik, OTA mati dan pembaruan hanya lewat kabel USB.
 */
 
 #include <stddef.h>
@@ -232,6 +236,51 @@ inline bool enoughHeapForTls(const TlsBufferPlan &plan, uint32_t freeHeapBytes,
   const uint32_t receiveBlock = (uint32_t)plan.receiveBytes + TLS_RECEIVE_OVERHEAD_BYTES;
   return largestFreeBlockBytes >= receiveBlock &&
          freeHeapBytes >= tlsHeapNeeded(plan) + reserveBytes;
+}
+
+/* ---------------- Pembaruan program lewat jaringan (OTA) ---------------- */
+
+enum OtaMode : uint8_t {
+  OTA_DISABLED_NO_KEY = 0,  // dikompilasi tanpa public.key: OTA mati, hanya lewat USB
+  OTA_SIGNED_ONLY = 1,      // hanya program bertanda tangan, dengan sandi OTA
+};
+
+// Tidak ada mode OTA tanpa tanda tangan: tanpa kunci publik, OTA mati.
+inline OtaMode otaModeForBuild(bool signingKeyPresent) {
+  return signingKeyPresent ? OTA_SIGNED_ONLY : OTA_DISABLED_NO_KEY;
+}
+
+inline const char *otaModeName(OtaMode mode) {
+  return mode == OTA_SIGNED_ONLY
+           ? "aktif, hanya program bertanda tangan dan dengan sandi"
+           : "MATI (dikompilasi tanpa public.key), pembaruan hanya lewat kabel USB";
+}
+
+// Nomor galat dari ArduinoOTA.h (ota_error_t) dan Updater.h (UPDATE_ERROR_*) di
+// core ESP8266. Sketsa memastikan nomor ini sama dengan pustaka saat kompilasi.
+const int OTA_ERROR_AUTH = 0;
+const int OTA_ERROR_BEGIN = 1;
+const int OTA_ERROR_CONNECT = 2;
+const int OTA_ERROR_RECEIVE = 3;
+const int OTA_ERROR_END = 4;
+const int UPDATE_ERROR_SIGNATURE = 12;  // UPDATE_ERROR_SIGN
+
+inline const char *otaErrorHint(int otaError, int updateError) {
+  switch (otaError) {
+    case OTA_ERROR_AUTH:
+      return "sandi OTA salah, program tidak diterima";
+    case OTA_ERROR_BEGIN:
+      return "pembaruan tidak bisa dimulai (ukuran program atau ruang flash), program lama tetap dipakai";
+    case OTA_ERROR_CONNECT:
+    case OTA_ERROR_RECEIVE:
+      return "koneksi ke komputer pengirim terputus, program lama tetap dipakai";
+    case OTA_ERROR_END:
+      return updateError == UPDATE_ERROR_SIGNATURE
+               ? "program DITOLAK: tidak ditandatangani kunci pasangan public.key alat, program lama tetap dipakai"
+               : "program tidak lolos pemeriksaan akhir, program lama tetap dipakai";
+    default:
+      return "galat OTA tidak dikenal, program lama tetap dipakai";
+  }
 }
 
 }  // namespace ftm

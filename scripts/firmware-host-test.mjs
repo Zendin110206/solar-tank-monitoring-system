@@ -1,7 +1,8 @@
 // Menjalankan tes firmware v2 di komputer (tanpa ESP8266), simulasi 24 jam, dan
-// bukti pemeriksaan sertifikat TLS (scripts/firmware-tls-proof.mjs).
+// bukti pemeriksaan sertifikat TLS (scripts/firmware-tls-proof.mjs), serta bukti
+// tanda tangan program OTA (scripts/firmware-sign.mjs).
 //
-//   pnpm firmware:test                     tes + simulasi + bukti TLS
+//   pnpm firmware:test                     tes + simulasi + bukti TLS + bukti tanda tangan
 //   pnpm firmware:test --update-fixtures   tulis ulang contoh payload di firmware/tests/fixtures
 //
 // Butuh kompilator C++ (g++) dan openssl. Pakai variabel CXX atau OPENSSL bila
@@ -16,6 +17,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { runSigningProof } from "./firmware-sign.mjs";
 import { runTlsProof } from "./firmware-tls-proof.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -114,7 +116,11 @@ async function main() {
     if (status !== 0) return status;
 
     console.log("\nBukti pemeriksaan sertifikat TLS:");
-    return await runTlsProof();
+    status = await runTlsProof();
+    if (status !== 0) return status;
+
+    console.log("\nBukti tanda tangan program OTA:");
+    return runSigningProof();
   } catch (error) {
     if (error && error.code === "ENOENT") {
       console.error(
