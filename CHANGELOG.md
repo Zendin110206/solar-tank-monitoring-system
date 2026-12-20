@@ -11,6 +11,14 @@ dirilis ke `main`.
 
 ### Ditambahkan
 
+- Firmware v2 masuk katalog template firmware (migrasi `010_add_firmware_v2_catalog_mysql.sql`, aditif: kolom
+  interval lapor di template, baris firmware v2, dan kolom tujuan paket). Admin bisa memilih firmware v2 saat
+  menyetujui perangkat baru; pilihan bawaan tetap v1 dan formulir pengajuan pengguna tidak berubah. Paket v2 berisi
+  semua berkas sketsa v2 dalam satu folder yang langsung bisa dikompilasi Arduino IDE, konfigurasi perangkat yang
+  sama dengan v1, tempat Wi-Fi yang diisi teknisi, dan sandi OTA acak per paket; paket dibuat tanpa kunci OTA, jadi
+  pembaruan tetap lewat kabel USB. Perangkat baru v2 disimpan dengan interval lapor 120 detik. Paket v1 tetap sama
+  persis. Belum diuji di alat fisik.
+
 - Templat firmware v2 "hemat kirim" di samping v1 (`firmware/templates/solartank-esp8266-ultrasonic-v2/`). Alat tetap
   mengukur tiap 20 detik, tetapi hanya mengirim saat menyala, saat volume berubah, 5 menit setelah perubahan, dan
   tanda hidup tiap 2 menit (simulasi kondisi stabil: 720 kiriman per hari, 83% lebih sedikit dari v1). Pengukuran
