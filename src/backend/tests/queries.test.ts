@@ -47,6 +47,7 @@ describe("query authorization on the PC", () => {
       "csrf",
       "deviceRequestsAdmin",
       "firmwareTemplates",
+      "deviceFirmwareStatus",
     ]) {
       await expect(executeWebQuery(name, [])).rejects.toMatchObject({
         status: 403,

@@ -47,6 +47,7 @@ describe("action transport authorization", () => {
       "users.deleteAuthUserAction",
       "dashboard.resetAllDashboardReadingsAction",
       "devices.approveDeviceRequestAction",
+      "devices.prepareFirmwareChangePackageAction",
     ]) {
       expect((await POST(request(name))).status).toBe(403);
     }

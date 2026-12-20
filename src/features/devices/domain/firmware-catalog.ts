@@ -50,3 +50,83 @@ export function getFirmwareVersionLabel(
 ): string {
   return template?.version.trim() || "tidak diketahui";
 }
+
+// Firmware per pengajuan untuk halaman admin.
+// - installed: firmware dari paket ber-status activated yang paling akhir
+//   DIBUAT, yaitu firmware yang terbukti terpasang (perangkat sudah mengirim
+//   dengan kunci paket itu). Urutan memakai waktu pembuatan paket di server,
+//   bukan waktu aktif (yang berasal dari waktu terima kiriman), karena paket
+//   ganti firmware selalu dibuat sesudah paket sebelumnya.
+// - pendingChange: paket ganti firmware yang sudah dibuat tetapi belum terpasang.
+export type DeviceFirmwarePackageSummaryInput = {
+  requestId: string;
+  packagePurpose: "initial" | "firmware_change";
+  packageStatus: string;
+  firmwareVersion: string;
+  generatedAt: string;
+  activatedAt: string | null;
+  firstDownloadedAt: string | null;
+};
+
+export type DeviceFirmwareStatus = {
+  requestId: string;
+  installedVersion: string | null;
+  pendingChange: {
+    firmwareVersion: string;
+    downloaded: boolean;
+    generatedAt: string;
+  } | null;
+};
+
+function isLater(left: string | null, right: string | null): boolean {
+  return Date.parse(left ?? "") > Date.parse(right ?? "");
+}
+
+export function summarizeDeviceFirmware(
+  packages: DeviceFirmwarePackageSummaryInput[],
+): DeviceFirmwareStatus[] {
+  const byRequest = new Map<
+    string,
+    {
+      installed: DeviceFirmwarePackageSummaryInput | null;
+      pending: DeviceFirmwarePackageSummaryInput | null;
+    }
+  >();
+
+  for (const item of packages) {
+    const entry = byRequest.get(item.requestId) ?? {
+      installed: null,
+      pending: null,
+    };
+
+    if (
+      item.packageStatus === "activated" &&
+      (!entry.installed ||
+        isLater(item.generatedAt, entry.installed.generatedAt))
+    ) {
+      entry.installed = item;
+    }
+
+    if (
+      item.packagePurpose === "firmware_change" &&
+      (item.packageStatus === "ready" || item.packageStatus === "downloaded") &&
+      (!entry.pending || isLater(item.generatedAt, entry.pending.generatedAt))
+    ) {
+      entry.pending = item;
+    }
+
+    byRequest.set(item.requestId, entry);
+  }
+
+  return [...byRequest.entries()].map(([requestId, entry]) => ({
+    requestId,
+    installedVersion: entry.installed?.firmwareVersion ?? null,
+    pendingChange: entry.pending
+      ? {
+          firmwareVersion: entry.pending.firmwareVersion,
+          downloaded: entry.pending.packageStatus === "downloaded",
+          generatedAt: entry.pending.generatedAt,
+        }
+      : null,
+  }));
+}

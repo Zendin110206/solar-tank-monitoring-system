@@ -4,6 +4,8 @@ Per 21 Desember 2026. Templat firmware v2 ada di
 `firmware/templates/solartank-esp8266-ultrasonic-v2/`, di samping v1 yang tetap dibekukan.
 Admin bisa memilih firmware v2 saat menyetujui perangkat baru, dan server membuat paket v2
 lengkap (lihat [Paket v2 dari dashboard](#paket-v2-dari-dashboard)). Pilihan bawaan tetap v1.
+Perangkat yang sudah aktif bisa dipindah ke v2 tanpa didaftarkan ulang (lihat
+[Ganti firmware perangkat yang sudah aktif](#ganti-firmware-perangkat-yang-sudah-aktif)).
 v2 sudah dikompilasi dan diuji di komputer, tetapi **belum diuji di alat fisik**.
 
 Sejak 20 Desember 2026, v2 juga **memeriksa sertifikat server** sebelum mengirim lewat
@@ -454,6 +456,60 @@ Bagian v2 di `device_config.h`:
 
 Paket v1 tetap sama persis byte demi byte (tes snapshot paket v1).
 
+## Ganti firmware perangkat yang sudah aktif
+
+Sejak 21 Desember 2026, admin bisa memindahkan perangkat yang **sudah aktif** ke firmware lain
+(misalnya dari v1 ke v2) tanpa mendaftarkannya ulang. ID perangkat, STO, tangki, dan semua
+riwayat bacaan tetap sama; tidak ada yang dihapus atau dibuat ulang.
+
+1. Admin membuka pengajuan berstatus **Perangkat aktif** di **Admin → Pengajuan perangkat**.
+   Kotak **Firmware terpasang** menunjukkan firmware yang sekarang terbukti terpasang.
+2. Admin memilih **Firmware baru**, klik **Siapkan paket ganti firmware**, lalu mengonfirmasi.
+   Server membuat paket baru (dengan kunci perangkat baru) dan mengirim link unduhnya ke pengaju,
+   sama seperti "Buat ulang paket". Status pengajuan tetap **Perangkat aktif**.
+3. Teknisi mengunduh paket, mengisi Wi-Fi, dan meng-upload lewat kabel USB.
+4. Kiriman pertama dari firmware baru menyelesaikan pergantian (aturan di bawah).
+
+Hanya admin yang bisa menyiapkan paket ini; pengguna biasa mendapat penolakan yang sama seperti
+aksi admin lain.
+
+### Aturan kunci perangkat
+
+| Saat                                                   | Kunci lama (firmware lama) | Kunci baru (paket ganti firmware)     |
+| ------------------------------------------------------ | -------------------------- | ------------------------------------- |
+| Paket ganti firmware baru disiapkan atau belum diunduh | Diterima                   | Ditolak                               |
+| Paket sudah diunduh, alat belum mengirim               | Diterima                   | Diterima, dan menjadi kiriman pertama |
+| Sesudah kiriman pertama dengan kunci baru              | **Ditolak**                | Diterima                              |
+
+- Kiriman pertama dengan kunci baru mengganti kunci perangkat dalam satu transaksi database. Dua
+  kiriman yang datang bersamaan tetap diterima, dan pergantian hanya dicatat sekali
+  (`firmware_change_activated` di catatan provisioning).
+- Bila upload gagal atau alat dengan firmware baru tidak pernah tersambung, firmware lama tetap
+  bisa mengirim dengan kunci lama. Tidak ada yang terkunci.
+- Jalan kembali: admin bisa menyiapkan paket ganti firmware lagi kapan saja, termasuk kembali ke
+  v1. Paket ganti firmware sebelumnya yang belum terpasang otomatis dicabut, sehingga hanya
+  kunci baru terakhir yang bisa berlaku. **Cabut akses** tetap ada seperti sebelumnya.
+
+### Aturan interval lapor
+
+Interval lapor perangkat (dasar status online / terlambat / offline) mengikuti firmware yang
+**benar-benar terpasang**:
+
+- mengunduh paket **tidak** mengubah apa pun;
+- interval berganti tepat pada kiriman pertama yang sukses dengan kunci baru, dalam transaksi yang
+  sama dengan pergantian kunci: **120 detik untuk v2**, 20 detik untuk v1;
+- perangkat baru yang disetujui dengan v2 disimpan dengan 120 detik sejak awal (perangkat itu
+  baru aktif pada kiriman pertamanya).
+
+Firmware terpasang yang tampil di halaman admin diambil dari paket terakhir yang sudah aktif
+(berurutan menurut waktu pembuatan paket di server).
+
+### Yang masih perlu uji meja
+
+Semua aturan di atas dibuktikan dengan tes otomatis dan uji di komputer dengan database lokal. Yang
+belum terbukti: paket ganti firmware dari dashboard dipasang di ESP8266 sungguhan, lalu kiriman
+pertamanya lewat TLS ke alamat server sungguhan mengganti kunci dan interval seperti di atas.
+
 ## Syarat sebelum alat dipasangi v2
 
 Firmware v2 **belum boleh dipasang di alat lapangan** sampai tiga syarat ini terpenuhi:
@@ -466,7 +522,8 @@ Firmware v2 **belum boleh dipasang di alat lapangan** sampai tiga syarat ini ter
    OTA: program bertanda tangan diterima, program tanpa tanda tangan atau dengan kunci lain
    ditolak).
 3. **Interval tersimpan di daftar perangkat sudah 120 detik** untuk alat itu (lihat di bawah). Untuk
-   perangkat baru yang disetujui dengan firmware v2, server mengisinya otomatis.
+   perangkat baru yang disetujui dengan firmware v2, dan untuk perangkat aktif yang pindah ke v2
+   lewat paket ganti firmware, server mengisinya otomatis.
 
 Dashboard menentukan status alat dari `expected_report_interval_sec` yang **tersimpan di daftar
 perangkat** (tabel `monitoring_devices`), bukan dari isi kiriman. Nilai itu diisi saat pengajuan
@@ -481,7 +538,8 @@ perangkat disetujui, dari profil perangkat keras (20 detik). Aturan di
 
 Dengan nilai 20 detik, alat v2 yang sehat akan tampil offline di antara dua tanda hidup.
 Perangkat baru yang disetujui dengan firmware v2 langsung disimpan dengan 120 detik. Perangkat
-yang sudah aktif dengan v1 belum bisa dipindah ke v2 dari dashboard; nilainya tetap 20 detik.
+aktif yang pindah ke v2 mendapat 120 detik pada kiriman pertama firmware barunya (lihat aturan
+interval di atas).
 
 ## Menguji di komputer
 
@@ -649,8 +707,8 @@ perangkat itu, lalu isi `SOLARTANK_WIFI_SSID`, `SOLARTANK_WIFI_PASSWORD`, dan
   langkah itu, satu percobaan bisa lebih lama dari angka terburuk di atas.
 - **Selama satu operasi jaringan, OTA, halaman lokal, dan serial menunggu** (paling lama 27 detik
   pada server yang menahan setiap langkah, biasanya sekitar 2 detik).
-- **Paket v2 hanya untuk perangkat baru.** Perangkat yang sudah aktif belum bisa dipindah ke v2
-  dari dashboard.
+- **Paket berikutnya tetap lewat kabel USB.** Paket dari dashboard dibuat tanpa kunci OTA;
+  pembaruan jarak jauh lewat internet belum ada.
 - Tegangan baterai tetap dikirim 3,70 V dan kecepatan suara tetap 29,1 µs per cm, sama dengan
   v1.
 - RSSI dibaca sekali per kiriman dan dipakai untuk ketiga kolom RSSI. Di v1 nilainya dibaca tiga

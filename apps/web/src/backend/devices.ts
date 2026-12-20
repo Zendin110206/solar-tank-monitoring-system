@@ -24,3 +24,9 @@ export async function listDeviceFirmwareTemplates(
 ) {
   return backendQuery("firmwareTemplates", args);
 }
+import type { listDeviceFirmwareStatus as listDeviceFirmwareStatusType } from "@/features/devices/server/device-request-service";
+export async function listDeviceFirmwareStatus(
+  ...args: Parameters<typeof listDeviceFirmwareStatusType>
+) {
+  return backendQuery("deviceFirmwareStatus", args);
+}

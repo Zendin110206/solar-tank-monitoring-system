@@ -27,6 +27,12 @@ export {
   downloadDevicePackageByTokenFromMysql,
 } from "./packages";
 export { activateApprovedDeviceOnFirstPingFromMysql } from "./activation";
+export {
+  activateFirmwareChangeOnFirstPingFromMysql,
+  prepareFirmwareChangePackageInMysql,
+} from "./firmware-change";
+export type { ActivateFirmwareChangeResult } from "./firmware-change";
+export { listDeviceFirmwareStatusFromMysql } from "./firmware-status";
 export type {
   CreateDeviceRequestFromMysqlResult,
   ActivateApprovedDeviceResult,

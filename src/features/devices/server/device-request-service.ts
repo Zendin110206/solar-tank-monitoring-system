@@ -6,13 +6,16 @@ import "server-only";
 // mengirim email, mencatat pengiriman) masih dijalankan server action.
 export {
   activateApprovedDeviceOnFirstPingFromMysql as activateApprovedDeviceOnFirstPing,
+  activateFirmwareChangeOnFirstPingFromMysql as activateFirmwareChangeOnFirstPing,
   approveDeviceRequestInMysql as approveDeviceRequest,
   createDeviceRequestInMysql as submitDeviceRequest,
   downloadDevicePackageByTokenFromMysql as downloadDevicePackage,
+  listDeviceFirmwareStatusFromMysql as listDeviceFirmwareStatus,
   listDeviceRequestsForAdminFromMysql as listDeviceRequestsForAdmin,
   listDeviceRequestsForUserFromMysql as listDeviceRequestsForUser,
   listFirmwareTemplatesFromMysql as listDeviceFirmwareTemplates,
   listHardwareProfilesFromMysql as listDeviceHardwareProfiles,
+  prepareFirmwareChangePackageInMysql as prepareFirmwareChangePackage,
   recordFirmwarePackageEmailDeliveryInMysql as recordDevicePackageEmailDelivery,
   refreshDevicePackageDownloadTokenInMysql as refreshDevicePackageDownload,
   rejectDeviceRequestInMysql as rejectDeviceRequest,
@@ -22,5 +25,6 @@ export {
 
 export type {
   ActivateApprovedDeviceResult,
+  ActivateFirmwareChangeResult,
   CreateDeviceRequestFromMysqlResult as SubmitDeviceRequestResult,
 } from "./repositories/mysql-device-request-repository";

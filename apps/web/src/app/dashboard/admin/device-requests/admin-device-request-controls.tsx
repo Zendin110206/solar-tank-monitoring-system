@@ -20,6 +20,7 @@ import {
 import {
   approveDeviceRequestAction,
   cleanupDeviceRequestsAction,
+  prepareFirmwareChangePackageAction,
   rejectDeviceRequestAction,
   reissueDevicePackageAction,
   resendDevicePackageAction,
@@ -188,13 +189,15 @@ function FirmwareChoiceField({
   defaultValue,
   id,
   label,
+  showSingleChoice = false,
 }: {
   choices: MonitoringFirmwareTemplate[];
   defaultValue: string;
   id: string;
   label: string;
+  showSingleChoice?: boolean;
 }) {
-  if (choices.length < 2) {
+  if (choices.length < (showSingleChoice ? 1 : 2)) {
     return null;
   }
 
@@ -382,6 +385,58 @@ export function ReissueDevicePackageForm({
     >
       Buat ulang paket
     </PackageActionForm>
+  );
+}
+
+// Untuk pengajuan yang perangkatnya sudah aktif: paket baru dengan firmware
+// pilihan admin. Perangkat, STO, tangki, dan riwayat bacaan tidak berubah.
+export function PrepareFirmwareChangeForm({
+  csrfToken,
+  defaultFirmwareTemplateId,
+  firmwareChoices,
+  requestId,
+}: {
+  csrfToken: string;
+  defaultFirmwareTemplateId: string;
+  firmwareChoices: MonitoringFirmwareTemplate[];
+  requestId: string;
+}) {
+  const [state, formAction] = useActionState(
+    prepareFirmwareChangePackageAction,
+    INITIAL_STATE,
+  );
+
+  if (firmwareChoices.length === 0) {
+    return null;
+  }
+
+  return (
+    <form action={formAction} className="grid gap-1.5">
+      <input name="csrfToken" type="hidden" value={csrfToken} />
+      <input name="requestId" type="hidden" value={requestId} />
+      <FirmwareChoiceField
+        choices={firmwareChoices}
+        defaultValue={defaultFirmwareTemplateId}
+        id={`change-firmware-${requestId}`}
+        label="Firmware baru"
+        showSingleChoice
+      />
+      <ConfirmedSubmitButton
+        confirmation={{
+          confirmLabel: "Ya, siapkan paket",
+          description:
+            "Perangkat, STO, tangki, dan riwayat bacaan tetap. Paket berisi kunci perangkat baru; kunci lama tetap berlaku sampai alat mengirim pertama kali dengan firmware baru, lalu kunci lama tidak berlaku lagi.",
+          eyebrow: "Ganti firmware perangkat aktif",
+          title: "Siapkan paket ganti firmware?",
+          tone: "warning",
+        }}
+        icon="rotate"
+        variant="warning"
+      >
+        Siapkan paket ganti firmware
+      </ConfirmedSubmitButton>
+      <ActionMessage state={state} />
+    </form>
   );
 }
 

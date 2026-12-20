@@ -12,9 +12,11 @@ import type {
   TankShape,
 } from "@/features/monitoring/types/monitoring";
 import { formatCoordinatePair } from "@/features/monitoring/domain/number";
+import type { DeviceFirmwareStatus } from "@/features/devices/domain/firmware-catalog";
 import {
   ApproveDeviceRequestForm,
   CleanupDeviceRequestForm,
+  PrepareFirmwareChangeForm,
   ReissueDevicePackageForm,
   RejectDeviceRequestForm,
   ResendDevicePackageForm,
@@ -26,6 +28,7 @@ import { getDeviceRequestStatusClass } from "@/features/devices/components/devic
 type AdminDeviceRequestsPanelProps = {
   csrfToken: string;
   filteredRequests: MonitoringDeviceRequest[];
+  firmwareStatuses: DeviceFirmwareStatus[];
   firmwareTemplates: MonitoringFirmwareTemplate[];
   hardwareProfiles: MonitoringHardwareProfile[];
   isMysqlEnabled: boolean;
@@ -153,14 +156,34 @@ function getFirmwareChoices(
   );
 }
 
+function getInstalledFirmwareLabel(status: DeviceFirmwareStatus | undefined) {
+  return status?.installedVersion
+    ? `Firmware ${status.installedVersion}`
+    : "Belum terpasang";
+}
+
+function getPendingFirmwareNote(status: DeviceFirmwareStatus | undefined) {
+  const pending = status?.pendingChange;
+
+  if (!pending) {
+    return undefined;
+  }
+
+  return `Paket ganti ke firmware ${pending.firmwareVersion} ${
+    pending.downloaded ? "sudah diunduh" : "belum diunduh"
+  }, menunggu kiriman pertama dari alat.`;
+}
+
 function RequestDetailModal({
   csrfToken,
+  firmwareStatus,
   firmwareTemplates,
   onClose,
   profile,
   request,
 }: {
   csrfToken: string;
+  firmwareStatus: DeviceFirmwareStatus | undefined;
   firmwareTemplates: MonitoringFirmwareTemplate[];
   onClose: () => void;
   profile: MonitoringHardwareProfile | undefined;
@@ -344,6 +367,12 @@ function RequestDetailModal({
                       ? getSupportedTankShapeLabel(profile.supportedTankShape)
                       : "-"}
                   </DetailItem>
+                  <DetailItem
+                    label="Firmware terpasang"
+                    note={getPendingFirmwareNote(firmwareStatus)}
+                  >
+                    {getInstalledFirmwareLabel(firmwareStatus)}
+                  </DetailItem>
                 </dl>
               </section>
 
@@ -411,6 +440,17 @@ function RequestDetailModal({
                           requestId={request.id}
                         />
                       ) : null}
+                      {request.status === "active" ? (
+                        <PrepareFirmwareChangeForm
+                          csrfToken={csrfToken}
+                          defaultFirmwareTemplateId={request.firmwareTemplateId}
+                          firmwareChoices={getFirmwareChoices(
+                            request,
+                            firmwareTemplates,
+                          )}
+                          requestId={request.id}
+                        />
+                      ) : null}
                       {canRevoke ? (
                         <RevokeDeviceProvisioningForm
                           csrfToken={csrfToken}
@@ -454,12 +494,17 @@ function RequestDetailModal({
 export function AdminDeviceRequestsPanel({
   csrfToken,
   filteredRequests,
+  firmwareStatuses,
   firmwareTemplates,
   hardwareProfiles,
   isMysqlEnabled,
   totalRequestCount,
 }: AdminDeviceRequestsPanelProps) {
   const [activeRequestId, setActiveRequestId] = useState<string | null>(null);
+  const firmwareByRequestId = useMemo(
+    () => new Map(firmwareStatuses.map((status) => [status.requestId, status])),
+    [firmwareStatuses],
+  );
   const profileById = useMemo(
     () => new Map(hardwareProfiles.map((profile) => [profile.id, profile])),
     [hardwareProfiles],
@@ -553,6 +598,16 @@ export function AdminDeviceRequestsPanel({
                     </td>
                     <td className="border-y border-zinc-200 px-3 py-3">
                       <RequestStatusBadge status={request.status} />
+                      {firmwareByRequestId.get(request.id)?.installedVersion ? (
+                        <p className="mt-1 text-xs text-zinc-500">
+                          {getInstalledFirmwareLabel(
+                            firmwareByRequestId.get(request.id),
+                          )}
+                          {firmwareByRequestId.get(request.id)?.pendingChange
+                            ? " · paket ganti firmware menunggu"
+                            : ""}
+                        </p>
+                      ) : null}
                     </td>
                     <td className="border-y border-zinc-200 px-3 py-3 text-zinc-600">
                       {formatDateTimeOrDash(request.createdAt)}
@@ -577,6 +632,7 @@ export function AdminDeviceRequestsPanel({
       {activeRequest ? (
         <RequestDetailModal
           csrfToken={csrfToken}
+          firmwareStatus={firmwareByRequestId.get(activeRequest.id)}
           firmwareTemplates={firmwareTemplates}
           onClose={() => setActiveRequestId(null)}
           profile={profileById.get(activeRequest.hardwareProfileId)}
