@@ -18,10 +18,14 @@ export {
   reissueDevicePackageInMysql,
   revokeDeviceProvisioningInMysql,
   activateApprovedDeviceOnFirstPingFromMysql,
+  activateFirmwareChangeOnFirstPingFromMysql,
+  listDeviceFirmwareStatusFromMysql,
+  prepareFirmwareChangePackageInMysql,
   downloadDevicePackageByTokenFromMysql,
   rejectDeviceRequestInMysql,
 } from "./device-requests/index";
 export type {
   CreateDeviceRequestFromMysqlResult,
   ActivateApprovedDeviceResult,
+  ActivateFirmwareChangeResult,
 } from "./device-requests/index";

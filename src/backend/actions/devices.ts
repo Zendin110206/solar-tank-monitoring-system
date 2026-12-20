@@ -8,6 +8,7 @@ import { requirePageAdmin } from "@/features/auth/server/auth-guards";
 import { sendDevicePackageReadyEmail } from "@/features/devices/server/device-package-email";
 import {
   approveDeviceRequest,
+  prepareFirmwareChangePackage,
   recordDevicePackageEmailDelivery,
   refreshDevicePackageDownload,
   rejectDeviceRequest,
@@ -320,6 +321,52 @@ export async function reissueDevicePackageAction(
         email.delivered
           ? "Paket firmware dan key baru sudah dibuat lalu dikirim ke email pengaju."
           : "Paket firmware dan key baru sudah dibuat, tetapi email belum terkirim.",
+      ),
+      downloadUrl: email.downloadUrl,
+    };
+  } catch (error) {
+    return getActionError(error);
+  }
+}
+
+// Paket ganti firmware untuk perangkat yang sudah aktif (hanya admin). Perangkat
+// dan riwayatnya tetap; kunci lama berlaku sampai kunci baru dipakai pertama kali.
+export async function prepareFirmwareChangePackageAction(
+  _state: DeviceRequestAdminActionState,
+  formData: FormData,
+): Promise<DeviceRequestAdminActionState> {
+  const admin = await requirePageAdmin();
+
+  try {
+    assertValidAdminActionCsrf({ formData, sessionId: admin.sessionId });
+    assertMysqlStorageIsReady();
+
+    const requestId = getRequiredFormValue(formData, "requestId");
+    const firmwareTemplateId = getRequiredFormValue(
+      formData,
+      "firmwareTemplateId",
+    );
+    const prepared = await prepareFirmwareChangePackage({
+      adminUserId: admin.id,
+      appBaseUrl: getAppBaseUrl(),
+      firmwareTemplateId,
+      requestId,
+    });
+    const email = await sendPackageEmailAndRecord({
+      adminUserId: admin.id,
+      downloadExpiresAt: prepared.downloadExpiresAt,
+      downloadToken: prepared.downloadToken,
+      packageId: prepared.package.id,
+      request: prepared.request,
+    });
+
+    revalidatePath(ADMIN_DEVICE_REQUEST_PATH);
+
+    return {
+      ...getActionSuccess(
+        email.delivered
+          ? "Paket ganti firmware sudah dibuat dan link-nya dikirim ke email pengaju. Kunci lama tetap berlaku sampai firmware baru mengirim pertama kali."
+          : "Paket ganti firmware sudah dibuat, tetapi email belum terkirim. Kunci lama tetap berlaku sampai firmware baru mengirim pertama kali.",
       ),
       downloadUrl: email.downloadUrl,
     };

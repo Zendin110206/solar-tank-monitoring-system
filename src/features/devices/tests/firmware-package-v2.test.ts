@@ -7,7 +7,10 @@ import {
   createFirmwarePackageBundle,
   renderDeviceConfigHeader,
 } from "../server/firmware-package";
-import { getExpectedReportIntervalSec } from "../domain/firmware-catalog";
+import {
+  getExpectedReportIntervalSec,
+  summarizeDeviceFirmware,
+} from "../domain/firmware-catalog";
 import type {
   MonitoringDeviceRequest,
   MonitoringFirmwareTemplate,
@@ -251,5 +254,71 @@ describe("interval lapor menurut firmware", () => {
         hardwareProfile: { reportIntervalMs: 20000 },
       }),
     ).toBe(20);
+  });
+});
+
+describe("ringkasan firmware per pengajuan", () => {
+  const base = {
+    activatedAt: null,
+    firstDownloadedAt: null,
+    generatedAt: "2026-12-01T00:00:00.000Z",
+    packagePurpose: "initial" as const,
+    packageStatus: "activated",
+    requestId: "req-1",
+  };
+
+  it("memakai paket aktif terakhir sebagai firmware terpasang dan paket ganti yang belum terpasang sebagai menunggu", () => {
+    expect(
+      summarizeDeviceFirmware([
+        {
+          ...base,
+          activatedAt: "2026-12-01T01:00:00.000Z",
+          firmwareVersion: "v1",
+        },
+        {
+          ...base,
+          // Waktu aktif bisa lebih awal (jam kiriman), tetapi paket ini dibuat
+          // sesudah paket awal, jadi inilah firmware yang terpasang.
+          activatedAt: "2026-11-30T01:00:00.000Z",
+          firmwareVersion: "v2",
+          generatedAt: "2026-12-10T00:00:00.000Z",
+          packagePurpose: "firmware_change",
+        },
+        {
+          ...base,
+          firmwareVersion: "v1",
+          generatedAt: "2026-12-11T00:00:00.000Z",
+          packagePurpose: "firmware_change",
+          packageStatus: "downloaded",
+        },
+        {
+          ...base,
+          activatedAt: "2026-12-02T01:00:00.000Z",
+          firmwareVersion: "v1",
+          requestId: "req-2",
+        },
+      ]),
+    ).toEqual([
+      {
+        installedVersion: "v2",
+        pendingChange: {
+          downloaded: true,
+          firmwareVersion: "v1",
+          generatedAt: "2026-12-11T00:00:00.000Z",
+        },
+        requestId: "req-1",
+      },
+      { installedVersion: "v1", pendingChange: null, requestId: "req-2" },
+    ]);
+  });
+
+  it("tidak menganggap paket awal yang belum aktif sebagai firmware terpasang", () => {
+    expect(
+      summarizeDeviceFirmware([
+        { ...base, firmwareVersion: "v2", packageStatus: "downloaded" },
+      ]),
+    ).toEqual([
+      { installedVersion: null, pendingChange: null, requestId: "req-1" },
+    ]);
   });
 });

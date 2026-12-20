@@ -6,6 +6,7 @@ import { createAdminActionCsrfToken } from "@web/backend/csrf";
 import { requirePageAdmin } from "@web/backend/guards";
 import { getDeviceRequestStatusLabel } from "@/features/devices/domain/device-request";
 import {
+  listDeviceFirmwareStatus,
   listDeviceFirmwareTemplates,
   listDeviceRequestsForAdmin,
   listDeviceHardwareProfiles,
@@ -109,13 +110,15 @@ export default async function AdminDeviceRequestsPage({
   const statusFilter = getRequestedStatus(params.status);
   const csrfToken = await createAdminActionCsrfToken(admin.sessionId);
   const isMysqlEnabled = (await getMonitoringStorageDriver()) === "mysql";
-  const [requests, hardwareProfiles, firmwareTemplates] = isMysqlEnabled
-    ? await Promise.all([
-        listDeviceRequestsForAdmin(),
-        listDeviceHardwareProfiles(),
-        listDeviceFirmwareTemplates(),
-      ])
-    : [[], [], []];
+  const [requests, hardwareProfiles, firmwareTemplates, firmwareStatuses] =
+    isMysqlEnabled
+      ? await Promise.all([
+          listDeviceRequestsForAdmin(),
+          listDeviceHardwareProfiles(),
+          listDeviceFirmwareTemplates(),
+          listDeviceFirmwareStatus(),
+        ])
+      : [[], [], [], []];
   const pendingCount = requests.filter(
     (request) => request.status === "pending_admin_review",
   ).length;
@@ -249,6 +252,7 @@ export default async function AdminDeviceRequestsPage({
         <AdminDeviceRequestsPanel
           csrfToken={csrfToken}
           filteredRequests={filteredRequests}
+          firmwareStatuses={firmwareStatuses}
           firmwareTemplates={firmwareTemplates}
           hardwareProfiles={hardwareProfiles}
           isMysqlEnabled={isMysqlEnabled}

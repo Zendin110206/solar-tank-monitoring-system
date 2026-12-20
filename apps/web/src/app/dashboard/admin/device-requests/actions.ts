@@ -44,6 +44,16 @@ export async function reissueDevicePackageAction(
   );
 }
 
+export async function prepareFirmwareChangePackageAction(
+  _state: DeviceRequestAdminActionState,
+  formData: FormData,
+): Promise<DeviceRequestAdminActionState> {
+  return runBackendAction<DeviceRequestAdminActionState>(
+    "devices.prepareFirmwareChangePackageAction",
+    formData,
+  );
+}
+
 export async function revokeDeviceProvisioningAction(
   _state: DeviceRequestAdminActionState,
   formData: FormData,

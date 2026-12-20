@@ -15,6 +15,7 @@ import type { listDeviceRequestsForAdmin as deviceRequestsAdmin } from "@/featur
 import type { listDeviceRequestsForUser as deviceRequestsUser } from "@/features/devices/server/device-request-service";
 import type { listDeviceHardwareProfiles as hardwareProfiles } from "@/features/devices/server/device-request-service";
 import type { listDeviceFirmwareTemplates as firmwareTemplates } from "@/features/devices/server/device-request-service";
+import type { listDeviceFirmwareStatus as deviceFirmwareStatus } from "@/features/devices/server/device-request-service";
 
 export type WebQueryResults = {
   session: Awaited<ReturnType<typeof session>>;
@@ -34,4 +35,5 @@ export type WebQueryResults = {
   deviceRequestsUser: Awaited<ReturnType<typeof deviceRequestsUser>>;
   hardwareProfiles: Awaited<ReturnType<typeof hardwareProfiles>>;
   firmwareTemplates: Awaited<ReturnType<typeof firmwareTemplates>>;
+  deviceFirmwareStatus: Awaited<ReturnType<typeof deviceFirmwareStatus>>;
 };

@@ -170,7 +170,9 @@ function toTankShapeSupport(value: string): HardwareTankShapeSupport {
   return "any";
 }
 
-function parseMysqlDateTimeAsUtc(value: Date | string | null): string | null {
+export function parseMysqlDateTimeAsUtc(
+  value: Date | string | null,
+): string | null {
   if (!value) {
     return null;
   }
@@ -197,7 +199,7 @@ function parseMysqlDateTimeAsUtc(value: Date | string | null): string | null {
     : null;
 }
 
-function parseRequiredMysqlDateTimeAsUtc(value: Date | string): string {
+export function parseRequiredMysqlDateTimeAsUtc(value: Date | string): string {
   const isoValue = parseMysqlDateTimeAsUtc(value);
 
   if (!isoValue) {
