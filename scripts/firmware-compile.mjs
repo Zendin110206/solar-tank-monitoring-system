@@ -9,8 +9,14 @@
 // FTM_FIRMWARE_FQBN (bawaan esp8266:esp8266:nodemcuv2).
 //
 // Langkah:
-// 1. Kompilasi dengan contoh konfigurasi (harus berhasil, tanpa peringatan),
-//    lalu cetak ukuran flash dan RAM dari keluaran kompilator.
+// 1. Kompilasi dengan contoh konfigurasi tanpa kunci publik (harus berhasil,
+//    tanpa peringatan), lalu cetak ukuran flash dan RAM. Tanpa public.key, OTA
+//    lewat jaringan mati.
+// 1b. Kompilasi dengan kunci publik UJI sekali pakai (dibuat di memori, tidak
+//    pernah disimpan). Program hasilnya ditandatangani kunci privat uji, lalu
+//    diperiksa dengan aturan Updater di core: yang bertanda tangan benar
+//    diterima; program diubah, kunci lain, dan program tanpa tanda tangan
+//    ditolak.
 // 2. Saklar lab SOLARTANK_TLS_INSECURE_LAB (koneksi https tanpa memeriksa
 //    sertifikat). Konfigurasi yang menyalakannya DITOLAK sebelum kompilasi,
 //    kecuali skrip dijalankan dengan --izinkan-tls-lab. Untuk bukti, skrip
@@ -36,6 +42,8 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { makeKeyPair, signImage, verifySignedImage } from "./firmware-sign.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const v2Folder = path.join(
@@ -78,7 +86,11 @@ export function checkLabSwitch(folder, { allowLab }) {
   return { ok: allowLab, enabledIn };
 }
 
-function prepareSketch({ withOtaPassword = true, labSwitch = false } = {}) {
+function prepareSketch({
+  withOtaPassword = true,
+  labSwitch = false,
+  publicKeyPem = null,
+} = {}) {
   rmSync(sketchDir, { recursive: true, force: true });
   mkdirSync(sketchDir, { recursive: true });
   for (const name of readdirSync(v2Folder)) {
@@ -104,6 +116,11 @@ function prepareSketch({ withOtaPassword = true, labSwitch = false } = {}) {
     deviceConfig += `\n#define ${LAB_SWITCH} 1\n`;
   }
   writeFileSync(path.join(sketchDir, "device_config.h"), deviceConfig);
+  // Hanya kunci PUBLIK yang pernah masuk folder sketsa. Kunci privat tetap di
+  // luar, supaya core tidak menandatangani dengan sendirinya.
+  if (publicKeyPem) {
+    writeFileSync(path.join(sketchDir, "public.key"), publicKeyPem);
+  }
 }
 
 function compile() {
@@ -143,9 +160,29 @@ function sizeLines(output) {
     );
 }
 
+const binaryPath = path.join(buildDir, `${sketchName}.ino.bin`);
+
 function binaryContains(text) {
-  const binary = path.join(buildDir, `${sketchName}.ino.bin`);
-  return existsSync(binary) && readFileSync(binary).includes(Buffer.from(text));
+  return (
+    existsSync(binaryPath) &&
+    readFileSync(binaryPath).includes(Buffer.from(text))
+  );
+}
+
+// Isi Updater_Signing.h yang dibuat core dari public.key saat kompilasi.
+function signingEnabledInBuild() {
+  const header = path.join(buildDir, "core", "Updater_Signing.h");
+  return (
+    existsSync(header) &&
+    readFileSync(header, "utf8").includes("#define ARDUINO_SIGNING 1")
+  );
+}
+
+// Satu baris isi kunci PEM (bukan baris BEGIN/END) untuk dicari di program.
+function keyBody(publicKeyPem) {
+  return publicKeyPem
+    .split("\n")
+    .filter((line) => line && !line.startsWith("-----"))[1];
 }
 
 function compileExample({ labAllowed }) {
@@ -178,8 +215,72 @@ function compileExample({ labAllowed }) {
     );
     return false;
   }
+  if (signingEnabledInBuild()) {
+    console.error("Tanpa public.key, ARDUINO_SIGNING seharusnya 0.");
+    return false;
+  }
   console.log(
     "Tidak ada peringatan kompilator pada berkas firmware v2; sertifikat server diperiksa (bukan mode lab).",
+  );
+  console.log(
+    "Tanpa public.key: ARDUINO_SIGNING 0, OTA lewat jaringan mati (pembaruan hanya lewat USB).",
+  );
+  return true;
+}
+
+function compileSigned() {
+  console.log(
+    "\n1b. Kompilasi dengan kunci publik UJI sekali pakai, lalu periksa tanda tangan program ...",
+  );
+  const owner = makeKeyPair();
+  const stranger = makeKeyPair();
+  prepareSketch({ publicKeyPem: owner.publicPem });
+  const ok = compile();
+  if (ok.status !== 0 || ok.warnings.length > 0) {
+    console.error(ok.output);
+    console.error(
+      "Kompilasi dengan kunci publik GAGAL atau memberi peringatan.",
+    );
+    return false;
+  }
+  console.log(sizeLines(ok.output).join("\n"));
+  if (
+    !ok.output.includes("Enabling binary signing") ||
+    !signingEnabledInBuild() ||
+    !binaryContains(keyBody(owner.publicPem))
+  ) {
+    console.error(
+      "Kunci publik tidak tertanam: core harus mencetak 'Enabling binary signing', ARDUINO_SIGNING 1, dan program memuat kuncinya.",
+    );
+    return false;
+  }
+
+  const image = readFileSync(binaryPath);
+  const signed = signImage(image, owner.privatePem);
+  const tampered = Buffer.from(signed);
+  tampered[4096] ^= 0x01;
+  const cases = [
+    ["program bertanda tangan kunci pasangan", signed, true],
+    ["program yang diubah satu byte", tampered, false],
+    [
+      "program bertanda tangan kunci lain",
+      signImage(image, stranger.privatePem),
+      false,
+    ],
+    ["program tanpa tanda tangan (berkas .bin biasa)", image, false],
+  ];
+  for (const [name, file, expectOk] of cases) {
+    const result = verifySignedImage(file, owner.publicPem);
+    if (result.ok !== expectOk) {
+      console.error(`${name}: hasil salah (${result.reason}).`);
+      return false;
+    }
+    console.log(
+      `   ${name}: ${result.ok ? "DITERIMA" : "DITOLAK"} (${result.reason})`,
+    );
+  }
+  console.log(
+    "Kunci publik tertanam (ARDUINO_SIGNING 1). Pemeriksaan di atas meniru Updater.cpp, bukan bukti ESP8266.",
   );
   return true;
 }
@@ -253,6 +354,7 @@ function main() {
     }
     if (!compileExample({ labAllowed: guard.enabledIn.length > 0 })) return 1;
     if (guard.enabledIn.length > 0) return 0;
+    if (!compileSigned()) return 1;
     if (!checkLabSwitchGuard({ allowLab })) return 1;
     if (!checkOtaPasswordGuard()) return 1;
     return 0;
