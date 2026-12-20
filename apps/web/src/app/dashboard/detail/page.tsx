@@ -1,4 +1,5 @@
 import { requirePageAdmin } from "@web/backend/guards";
+import { EmptyMonitoringState } from "@/features/monitoring/components/empty-monitoring-state";
 import { getMonitoringReferenceDataWithSource } from "@web/backend/registry";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -192,6 +193,13 @@ export default async function DashboardPage() {
 
   const monitoredSites = dashboardOverview.rows;
   const latestSite = dashboardOverview.latestRow;
+  if (!latestSite) {
+    return (
+      <div className="mx-auto max-w-[1540px] px-4 py-5 sm:px-6 lg:px-8">
+        <EmptyMonitoringState />
+      </div>
+    );
+  }
   const prioritySites = dashboardOverview.priorityRows;
   const trendBars = dashboardOverview.trendBars;
   const summaryCards = buildSummaryCards(dashboardOverview);

@@ -130,6 +130,16 @@ async function checkReferenceRegistryReadiness(): Promise<DeploymentCheck> {
 
   try {
     const counts = await countMonitoringReferenceRowsFromMysql();
+    if (counts.sites === 0 && counts.tanks === 0 && counts.devices === 0) {
+      return {
+        name: "mysql-reference-registry",
+        ok: true,
+        status: "degraded",
+        message:
+          "Registry MySQL masih kosong. Daftarkan perangkat pertama untuk mulai memantau tangki.",
+        latencyMs: getElapsedMs(startedAtMs),
+      };
+    }
     const ok = counts.sites > 0 && counts.tanks > 0 && counts.devices > 0;
 
     return {
