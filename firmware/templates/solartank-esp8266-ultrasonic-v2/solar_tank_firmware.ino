@@ -165,7 +165,7 @@ void loadSettings() {
   activeSettings = compiledSettings;
   storageReady = LittleFS.begin();
   if (!storageReady) {
-    Serial.println("LittleFS tidak siap. Memakai pengaturan dari kompilasi.");
+    Serial.println(F("LittleFS tidak siap. Memakai pengaturan dari kompilasi."));
     return;
   }
   if (!LittleFS.exists(SETTINGS_PATH)) return;
@@ -178,9 +178,9 @@ void loadSettings() {
   text[length] = '\0';
 
   if (ftm::parseSettingsText(text, activeSettings)) {
-    Serial.println("Pengaturan tersimpan dimuat dari LittleFS.");
+    Serial.println(F("Pengaturan tersimpan dimuat dari LittleFS."));
   } else {
-    Serial.println("Pengaturan tersimpan rusak atau di luar batas. Memakai nilai kompilasi.");
+    Serial.println(F("Pengaturan tersimpan rusak atau di luar batas. Memakai nilai kompilasi."));
     activeSettings = compiledSettings;
   }
 }
@@ -204,59 +204,59 @@ void resetSettings() {
 
 /* ===================== Perintah serial ===================== */
 void printConfig() {
-  Serial.println("Pengaturan sekarang:");
-  Serial.print("  Firmware: ");
+  Serial.println(F("Pengaturan sekarang:"));
+  Serial.print(F("  Firmware: "));
   Serial.println(FIRMWARE_VERSION);
-  Serial.print("  WiFi SSID: ");
+  Serial.print(F("  WiFi SSID: "));
   Serial.println(wifiSsid.length() > 0 ? wifiSsid : "(belum diisi)");
-  Serial.print("  WiFi password: ");
+  Serial.print(F("  WiFi password: "));
   Serial.println(maskSecret(wifiPass));
-  Serial.print("  API URL: ");
+  Serial.print(F("  API URL: "));
   Serial.println(activeSettings.apiUrl);
-  Serial.print("  Koneksi: ");
+  Serial.print(F("  Koneksi: "));
   Serial.println(ftm::connectionModeName(
     ftm::connectionModeFor(activeSettings.apiUrl, SOLARTANK_TLS_INSECURE_LAB)));
-  Serial.print("  Sertifikat akar: ");
+  Serial.print(F("  Sertifikat akar: "));
   Serial.print((unsigned)httpsConnection.trustAnchorsLoaded());
-  Serial.print("/");
+  Serial.print(F("/"));
   Serial.print((unsigned)ftm::TRUST_ANCHOR_COUNT);
-  Serial.println(" dimuat");
-  Serial.print("  Jam: ");
+  Serial.println(F(" dimuat"));
+  Serial.print(F("  Jam: "));
   Serial.println(ftm::clockIsValid((uint32_t)time(nullptr), SOLARTANK_CLOCK_MIN_EPOCH)
                    ? "sudah disetel (NTP)"
                    : "belum disetel, kiriman https menunggu NTP");
-  Serial.print("  Device ID: ");
+  Serial.print(F("  Device ID: "));
   Serial.println(deviceIdActive);
-  Serial.print("  Device key: ");
+  Serial.print(F("  Device key: "));
   Serial.println(maskSecret(apiKey));
-  Serial.print("  Ukur tiap: ");
+  Serial.print(F("  Ukur tiap: "));
   Serial.print(activeSettings.sampleIntervalMs / 1000UL);
-  Serial.println(" detik");
-  Serial.print("  Tanda hidup tiap: ");
+  Serial.println(F(" detik"));
+  Serial.print(F("  Tanda hidup tiap: "));
   Serial.print(activeSettings.heartbeatIntervalMs / 1000UL);
-  Serial.println(" detik");
-  Serial.print("  Ambang perubahan: ");
+  Serial.println(F(" detik"));
+  Serial.print(F("  Ambang perubahan: "));
   Serial.print(policyConfig.changeThresholdLiter, 2);
   Serial.println(activeSettings.changeThresholdLiter > 0.0f ? " L (diatur)" : " L (otomatis)");
-  Serial.print("  Tangki: ");
+  Serial.print(F("  Tangki: "));
   Serial.print(SOLARTANK_TANK_SHAPE);
-  Serial.print(" ");
+  Serial.print(F(" "));
   Serial.print(tank.capacityLiter, 0);
-  Serial.println(" L");
-  Serial.print("  Penyimpanan: ");
+  Serial.println(F(" L"));
+  Serial.print(F("  Penyimpanan: "));
   Serial.println(storageReady ? "LittleFS siap" : "LittleFS tidak siap");
-  Serial.println("Perintah:");
-  Serial.println("  SHOW");
-  Serial.println("  WIFI <ssid>          (sampai restart)");
-  Serial.println("  PASS <password>      (sampai restart)");
-  Serial.println("  DEVICE <id>          (sampai restart)");
-  Serial.println("  KEY <device-key>     (sampai restart)");
-  Serial.println("  API <base-url-atau-/api/ingest>");
-  Serial.println("  SAMPLE <detik>       (5-300)");
-  Serial.println("  HEARTBEAT <detik>    (30-600, tidak kurang dari SAMPLE)");
-  Serial.println("  CHANGE <liter>       (0 = otomatis)");
-  Serial.println("  SAVE                 (simpan API, SAMPLE, HEARTBEAT, CHANGE)");
-  Serial.println("  RESET-CONFIG         (hapus simpanan, kembali ke nilai kompilasi)");
+  Serial.println(F("Perintah:"));
+  Serial.println(F("  SHOW"));
+  Serial.println(F("  WIFI <ssid>          (sampai restart)"));
+  Serial.println(F("  PASS <password>      (sampai restart)"));
+  Serial.println(F("  DEVICE <id>          (sampai restart)"));
+  Serial.println(F("  KEY <device-key>     (sampai restart)"));
+  Serial.println(F("  API <base-url-atau-/api/ingest>"));
+  Serial.println(F("  SAMPLE <detik>       (5-300)"));
+  Serial.println(F("  HEARTBEAT <detik>    (30-600, tidak kurang dari SAMPLE)"));
+  Serial.println(F("  CHANGE <liter>       (0 = otomatis)"));
+  Serial.println(F("  SAVE                 (simpan API, SAMPLE, HEARTBEAT, CHANGE)"));
+  Serial.println(F("  RESET-CONFIG         (hapus simpanan, kembali ke nilai kompilasi)"));
 }
 
 void applySerialCommand(String line) {
@@ -274,25 +274,25 @@ void applySerialCommand(String line) {
   } else if (command == "WIFI" && value.length() > 0) {
     wifiSsid = value;
     WiFi.disconnect();
-    Serial.println("WiFi SSID diganti sampai restart.");
+    Serial.println(F("WiFi SSID diganti sampai restart."));
   } else if (command == "PASS" && value.length() > 0) {
     wifiPass = value;
     WiFi.disconnect();
-    Serial.println("WiFi password diganti sampai restart.");
+    Serial.println(F("WiFi password diganti sampai restart."));
   } else if (command == "DEVICE" && value.length() > 0) {
     deviceId = value;
     deviceIdActive = deviceId;
-    Serial.println("Device ID diganti sampai restart.");
+    Serial.println(F("Device ID diganti sampai restart."));
   } else if (command == "KEY" && value.length() > 0) {
     apiKey = value;
-    Serial.println("Device key diganti sampai restart.");
+    Serial.println(F("Device key diganti sampai restart."));
   } else if (command == "API" && value.length() > 0) {
     char url[ftm::API_URL_MAX_LENGTH];
     if (ftm::buildIngestUrl(value.c_str(), url, sizeof(url)) && ftm::isAcceptableApiUrl(url)) {
       strncpy(activeSettings.apiUrl, url, sizeof(activeSettings.apiUrl));
-      Serial.println("API URL diganti. Ketik SAVE supaya tetap ada setelah restart.");
+      Serial.println(F("API URL diganti. Ketik SAVE supaya tetap ada setelah restart."));
     } else {
-      Serial.println("API URL ditolak. Harus diawali http:// atau https://.");
+      Serial.println(F("API URL ditolak. Harus diawali http:// atau https://."));
     }
   } else if (command == "SAMPLE") {
     uint32_t ms = 0;
@@ -300,9 +300,9 @@ void applySerialCommand(String line) {
                               ftm::SAMPLE_INTERVAL_MAX_MS, ms) &&
         ms <= activeSettings.heartbeatIntervalMs) {
       activeSettings.sampleIntervalMs = ms;
-      Serial.println("Interval ukur diganti. Ketik SAVE supaya tetap ada.");
+      Serial.println(F("Interval ukur diganti. Ketik SAVE supaya tetap ada."));
     } else {
-      Serial.println("SAMPLE ditolak. Isi 5-300 detik dan tidak lebih dari HEARTBEAT.");
+      Serial.println(F("SAMPLE ditolak. Isi 5-300 detik dan tidak lebih dari HEARTBEAT."));
     }
   } else if (command == "HEARTBEAT") {
     uint32_t ms = 0;
@@ -311,27 +311,27 @@ void applySerialCommand(String line) {
         ms >= activeSettings.sampleIntervalMs) {
       activeSettings.heartbeatIntervalMs = ms;
       applySettingsToPolicy();
-      Serial.println("Interval tanda hidup diganti. Ketik SAVE supaya tetap ada.");
+      Serial.println(F("Interval tanda hidup diganti. Ketik SAVE supaya tetap ada."));
     } else {
-      Serial.println("HEARTBEAT ditolak. Isi 30-600 detik dan tidak kurang dari SAMPLE.");
+      Serial.println(F("HEARTBEAT ditolak. Isi 30-600 detik dan tidak kurang dari SAMPLE."));
     }
   } else if (command == "CHANGE") {
     float liter = 0.0f;
     if (ftm::parseLiter(value.c_str(), tank.capacityLiter, liter)) {
       activeSettings.changeThresholdLiter = liter;
       applySettingsToPolicy();
-      Serial.println("Ambang perubahan diganti. Ketik SAVE supaya tetap ada.");
+      Serial.println(F("Ambang perubahan diganti. Ketik SAVE supaya tetap ada."));
     } else {
-      Serial.println("CHANGE ditolak. Isi liter 0 sampai kapasitas tangki (0 = otomatis).");
+      Serial.println(F("CHANGE ditolak. Isi liter 0 sampai kapasitas tangki (0 = otomatis)."));
     }
   } else if (command == "SAVE") {
     Serial.println(saveSettings() ? "Pengaturan disimpan di LittleFS."
                                   : "Gagal menyimpan pengaturan.");
   } else if (command == "RESET-CONFIG") {
     resetSettings();
-    Serial.println("Simpanan dihapus. Memakai nilai dari kompilasi.");
+    Serial.println(F("Simpanan dihapus. Memakai nilai dari kompilasi."));
   } else {
-    Serial.println("Perintah tidak dikenal. Ketik SHOW untuk daftar perintah.");
+    Serial.println(F("Perintah tidak dikenal. Ketik SHOW untuk daftar perintah."));
   }
 }
 
@@ -346,7 +346,7 @@ void ensureWifi() {
   if (WiFi.status() == WL_CONNECTED) return;
 
   if (wifiSsid.length() == 0) {
-    Serial.println("WiFi SSID belum diisi. Edit SOLARTANK_WIFI_SSID atau kirim perintah WIFI <ssid>.");
+    Serial.println(F("WiFi SSID belum diisi. Edit SOLARTANK_WIFI_SSID atau kirim perintah WIFI <ssid>."));
     return;
   }
 
@@ -377,28 +377,28 @@ ftm::EchoSummary readEchoes() {
 }
 
 void printEchoCounts(const ftm::EchoSummary &echo) {
-  Serial.print("valid=");
+  Serial.print(F("valid="));
   Serial.print(echo.validSamples);
-  Serial.print("/");
+  Serial.print(F("/"));
   Serial.print(SOLARTANK_ECHO_SAMPLES);
-  Serial.print(" timeout=");
+  Serial.print(F(" timeout="));
   Serial.print(echo.timeoutSamples);
-  Serial.print(" out_of_range=");
+  Serial.print(F(" out_of_range="));
   Serial.print(echo.outOfRangeSamples);
 }
 
 void printMeasurement() {
-  Serial.print("Ukur OK: raw=");
+  Serial.print(F("Ukur OK: raw="));
   Serial.print(lastLevel.distanceRawCm, 1);
-  Serial.print(" cm, distance=");
+  Serial.print(F(" cm, distance="));
   Serial.print(lastLevel.distanceCm, 1);
-  Serial.print(" cm, H=");
+  Serial.print(F(" cm, H="));
   Serial.print(lastLevel.fuelHeightCm, 1);
-  Serial.print(" cm, volume=");
+  Serial.print(F(" cm, volume="));
   Serial.print(lastLevel.volumeLiter, 1);
-  Serial.print(" L, fill=");
+  Serial.print(F(" L, fill="));
   Serial.print(lastLevel.fillPercent);
-  Serial.print("%, ");
+  Serial.print(F("%, "));
   printEchoCounts(lastEcho);
   Serial.println();
 }
@@ -448,7 +448,7 @@ bool postTelemetryWithClient(ClientType &client, const String &payload) {
   http.setReuse(false);
 
   if (!http.begin(client, activeSettings.apiUrl)) {
-    Serial.println("HTTP begin gagal.");
+    Serial.println(F("HTTP begin gagal."));
     return false;
   }
 
@@ -458,9 +458,9 @@ bool postTelemetryWithClient(ClientType &client, const String &payload) {
   http.addHeader("X-Device-Key", apiKey);
 
   int code = http.POST(payload);
-  Serial.print("POST ");
+  Serial.print(F("POST "));
   Serial.print(activeSettings.apiUrl);
-  Serial.print(" -> ");
+  Serial.print(F(" -> "));
   Serial.println(code);
 
   if (code > 0) {
@@ -486,15 +486,15 @@ bool postHttps(const String &payload, bool verifyCertificate, uint32_t epochNow)
 }
 
 void printLabConnectionWarning(ftm::ConnectionMode mode) {
-  Serial.print("PERINGATAN: kiriman ini memakai ");
+  Serial.print(F("PERINGATAN: kiriman ini memakai "));
   Serial.print(ftm::connectionModeName(mode));
-  Serial.println(". Hanya untuk uji lab, jangan dipakai di alat lapangan.");
+  Serial.println(F(". Hanya untuk uji lab, jangan dipakai di alat lapangan."));
 }
 
 bool postTelemetry() {
   // Pengaman terakhir: tanpa jarak valid, tidak ada kiriman.
   if (!hasValidLevel || !lastEcho.valid || !isfinite(lastLevel.distanceCm)) {
-    Serial.println("Kirim dibatalkan: belum ada pengukuran valid.");
+    Serial.println(F("Kirim dibatalkan: belum ada pengukuran valid."));
     return false;
   }
 
@@ -503,7 +503,7 @@ bool postTelemetry() {
 
   ensureWifi();
   if (WiFi.status() != WL_CONNECTED) {
-    Serial.println("Kirim dilewati: WiFi belum tersambung.");
+    Serial.println(F("Kirim dilewati: WiFi belum tersambung."));
     return false;
   }
 
@@ -513,7 +513,7 @@ bool postTelemetry() {
     ftm::checkBeforeSend(mode, epochNow, SOLARTANK_CLOCK_MIN_EPOCH,
                          httpsConnection.trustAnchorsReady());
   if (gate != ftm::SEND_ALLOWED) {
-    Serial.print("Kirim ditahan: ");
+    Serial.print(F("Kirim ditahan: "));
     Serial.println(ftm::sendGateMessage(gate));
     return false;
   }
@@ -532,9 +532,9 @@ bool postTelemetry() {
 bool postTelemetryWithRetry() {
   for (uint8_t attempt = 1; attempt <= SOLARTANK_POST_RETRY_COUNT; attempt++) {
     if (postTelemetry()) return true;
-    Serial.print("Kirim ulang ");
+    Serial.print(F("Kirim ulang "));
     Serial.print(attempt);
-    Serial.print("/");
+    Serial.print(F("/"));
     Serial.println(SOLARTANK_POST_RETRY_COUNT);
     delay(POST_RETRY_DELAY_MS * attempt);
   }
@@ -550,7 +550,7 @@ void runMeasurementCycle(unsigned long nowMs) {
     hasValidLevel = true;
     printMeasurement();
   } else {
-    Serial.print("Ukur tidak valid, tidak dikirim: ");
+    Serial.print(F("Ukur tidak valid, tidak dikirim: "));
     printEchoCounts(lastEcho);
     Serial.println();
   }
@@ -559,11 +559,11 @@ void runMeasurementCycle(unsigned long nowMs) {
     ftm::decideReport(policyState, policyConfig, nowMs, lastEcho.valid, lastLevel.volumeLiter);
   if (reason == ftm::REPORT_NONE) return;
 
-  Serial.print("Kirim ");
+  Serial.print(F("Kirim "));
   Serial.print(ftm::reportReasonName(reason));
-  Serial.print(" volume=");
+  Serial.print(F(" volume="));
   Serial.print(lastLevel.volumeLiter, 1);
-  Serial.println(" L");
+  Serial.println(F(" L"));
 
   bool ok = postTelemetryWithRetry();
   ftm::recordReportResult(policyState, policyConfig, nowMs, reason, ok, lastLevel.volumeLiter);
@@ -640,11 +640,11 @@ void setup() {
 
 #if SOLARTANK_TLS_INSECURE_LAB
   Serial.println();
-  Serial.println("************************************************************");
-  Serial.println("PERINGATAN: FIRMWARE LAB. Sertifikat server TIDAK diperiksa.");
-  Serial.println("Server palsu bisa menerima bacaan dan kunci perangkat.");
-  Serial.println("Jangan dipasang di alat lapangan.");
-  Serial.println("************************************************************");
+  Serial.println(F("************************************************************"));
+  Serial.println(F("PERINGATAN: FIRMWARE LAB. Sertifikat server TIDAK diperiksa."));
+  Serial.println(F("Server palsu bisa menerima bacaan dan kunci perangkat."));
+  Serial.println(F("Jangan dipasang di alat lapangan."));
+  Serial.println(F("************************************************************"));
 #endif
 
   // Sertifikat akar dan tumpukan TLS disiapkan sebelum Wi-Fi, saat memori masih lega.
@@ -675,10 +675,10 @@ void setup() {
   ensureWifi();
 
   if (WiFi.status() == WL_CONNECTED) {
-    Serial.print("WiFi OK, IP: ");
+    Serial.print(F("WiFi OK, IP: "));
     Serial.println(WiFi.localIP());
   } else {
-    Serial.println("WiFi belum tersambung. Alat mencoba lagi sebelum kirim.");
+    Serial.println(F("WiFi belum tersambung. Alat mencoba lagi sebelum kirim."));
   }
 
   configTime(0, 0, "pool.ntp.org", "time.google.com");
@@ -701,7 +701,7 @@ void setup() {
   server.begin();
 
   printConfig();
-  Serial.println("Server lokal (hanya baca) berjalan.");
+  Serial.println(F("Server lokal (hanya baca) berjalan."));
   ftm::printHeap("Memori setelah persiapan");
 }
 

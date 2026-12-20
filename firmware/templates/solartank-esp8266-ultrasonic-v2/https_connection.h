@@ -35,11 +35,11 @@ const uint32_t TLS_SECOND_STACK_BYTES = 6200;  // tumpukan kedua BearSSL di core
 
 inline void printHeap(const char *label) {
   Serial.print(label);
-  Serial.print(": bebas ");
+  Serial.print(F(": bebas "));
   Serial.print((unsigned)ESP.getFreeHeap());
-  Serial.print(" B, blok terbesar ");
+  Serial.print(F(" B, blok terbesar "));
   Serial.print((unsigned)ESP.getMaxFreeBlockSize());
-  Serial.println(" B");
+  Serial.println(F(" B"));
 }
 
 // Koneksi http biasa tidak punya galat TLS.
@@ -50,11 +50,11 @@ inline void printTransportError(BearSSL::WiFiClientSecure &client) {
   char message[96];
   int code = client.getLastSSLError(message, sizeof(message));
   if (code == 0) return;
-  Serial.print("TLS gagal (kode ");
+  Serial.print(F("TLS gagal (kode "));
   Serial.print(code);
-  Serial.print("): ");
+  Serial.print(F("): "));
   Serial.println(message);
-  Serial.print("  Artinya: ");
+  Serial.print(F("  Artinya: "));
   Serial.println(tlsErrorHint(code));
 }
 
@@ -74,13 +74,13 @@ class HttpsConnection {
     }
     ready_ = loaded_ == TRUST_ANCHOR_COUNT && anchors_->getCount() == TRUST_ANCHOR_COUNT;
 
-    Serial.print("Sertifikat akar dimuat: ");
+    Serial.print(F("Sertifikat akar dimuat: "));
     Serial.print((unsigned)loaded_);
-    Serial.print(" dari ");
+    Serial.print(F(" dari "));
     Serial.println((unsigned)TRUST_ANCHOR_COUNT);
     if (!ready_) {
       // Tidak pernah beralih ke koneksi tanpa pemeriksaan: kiriman https ditahan.
-      Serial.println("PERINGATAN: sertifikat akar gagal dimuat. Kiriman https ditahan sampai alat restart.");
+      Serial.println(F("PERINGATAN: sertifikat akar gagal dimuat. Kiriman https ditahan sampai alat restart."));
     }
   }
 
@@ -103,9 +103,9 @@ class HttpsConnection {
     printHeap("Memori sebelum TLS");
     if (!enoughHeapForTls(plan, ESP.getFreeHeap(), ESP.getMaxFreeBlockSize(),
                           SOLARTANK_TLS_HEAP_RESERVE_BYTES)) {
-      Serial.print("Kirim ditahan: memori tidak cukup untuk TLS (butuh sekitar ");
+      Serial.print(F("Kirim ditahan: memori tidak cukup untuk TLS (butuh sekitar "));
       Serial.print((unsigned)(tlsHeapNeeded(plan) + SOLARTANK_TLS_HEAP_RESERVE_BYTES));
-      Serial.println(" B).");
+      Serial.println(F(" B)."));
       return false;
     }
 
@@ -124,11 +124,11 @@ class HttpsConnection {
   // Dipanggil setelah permintaan selesai, berhasil atau tidak.
   void finish(bool ok) {
     printHeap("Memori sesudah TLS");
-    Serial.print("Tumpukan BearSSL terpakai paling banyak ");
+    Serial.print(F("Tumpukan BearSSL terpakai paling banyak "));
     Serial.print((unsigned)stack_thunk_get_max_usage());
-    Serial.print(" B dari ");
+    Serial.print(F(" B dari "));
     Serial.print((unsigned)TLS_SECOND_STACK_BYTES);
-    Serial.println(" B");
+    Serial.println(F(" B"));
     // Bila gagal, tanyakan ulang ukuran rekaman pada kiriman berikutnya, siapa
     // tahu servernya berubah atau jawaban tadi terganggu jaringan.
     if (!ok) {
@@ -149,7 +149,7 @@ class HttpsConnection {
     probeHost_[sizeof(probeHost_) - 1] = '\0';
     probePort_ = port;
 
-    Serial.print("Server ");
+    Serial.print(F("Server "));
     Serial.print(host);
     Serial.println(probeSmallRecords_ ? " mendukung rekaman TLS kecil: buffer terima 512 B."
                                       : " tidak mendukung rekaman TLS kecil: buffer terima 16 KB.");
