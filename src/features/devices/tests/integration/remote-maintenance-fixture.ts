@@ -63,12 +63,16 @@ export function makeImage({
   privateKey,
   hardwareProfileCode = PROFILE_CODE,
   sizeBytes = 40_000,
+  kind = "update",
+  extraText = "",
 }: {
   deviceCode: string;
   release: string;
   privateKey: KeyObject;
   hardwareProfileCode?: string;
   sizeBytes?: number;
+  kind?: "update" | "usb";
+  extraText?: string;
 }): Buffer {
   const body = Buffer.alloc(sizeBytes);
   for (let index = 0; index < body.length; index++) {
@@ -76,7 +80,7 @@ export function makeImage({
   }
   body[0] = 0xe9;
   Buffer.from(
-    `${buildTargetStamp({ deviceCode, hardwareProfileCode, release })}\0`,
+    `${buildTargetStamp({ deviceCode, hardwareProfileCode, release, kind })}\0${extraText}\0`,
     "ascii",
   ).copy(body, 1024);
   return signImage(body, privateKey);
@@ -159,7 +163,7 @@ export type ReportFields = Record<string, string>;
 
 export function reportText(fields: ReportFields = {}): string {
   const base: ReportFields = {
-    release: "2.1.0",
+    release: "2.2.0",
     profile: PROFILE_CODE,
     remote_ota: "1",
     sample_sec: "20",

@@ -518,7 +518,9 @@ pertamanya lewat TLS ke alamat server sungguhan mengganti kunci dan interval sep
 ## Pemeliharaan jarak jauh
 
 Sejak firmware v2 versi program `2.1.0`, alat yang sudah dipasang lewat kabel USB bisa dirawat
-dari jauh, satu alat per perintah:
+dari jauh, satu alat per perintah. Pembaruan program lewat internet butuh versi **`2.2.0` atau
+lebih baru**, yang menyimpan identitas alat (lihat
+[Identitas alat yang bertahan setelah pembaruan](#identitas-alat-yang-bertahan-setelah-pembaruan)):
 
 - **tiga setelan**: interval ukur, interval tanda hidup, dan ambang perubahan (persen kapasitas);
 - **pembaruan program** lewat internet, hanya program bertanda tangan untuk alat itu sendiri.
@@ -574,12 +576,26 @@ Kiriman bacaan selalu didahulukan. Check-in dan potongan unduhan hanya memakai s
 
 Jadi satu siklus tetap memakai jaringan paling banyak satu kali, dan jadwal ukur 20 detik tetap.
 
+**Check-in selalu mendapat giliran.** Interval tanda hidup minimal 2 × interval ukur (di server,
+dashboard, perintah serial, dan alat), jadi selalu ada siklus tanpa kiriman bacaan. Sebagai
+pengaman tambahan, check-in yang sudah terlambat **10 menit** boleh mengambil siklus yang alasannya
+hanya tanda hidup atau mode cepat. Kiriman itu digeser satu siklus (20 detik). BOOT dan CHANGE
+tidak pernah didahului. Hasilnya, check-in terjadi paling lambat sekitar 70 menit setelah
+check-in sebelumnya, untuk semua setelan:
+
+- tanda hidup = interval ukur (setelan lama yang tersimpan);
+- interval ukur 5 detik;
+- isi tangki yang berubah terus.
+
+Ini dibuktikan simulasi 24 jam di `pnpm firmware:test`. Dengan aturan lama, setelan seperti itu
+tidak pernah check-in lagi.
+
 ### Setelan jarak jauh
 
 | Setelan              | Batas (sama di server dan alat)                                 |
 | -------------------- | --------------------------------------------------------------- |
 | Interval ukur        | 5–300 detik                                                     |
-| Interval tanda hidup | 30–600 detik, tidak lebih pendek dari interval ukur             |
+| Interval tanda hidup | 30–600 detik, minimal 2 × interval ukur                         |
 | Ambang perubahan     | 1,0–20,0 % kapasitas; tetap minimal setara tinggi cairan 1,5 cm |
 
 1. Admin menyimpan setelan. Statusnya **pending**, dan setelan pending yang lama diganti.
@@ -601,15 +617,90 @@ Program disusun dan ditandatangani **di komputer pengembang**
 ([Membuat kunci dan menandatangani program](#membuat-kunci-dan-menandatangani-program)). Server
 hanya menyimpan dan melayani program, dan hanya memegang kunci **publik**.
 
-Program firmware v2 berisi identitas, kunci perangkat, dan tangki alat itu (hasil kompilasi
-`device_config.h`), jadi **setiap program pembaruan khusus satu alat**. Untuk membuatnya:
+Program yang dikirim lewat internet harus **image pembaruan**: dikompilasi TANPA identitas (nama
+dan sandi Wi-Fi, ID alat, kunci alat, alamat server), karena alat memakai identitas yang sudah
+tersimpan. Isi tangki dan lokasi tetap dari paket alat itu, jadi **setiap image pembaruan khusus
+satu alat**. Cara membuatnya (di komputer pengembang):
 
-1. Ambil folder sketsa paket alat itu dari dashboard (atau paket ganti firmware).
-2. Naikkan `SOLARTANK_FIRMWARE_RELEASE`, misalnya ke `2.1.1`.
-3. Kompilasi dengan `public.key`, lalu tandatangani dengan `firmware-sign.mjs`.
+```
+node scripts/firmware-update-image.mjs <folder solar_tank_firmware dari paket alat itu> \
+  --versi 2.2.1 --kunci-privat <private.key> --keluaran <folder di luar repositori>
+```
 
-Di dalam program ada cap target `FTM-TARGET|<kode perangkat>|<kode profil hardware>|<versi>|`.
-Server menolak program yang capnya bukan untuk alat, profil, dan versi yang didaftarkan.
+Skrip itu:
+
+1. menyalin folder sketsa ke folder sementara;
+2. mengosongkan identitas di `device_config.h` dan menyalakan `SOLARTANK_UPDATE_IMAGE 1`
+   (kode alat hanya dipakai sebagai cap target);
+3. mengompilasi;
+4. memeriksa bahwa cap jenis `update` untuk alat itu ada, dan kunci serta Wi-Fi asli **tidak** ada
+   di program;
+5. menandatangani, lalu mencetak ukuran dan SHA-256 untuk diisi admin.
+
+Firmware menolak dikompilasi sebagai image pembaruan bila identitas ikut terisi (`pnpm
+firmware:compile` membuktikan dua-duanya: tanpa identitas lulus, dengan identitas ditolak). Versi
+harus lebih tinggi dari versi yang sedang berjalan.
+
+Di dalam program ada cap target `FTM-TARGET|<kode perangkat>|<kode profil hardware>|<versi>|<jenis>|`.
+Jenisnya `update` untuk image pembaruan dan `usb` untuk program biasa yang dipasang lewat kabel.
+
+Server menolak program yang:
+
+- capnya bukan untuk alat, profil, dan versi yang didaftarkan;
+- capnya bukan jenis `update`;
+- memuat sesuatu yang berbentuk kunci perangkat (`stk_` + 43 karakter);
+- ditujukan ke alat yang masih melapor versi di bawah `2.2.0`.
+
+Yang **tidak** bisa diperiksa server: nama dan sandi Wi-Fi di dalam program, karena bentuknya
+bebas. Itu dijaga oleh kompilasi firmware dan skrip di atas. Alat juga hanya memasang cap jenis
+`update` untuk dirinya sendiri.
+
+### Identitas alat yang bertahan setelah pembaruan
+
+Mulai `2.2.0`, alat menyimpan identitas operasionalnya di LittleFS (`/ftm-identity.txt`):
+
+- nama dan sandi Wi-Fi;
+- ID alat;
+- kunci alat;
+- alamat server.
+
+Saat menyala, alat memilih identitas dengan aturan berikut:
+
+| Program yang menyala                                                                  | Yang dipakai                                                                                                |
+| ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Image pembaruan (tanpa identitas)                                                     | identitas tersimpan, tidak ditulis ulang                                                                    |
+| Program yang sama dengan pemasangan USB terakhir                                      | identitas tersimpan (perubahan serial yang di-`SAVE` tetap)                                                 |
+| Program baru lewat kabel USB (paket baru atau paket ganti firmware dengan kunci baru) | nilai program yang terisi menimpa nilai tersimpan; nilai **kosong tidak pernah menimpa**; hasilnya disimpan |
+| Berkas identitas tidak ada atau rusak                                                 | nilai program; disimpan bila lengkap                                                                        |
+| Tidak ada identitas lengkap                                                           | alat tidak bisa mengirim; Serial menulis "TIDAK LENGKAP: pasang ulang lewat kabel USB"                      |
+
+- **Lengkap** berarti nama Wi-Fi, ID alat, kunci alat, dan alamat server terisi. Sandi Wi-Fi boleh
+  kosong untuk Wi-Fi terbuka.
+- Perintah serial `WIFI`, `PASS`, `DEVICE`, dan `KEY` lalu `SAVE` menyimpan identitas secara
+  permanen.
+- `SHOW` menampilkan sumber identitas. Sandi dan kunci selalu disamarkan, misalnya `st****aa`.
+- `RESET-CONFIG` menghapus setelan tersimpan, tetapi identitas tetap.
+
+Alat yang masih `2.1.0` belum menyimpan identitas. Pasang `2.2.0` atau lebih baru lewat kabel USB
+dulu (server menolak menargetkan pembaruan jarak jauh ke alat seperti itu).
+
+### Berkas yang tahan listrik padam
+
+Setelan (`/ftm-settings.txt`), identitas (`/ftm-identity.txt`), dan catatan pembaruan
+(`/ftm-update.txt`) ditulis ke berkas `.tmp` lebih dulu. Ukurannya dicek, lalu nama berkasnya
+diganti. `LittleFS.rename()` di core 3.1.2 memakai `lfs_rename` yang atomik, jadi setelah listrik
+padam berkasnya berisi versi lama atau versi baru, tidak pernah setengah. Sisa `.tmp` dihapus saat
+menyala.
+
+Isi berkas diapit `v=2` dan `crc=` (CRC32). Saat membaca:
+
+| Isi berkas                                | Hasil                                                               |
+| ----------------------------------------- | ------------------------------------------------------------------- |
+| utuh                                      | dipakai                                                             |
+| kosong                                    | diabaikan                                                           |
+| terpotong atau checksum salah             | ditolak seluruhnya: nilai kompilasi dipakai, Serial menulis "rusak" |
+| checksum cocok tetapi nilai di luar batas | ditolak seluruhnya: nilai kompilasi dipakai                         |
+| format lama `2.1.0` (tanpa `v=2`)         | tetap dibaca dan diperiksa batasnya                                 |
 
 Alat mulai mengunduh hanya bila **semua** syarat ini terpenuhi (selain itu, pembaruan ditolak dan
 dilaporkan):
@@ -672,21 +763,23 @@ Kartu **Pemeliharaan jarak jauh** menampilkan:
 | Pembaruan program                | Versi lama → versi target, ukuran, percobaan, dan Menunggu alat / Sedang diunduh alat / Berhasil (dilaporkan alat) / Gagal (dengan alasan) / Dibatalkan |
 
 Ubah setelan: isi tiga angka, klik **Simpan setelan untuk alat ini**. Alat mengambilnya saat
-check-in berikutnya (paling lama sekitar 1 jam).
+check-in berikutnya: biasanya dalam sekitar 1 jam, bisa lebih lama bila jaringan atau server
+bermasalah.
 
 Kirim pembaruan program:
 
-1. Pengembang membuat program untuk alat itu: folder sketsa dari paket alat itu, naikkan
-   `SOLARTANK_FIRMWARE_RELEASE`, kompilasi dengan `public.key`, lalu
-   `node scripts/firmware-sign.mjs tandatangani --kunci-privat <private.key> <program.bin>`.
-   Pengembang memberi admin berkas `.bin.signed`, versinya, dan SHA-256-nya
-   (`certutil -hashfile <berkas> SHA256` di Windows).
+1. Pengembang membuat **image pembaruan** untuk alat itu dengan
+   `scripts/firmware-update-image.mjs` (lihat
+   [Pembaruan program lewat internet](#pembaruan-program-lewat-internet)). Pengembang memberi admin
+   berkas `.bin.signed`, versinya, dan SHA-256 yang dicetak skrip.
 2. Admin memilih berkas, mengisi versi dan SHA-256, lalu klik **Unggah dan jadikan target**.
 3. Server menolak program yang tanda tangannya tidak cocok dengan kunci publik server, yang capnya
    untuk alat/hardware/versi lain, yang SHA-256-nya beda, yang bukan program ESP8266, yang lebih
    besar dari batas, atau yang versinya sama dengan versi yang sedang berjalan.
-4. Target lama yang belum selesai otomatis dibatalkan. **Batalkan pembaruan** menghentikan target
-   yang sedang menunggu atau berjalan; alat tetap memakai program yang sedang berjalan.
+4. Target lama yang belum selesai otomatis dibatalkan. **Hentikan tawaran pembaruan** hanya
+   menghentikan tawaran di server. Program yang sudah terpasang di alat **tidak** dikembalikan ke
+   versi sebelumnya; untuk kembali ke versi lama, kirim image pembaruan versi lama dengan nomor
+   versi baru, atau pasang ulang lewat kabel USB.
 
 Unggahan memakai rute admin khusus `/api/device-maintenance/images` dengan batas ukurannya sendiri
 (1 MiB + 64 KB). Semua rute lain lewat web tetap dibatasi 64 KB, dan rute perangkat
@@ -696,43 +789,51 @@ pemeliharaan tidak tersedia lewat web (perangkat bicara langsung ke backend).
 
 1. Jalankan migrasi `011_add_device_remote_maintenance_mysql.sql` (`pnpm db:migrate:remote-maintenance`)
    setelah 010, dengan backup lebih dulu.
-2. Opsional, untuk pembaruan program lewat internet: buat pasangan kunci di komputer pengembang
+2. Untuk pembaruan program lewat internet: buat pasangan kunci di komputer pengembang
    (`node scripts/firmware-sign.mjs buat-kunci <folder-di-luar-repositori>`), isi
    `FTM_FIRMWARE_SIGNING_PUBLIC_KEY` dengan isi `public.key` (boleh satu baris dengan `\n`), dan
    `FTM_FIRMWARE_IMAGE_DIR` dengan folder di luar repositori. `FTM_FIRMWARE_IMAGE_MAX_BYTES`
    bawaannya 1 MiB. Kunci **privat** tidak pernah ditaruh di server.
-3. Paket yang dibuat **setelah** kunci publik diisi membawa `public.key`. Alat yang dipasang dengan
-   paket lama tidak bisa menerima pembaruan program lewat internet sampai dipasang ulang lewat
-   kabel USB, tetapi setelan jarak jauh tetap jalan bila firmware-nya 2.1.0 atau lebih baru.
+3. **Kunci publik PRODUKSI wajib sudah diisi di server SEBELUM paket untuk pemasangan lapangan
+   dibuat.** Hanya paket yang dibuat setelah kunci publik diisi yang membawa `public.key`. Alat yang
+   dipasang dengan paket tanpa `public.key` tidak bisa menerima pembaruan program lewat internet
+   sampai teknisi datang lagi dan memasang ulang lewat kabel USB. Setelan jarak jauh tetap jalan bila
+   firmware-nya 2.1.0 atau lebih baru. Jangan mengganti pasangan kunci setelah alat terpasang: alat
+   hanya menerima program yang ditandatangani kunci privat pasangan `public.key`-nya.
 
 ### Saklar kompilasi
 
-| Saklar                          | Bawaan    | Arti                                                                                   |
-| ------------------------------- | --------- | -------------------------------------------------------------------------------------- |
-| `SOLARTANK_FIRMWARE_RELEASE`    | `"2.1.0"` | versi program yang dilaporkan dan dicap                                                |
-| `SOLARTANK_CHECKIN_INTERVAL_MS` | 3600000   | jarak check-in rutin                                                                   |
-| `SOLARTANK_REMOTE_OTA_ENABLED`  | 1         | 0 = tolak semua pembaruan lewat internet                                               |
-| `SOLARTANK_LOCAL_OTA_ENABLED`   | 1         | 0 = tidak ada OTA lokal (ArduinoOTA) walau ada `public.key`; paket dashboard memakai 0 |
-| `SOLARTANK_UPDATE_CHUNK_BYTES`  | 8192      | ukuran potongan unduhan (1024–16384)                                                   |
+| Saklar                           | Bawaan    | Arti                                                                                   |
+| -------------------------------- | --------- | -------------------------------------------------------------------------------------- |
+| `SOLARTANK_FIRMWARE_RELEASE`     | `"2.2.0"` | versi program yang dilaporkan dan dicap                                                |
+| `SOLARTANK_UPDATE_IMAGE`         | 0         | 1 = image pembaruan: identitas WAJIB kosong (kompilasi ditolak bila terisi)            |
+| `SOLARTANK_UPDATE_TARGET_DEVICE` | `""`      | kode alat tujuan untuk cap target image pembaruan (diisi skrip)                        |
+| `SOLARTANK_CHECKIN_INTERVAL_MS`  | 3600000   | jarak check-in rutin                                                                   |
+| `SOLARTANK_REMOTE_OTA_ENABLED`   | 1         | 0 = tolak semua pembaruan lewat internet                                               |
+| `SOLARTANK_LOCAL_OTA_ENABLED`    | 1         | 0 = tidak ada OTA lokal (ArduinoOTA) walau ada `public.key`; paket dashboard memakai 0 |
+| `SOLARTANK_UPDATE_CHUNK_BYTES`   | 8192      | ukuran potongan unduhan (1024–16384)                                                   |
 
 Pemeliharaan jarak jauh butuh `SOLARTANK_HTTP_STEP_TIMEOUT_MS` minimal 2500 (bawaan 5000): kompilasi
 ditolak bila lebih kecil, supaya potongan terakhir tetap punya waktu baca dan waktu pemeriksaan.
 
 ### Memori dan flash (kompilasi `esp8266:esp8266:nodemcuv2`, konfigurasi contoh)
 
-| Ukuran                             | Sebelum (d76e98b) | Sesudah   | Selisih   |
-| ---------------------------------- | ----------------- | --------- | --------- |
-| RAM global, dengan `public.key`    | 34.080 B          | 36.540 B  | +2.460 B  |
-| IRAM, dengan `public.key`          | 61.339 B          | 61.339 B  | 0         |
-| Kode di flash, dengan `public.key` | 478.376 B         | 488.532 B | +10.156 B |
-| RAM global, tanpa `public.key`     | 33.192 B          | 35.668 B  | +2.476 B  |
-| Kode di flash, tanpa `public.key`  | 470.604 B         | 480.664 B | +10.088 B |
+| Ukuran                             | d76e98b (sebelum FW-REMOTE) | a322022 (2.1.0) | Sekarang (2.2.0) |
+| ---------------------------------- | --------------------------- | --------------- | ---------------- |
+| RAM global, dengan `public.key`    | 34.080 B                    | 36.540 B        | 37.560 B         |
+| IRAM, dengan `public.key`          | 61.339 B                    | 61.339 B        | 61.339 B         |
+| Kode di flash, dengan `public.key` | 478.376 B                   | 488.532 B       | 492.440 B        |
+| RAM global, tanpa `public.key`     | 33.192 B                    | 35.668 B        | 36.688 B         |
+| Kode di flash, tanpa `public.key`  | 470.604 B                   | 480.664 B       | 484.604 B        |
+
+Tambahan 2.2.0 (sekitar 1 KB RAM) terutama identitas yang dipakai (472 B) dan aturan berkas
+aman. Buffer sekali pakai saat menyala dipesan dari heap, bukan tumpukan 4 KB.
 
 Tata letak flash bawaan nodemcuv2 adalah **4M2M**: 2 MiB untuk program dan 2 MiB untuk LittleFS.
 
-- Program dengan `public.key` berukuran 528.784 B, atau 529.044 B sesudah ditandatangani.
+- Program dengan `public.key` berukuran 533.248 B, atau 533.508 B sesudah ditandatangani.
 - Ruang kosong untuk program baru (rumus `ESP.getFreeSketchSpace()` di core 3.1.2) sekitar
-  1.564.672 B.
+  1.560.576 B.
 - Jadi program sebesar ini **muat** (dicetak `pnpm firmware:compile`).
 - Memori bebas sebenarnya selama unduhan baru bisa diukur di alat.
 
@@ -750,8 +851,9 @@ berhasil. Penyebabnya misalnya program rusak atau kunci salah. Pemulihannya:
 3. Upload lewat kabel USB seperti pemasangan pertama.
 
    LittleFS **tidak** terhapus oleh upload sketsa biasa: setelan tersimpan, `config_id`, dan
-   catatan pembaruan tetap ada. Ketik `RESET-CONFIG` di Serial Monitor bila ingin kembali ke
-   nilai kompilasi.
+   catatan pembaruan tetap ada. Identitas dari paket baru menimpa identitas tersimpan (aturan di
+   [Identitas alat yang bertahan setelah pembaruan](#identitas-alat-yang-bertahan-setelah-pembaruan)).
+   Ketik `RESET-CONFIG` di Serial Monitor bila ingin mengembalikan setelan ke nilai kompilasi.
 
 4. Pastikan `Kirim OK` dan `Check-in OK` muncul di Serial Monitor.
 
@@ -789,8 +891,8 @@ Yang belum terbukti:
 - lama jabat tangan TLS dan tulis flash per potongan di ESP8266 sungguhan;
 - memori bebas selama unduhan;
 - `Update.end()` dengan tanda tangan sungguhan;
-- perilaku saat listrik padam di tengah unduhan;
-- satu kali penyalaan ulang dengan program baru.
+- perilaku saat listrik padam di tengah unduhan atau saat menulis berkas;
+- satu kali penyalaan ulang dengan image pembaruan, memakai identitas tersimpan.
 
 Daftar uji mejanya ada di catatan uji alat FW-REMOTE.
 

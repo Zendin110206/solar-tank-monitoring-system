@@ -8,7 +8,10 @@ import {
   FIRMWARE_CHUNK_MAX_BYTES,
   FIRMWARE_UPDATE_MAX_ATTEMPTS,
   FIRMWARE_UPDATE_RETRY_STEP_SEC,
+  FIRST_RELEASE_WITH_STORED_IDENTITY,
+  compareFirmwareReleases,
   findTargetStamps,
+  imageContainsDeviceKey,
   formatCheckInReply,
   isValidFirmwareRelease,
   sameRemoteSettings,
@@ -856,6 +859,22 @@ export async function registerFirmwareImageInMysql({
     );
   }
   const [stamp] = stamps;
+  // Image pembaruan wajib dikompilasi TANPA identitas (Wi-Fi, ID, kunci,
+  // alamat server), supaya alat tetap memakai identitas tersimpannya. Server
+  // memeriksa penanda jenisnya dan pola kunci perangkat; nama/sandi Wi-Fi tidak
+  // bisa dikenali server (dijaga kompilasi firmware dan skripnya).
+  if (stamp.kind !== "update") {
+    throw new RemoteMaintenanceError(
+      "Program ini bukan image pembaruan. Buat dengan scripts/firmware-update-image.mjs (tanpa Wi-Fi, ID, kunci, dan alamat server).",
+      400,
+    );
+  }
+  if (imageContainsDeviceKey(image)) {
+    throw new RemoteMaintenanceError(
+      "Program ini memuat kunci perangkat. Image pembaruan harus dikompilasi tanpa identitas.",
+      400,
+    );
+  }
   if (stamp.release !== release) {
     throw new RemoteMaintenanceError(
       "Versi di dalam program tidak sama dengan versi yang diisi.",
@@ -991,6 +1010,19 @@ async function checkImageTarget(
   if (state.firmware_release === release) {
     throw new RemoteMaintenanceError(
       "Perangkat sudah menjalankan versi ini.",
+      409,
+    );
+  }
+  // Alat lama belum menyimpan identitasnya: image pembaruan (tanpa identitas)
+  // akan membuatnya kehilangan Wi-Fi dan kunci setelah restart.
+  if (
+    compareFirmwareReleases(
+      state.firmware_release,
+      FIRST_RELEASE_WITH_STORED_IDENTITY,
+    ) < 0
+  ) {
+    throw new RemoteMaintenanceError(
+      `Perangkat masih menjalankan ${state.firmware_release}, yang belum menyimpan identitasnya. Pasang firmware ${FIRST_RELEASE_WITH_STORED_IDENTITY} atau lebih baru lewat kabel USB dulu.`,
       409,
     );
   }

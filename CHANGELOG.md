@@ -97,6 +97,20 @@ dirilis ke `main`.
 
 ### Diperbaiki
 
+- Pemeliharaan jarak jauh firmware v2 (versi program 2.2.0):
+  - **Identitas tersimpan.** Wi-Fi, ID alat, kunci alat, dan alamat server disimpan di alat, sehingga pembaruan
+    program lewat internet tidak lagi bisa menghapusnya. Program pembaruan dibuat sebagai "image pembaruan" tanpa
+    identitas (`scripts/firmware-update-image.mjs`); firmware menolak dikompilasi bila identitas ikut terisi.
+  - **Pemeriksaan server.** Server menolak program yang bukan image pembaruan, yang memuat kunci perangkat, atau yang
+    ditujukan ke alat versi di bawah 2.2.0.
+  - **Check-in selalu dapat giliran.** Interval tanda hidup minimal 2 kali interval ukur, dan check-in yang terlambat
+    10 menit boleh menggeser satu kiriman tanda hidup atau mode cepat.
+  - **Berkas tahan listrik padam.** Setelan, identitas, dan catatan pembaruan ditulis aman (berkas sementara lalu
+    ganti nama, dengan checksum); berkas rusak ditolak dan alat memakai nilai bawaan.
+  - **Teks dashboard.** Tombol batal pembaruan menjelaskan bahwa program yang sudah terpasang tidak dikembalikan.
+
+  Belum diuji di alat fisik.
+
 - Ganti firmware perangkat aktif: kunci dan interval baru kini hanya tersimpan setelah kiriman pertama dengan kunci baru
   lolos semua pemeriksaan dan bacaannya tersimpan; kiriman yang ditolak tidak mengubah apa pun. Membuka ulang link unduh
   atau link yang kedaluwarsa tidak lagi menghapus status aktif paket yang sudah terpasang.
