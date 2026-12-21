@@ -54,6 +54,7 @@ struct Result {
   uint32_t checkIns = 0;           // percobaan check-in (masing-masing satu koneksi)
   uint32_t failedCheckIns = 0;
   uint32_t chunkRequests = 0;      // permintaan potongan pembaruan (masing-masing satu koneksi)
+  uint32_t shiftedReports = 0;    // kiriman yang digeser satu siklus oleh check-in terlambat
   uint32_t updatesInstalled = 0;
   uint32_t updatesAborted = 0;
   uint32_t updateStartMs = 0;

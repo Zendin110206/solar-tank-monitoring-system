@@ -127,6 +127,20 @@ Result runScenario(const TankGeometry &tank, const Scenario &sc, uint32_t seed, 
       firstSeenMs = streakStartMs;
     }
 
+    // R-01 (sama dengan sketsa): check-in yang terlambat 10 menit boleh
+    // mengambil siklus tanda hidup atau mode cepat; kiriman itu digeser.
+    if (!legacy && checkInTakesCycle(reason, d.checkIn, start, d.download.active)) {
+      const bool clockNotSet = flagAt(sc.clockNotSet, start);
+      const uint32_t epoch = clockNotSet ? start / 1000UL : SOLARTANK_CLOCK_MIN_EPOCH + start / 1000UL;
+      const uint32_t before = r.checkIns;
+      d.maintenanceNow(checkBeforeSend(CONNECTION_HTTPS_VERIFIED, epoch, SOLARTANK_CLOCK_MIN_EPOCH, true));
+      if (r.checkIns != before) {
+        recordReportResult(d.policy, d.config, start, reason, false, level.volumeLiter);
+        r.shiftedReports++;
+        reason = REPORT_NONE;
+      }
+    }
+
     if (reason != REPORT_NONE) {
       if (!echo.valid) r.reportsWithoutValidMeasurement++;
       const bool clockNotSet = flagAt(sc.clockNotSet, start);

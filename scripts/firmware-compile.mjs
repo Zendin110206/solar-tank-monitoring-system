@@ -45,6 +45,8 @@ import { fileURLToPath } from "node:url";
 
 import { makeKeyPair, signImage, verifySignedImage } from "./firmware-sign.mjs";
 
+import { toUpdateImageConfig } from "./firmware-update-image.mjs";
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const v2Folder = path.join(
   root,
@@ -364,6 +366,61 @@ function checkOtaPasswordGuard() {
   return true;
 }
 
+// Image pembaruan (R-03): konfigurasi contoh diubah dengan skrip yang sama
+// dengan yang dipakai pengembang (firmware-update-image.mjs). Tanpa identitas
+// harus lulus dan memuat cap "update"; dengan identitas harus DITOLAK.
+const UPDATE_IMAGE_GUARD_MESSAGE = "Image pembaruan TIDAK boleh berisi";
+
+function checkUpdateImage() {
+  console.log("\n4. Image pembaruan tanpa identitas (harus lulus) ...");
+  prepareSketch({ withOtaPassword: true });
+  const configPath = path.join(sketchDir, "device_config.h");
+  const original = readFileSync(configPath, "utf8");
+  const converted = toUpdateImageConfig(original, "2.1.1");
+  writeFileSync(configPath, converted.config);
+  const ok = compile();
+  if (ok.status !== 0) {
+    console.error(ok.output);
+    console.error("Image pembaruan tanpa identitas GAGAL dikompilasi.");
+    return false;
+  }
+  console.log(sizeLines(ok.output).join("\n"));
+  const stamp = `FTM-TARGET|${converted.deviceCode}|`;
+  if (!binaryContains(stamp) || !binaryContains("|2.1.1|update|")) {
+    console.error("Image pembaruan tidak memuat cap jenis update.");
+    return false;
+  }
+  if (converted.secrets.some((secret) => binaryContains(secret))) {
+    console.error("Image pembaruan masih memuat identitas asli.");
+    return false;
+  }
+  console.log(
+    "   lulus: cap target jenis update ada; kunci, Wi-Fi, dan alamat server contoh TIDAK ada di program.",
+  );
+
+  console.log("\n5. Image pembaruan DENGAN identitas (harus ditolak) ...");
+  prepareSketch({ withOtaPassword: true });
+  writeFileSync(
+    configPath,
+    `${original}\n#define SOLARTANK_UPDATE_IMAGE 1\n#define SOLARTANK_UPDATE_TARGET_DEVICE "${converted.deviceCode}"\n`,
+  );
+  const guard = compile();
+  if (
+    guard.status === 0 ||
+    !guard.output.includes(UPDATE_IMAGE_GUARD_MESSAGE)
+  ) {
+    console.error(guard.output);
+    console.error(
+      "Firmware v2 TIDAK menolak image pembaruan yang berisi identitas.",
+    );
+    return false;
+  }
+  console.log(
+    `Ditolak sesuai harapan: "${UPDATE_IMAGE_GUARD_MESSAGE} Wi-Fi, ID alat, kunci alat, atau alamat server."`,
+  );
+  return true;
+}
+
 function main() {
   const allowLab = process.argv.includes(ALLOW_LAB_FLAG);
   try {
@@ -381,6 +438,7 @@ function main() {
     if (!compileSigned()) return 1;
     if (!checkLabSwitchGuard({ allowLab })) return 1;
     if (!checkOtaPasswordGuard()) return 1;
+    if (!checkUpdateImage()) return 1;
     return 0;
   } catch (error) {
     if (error && error.code === "ENOENT") {

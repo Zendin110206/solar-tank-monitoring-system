@@ -46,14 +46,14 @@ bool remoteOtaReady() { return SOLARTANK_REMOTE_OTA_ENABLED == 1 && updateSignin
 /* ===================== Catatan pembaruan (LittleFS) ===================== */
 void loadUpdateNote() {
   memset(&updateNote, 0, sizeof(updateNote));
-  if (!storageReady || !LittleFS.exists(UPDATE_NOTE_PATH)) return;
-  File file = LittleFS.open(UPDATE_NOTE_PATH, "r");
-  if (!file) return;
-  char text[128];
-  size_t length = file.readBytes(text, sizeof(text) - 1);
-  file.close();
-  text[length] = '\0';
-  updateNote = ftm::parseUpdateNote(text);
+  char text[160];
+  int length = readSmallFile(UPDATE_NOTE_PATH, text, sizeof(text));
+  if (length < 0) return;
+  if (length < (int)sizeof(text)) updateNote = ftm::parseUpdateNoteFile(text);
+  if (updateNote.state == ftm::NOTE_NONE) {
+    Serial.println(F("Catatan pembaruan rusak atau kosong: diabaikan."));
+    return;
+  }
   // Unduhan yang terputus karena restart atau listrik padam: program lama tetap
   // jalan (program baru hanya dipasang setelah Update.end() sukses).
   if (updateNote.state == ftm::NOTE_DOWNLOADING) {
@@ -64,14 +64,8 @@ void loadUpdateNote() {
 }
 
 bool saveUpdateNote(const ftm::UpdateNote &note) {
-  if (!storageReady) return false;
-  char text[128];
-  if (!ftm::formatUpdateNote(note, text, sizeof(text))) return false;
-  File file = LittleFS.open(UPDATE_NOTE_PATH, "w");
-  if (!file) return false;
-  size_t written = file.print(text);
-  file.close();
-  return written == strlen(text);
+  char text[160];
+  return ftm::formatUpdateNoteFile(note, text, sizeof(text)) && writeFileAtomic(UPDATE_NOTE_PATH, text);
 }
 
 void clearUpdateNote() {
@@ -325,7 +319,8 @@ void startDownload(const ftm::CheckInReply &offer) {
   }
 
   char stamp[ftm::STAMP_MAX_LENGTH + 1];
-  if (!ftm::buildTargetStamp(deviceIdActive.c_str(), SOLARTANK_HARDWARE_PROFILE_CODE, offer.updateRelease, stamp,
+  if (!ftm::buildTargetStamp(deviceIdActive.c_str(), SOLARTANK_HARDWARE_PROFILE_CODE, offer.updateRelease,
+                             ftm::STAMP_KIND_UPDATE, stamp,
                              sizeof(stamp)) ||
       !ftm::startStampMatcher(downloadStamp, stamp)) {
     recordUpdateFailure(offer.updateId, "target");
@@ -479,24 +474,35 @@ bool downloadChunkOnce(ftm::ConnectionMode mode, uint32_t epochNow) {
 // bacaan. Paling banyak satu operasi jaringan, dengan syarat yang sama dengan
 // kiriman bacaan: Wi-Fi tersambung, jam dan sertifikat siap, ukuran rekaman
 // TLS sudah diketahui, dan operasinya muat sebelum pengukuran berikutnya.
-void maintenanceOnce(unsigned long nowMs) {
-  if (!download.active && !ftm::checkInDue(checkInSchedule, nowMs)) return;
-  if (WiFi.status() != WL_CONNECTED) return;
-
-  ftm::ConnectionMode mode = ftm::connectionModeFor(activeSettings.apiUrl, SOLARTANK_TLS_INSECURE_LAB);
-  uint32_t epochNow = (uint32_t)time(nullptr);
+// true bila jaringan siap untuk satu operasi pemeliharaan sekarang.
+bool maintenanceNetworkReady(ftm::ConnectionMode mode, uint32_t epochNow) {
+  if (WiFi.status() != WL_CONNECTED) return false;
   if (ftm::checkBeforeSend(mode, epochNow, SOLARTANK_CLOCK_MIN_EPOCH, httpsConnection.trustAnchorsReady()) !=
       ftm::SEND_ALLOWED) {
-    return;
+    return false;
   }
   bool https = mode == ftm::CONNECTION_HTTPS_VERIFIED || mode == ftm::CONNECTION_HTTPS_INSECURE_LAB;
-  if (https && httpsConnection.needsProbe(activeSettings.apiUrl)) return;  // kiriman bacaan yang bertanya
+  if (https && httpsConnection.needsProbe(activeSettings.apiUrl)) return false;  // kiriman bacaan yang bertanya
   uint32_t allowedDelayMs = ftm::worstMeasurementDelayMs(
     ftm::worstOperationMs(NETWORK_LIMITS), activeSettings.sampleIntervalMs, measurementWorstMs());
-  if (!ftm::operationFits((uint32_t)millis(), sampleSchedule.nextDueMs, ftm::sendWorstCaseMs(NETWORK_LIMITS),
-                          allowedDelayMs)) {
-    return;
-  }
+  return ftm::operationFits((uint32_t)millis(), sampleSchedule.nextDueMs, ftm::sendWorstCaseMs(NETWORK_LIMITS),
+                            allowedDelayMs);
+}
+
+// R-01: check-in yang sudah terlambat 10 menit boleh mengambil siklus yang
+// alasannya hanya tanda hidup atau mode cepat (remote_maintenance.h). true =
+// siklus ini dipakai check-in; kiriman bacaan siklus ini digeser.
+bool checkInTakesThisCycle(unsigned long nowMs, ftm::ReportReason reason) {
+  if (!ftm::checkInTakesCycle(reason, checkInSchedule, nowMs, download.active)) return false;
+  ftm::ConnectionMode mode = ftm::connectionModeFor(activeSettings.apiUrl, SOLARTANK_TLS_INSECURE_LAB);
+  return maintenanceNetworkReady(mode, (uint32_t)time(nullptr));
+}
+
+void maintenanceOnce(unsigned long nowMs) {
+  if (!download.active && !ftm::checkInDue(checkInSchedule, nowMs)) return;
+  ftm::ConnectionMode mode = ftm::connectionModeFor(activeSettings.apiUrl, SOLARTANK_TLS_INSECURE_LAB);
+  uint32_t epochNow = (uint32_t)time(nullptr);
+  if (!maintenanceNetworkReady(mode, epochNow)) return;
 
   unsigned long startMs = millis();
   if (download.active) {

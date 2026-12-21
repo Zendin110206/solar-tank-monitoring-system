@@ -56,6 +56,16 @@ inline void testSettingsLimitsMatchServer() {
   CHECK(!remoteSettingsValid(s));
   s = {60, 30, 30};
   CHECK(!remoteSettingsValid(s));  // tanda hidup lebih pendek dari ukur
+  // R-01: tanda hidup minimal 2 x ukur (sama dengan server), supaya selalu ada
+  // siklus tanpa kiriman bacaan untuk check-in.
+  s = {30, 30, 30};
+  CHECK(!remoteSettingsValid(s));
+  s = {30, 59, 30};
+  CHECK(!remoteSettingsValid(s));
+  s = {30, 60, 30};
+  CHECK(remoteSettingsValid(s));
+  CHECK(!heartbeatLeavesFreeCycles(20000, 30000));
+  CHECK(heartbeatLeavesFreeCycles(20000, 40000));
   s = ok;
   s.changeTenths = 9;
   CHECK(!remoteSettingsValid(s));
@@ -262,9 +272,11 @@ inline void feedInPieces(StampMatcher &m, const std::string &data, size_t piece)
 
 inline void testTargetStamp() {
   char stamp[STAMP_MAX_LENGTH + 1];
-  CHECK(buildTargetStamp("device-contoh-1", "nodemcu-hcsr04-rectangular-v1", "2.1.0", stamp, sizeof(stamp)));
+  CHECK(buildTargetStamp("device-contoh-1", "nodemcu-hcsr04-rectangular-v1", "2.1.0", STAMP_KIND_UPDATE, stamp,
+                         sizeof(stamp)));
   // Sama persis dengan buildTargetStamp() di server.
-  CHECK_EQ(std::string(stamp), std::string("FTM-TARGET|device-contoh-1|nodemcu-hcsr04-rectangular-v1|2.1.0|"));
+  CHECK_EQ(std::string(stamp),
+           std::string("FTM-TARGET|device-contoh-1|nodemcu-hcsr04-rectangular-v1|2.1.0|update|"));
 
   std::string image(5000, '\xff');
   image[0] = '\xe9';
@@ -278,9 +290,11 @@ inline void testTargetStamp() {
   }
 
   // Cap untuk perangkat lain, profil lain, atau versi lain: tidak ditemukan.
-  const char *others[] = {"FTM-TARGET|device-contoh-2|nodemcu-hcsr04-rectangular-v1|2.1.0|",
-                          "FTM-TARGET|device-contoh-1|nodemcu-hcsr04-cylinder-v1|2.1.0|",
-                          "FTM-TARGET|device-contoh-1|nodemcu-hcsr04-rectangular-v1|2.2.0|"};
+  // Juga cap program USB (jenis "usb") untuk alat yang sama: tidak dipasang lewat internet.
+  const char *others[] = {"FTM-TARGET|device-contoh-2|nodemcu-hcsr04-rectangular-v1|2.1.0|update|",
+                          "FTM-TARGET|device-contoh-1|nodemcu-hcsr04-cylinder-v1|2.1.0|update|",
+                          "FTM-TARGET|device-contoh-1|nodemcu-hcsr04-rectangular-v1|2.2.0|update|",
+                          "FTM-TARGET|device-contoh-1|nodemcu-hcsr04-rectangular-v1|2.1.0|usb|"};
   for (const char *other : others) {
     std::string otherImage(5000, '\x00');
     otherImage.insert(100, other);

@@ -31,6 +31,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "storage_format.h"
+
 namespace ftm {
 
 const size_t API_URL_MAX_LENGTH = 160;
@@ -87,6 +89,15 @@ inline bool isAcceptableApiUrl(const char *url) {
     if (isspace((unsigned char)url[i])) return false;
   }
   return true;
+}
+
+// Aturan setelan baru (serial dan jarak jauh): interval tanda hidup minimal
+// 2 x interval ukur, supaya selalu ada siklus ukur tanpa kiriman bacaan untuk
+// check-in pemeliharaan (remote_maintenance.h). Berkas tersimpan dari versi
+// lama (tanda hidup >= ukur) tetap dibaca; check-in yang terlambat tetap
+// mendapat giliran (checkInTakesCycle).
+inline bool heartbeatLeavesFreeCycles(uint32_t sampleIntervalMs, uint32_t heartbeatIntervalMs) {
+  return (uint64_t)heartbeatIntervalMs >= 2ULL * sampleIntervalMs;
 }
 
 inline bool settingsAreValid(const DeviceSettings &settings) {
@@ -241,6 +252,28 @@ inline bool formatSettingsText(const DeviceSettings &settings, char *out,
   int more = snprintf(out + written, outSize - (size_t)written, "config_id=%s\n",
                       settings.appliedConfigId);
   return more > 0 && (size_t)more < outSize - (size_t)written;
+}
+
+/* ---------------- Berkas setelan (tahan listrik padam) ---------------- */
+
+const size_t SETTINGS_FILE_MAX = 512;
+
+// Isi berkas /ftm-settings.txt: v=2, setelan, crc (storage_format.h).
+inline bool formatSettingsFile(const DeviceSettings &settings, char *out, size_t outSize) {
+  if (outSize <= STORAGE_VERSION_LENGTH) return false;
+  strcpy(out, STORAGE_VERSION_LINE);
+  return formatSettingsText(settings, out + STORAGE_VERSION_LENGTH, outSize - STORAGE_VERSION_LENGTH) &&
+         appendStoredChecksum(out, outSize);
+}
+
+// Membaca berkas setelan (text diubah di tempat). Berkas rusak (checksum salah,
+// terpotong) atau berisi nilai di luar batas ditolak SELURUHNYA: settings tidak
+// diubah dan hasilnya STORED_CORRUPT. Berkas lama tanpa v=2 tetap dibaca.
+inline StoredTextStatus parseSettingsFile(char *text, DeviceSettings &settings) {
+  const char *body = "";
+  StoredTextStatus status = openStoredText(text, &body);
+  if (status == STORED_EMPTY || status == STORED_CORRUPT) return status;
+  return parseSettingsText(body, settings) ? status : STORED_CORRUPT;
 }
 
 }  // namespace ftm

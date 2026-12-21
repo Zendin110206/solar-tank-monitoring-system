@@ -10,6 +10,8 @@
 #include "measurement_filter.h"
 #include "network_schedule_tests.h"
 #include "remote_maintenance_tests.h"
+#include "identity_storage_tests.h"
+#include "checkin_turn_tests.h"
 #include "payload_v1.h"
 #include "report_policy.h"
 #include "security_policy.h"
@@ -740,6 +742,8 @@ int main(int argc, char **argv) {
   testOtaPolicy();
   networktests::runAll();
   remotetests::runAll();
+  identitytests::runAll();
+  checkintests::runAll();
   testPayloadMatchesV1(fixturesDir, updateFixtures);
 
   std::printf("Tes firmware: %d pemeriksaan, %d gagal\n", testsupport::checks(), testsupport::failures());

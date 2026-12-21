@@ -146,5 +146,5 @@ static_assert(SOLARTANK_ECHO_MIN_VALID >= 1 &&
               "SOLARTANK_ECHO_MIN_VALID harus 1 sampai SOLARTANK_ECHO_SAMPLES.");
 static_assert(SOLARTANK_CHANGE_CONFIRM_COUNT >= 1,
               "SOLARTANK_CHANGE_CONFIRM_COUNT minimal 1.");
-static_assert(SOLARTANK_HEARTBEAT_INTERVAL_MS >= SOLARTANK_SAMPLE_INTERVAL_MS,
-              "Interval tanda hidup tidak boleh lebih pendek dari interval ukur.");
+static_assert(SOLARTANK_HEARTBEAT_INTERVAL_MS >= 2 * SOLARTANK_SAMPLE_INTERVAL_MS,
+              "Interval tanda hidup minimal 2 x interval ukur (supaya check-in pemeliharaan selalu dapat giliran).");
