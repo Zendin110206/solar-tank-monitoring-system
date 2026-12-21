@@ -136,7 +136,9 @@ inline void testTakeoverRule() {
   // millis() kembali ke nol: tetap benar.
   CheckInSchedule wrap;
   resetCheckInSchedule(wrap, 0xFFFF0000UL, SOLARTANK_CHECKIN_INTERVAL_MS);
-  CHECK(checkInTakesCycle(REPORT_FAST, wrap, 0xFFFF0000UL + CHECKIN_TAKEOVER_AFTER_MS, false));
+  // Penjumlahan sengaja 32 bit (millis() kembali ke nol).
+  const uint32_t afterWrap = (uint32_t)0xFFFF0000UL + (uint32_t)CHECKIN_TAKEOVER_AFTER_MS;
+  CHECK(checkInTakesCycle(REPORT_FAST, wrap, afterWrap, false));
 }
 
 inline void runAll() {
