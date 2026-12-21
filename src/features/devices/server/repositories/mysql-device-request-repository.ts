@@ -18,7 +18,8 @@ export {
   reissueDevicePackageInMysql,
   revokeDeviceProvisioningInMysql,
   activateApprovedDeviceOnFirstPingFromMysql,
-  activateFirmwareChangeOnFirstPingFromMysql,
+  completeFirmwareChangeFromMysql,
+  findFirmwareChangeForKeyFromMysql,
   listDeviceFirmwareStatusFromMysql,
   prepareFirmwareChangePackageInMysql,
   downloadDevicePackageByTokenFromMysql,
@@ -27,5 +28,5 @@ export {
 export type {
   CreateDeviceRequestFromMysqlResult,
   ActivateApprovedDeviceResult,
-  ActivateFirmwareChangeResult,
+  FirmwareChangeKeyCheck,
 } from "./device-requests/index";

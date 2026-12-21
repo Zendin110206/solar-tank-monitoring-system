@@ -26,7 +26,8 @@ import {
 } from "./monitoring-storage";
 import {
   activateApprovedDeviceOnFirstPing,
-  activateFirmwareChangeOnFirstPing,
+  completeFirmwareChange,
+  findFirmwareChangeForKey,
   type ActivateApprovedDeviceResult,
 } from "@/features/devices/server/device-request-service";
 
@@ -331,14 +332,16 @@ export async function ingestTelemetry({
   });
 
   // Kunci yang tidak cocok bisa jadi kunci baru dari paket ganti firmware yang
-  // baru dipasang di perangkat ini. Kiriman pertama dengan kunci itu
-  // mengganti kunci dan interval perangkat (aturan di firmware-change.ts).
-  // Untuk perangkat lain, hasilnya tetap 401 seperti sebelumnya.
+  // baru dipasang di perangkat ini (aturan di firmware-change.ts). Di sini
+  // kunci itu hanya diperiksa; pergantian kunci dan interval baru disimpan
+  // setelah bacaan kiriman ini tersimpan (lihat di bawah). Untuk perangkat
+  // lain, hasilnya tetap 401 seperti sebelumnya.
+  let pendingFirmwareChangePackageId: string | null = null;
+
   if (!deviceKeyAccepted && getMonitoringStorageDriver() === "mysql") {
-    const firmwareChange = await activateFirmwareChangeOnFirstPing({
+    const firmwareChange = await findFirmwareChangeForKey({
       deviceId: device.id,
       deviceKey: cleanDeviceKey,
-      receivedAt,
     });
 
     if (firmwareChange.ok) {
@@ -348,6 +351,7 @@ export async function ingestTelemetry({
         expectedReportIntervalSec: firmwareChange.expectedReportIntervalSec,
       };
       deviceKeyAccepted = true;
+      pendingFirmwareChangePackageId = firmwareChange.pendingPackageId;
     }
   }
 
@@ -420,6 +424,18 @@ export async function ingestTelemetry({
       deviceId: device.id,
       tankId: tank.id,
     });
+
+    // Kiriman pertama dengan kunci paket ganti firmware sudah lolos semua
+    // pemeriksaan dan bacaannya tersimpan: baru sekarang kunci dan interval
+    // diganti. Bila langkah ini gagal, jawabannya galat seperti penyimpanan
+    // gagal, kunci lama tetap berlaku, dan kiriman berikutnya mencoba lagi.
+    if (pendingFirmwareChangePackageId) {
+      await completeFirmwareChange({
+        deviceId: device.id,
+        packageId: pendingFirmwareChangePackageId,
+        receivedAt,
+      });
+    }
 
     return {
       ok: true,

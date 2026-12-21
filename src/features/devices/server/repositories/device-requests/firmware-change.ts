@@ -33,8 +33,10 @@ import type { DevicePackageAdminMutationResult } from "./types";
      (monitoring_devices.api_key_hash) tidak diubah, jadi firmware lama tetap
      bisa mengirim seperti biasa.
   2. Kunci baru baru berlaku setelah paketnya diunduh. Kiriman pertama yang
-     memakai kunci baru dari perangkat yang sama mengganti kunci perangkat ke
-     kunci baru dalam satu transaksi. Sejak saat itu kunci lama ditolak.
+     memakai kunci baru dari perangkat yang sama diperiksa dulu tanpa
+     menyimpan apa pun. Pergantian kunci baru disimpan (satu transaksi) SETELAH
+     bacaan kiriman itu lolos semua pemeriksaan dan tersimpan. Kiriman yang
+     ditolak tidak mengubah apa pun. Sejak pergantian, kunci lama ditolak.
   3. Pada transaksi yang sama, interval lapor perangkat diganti ke interval
      firmware baru (v2: 120 detik). Mengunduh paket tidak mengubah apa pun.
   4. Menyiapkan paket ganti firmware lagi mencabut paket ganti firmware lain
@@ -206,7 +208,7 @@ export async function prepareFirmwareChangePackageInMysql({
   }
 }
 
-type PendingFirmwareChangeRow = RowDataPacket & {
+type FirmwareChangeRow = RowDataPacket & {
   package_id: string;
   package_status: string;
   package_device_key_hash: string;
@@ -223,96 +225,148 @@ type PendingFirmwareChangeRow = RowDataPacket & {
   device_interval_sec: number | string;
 };
 
-export type ActivateFirmwareChangeResult =
+const FIRMWARE_CHANGE_SELECT = `
+  SELECT
+    p.id AS package_id,
+    p.package_status,
+    p.device_key_hash AS package_device_key_hash,
+    p.firmware_template_id AS package_template_id,
+    ft.expected_report_interval_sec AS template_interval_sec,
+    hp.report_interval_ms AS profile_interval_ms,
+    r.id AS request_id,
+    r.request_code,
+    r.status AS request_status,
+    d.id AS device_id,
+    d.code AS device_code,
+    d.api_key_hash AS device_api_key_hash,
+    d.is_active AS device_is_active,
+    d.expected_report_interval_sec AS device_interval_sec
+  FROM monitoring_device_packages p
+  JOIN monitoring_devices d ON d.id = p.device_id
+  JOIN monitoring_device_requests r ON r.id = p.request_id
+  JOIN monitoring_firmware_templates ft ON ft.id = p.firmware_template_id
+  JOIN monitoring_hardware_profiles hp ON hp.id = p.hardware_profile_id
+`;
+
+function intervalForPackage(row: FirmwareChangeRow): number {
+  return getExpectedReportIntervalSec({
+    firmwareTemplate: {
+      expectedReportIntervalSec:
+        row.template_interval_sec === null
+          ? null
+          : Number(row.template_interval_sec),
+    },
+    hardwareProfile: { reportIntervalMs: Number(row.profile_interval_ms) },
+  });
+}
+
+export type FirmwareChangeKeyCheck =
   | {
       ok: true;
       apiKeyHash: string;
       expectedReportIntervalSec: number;
+      // Diisi bila pergantian belum tersimpan: setelah bacaan kiriman ini
+      // tersimpan, /api/ingest memanggil completeFirmwareChangeFromMysql.
+      pendingPackageId: string | null;
     }
   | { ok: false };
 
-// Dipanggil /api/ingest HANYA bila kunci yang dikirim tidak cocok dengan kunci
-// perangkat aktif. Mengembalikan ok bila kunci itu kunci paket ganti firmware
-// yang sudah diunduh untuk perangkat yang sama (aturan 2 dan 3 di atas).
-export async function activateFirmwareChangeOnFirstPingFromMysql({
+// Langkah 1, dipanggil /api/ingest HANYA bila kunci yang dikirim tidak cocok
+// dengan kunci perangkat aktif. Hanya MEMBACA: apakah kunci ini kunci paket
+// ganti firmware yang sudah diunduh untuk perangkat yang sama? Tidak ada yang
+// disimpan di sini, jadi kiriman yang nanti ditolak (identitas payload salah,
+// tangki tidak ada, atau penyimpanan gagal) tidak mengubah apa pun.
+export async function findFirmwareChangeForKeyFromMysql({
   deviceId,
   deviceKey,
-  receivedAt = new Date(),
 }: {
   deviceId: string;
   deviceKey: string;
+}): Promise<FirmwareChangeKeyCheck> {
+  const pool = getMysqlPool();
+  const [rows] = await pool.execute<FirmwareChangeRow[]>(
+    `${FIRMWARE_CHANGE_SELECT}
+      WHERE p.device_id = ?
+        AND p.package_purpose = 'firmware_change'
+        AND p.package_status IN ('downloaded', 'activated')
+      ORDER BY p.generated_at DESC, p.id DESC
+      LIMIT 1
+    `,
+    [deviceId],
+  );
+  const row = rows[0];
+
+  if (
+    !row ||
+    row.request_status !== "active" ||
+    !toBoolean(row.device_is_active) ||
+    !verifyDeviceKeyHash(deviceKey, row.package_device_key_hash)
+  ) {
+    return { ok: false };
+  }
+
+  if (row.package_status === "downloaded") {
+    return {
+      ok: true,
+      apiKeyHash: row.package_device_key_hash,
+      expectedReportIntervalSec: intervalForPackage(row),
+      pendingPackageId: row.package_id,
+    };
+  }
+
+  // Sudah diganti oleh kiriman lain (misalnya dua kiriman datang bersamaan).
+  return row.device_api_key_hash === row.package_device_key_hash
+    ? {
+        ok: true,
+        apiKeyHash: row.package_device_key_hash,
+        expectedReportIntervalSec: Number(row.device_interval_sec),
+        pendingPackageId: null,
+      }
+    : { ok: false };
+}
+
+// Langkah 2, dipanggil /api/ingest SETELAH bacaan kiriman pertama tersimpan.
+// Dalam satu transaksi: kunci perangkat diganti ke kunci baru (kunci lama tidak
+// berlaku lagi), interval lapor diganti ke interval firmware baru, paket menjadi
+// activated, dan pengajuan mencatat firmware baru. Bila paket sudah tidak
+// menunggu (diganti kiriman lain atau dicabut admin), tidak ada yang diubah.
+export async function completeFirmwareChangeFromMysql({
+  deviceId,
+  packageId,
+  receivedAt = new Date(),
+}: {
+  deviceId: string;
+  packageId: string;
   receivedAt?: Date;
-}): Promise<ActivateFirmwareChangeResult> {
+}): Promise<{ changed: boolean }> {
   const pool = getMysqlPool();
   const connection = await pool.getConnection();
 
   try {
     await connection.beginTransaction();
-    const [rows] = await connection.execute<PendingFirmwareChangeRow[]>(
-      `
-        SELECT
-          p.id AS package_id,
-          p.package_status,
-          p.device_key_hash AS package_device_key_hash,
-          p.firmware_template_id AS package_template_id,
-          ft.expected_report_interval_sec AS template_interval_sec,
-          hp.report_interval_ms AS profile_interval_ms,
-          r.id AS request_id,
-          r.request_code,
-          r.status AS request_status,
-          d.id AS device_id,
-          d.code AS device_code,
-          d.api_key_hash AS device_api_key_hash,
-          d.is_active AS device_is_active,
-          d.expected_report_interval_sec AS device_interval_sec
-        FROM monitoring_device_packages p
-        JOIN monitoring_devices d ON d.id = p.device_id
-        JOIN monitoring_device_requests r ON r.id = p.request_id
-        JOIN monitoring_firmware_templates ft ON ft.id = p.firmware_template_id
-        JOIN monitoring_hardware_profiles hp ON hp.id = p.hardware_profile_id
-        WHERE p.device_id = ?
+    const [rows] = await connection.execute<FirmwareChangeRow[]>(
+      `${FIRMWARE_CHANGE_SELECT}
+        WHERE p.id = ?
+          AND p.device_id = ?
           AND p.package_purpose = 'firmware_change'
-          AND p.package_status IN ('downloaded', 'activated')
-        ORDER BY p.generated_at DESC, p.id DESC
         LIMIT 1
         FOR UPDATE
       `,
-      [deviceId],
+      [packageId, deviceId],
     );
     const row = rows[0];
 
     if (
       !row ||
+      row.package_status !== "downloaded" ||
       row.request_status !== "active" ||
-      !toBoolean(row.device_is_active) ||
-      !verifyDeviceKeyHash(deviceKey, row.package_device_key_hash)
+      !toBoolean(row.device_is_active)
     ) {
       await connection.rollback();
-      return { ok: false };
+      return { changed: false };
     }
 
-    const intervalSec = getExpectedReportIntervalSec({
-      firmwareTemplate: {
-        expectedReportIntervalSec:
-          row.template_interval_sec === null
-            ? null
-            : Number(row.template_interval_sec),
-      },
-      hardwareProfile: { reportIntervalMs: Number(row.profile_interval_ms) },
-    });
-
-    // Kiriman lain dengan kunci baru sudah mengganti kunci (misalnya dua kiriman
-    // datang bersamaan): cukup terima, tanpa mencatat ulang.
-    if (row.package_status === "activated") {
-      await connection.rollback();
-      return row.device_api_key_hash === row.package_device_key_hash
-        ? {
-            ok: true,
-            apiKeyHash: row.package_device_key_hash,
-            expectedReportIntervalSec: Number(row.device_interval_sec),
-          }
-        : { ok: false };
-    }
+    const intervalSec = intervalForPackage(row);
 
     await connection.execute(
       `
@@ -354,11 +408,7 @@ export async function activateFirmwareChangeOnFirstPingFromMysql({
     });
     await connection.commit();
 
-    return {
-      ok: true,
-      apiKeyHash: row.package_device_key_hash,
-      expectedReportIntervalSec: intervalSec,
-    };
+    return { changed: true };
   } catch (error) {
     await connection.rollback();
     throw error;

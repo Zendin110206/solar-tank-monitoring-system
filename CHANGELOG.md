@@ -68,6 +68,12 @@ dirilis ke `main`.
 - Alat pengembangan diperbarui: Prettier 3.9.10 ke 3.10.1 dan Vite (dipakai Vitest untuk menjalankan tes) 8.3.6 ke 8.3.8.
   Format kode tidak berubah, dan aplikasi yang dipakai pengguna tidak terpengaruh.
 
+### Diperbaiki
+
+- Ganti firmware perangkat aktif: kunci dan interval baru kini hanya tersimpan setelah kiriman pertama dengan kunci baru
+  lolos semua pemeriksaan dan bacaannya tersimpan; kiriman yang ditolak tidak mengubah apa pun. Membuka ulang link unduh
+  atau link yang kedaluwarsa tidak lagi menghapus status aktif paket yang sudah terpasang.
+
 ### Keamanan
 
 - Pembaruan program firmware v2 lewat Wi-Fi lokasi (OTA) kini hanya menerima program yang ditandatangani kunci privat

@@ -341,11 +341,14 @@ export async function downloadDevicePackageByTokenFromMysql(
     }
 
     if (!Number.isFinite(expiresAt) || expiresAt < now) {
+      // Paket yang sudah aktif (sudah terpasang di perangkat) tetap activated;
+      // hanya link unduhnya yang tidak berlaku lagi.
       await connection.execute(
         `
           UPDATE monitoring_device_packages
           SET package_status = 'expired'
           WHERE id = ?
+            AND package_status <> 'activated'
         `,
         [devicePackage.id],
       );
@@ -386,6 +389,7 @@ export async function downloadDevicePackageByTokenFromMysql(
           UPDATE monitoring_device_packages
           SET package_status = 'failed'
           WHERE id = ?
+            AND package_status <> 'activated'
         `,
         [devicePackage.id],
       );
@@ -433,7 +437,11 @@ export async function downloadDevicePackageByTokenFromMysql(
       `
         UPDATE monitoring_device_packages
         SET
-          package_status = 'downloaded',
+          -- Unduh ulang paket yang sudah aktif tidak mengembalikannya ke downloaded.
+          package_status = CASE
+            WHEN package_status = 'activated' THEN 'activated'
+            ELSE 'downloaded'
+          END,
           download_count = download_count + 1,
           first_downloaded_at = COALESCE(first_downloaded_at, ?)
         WHERE id = ?
