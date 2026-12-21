@@ -10,6 +10,7 @@ import {
   listDeviceFirmwareTemplates,
   listDeviceRequestsForAdmin,
   listDeviceHardwareProfiles,
+  listRemoteMaintenanceStatus,
 } from "@web/backend/devices";
 import { getMonitoringStorageDriver } from "@web/backend/storage";
 import type {
@@ -110,15 +111,21 @@ export default async function AdminDeviceRequestsPage({
   const statusFilter = getRequestedStatus(params.status);
   const csrfToken = await createAdminActionCsrfToken(admin.sessionId);
   const isMysqlEnabled = (await getMonitoringStorageDriver()) === "mysql";
-  const [requests, hardwareProfiles, firmwareTemplates, firmwareStatuses] =
-    isMysqlEnabled
-      ? await Promise.all([
-          listDeviceRequestsForAdmin(),
-          listDeviceHardwareProfiles(),
-          listDeviceFirmwareTemplates(),
-          listDeviceFirmwareStatus(),
-        ])
-      : [[], [], [], []];
+  const [
+    requests,
+    hardwareProfiles,
+    firmwareTemplates,
+    firmwareStatuses,
+    remoteMaintenance,
+  ] = isMysqlEnabled
+    ? await Promise.all([
+        listDeviceRequestsForAdmin(),
+        listDeviceHardwareProfiles(),
+        listDeviceFirmwareTemplates(),
+        listDeviceFirmwareStatus(),
+        listRemoteMaintenanceStatus(),
+      ])
+    : [[], [], [], [], { remoteOtaServerReady: false, devices: [] }];
   const pendingCount = requests.filter(
     (request) => request.status === "pending_admin_review",
   ).length;
@@ -256,6 +263,7 @@ export default async function AdminDeviceRequestsPage({
           firmwareTemplates={firmwareTemplates}
           hardwareProfiles={hardwareProfiles}
           isMysqlEnabled={isMysqlEnabled}
+          remoteMaintenance={remoteMaintenance}
           totalRequestCount={requests.length}
         />
       </div>

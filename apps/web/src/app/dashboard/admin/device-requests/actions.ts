@@ -83,3 +83,23 @@ export async function cleanupDeviceRequestsAction(
     formData,
   );
 }
+
+export async function saveRemoteConfigAction(
+  _state: DeviceRequestAdminActionState,
+  formData: FormData,
+): Promise<DeviceRequestAdminActionState> {
+  return runBackendAction<DeviceRequestAdminActionState>(
+    "devices.saveRemoteConfigAction",
+    formData,
+  );
+}
+
+export async function cancelFirmwareUpdateAction(
+  _state: DeviceRequestAdminActionState,
+  formData: FormData,
+): Promise<DeviceRequestAdminActionState> {
+  return runBackendAction<DeviceRequestAdminActionState>(
+    "devices.cancelFirmwareUpdateAction",
+    formData,
+  );
+}

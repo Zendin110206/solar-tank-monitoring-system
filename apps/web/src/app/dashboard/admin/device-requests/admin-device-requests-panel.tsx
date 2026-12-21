@@ -23,6 +23,11 @@ import {
   RevokeDeviceProvisioningForm,
 } from "./admin-device-request-controls";
 import { formatDateTimeOrDash, formatNumber } from "@/lib/format";
+import type {
+  RemoteMaintenanceDeviceStatus,
+  RemoteMaintenanceOverview,
+} from "@/features/devices/domain/remote-maintenance";
+import { RemoteMaintenanceSection } from "./remote-maintenance-section";
 import { getDeviceRequestStatusClass } from "@/features/devices/components/device-request-status";
 
 type AdminDeviceRequestsPanelProps = {
@@ -32,6 +37,7 @@ type AdminDeviceRequestsPanelProps = {
   firmwareTemplates: MonitoringFirmwareTemplate[];
   hardwareProfiles: MonitoringHardwareProfile[];
   isMysqlEnabled: boolean;
+  remoteMaintenance: RemoteMaintenanceOverview;
   totalRequestCount: number;
 };
 
@@ -178,15 +184,19 @@ function RequestDetailModal({
   csrfToken,
   firmwareStatus,
   firmwareTemplates,
+  maintenanceStatus,
   onClose,
   profile,
+  remoteOtaServerReady,
   request,
 }: {
   csrfToken: string;
   firmwareStatus: DeviceFirmwareStatus | undefined;
   firmwareTemplates: MonitoringFirmwareTemplate[];
+  maintenanceStatus: RemoteMaintenanceDeviceStatus | undefined;
   onClose: () => void;
   profile: MonitoringHardwareProfile | undefined;
+  remoteOtaServerReady: boolean;
   request: MonitoringDeviceRequest;
 }) {
   const canReview = request.status === "pending_admin_review";
@@ -376,6 +386,14 @@ function RequestDetailModal({
                 </dl>
               </section>
 
+              {request.status === "active" ? (
+                <RemoteMaintenanceSection
+                  csrfToken={csrfToken}
+                  remoteOtaServerReady={remoteOtaServerReady}
+                  status={maintenanceStatus}
+                />
+              ) : null}
+
               {request.validationWarnings.length > 0 ? (
                 <section className="rounded-xl border border-amber-200 bg-amber-50 p-4">
                   <p className="text-sm font-semibold text-amber-900">
@@ -498,8 +516,14 @@ export function AdminDeviceRequestsPanel({
   firmwareTemplates,
   hardwareProfiles,
   isMysqlEnabled,
+  remoteMaintenance,
   totalRequestCount,
 }: AdminDeviceRequestsPanelProps) {
+  const maintenanceByRequestId = useMemo(
+    () =>
+      new Map(remoteMaintenance.devices.map((item) => [item.requestId, item])),
+    [remoteMaintenance],
+  );
   const [activeRequestId, setActiveRequestId] = useState<string | null>(null);
   const firmwareByRequestId = useMemo(
     () => new Map(firmwareStatuses.map((status) => [status.requestId, status])),
@@ -634,8 +658,10 @@ export function AdminDeviceRequestsPanel({
           csrfToken={csrfToken}
           firmwareStatus={firmwareByRequestId.get(activeRequest.id)}
           firmwareTemplates={firmwareTemplates}
+          maintenanceStatus={maintenanceByRequestId.get(activeRequest.id)}
           onClose={() => setActiveRequestId(null)}
           profile={profileById.get(activeRequest.hardwareProfileId)}
+          remoteOtaServerReady={remoteMaintenance.remoteOtaServerReady}
           request={activeRequest}
         />
       ) : null}

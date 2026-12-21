@@ -11,6 +11,14 @@ dirilis ke `main`.
 
 ### Ditambahkan
 
+- Halaman admin pengajuan perangkat punya kartu **Pemeliharaan jarak jauh** untuk perangkat aktif: versi program dan
+  setelan yang dilaporkan alat, setelan yang diminta beserta statusnya, formulir tiga setelan, unggah program
+  bertanda tangan untuk alat itu, status pembaruan dengan alasan gagal, dan pembatalan. Unggahan memakai satu rute
+  admin dengan batas ukurannya sendiri; rute lain lewat web tetap 64 KB. Paket firmware v2 dari dashboard kini
+  mematikan OTA lokal dan membawa `public.key` bila server punya kunci publik tanda tangan. Skrip baru
+  `pnpm db:migrate:remote-maintenance`, juga dijalankan `pnpm db:setup:mysql`. Paket v1 tidak berubah. Belum diuji
+  di alat fisik.
+
 - Firmware v2 versi program 2.1.0 bisa dirawat dari jauh. Alat check-in ke server tiap 60 menit (24 check-in per
   hari; bersama 720 kiriman bacaan tetap 82,8% lebih sedikit dari v1), menerima tiga setelan (interval ukur, interval
   tanda hidup, ambang perubahan dalam persen kapasitas) yang baru dipakai setelah tersimpan di LittleFS, dan pembaruan

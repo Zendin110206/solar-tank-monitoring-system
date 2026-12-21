@@ -1,7 +1,9 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { generateKeyPairSync } from "node:crypto";
+
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   createFirmwarePackageBundle,
@@ -320,5 +322,57 @@ describe("ringkasan firmware per pengajuan", () => {
     ).toEqual([
       { installedVersion: null, pendingChange: null, requestId: "req-1" },
     ]);
+  });
+});
+
+describe("paket firmware v2 dengan pemeliharaan jarak jauh", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("membawa public.key (kunci publik saja) bila server punya kunci tanda tangan", async () => {
+    const { publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+    const pem = String(publicKey.export({ type: "spki", format: "pem" }));
+    vi.stubEnv("FTM_FIRMWARE_SIGNING_PUBLIC_KEY", pem.replaceAll("\n", "\\n"));
+    const bundle = await buildBundle();
+    const names = bundle.files.map((file) => file.path);
+
+    expect(names).toContain("solar_tank_firmware/public.key");
+    expect(names).toContain("solar_tank_firmware/remote_maintenance.h");
+    expect(names).toContain("solar_tank_firmware/remote_maintenance.ino");
+    expect(fileText(bundle, "public.key")).toBe(pem);
+    expect(
+      bundle.files.some((file) =>
+        file.content.toString("utf8").includes("PRIVATE KEY"),
+      ),
+    ).toBe(false);
+    expect(fileText(bundle, "device_config.h")).toContain(
+      "#define SOLARTANK_LOCAL_OTA_ENABLED 0",
+    );
+    expect(fileText(bundle, "README_LANGKAH_UPLOAD.md")).toContain(
+      "pembaruan program",
+    );
+    const manifest = JSON.parse(fileText(bundle, "manifest.json"));
+    expect(manifest).toMatchObject({
+      otaEnabled: false,
+      remoteUpdateEnabled: true,
+    });
+    expect(manifest.files).toContain("solar_tank_firmware/public.key");
+  });
+
+  it("tanpa kunci publik: tanpa public.key, OTA lokal tetap mati, setelan jarak jauh dijelaskan", async () => {
+    vi.stubEnv("FTM_FIRMWARE_SIGNING_PUBLIC_KEY", "");
+    const bundle = await buildBundle();
+
+    expect(bundle.files.some((file) => file.path.endsWith("public.key"))).toBe(
+      false,
+    );
+    expect(fileText(bundle, "device_config.h")).toContain(
+      "#define SOLARTANK_LOCAL_OTA_ENABLED 0",
+    );
+    expect(fileText(bundle, "README_LANGKAH_UPLOAD.md")).toContain(
+      "Pembaruan program lewat internet MATI",
+    );
+    expect(JSON.parse(fileText(bundle, "manifest.json"))).toMatchObject({
+      remoteUpdateEnabled: false,
+    });
   });
 });

@@ -370,3 +370,90 @@ export function findTargetStamps(image: Buffer): TargetStamp[] {
 
   return stamps;
 }
+
+/* ---------------- Label untuk halaman admin ---------------- */
+
+const REASON_LABELS: Record<string, string> = {
+  invalid: "setelan di luar batas alat",
+  storage: "alat gagal menyimpan setelan",
+  board: "program untuk hardware lain",
+  target: "program bukan untuk alat ini",
+  sha256: "isi unduhan tidak sama dengan program asli",
+  signature: "tanda tangan program ditolak alat",
+  size: "ukuran program tidak cocok",
+  flash: "ruang flash alat tidak cukup",
+  heap: "memori alat tidak cukup",
+  download: "unduhan terputus berulang kali",
+  restart: "alat menyala ulang saat mengunduh",
+  write: "alat gagal menulis flash",
+  begin: "alat tidak bisa memulai pemasangan",
+  end: "pemasangan gagal di akhir",
+  release_mismatch: "versi setelah dipasang bukan versi target",
+  replaced: "diganti target baru",
+  cancelled: "dibatalkan admin",
+};
+
+export function describeMaintenanceReason(code: string | null): string {
+  if (!code) return "";
+  return REASON_LABELS[code] ?? code;
+}
+
+export const CONFIG_STATUS_LABELS: Record<string, string> = {
+  pending: "Menunggu alat",
+  applied: "Terpasang (dilaporkan alat)",
+  rejected: "Ditolak alat",
+  replaced: "Diganti setelan baru",
+};
+
+export const UPDATE_STATUS_LABELS: Record<string, string> = {
+  pending: "Menunggu alat",
+  in_progress: "Sedang diunduh alat",
+  success: "Berhasil (dilaporkan alat)",
+  failed: "Gagal",
+  cancelled: "Dibatalkan",
+};
+
+/* ---------------- Status untuk halaman admin ---------------- */
+
+export type RemoteMaintenanceDeviceStatus = {
+  requestId: string;
+  deviceCode: string;
+  expectedReportIntervalSec: number;
+  reported: {
+    release: string;
+    hardwareProfileCode: string;
+    remoteOtaEnabled: boolean;
+    settings: RemoteSettings;
+    changeThresholdLiter: number;
+    lastCheckInAt: string;
+  } | null;
+  latestConfig: {
+    id: string;
+    status: string;
+    settings: RemoteSettings;
+    deviceReason: string | null;
+    createdAt: string;
+    deliveredAt: string | null;
+    resolvedAt: string | null;
+  } | null;
+  latestUpdate: {
+    id: string;
+    status: string;
+    fromRelease: string | null;
+    targetRelease: string;
+    sizeBytes: number;
+    sha256: string;
+    attemptCount: number;
+    maxAttempts: number;
+    lastError: string | null;
+    createdAt: string;
+    startedAt: string | null;
+    lastProgressAt: string | null;
+    finishedAt: string | null;
+  } | null;
+};
+
+export type RemoteMaintenanceOverview = {
+  remoteOtaServerReady: boolean;
+  devices: RemoteMaintenanceDeviceStatus[];
+};

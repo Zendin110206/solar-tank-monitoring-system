@@ -30,3 +30,9 @@ export async function listDeviceFirmwareStatus(
 ) {
   return backendQuery("deviceFirmwareStatus", args);
 }
+import type { listRemoteMaintenanceStatus as listRemoteMaintenanceStatusType } from "@/features/devices/server/remote-maintenance-service";
+export async function listRemoteMaintenanceStatus(
+  ...args: Parameters<typeof listRemoteMaintenanceStatusType>
+) {
+  return backendQuery("remoteMaintenance", args);
+}

@@ -8,8 +8,18 @@ const allowedRoutes = [
   /^\/api\/dashboard\/overview$/,
   /^\/api\/tanks\/[^/]+(?:\/readings(?:\/export)?)?$/,
   /^\/api\/device-packages\/download$/,
+  /^\/api\/device-maintenance\/images$/,
   /^\/api\/(?:ready|health)$/,
 ];
+
+const DEFAULT_BODY_LIMIT_BYTES = 65536;
+// Satu-satunya rute dengan batas lebih besar: unggah program pembaruan firmware
+// oleh admin (image paling besar 1 MiB + kepala multipart). Rute perangkat
+// pemeliharaan jarak jauh TIDAK lewat relay ini (perangkat bicara langsung ke
+// backend), jadi tetap 404 di sini.
+const BODY_LIMIT_BYTES: Record<string, number> = {
+  "/api/device-maintenance/images": 1024 * 1024 + 64 * 1024,
+};
 
 function getBrowserOrigin(request: NextRequest): string {
   // Next.js may normalize loopback hosts internally. Preserve the browser host.
@@ -37,11 +47,14 @@ export async function relayApi(request: NextRequest) {
       );
     }
   }
+  const bodyLimit = BODY_LIMIT_BYTES[path] ?? DEFAULT_BODY_LIMIT_BYTES;
+  if (Number(request.headers.get("content-length") ?? "0") > bodyLimit)
+    return NextResponse.json({ ok: false }, { status: 413 });
   try {
     const body = ["GET", "HEAD"].includes(request.method)
       ? undefined
       : new Uint8Array(await request.arrayBuffer());
-    if (body && body.byteLength > 65536)
+    if (body && body.byteLength > bodyLimit)
       return NextResponse.json({ ok: false }, { status: 413 });
     const response = await backendFetch(
       path + request.nextUrl.search,
