@@ -282,7 +282,31 @@ function compileSigned() {
   console.log(
     "Kunci publik tertanam (ARDUINO_SIGNING 1). Pemeriksaan di atas meniru Updater.cpp, bukan bukti ESP8266.",
   );
+  printOtaFit(image.length);
   return true;
+}
+
+// Muatkah pembaruan lewat jaringan? Tata letak flash bawaan nodemcuv2 adalah
+// 4M2M (eagle.flash.4m2m.ld): program dari 0x00000000 sampai awal LittleFS di
+// 0x200000 (2 MiB). Program baru ditulis Updater ke ruang kosong SETELAH program
+// yang sedang berjalan (dibulatkan ke sektor 4 KiB), jadi ruang kosong itu harus
+// minimal sebesar program baru bertanda tangan (juga dibulatkan). Rumus
+// ESP.getFreeSketchSpace() di core 3.1.2 (Esp.cpp): awal LittleFS dikurangi
+// ukuran program yang berjalan dibulatkan ke atas per sektor. Di sini program
+// yang berjalan dianggap sebesar program baru (pembaruan dengan ukuran mirip).
+function printOtaFit(imageBytes) {
+  const sector = 4096;
+  const fsStart = 0x200000;
+  const signedBytes = imageBytes + 256 + 4;
+  const rounded = Math.ceil(signedBytes / sector) * sector;
+  const free = fsStart - rounded;
+  console.log(
+    `   ukuran program: ${imageBytes} B, dengan tanda tangan ${signedBytes} B; tata letak flash 4M2M (LittleFS 2 MiB).`,
+  );
+  console.log(
+    `   ruang kosong untuk pembaruan (rumus core): ${free} B -> program sebesar ini ${free >= rounded ? "MUAT" : "TIDAK MUAT"}.`,
+  );
+  return free >= rounded;
 }
 
 function checkLabSwitchGuard({ allowLab }) {

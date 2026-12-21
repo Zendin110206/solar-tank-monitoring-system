@@ -71,6 +71,12 @@ Result runScenario(const TankGeometry &tank, const Scenario &sc, uint32_t seed, 
     const uint32_t due = legacy ? (d.legacyStarted ? d.legacyLastStart + SAMPLE_MS : d.t)
                                 : (d.schedule.started ? d.schedule.nextDueMs : d.t);
     const uint32_t start = std::max(d.t, due);
+    if (d.rebootRequested) {  // program baru dari pembaruan jarak jauh
+      d.rebootRequested = false;
+      d.boot(d.t);
+      confirmOpen = false;
+      continue;
+    }
     if (nextReboot < sc.rebootsAtMs.size() && sc.rebootsAtMs[nextReboot] <= start) {
       d.boot(std::max(d.t, sc.rebootsAtMs[nextReboot++]));  // listrik padam: semua di RAM hilang
       confirmOpen = false;
@@ -152,6 +158,11 @@ Result runScenario(const TankGeometry &tank, const Scenario &sc, uint32_t seed, 
           confirmOpen = false;
         }
       }
+    } else if (!legacy) {
+      // Siklus tanpa kiriman bacaan: check-in atau satu potongan pembaruan.
+      const bool clockNotSet = flagAt(sc.clockNotSet, start);
+      const uint32_t epoch = clockNotSet ? start / 1000UL : SOLARTANK_CLOCK_MIN_EPOCH + start / 1000UL;
+      d.maintenanceNow(checkBeforeSend(CONNECTION_HTTPS_VERIFIED, epoch, SOLARTANK_CLOCK_MIN_EPOCH, true));
     }
     r.maxBlockMs = std::max(r.maxBlockMs, d.t - start);
 
@@ -236,9 +247,11 @@ int main() {
     std::printf("Tangki %s, ambang perubahan %.2f L\n", named.name,
                 defaultChangeThresholdLiter(named.tank, SOLARTANK_CHANGE_PERCENT_OF_CAPACITY,
                                             SOLARTANK_CHANGE_MIN_HEIGHT_CM, SOLARTANK_CHANGE_THRESHOLD_LITER));
-    std::printf("| Skenario | Kiriman sukses/hari | vs v1 | BOOT | CHANGE | FAST | HEARTBEAT | Ukur tidak valid | "
-                "Kirim tanpa ukur valid | Jeda CHANGE sejak terlihat | Selisih terbesar | Perubahan terlewat |\n");
-    std::printf("|---|---|---|---|---|---|---|---|---|---|---|---|\n");
+    std::printf("| Skenario | Kiriman sukses/hari | Check-in | Kiriman + check-in vs v1 | BOOT | CHANGE | FAST | HEARTBEAT | "
+                "Ukur tidak valid | Kirim tanpa ukur valid | Jeda CHANGE sejak terlihat | Selisih terbesar | "
+                "Perubahan terlewat |\n");
+    std::printf("|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
+    std::vector<std::string> updates;
     std::vector<std::string> network;
     uint32_t seed = 12345;
     for (const Scenario &sc : buildScenarios(named.tank)) {
@@ -252,8 +265,9 @@ int main() {
       } else if (r.maxDelayAfterFirstSeenMs > 0) {
         std::snprintf(delay, sizeof(delay), "%lu s", (unsigned long)(r.maxDelayAfterFirstSeenMs / 1000UL));
       }
-      std::printf("| (%s) %s | %u | -%.1f%% | %u | %u | %u | %u | %u | %u | %s | %.1f L | %u |\n", sc.code, sc.name,
-                  r.delivered, 100.0 * (1.0 - double(r.delivered) / double(V1_POSTS_PER_DAY)), r.byReason[REPORT_BOOT],
+      std::printf("| (%s) %s | %u | %u | -%.1f%% | %u | %u | %u | %u | %u | %u | %s | %.1f L | %u |\n", sc.code, sc.name,
+                  r.delivered, r.checkIns,
+                  100.0 * (1.0 - double(r.delivered + r.checkIns) / double(V1_POSTS_PER_DAY)), r.byReason[REPORT_BOOT],
                   r.byReason[REPORT_CHANGE], r.byReason[REPORT_FAST], r.byReason[REPORT_HEARTBEAT],
                   r.invalidMeasurements, r.reportsWithoutValidMeasurement, delay, r.maxGapLiter, r.missedChanges);
 
@@ -272,7 +286,27 @@ int main() {
       const char *c = sc.code;
       expect(r.reportsWithoutValidMeasurement == 0, c, "ada kiriman tanpa pengukuran valid");
       expect(r.missedChanges == 0, c, "ada perubahan yang terlewat");
-      expect(code != "a" || r.delivered <= MAX_POSTS_STABLE, c, "kiriman keadaan stabil terlalu banyak");
+      expect(code != "a" || r.delivered + r.checkIns <= MAX_POSTS_STABLE, c,
+             "kiriman + check-in keadaan stabil terlalu banyak");
+      // Target FW-REMOTE: check-in tiap jam dan tidak lebih; pembaruan selesai
+      // tanpa melewatkan jadwal ukur; server mati saat unduhan = batal aman.
+      expect(sc.server || sc.accessPointDown || sc.clockNotSet || code == "o" || code == "f" ||
+                 (r.checkIns >= 24 && r.checkIns <= 26),
+             c, "jumlah check-in per hari di luar 24-26");
+      expect(code != "o" || (r.updatesInstalled == 1 && r.updatesAborted == 0), c, "pembaruan tidak selesai");
+      expect(code != "p" || (r.updatesInstalled == 1 && r.updatesAborted == 0 &&
+                             r.updateDoneMs - r.updateStartMs >= 10 * MINUTE_MS),
+             c, "unduhan tidak berhenti selama server mati lalu lanjut");
+      if (sc.updateOfferAtMs) {
+        char line[256];
+        std::snprintf(line, sizeof(line),
+                      "| (%s) | %u | %s | %s | %u | %u | %.1f s |\n", sc.code, r.chunkRequests,
+                      r.updatesInstalled ? "dipasang" : (r.updatesAborted ? "dibatalkan aman" : "-"),
+                      r.updatesInstalled ? (std::to_string((r.updateDoneMs - r.updateStartMs) / 60000UL) + " menit").c_str()
+                                         : "-",
+                      r.missedSlots, r.measurements, r.maxLateMs / 1000.0);
+        updates.push_back(line);
+      }
       expect(!sc.expectChange || (r.byReason[REPORT_CHANGE] > 0 && r.byReason[REPORT_FAST] > 0), c,
              "kejadian cepat tanpa CHANGE dan FAST");
       expect(sc.networkTrouble || r.maxDelayAfterFirstSeenMs <= MAX_DELAY_AFTER_CONFIRM_MS, c,
@@ -284,7 +318,8 @@ int main() {
       // Target FW-04: jadwal ukur tidak pernah terlewat, hanya terlambat pada
       // server yang menahan setiap langkah, paling lama sesuai rumus.
       expect(r.missedSlots == 0, c, "ada jadwal ukur yang terlewat");
-      expect(r.measurements + 1 + sc.rebootsAtMs.size() >= DAY_MS / SAMPLE_MS, c, "jumlah pengukuran kurang");
+      expect(r.measurements + 1 + sc.rebootsAtMs.size() + r.updatesInstalled >= DAY_MS / SAMPLE_MS, c,
+             "jumlah pengukuran kurang");
       expect(code == "m" ? (r.maxLateMs > 0 && r.maxLateMs <= worstDelay) : r.maxLateMs == 0, c,
              "keterlambatan pengukuran di luar batas");
       expect(r.maxBlockMs <= MEASUREMENT_MS + worstOperationMs(LIMITS), c, "loop tertahan melebihi batas");
@@ -300,6 +335,11 @@ int main() {
                 "Jeda perubahan -> terkirim (min/median/maks, jumlah) | Pulih -> terkirim |\n");
     std::printf("|---|---|---|---|---|---|---|---|---|---|---|\n");
     for (const std::string &row : network) std::printf("%s", row.c_str());
+    std::printf("\nPembaruan program lewat internet (potongan %u B, satu per siklus tanpa kiriman bacaan)\n",
+                (unsigned)SOLARTANK_UPDATE_CHUNK_BYTES);
+    std::printf("| Skenario | Permintaan potongan | Hasil | Lama unduh | Jadwal ukur terlewat | Pengukuran | Ukur terlambat maks |\n");
+    std::printf("|---|---|---|---|---|---|---|\n");
+    for (const std::string &row : updates) std::printf("%s", row.c_str());
     std::printf("\n");
   }
 

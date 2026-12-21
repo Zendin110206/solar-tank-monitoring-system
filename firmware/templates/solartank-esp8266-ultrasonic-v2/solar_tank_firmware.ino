@@ -22,6 +22,10 @@
     setiap langkah jaringan punya batas waktu, dan percobaan ulang pindah ke
     siklus berikutnya dengan jarak yang makin panjang (network_schedule.h).
   - Isi kiriman ke /api/ingest sama persis dengan v1 (kontrak perangkat v1).
+  - Pemeliharaan jarak jauh (remote_maintenance.h): alat check-in ke server
+    tiap 60 menit, menerima tiga setelan (interval ukur, tanda hidup, ambang
+    perubahan) dan pembaruan program bertanda tangan untuk alat ini saja.
+    Alamat server dan Wi-Fi tidak bisa diubah dari jauh.
 
   Sebelum kompilasi, isi SOLARTANK_WIFI_SSID, SOLARTANK_WIFI_PASSWORD, dan
   SOLARTANK_OTA_PASSWORD di bawah ini (atau di device_config.h). Jangan
@@ -55,12 +59,21 @@
   #define SOLARTANK_WIFI_PASSWORD ""
 #endif
 
+// OTA LOKAL (ArduinoOTA, satu Wi-Fi dengan alat). 1 = nyala bila ada public.key
+// (perilaku FW-03). Paket dari dashboard mengisi 0: pembaruan lewat internet
+// (remote_maintenance.h) tetap bisa, tetapi tidak ada port OTA di Wi-Fi lokasi.
+#ifndef SOLARTANK_LOCAL_OTA_ENABLED
+  #define SOLARTANK_LOCAL_OTA_ENABLED 1
+#endif
+static_assert(SOLARTANK_LOCAL_OTA_ENABLED == 0 || SOLARTANK_LOCAL_OTA_ENABLED == 1,
+              "SOLARTANK_LOCAL_OTA_ENABLED harus 0 atau 1.");
+
 // OTA tanpa sandi membuat siapa pun di Wi-Fi lokasi bisa mengganti program.
 // Kompilasi sengaja gagal sampai sandi diisi (minimal 8 karakter).
 #ifndef SOLARTANK_OTA_PASSWORD
   #define SOLARTANK_OTA_PASSWORD ""
 #endif
-static_assert(sizeof(SOLARTANK_OTA_PASSWORD) > 8,
+static_assert(SOLARTANK_LOCAL_OTA_ENABLED == 0 || sizeof(SOLARTANK_OTA_PASSWORD) > 8,
               "Isi SOLARTANK_OTA_PASSWORD (minimal 8 karakter) sebelum kompilasi.");
 
 // Core ESP8266 membuat Updater_Signing.h saat kompilasi dari public.key di folder
@@ -98,9 +111,15 @@ static_assert(sizeof(SOLARTANK_OTA_PASSWORD) > 8,
 #include "security_policy.h"
 #include "https_connection.h"
 #include "network_schedule.h"
+#include "remote_maintenance.h"
 
 /* ===================== Identitas dan jaringan ===================== */
 const char FIRMWARE_VERSION[] = "v2";
+// Cap target di dalam program (flash). Server menolak program yang capnya bukan
+// untuk perangkat, profil hardware, dan versi yang didaftarkan; alat yang
+// mengunduh pembaruan mencari cap untuk dirinya sendiri.
+const char FTM_TARGET_STAMP[] PROGMEM = "FTM-TARGET|" SOLARTANK_DEVICE_CODE "|" SOLARTANK_HARDWARE_PROFILE_CODE
+                                        "|" SOLARTANK_FIRMWARE_RELEASE "|";
 String wifiSsid = SOLARTANK_WIFI_SSID;
 String wifiPass = SOLARTANK_WIFI_PASSWORD;
 String deviceId = SOLARTANK_DEVICE_CODE;
@@ -120,6 +139,10 @@ const char SETTINGS_PATH[] = "/ftm-settings.txt";
 ftm::TankGeometry tank;
 ftm::DeviceSettings compiledSettings;  // nilai dari kompilasi
 ftm::DeviceSettings activeSettings;    // nilai yang sedang dipakai
+// Nilai yang tersimpan di LittleFS. Setelan jarak jauh disimpan di atas nilai
+// ini, bukan di atas activeSettings, supaya perubahan serial yang belum di-SAVE
+// (misalnya alamat server sementara) tidak ikut tersimpan.
+ftm::DeviceSettings savedSettings;
 bool storageReady = false;
 
 ftm::ReportPolicyConfig policyConfig;
@@ -137,6 +160,8 @@ ftm::WifiReconnect wifiReconnect;
 /* ===================== Pembaruan program lewat jaringan (OTA) ===================== */
 const ftm::OtaMode OTA_MODE = ftm::otaModeForBuild(ARDUINO_SIGNING);
 bool otaActive = false;
+// true = pemeriksa tanda tangan terpasang di Updater (lokal dan jarak jauh).
+bool updateSigningReady = false;
 
 static_assert(ftm::OTA_ERROR_AUTH == OTA_AUTH_ERROR && ftm::OTA_ERROR_BEGIN == OTA_BEGIN_ERROR &&
                 ftm::OTA_ERROR_CONNECT == OTA_CONNECT_ERROR &&
@@ -191,6 +216,9 @@ void fillCompiledSettings() {
   compiledSettings.sampleIntervalMs = SOLARTANK_SAMPLE_INTERVAL_MS;
   compiledSettings.heartbeatIntervalMs = SOLARTANK_HEARTBEAT_INTERVAL_MS;
   compiledSettings.changeThresholdLiter = SOLARTANK_CHANGE_THRESHOLD_LITER;
+  compiledSettings.changePercentTenths =
+    (uint16_t)(SOLARTANK_CHANGE_PERCENT_OF_CAPACITY * 10.0f + 0.5f);
+  compiledSettings.appliedConfigId[0] = '\0';
 }
 
 // Menghitung ulang aturan kirim dari pengaturan yang sedang dipakai.
@@ -199,12 +227,13 @@ void applySettingsToPolicy() {
   policyConfig.fastModeDurationMs = SOLARTANK_FAST_MODE_DURATION_MS;
   policyConfig.changeConfirmCount = SOLARTANK_CHANGE_CONFIRM_COUNT;
   policyConfig.changeThresholdLiter = ftm::defaultChangeThresholdLiter(
-    tank, SOLARTANK_CHANGE_PERCENT_OF_CAPACITY, SOLARTANK_CHANGE_MIN_HEIGHT_CM,
+    tank, activeSettings.changePercentTenths / 10.0f, SOLARTANK_CHANGE_MIN_HEIGHT_CM,
     activeSettings.changeThresholdLiter);
 }
 
 void loadSettings() {
   activeSettings = compiledSettings;
+  savedSettings = compiledSettings;
   storageReady = LittleFS.begin();
   if (!storageReady) {
     Serial.println(F("LittleFS tidak siap. Memakai pengaturan dari kompilasi."));
@@ -220,6 +249,7 @@ void loadSettings() {
   text[length] = '\0';
 
   if (ftm::parseSettingsText(text, activeSettings)) {
+    savedSettings = activeSettings;
     Serial.println(F("Pengaturan tersimpan dimuat dari LittleFS."));
   } else {
     Serial.println(F("Pengaturan tersimpan rusak atau di luar batas. Memakai nilai kompilasi."));
@@ -227,10 +257,10 @@ void loadSettings() {
   }
 }
 
-bool saveSettings() {
+bool saveSettingsValue(const ftm::DeviceSettings &settings) {
   if (!storageReady) return false;
   char text[400];
-  if (!ftm::formatSettingsText(activeSettings, text, sizeof(text))) return false;
+  if (!ftm::formatSettingsText(settings, text, sizeof(text))) return false;
   File file = LittleFS.open(SETTINGS_PATH, "w");
   if (!file) return false;
   size_t written = file.print(text);
@@ -238,9 +268,16 @@ bool saveSettings() {
   return written == strlen(text);
 }
 
+bool saveSettings() {
+  if (!saveSettingsValue(activeSettings)) return false;
+  savedSettings = activeSettings;
+  return true;
+}
+
 void resetSettings() {
   if (storageReady && LittleFS.exists(SETTINGS_PATH)) LittleFS.remove(SETTINGS_PATH);
   activeSettings = compiledSettings;
+  savedSettings = compiledSettings;
   applySettingsToPolicy();
 }
 
@@ -298,6 +335,7 @@ void printConfig() {
   Serial.println(F(" L"));
   Serial.print(F("  OTA lewat jaringan: "));
   Serial.println(ftm::otaModeName(otaActive ? OTA_MODE : ftm::OTA_DISABLED_NO_KEY));
+  printRemoteMaintenance();
   Serial.print(F("  Penyimpanan: "));
   Serial.println(storageReady ? "LittleFS siap" : "LittleFS tidak siap");
   Serial.println(F("Perintah:"));
@@ -474,7 +512,12 @@ void runMeasurementCycle(unsigned long nowMs, const ftm::SampleStart &start) {
 
   ftm::ReportReason reason =
     ftm::decideReport(policyState, policyConfig, nowMs, lastEcho.valid, lastLevel.volumeLiter);
-  if (reason == ftm::REPORT_NONE) return;
+  if (reason == ftm::REPORT_NONE) {
+    // Siklus tanpa kiriman bacaan: boleh dipakai check-in atau satu potongan
+    // pembaruan (remote_maintenance.ino). Kiriman bacaan selalu didahulukan.
+    maintenanceOnce(nowMs);
+    return;
+  }
 
   Serial.print(F("Kirim "));
   Serial.print(ftm::reportReasonName(reason));
@@ -551,14 +594,22 @@ void handleAPI() {
 }
 
 /* ===================== OTA ===================== */
-void startOta() {
+// Pemeriksa tanda tangan dipasang di Updater untuk OTA lokal DAN pembaruan
+// lewat internet. Tanpa public.key yang terbaca, keduanya mati.
+void setupUpdateSigning() {
 #if ARDUINO_SIGNING
-  // Kunci publik yang rusak tidak boleh membuat OTA terbuka: OTA tetap mati.
   if (!otaSigningKey.isRSA() && !otaSigningKey.isEC()) {
-    Serial.println(F("PERINGATAN: public.key tidak bisa dibaca. OTA lewat jaringan MATI."));
+    Serial.println(F("PERINGATAN: public.key tidak bisa dibaca. Pembaruan program lewat jaringan MATI."));
     return;
   }
   Update.installSignature(&otaSigningHash, &otaSigningVerifier);
+  updateSigningReady = true;
+#endif
+}
+
+void startOta() {
+#if ARDUINO_SIGNING && SOLARTANK_LOCAL_OTA_ENABLED
+  if (!updateSigningReady) return;
   ArduinoOTA.setHostname(mdnsHostName.c_str());
   ArduinoOTA.setPassword(SOLARTANK_OTA_PASSWORD);
   ArduinoOTA.onStart([]() { Serial.println(F("OTA: menerima program baru ...")); });
@@ -644,7 +695,9 @@ void setup() {
     httpsConnection.probe(activeSettings.apiUrl, NETWORK_LIMITS.dnsTimeoutMs);
   }
 
+  setupUpdateSigning();
   startOta();
+  beginRemoteMaintenance();
 
   if (MDNS.begin(mdnsHostName.c_str())) {
     MDNS.addService("http", "tcp", 80);

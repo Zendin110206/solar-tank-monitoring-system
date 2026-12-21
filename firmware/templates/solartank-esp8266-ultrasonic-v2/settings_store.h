@@ -5,18 +5,24 @@
   (penyimpanan berkas kecil di dalam ESP8266), sehingga tetap ada setelah
   listrik padam.
 
-  Yang disimpan hanya empat hal: alamat server, interval ukur, interval tanda
-  hidup, dan ambang perubahan. Nama Wi-Fi, kata sandi Wi-Fi, ID perangkat, dan
-  kunci perangkat TIDAK disimpan di sini (tetap dari kompilasi, perintah
-  serialnya hanya berlaku sampai alat restart, sama seperti v1).
+  Yang disimpan: alamat server, interval ukur, interval tanda hidup, ambang
+  perubahan (liter tetap, atau persen kapasitas), dan id setelan jarak jauh
+  terakhir yang dipasang (remote_maintenance.h). Nama Wi-Fi, kata sandi Wi-Fi,
+  ID perangkat, dan kunci perangkat TIDAK disimpan di sini (tetap dari
+  kompilasi, perintah serialnya hanya berlaku sampai alat restart, sama
+  seperti v1). Setelan jarak jauh tidak pernah mengubah alamat server.
 
   Format berkas: teks biasa, satu pengaturan per baris, misalnya
     api_url=https://server.example.test/api/ingest
     sample_ms=20000
     heartbeat_ms=120000
     change_liter=0.00
+    change_percent=3.0
+    config_id=cfg_...      (hanya setelah setelan jarak jauh dipasang)
 
-  Berkas ini tidak memanggil fungsi Arduino, jadi bisa diuji di komputer.
+  Berkas lama tanpa change_percent atau config_id tetap terbaca (nilainya dari
+  kompilasi dan kosong). Berkas ini tidak memanggil fungsi Arduino, jadi bisa
+  diuji di komputer.
 */
 
 #include <ctype.h>
@@ -32,12 +38,19 @@ const uint32_t SAMPLE_INTERVAL_MIN_MS = 5000UL;
 const uint32_t SAMPLE_INTERVAL_MAX_MS = 300000UL;
 const uint32_t HEARTBEAT_INTERVAL_MIN_MS = 30000UL;
 const uint32_t HEARTBEAT_INTERVAL_MAX_MS = 600000UL;
+// Batas longgar untuk berkas tersimpan (0,1 sampai 100 % kapasitas). Batas
+// setelan jarak jauh yang lebih ketat ada di remote_maintenance.h.
+const uint16_t CHANGE_PERCENT_MIN_TENTHS = 1;
+const uint16_t CHANGE_PERCENT_MAX_TENTHS = 1000;
+const size_t CONFIG_ID_MAX_LENGTH = 65;
 
 struct DeviceSettings {
   char apiUrl[API_URL_MAX_LENGTH];
   uint32_t sampleIntervalMs;
   uint32_t heartbeatIntervalMs;
   float changeThresholdLiter;  // 0 = hitung otomatis dari bentuk tangki
+  uint16_t changePercentTenths;  // ambang otomatis: persepuluhan persen kapasitas
+  char appliedConfigId[CONFIG_ID_MAX_LENGTH];  // "" = belum ada setelan jarak jauh
 };
 
 inline bool startsWith(const char *text, const char *prefix) {
@@ -83,7 +96,48 @@ inline bool settingsAreValid(const DeviceSettings &settings) {
          settings.heartbeatIntervalMs >= HEARTBEAT_INTERVAL_MIN_MS &&
          settings.heartbeatIntervalMs <= HEARTBEAT_INTERVAL_MAX_MS &&
          settings.heartbeatIntervalMs >= settings.sampleIntervalMs &&
-         settings.changeThresholdLiter >= 0.0f;
+         settings.changeThresholdLiter >= 0.0f &&
+         settings.changePercentTenths >= CHANGE_PERCENT_MIN_TENTHS &&
+         settings.changePercentTenths <= CHANGE_PERCENT_MAX_TENTHS &&
+         strlen(settings.appliedConfigId) < CONFIG_ID_MAX_LENGTH;
+}
+
+// id setelan dari server: 8-64 huruf, angka, _ atau -. Kosong = belum ada.
+inline bool configIdAcceptable(const char *value) {
+  size_t length = strlen(value);
+  if (length == 0) return true;
+  if (length < 8 || length >= CONFIG_ID_MAX_LENGTH) return false;
+  for (size_t i = 0; i < length; i++) {
+    char c = value[i];
+    bool ok = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' ||
+              c == '-';
+    if (!ok) return false;
+  }
+  return true;
+}
+
+// "3", "3.0" -> 30 (persepuluhan). Lebih dari satu angka desimal ditolak.
+inline bool parseTenths(const char *text, uint16_t &out) {
+  if (text == nullptr || *text == '\0') return false;
+  uint32_t whole = 0;
+  int digits = 0;
+  const char *p = text;
+  while (*p >= '0' && *p <= '9') {
+    whole = whole * 10 + (uint32_t)(*p - '0');
+    if (++digits > 4) return false;
+    p++;
+  }
+  if (digits == 0) return false;
+  uint32_t tenth = 0;
+  if (*p == '.') {
+    p++;
+    if (*p < '0' || *p > '9') return false;
+    tenth = (uint32_t)(*p - '0');
+    p++;
+  }
+  if (*p != '\0' || whole * 10 + tenth > 0xFFFF) return false;
+  out = (uint16_t)(whole * 10 + tenth);
+  return true;
 }
 
 // Membaca bilangan bulat positif tanpa tanda, tanpa sisa huruf.
@@ -154,6 +208,11 @@ inline bool parseSettingsText(const char *text, DeviceSettings &settings) {
         if (!parseUnsigned(value, next.heartbeatIntervalMs)) return false;
       } else if (strcmp(key, "change_liter") == 0) {
         if (!parseLiter(value, 1000000.0f, next.changeThresholdLiter)) return false;
+      } else if (strcmp(key, "change_percent") == 0) {
+        if (!parseTenths(value, next.changePercentTenths)) return false;
+      } else if (strcmp(key, "config_id") == 0) {
+        if (!configIdAcceptable(value)) return false;
+        strcpy(next.appliedConfigId, value);
       }
     }
 
@@ -169,12 +228,19 @@ inline bool parseSettingsText(const char *text, DeviceSettings &settings) {
 inline bool formatSettingsText(const DeviceSettings &settings, char *out,
                                size_t outSize) {
   int written = snprintf(out, outSize,
-                         "api_url=%s\nsample_ms=%lu\nheartbeat_ms=%lu\nchange_liter=%.2f\n",
+                         "api_url=%s\nsample_ms=%lu\nheartbeat_ms=%lu\nchange_liter=%.2f\n"
+                         "change_percent=%u.%u\n",
                          settings.apiUrl,
                          (unsigned long)settings.sampleIntervalMs,
                          (unsigned long)settings.heartbeatIntervalMs,
-                         (double)settings.changeThresholdLiter);
-  return written > 0 && (size_t)written < outSize;
+                         (double)settings.changeThresholdLiter,
+                         (unsigned)(settings.changePercentTenths / 10),
+                         (unsigned)(settings.changePercentTenths % 10));
+  if (written <= 0 || (size_t)written >= outSize) return false;
+  if (settings.appliedConfigId[0] == '\0') return true;
+  int more = snprintf(out + written, outSize - (size_t)written, "config_id=%s\n",
+                      settings.appliedConfigId);
+  return more > 0 && (size_t)more < outSize - (size_t)written;
 }
 
 }  // namespace ftm

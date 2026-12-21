@@ -1,7 +1,8 @@
 #pragma once
 
 // Daftar keadaan buatan untuk scenario_simulator.cpp. (a)-(h) sama dengan
-// sebelumnya; (i)-(n) menguji jaringan yang bermasalah.
+// sebelumnya; (i)-(n) menguji jaringan yang bermasalah; (o)-(p) menguji
+// pembaruan program lewat internet (FW-REMOTE).
 
 #include <cstdint>
 #include <functional>
@@ -25,6 +26,8 @@ struct Scenario {
   TimeFlag accessPointDown;  // titik akses Wi-Fi mati
   bool expectChange = false;    // kejadian cepat: harus ada CHANGE dan FAST
   bool networkTrouble = false;  // jeda CHANGE boleh lebih dari 60 s karena jaringan
+  uint32_t updateOfferAtMs = 0;   // server menawarkan pembaruan mulai saat ini (0 = tidak)
+  uint32_t updateBytes = 0;       // ukuran program pembaruan bertanda tangan
 };
 
 struct NamedTank {
@@ -62,7 +65,7 @@ inline std::vector<Scenario> buildScenarios(const ftm::TankGeometry &tank) {
   const float cap = tank.capacityLiter;
   const float base = cap * 0.60f;
   std::vector<Scenario> list;
-  list.reserve(16);  // referensi hasil add() dipakai sebelum add() berikutnya
+  list.reserve(20);  // referensi hasil add() dipakai sebelum add() berikutnya
   auto add = [&](const char *code, const char *name, std::function<float(uint32_t)> liter) -> Scenario & {
     Scenario scenario;
     scenario.code = code;
@@ -147,6 +150,23 @@ inline std::vector<Scenario> buildScenarios(const ftm::TankGeometry &tank) {
   Scenario &n = add("n", "Wi-Fi putus-sambung 4 jam (mati 1 menit tiap 3 menit), isi ulang", refillAt(hours(5.0f), base, cap));
   n.accessPointDown = [](uint32_t t) { return within(t, hours(4.0f), hours(4.0f)) && (t % 180000UL) >= 120000UL; };
   n.expectChange = n.networkTrouble = true;
+
+  // Pembaruan program 529 KB (ukuran program v2 dengan kunci publik, bertanda tangan) ditawarkan
+  // di jam ke-2; tangki diisi ulang saat unduhan berjalan.
+  Scenario &o = add("o", "pembaruan program 529 KB, isi ulang saat mengunduh", refillAt(hours(2.0f) + 5 * MINUTE_MS, base, cap));
+  o.updateOfferAtMs = hours(2.0f);
+  o.updateBytes = 529156;
+  o.expectChange = true;
+
+  // Server mati 10 menit di tengah unduhan: selama server mati alat tidak
+  // meminta potongan (syaratnya sama dengan kiriman bacaan), lalu melanjutkan
+  // dari potongan terakhir setelah server kembali. Batal aman setelah 5
+  // potongan gagal berturut-turut diuji di remote_maintenance_tests.h.
+  Scenario &q = add("p", "pembaruan program, server mati 10 menit di tengah unduhan", [=](uint32_t) { return base; });
+  q.updateOfferAtMs = hours(2.0f);
+  q.updateBytes = 529156;
+  q.server = serverDuring(hours(2.0f) + 6 * MINUTE_MS, 10 * MINUTE_MS, SERVER_UNREACHABLE);
+  q.networkTrouble = true;
   return list;
 }
 

@@ -44,6 +44,9 @@
 #ifndef SOLARTANK_CHANGE_PERCENT_OF_CAPACITY
   #define SOLARTANK_CHANGE_PERCENT_OF_CAPACITY 3.0f
 #endif
+// Disimpan dalam persepuluhan persen (settings_store.h): 0,1 sampai 100 %.
+static_assert(SOLARTANK_CHANGE_PERCENT_OF_CAPACITY >= 0.1f && SOLARTANK_CHANGE_PERCENT_OF_CAPACITY <= 100.0f,
+              "SOLARTANK_CHANGE_PERCENT_OF_CAPACITY harus 0,1 sampai 100.");
 
 #ifndef SOLARTANK_CHANGE_MIN_HEIGHT_CM
   #define SOLARTANK_CHANGE_MIN_HEIGHT_CM 1.5f
