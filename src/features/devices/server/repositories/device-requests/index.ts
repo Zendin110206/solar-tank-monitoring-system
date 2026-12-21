@@ -28,10 +28,11 @@ export {
 } from "./packages";
 export { activateApprovedDeviceOnFirstPingFromMysql } from "./activation";
 export {
-  activateFirmwareChangeOnFirstPingFromMysql,
+  completeFirmwareChangeFromMysql,
+  findFirmwareChangeForKeyFromMysql,
   prepareFirmwareChangePackageInMysql,
 } from "./firmware-change";
-export type { ActivateFirmwareChangeResult } from "./firmware-change";
+export type { FirmwareChangeKeyCheck } from "./firmware-change";
 export { listDeviceFirmwareStatusFromMysql } from "./firmware-status";
 export type {
   CreateDeviceRequestFromMysqlResult,
