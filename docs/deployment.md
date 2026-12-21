@@ -257,6 +257,7 @@ Kelompok utama:
 | Storage dan database | `SOLAR_TANK_STORAGE_DRIVER`, `MYSQL_DATABASE_URL`, `MYSQL_SSL_MODE`, `MYSQL_SSL_CA`                                      |
 | Perangkat            | `SOLAR_TANK_ALLOW_GLOBAL_DEVICE_KEY_FALLBACK`, `SOLAR_TANK_AUTO_PROVISION_DEVICES`, `SOLAR_TANK_DEVICE_PROVISIONING_KEY` |
 | Paket firmware       | `DEVICE_PACKAGE_ENCRYPTION_KEY`, `DEVICE_PACKAGE_DOWNLOAD_TTL_DAYS`, `DEVICE_PACKAGE_MAX_DOWNLOADS`                      |
+| Pemeliharaan jauh    | `FTM_FIRMWARE_SIGNING_PUBLIC_KEY` (kunci publik saja), `FTM_FIRMWARE_IMAGE_DIR`, `FTM_FIRMWARE_IMAGE_MAX_BYTES`          |
 | Akun dan sesi        | `AUTH_SECRET`, `AUTH_REQUIRE_ADMIN_OTP`, `AUTH_ENABLE_REGISTER`, `AUTH_COOKIE_SECURE`, `AUTH_*_TTL_SECONDS`              |
 | Email                | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `SMTP_SECURE`                                           |
 | Captcha              | `AUTH_CAPTCHA_PROVIDER`, `NEXT_PUBLIC_AUTH_CAPTCHA_SITE_KEY`, `AUTH_CAPTCHA_SECRET_KEY`                                  |

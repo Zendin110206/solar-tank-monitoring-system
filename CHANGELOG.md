@@ -11,6 +11,16 @@ dirilis ke `main`.
 
 ### Ditambahkan
 
+- Server pemeliharaan perangkat jarak jauh untuk firmware v2 (migrasi `011_add_device_remote_maintenance_mysql.sql`,
+  aditif: empat tabel baru). Endpoint perangkat baru `/api/device-maintenance/check-in` (perangkat melapor versi
+  program dan setelan yang sedang berjalan, lalu menerima perintah) dan `/api/device-maintenance/firmware` (potongan
+  program pembaruan, hanya untuk perangkat pemiliknya). Admin bisa menyimpan tiga setelan untuk satu perangkat
+  (interval ukur, interval tanda hidup, ambang perubahan); setelan baru dianggap terpasang, dan interval status
+  online ikut berubah, HANYA setelah perangkat melapor memakainya. Program pembaruan harus ditandatangani pengembang,
+  memuat cap target perangkat itu, dan diperiksa server dengan kunci publik sebelum disimpan terenkripsi; pembaruan
+  baru dianggap berhasil setelah perangkat melapor versi barunya, dengan batas 3 percobaan. `/api/ingest` tidak
+  berubah. Belum diuji di alat fisik.
+
 - Admin bisa memindahkan perangkat yang sudah aktif ke firmware lain (misalnya v1 ke v2) dari halaman pengajuan
   perangkat, tanpa mendaftarkannya ulang: ID perangkat, STO, tangki, dan riwayat bacaan tetap. Paket ganti firmware
   membawa kunci perangkat baru; kunci lama tetap berlaku sampai alat mengirim pertama kali dengan kunci baru, lalu

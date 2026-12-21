@@ -25,6 +25,7 @@ import {
   listDeviceFirmwareTemplates,
   listDeviceHardwareProfiles,
 } from "@/features/devices/server/device-request-service";
+import { listRemoteMaintenanceStatus } from "@/features/devices/server/remote-maintenance-service";
 
 export class QueryAccessError extends Error {
   constructor(public status: number) {
@@ -39,6 +40,7 @@ const adminQueries = new Set([
   "deviceRequestsAdmin",
   "firmwareTemplates",
   "deviceFirmwareStatus",
+  "remoteMaintenance",
 ]);
 function text(value: unknown): string {
   if (typeof value !== "string" || !value.trim() || value.length > 200)
@@ -113,6 +115,9 @@ export async function executeWebQuery(name: string, args: unknown[]) {
     case "deviceFirmwareStatus":
       // Hanya admin: firmware terpasang dan paket ganti firmware yang menunggu.
       return listDeviceFirmwareStatus();
+    case "remoteMaintenance":
+      // Hanya admin: laporan check-in, setelan jarak jauh, dan pembaruan program.
+      return listRemoteMaintenanceStatus();
     case "pendingUsers":
       return listPendingAccessRequests();
     case "users":

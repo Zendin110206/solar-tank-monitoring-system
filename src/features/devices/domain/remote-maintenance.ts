@@ -1,0 +1,372 @@
+// Aturan pemeliharaan perangkat jarak jauh (firmware v2) yang tidak butuh
+// database: batas setelan, format pesan check-in, dan cap target image.
+//
+// Pesan check-in memakai teks "kunci=nilai", satu per baris, sama dengan format
+// berkas pengaturan di firmware (settings_store.h). Firmware membaca dan menulis
+// format yang sama dengan parser kecil yang diuji di komputer, tanpa pustaka
+// JSON di ESP8266. Batas di berkas ini HARUS sama dengan batas di firmware
+// (firmware/templates/solartank-esp8266-ultrasonic-v2/remote_maintenance.h).
+
+export const REMOTE_SETTINGS_LIMITS = {
+  sampleIntervalSec: { min: 5, max: 300 },
+  heartbeatIntervalSec: { min: 30, max: 600 },
+  // Persepuluhan persen kapasitas: 10 = 1,0 %, 200 = 20,0 %.
+  changePercentTenths: { min: 10, max: 200 },
+} as const;
+
+// Jarak check-in rutin yang diminta server (detik). Firmware memakai nilai
+// kompilasinya sendiri bila jawaban di luar batas yang ia terima.
+export const CHECK_IN_INTERVAL_SEC = 3600;
+export const CHECK_IN_TEXT_MAX_BYTES = 2048;
+export const FIRMWARE_CHUNK_MAX_BYTES = 16384;
+export const FIRMWARE_UPDATE_MAX_ATTEMPTS = 3;
+// Jeda sebelum percobaan pembaruan berikutnya: 1 jam x jumlah percobaan.
+export const FIRMWARE_UPDATE_RETRY_STEP_SEC = 3600;
+
+export type RemoteSettings = {
+  sampleIntervalSec: number;
+  heartbeatIntervalSec: number;
+  changePercentTenths: number;
+};
+
+export type RemoteSettingsValidation =
+  { ok: true; settings: RemoteSettings } | { ok: false; error: string };
+
+// Setelan yang boleh dikirim ke perangkat. Interval tanda hidup tidak boleh
+// lebih pendek dari interval ukur (aturan yang sama dengan perintah serial).
+export function validateRemoteSettings(
+  settings: RemoteSettings,
+): RemoteSettingsValidation {
+  const { sampleIntervalSec, heartbeatIntervalSec, changePercentTenths } =
+    settings;
+  const limits = REMOTE_SETTINGS_LIMITS;
+  const inRange = (value: number, range: { min: number; max: number }) =>
+    Number.isInteger(value) && value >= range.min && value <= range.max;
+
+  if (!inRange(sampleIntervalSec, limits.sampleIntervalSec)) {
+    return { ok: false, error: "Interval ukur harus 5 sampai 300 detik." };
+  }
+  if (!inRange(heartbeatIntervalSec, limits.heartbeatIntervalSec)) {
+    return {
+      ok: false,
+      error: "Interval tanda hidup harus 30 sampai 600 detik.",
+    };
+  }
+  if (heartbeatIntervalSec < sampleIntervalSec) {
+    return {
+      ok: false,
+      error:
+        "Interval tanda hidup tidak boleh lebih pendek dari interval ukur.",
+    };
+  }
+  if (!inRange(changePercentTenths, limits.changePercentTenths)) {
+    return {
+      ok: false,
+      error: "Ambang perubahan harus 1,0 sampai 20,0 persen kapasitas.",
+    };
+  }
+
+  return { ok: true, settings: { ...settings } };
+}
+
+// "3", "3.0", "3,5" → 30, 30, 35. Lebih dari satu angka desimal ditolak.
+export function parsePercentTenths(text: string): number | null {
+  const match = /^(\d{1,3})(?:[.,](\d))?$/.exec(text.trim());
+  if (!match) return null;
+  return Number(match[1]) * 10 + Number(match[2] ?? "0");
+}
+
+export function formatPercentTenths(tenths: number): string {
+  return `${Math.floor(tenths / 10)}.${tenths % 10}`;
+}
+
+export function sameRemoteSettings(
+  left: RemoteSettings,
+  right: RemoteSettings,
+): boolean {
+  return (
+    left.sampleIntervalSec === right.sampleIntervalSec &&
+    left.heartbeatIntervalSec === right.heartbeatIntervalSec &&
+    left.changePercentTenths === right.changePercentTenths
+  );
+}
+
+/* ---------------- Teks kunci=nilai ---------------- */
+
+const KEY_PATTERN = /^[a-z][a-z0-9_]{0,31}$/;
+// Nilai hanya karakter ASCII yang terlihat (tanpa spasi), cukup untuk semua
+// nilai protokol ini (angka, kode, id, versi, sha256).
+const VALUE_PATTERN = /^[\x21-\x7e]{0,96}$/;
+
+export type KeyValueParse =
+  { ok: true; values: Map<string, string> } | { ok: false; error: string };
+
+// Parser ketat: setiap baris yang tidak kosong harus "kunci=nilai", kunci
+// tidak boleh dobel. Kunci yang tidak dikenal tetap dibaca (diabaikan
+// pemanggil) supaya firmware yang lebih baru tetap bisa check-in.
+export function parseKeyValueText(text: string): KeyValueParse {
+  const values = new Map<string, string>();
+
+  for (const rawLine of text.split("\n")) {
+    const line = rawLine.endsWith("\r") ? rawLine.slice(0, -1) : rawLine;
+    if (line === "") continue;
+    const equals = line.indexOf("=");
+    if (equals <= 0) return { ok: false, error: "Baris tidak valid." };
+    const key = line.slice(0, equals);
+    const value = line.slice(equals + 1);
+    if (!KEY_PATTERN.test(key) || !VALUE_PATTERN.test(value)) {
+      return { ok: false, error: "Baris tidak valid." };
+    }
+    if (values.has(key)) return { ok: false, error: "Kunci dobel." };
+    values.set(key, value);
+  }
+
+  return { ok: true, values };
+}
+
+export function formatKeyValueText(entries: Array<[string, string]>): string {
+  return entries.map(([key, value]) => `${key}=${value}\n`).join("");
+}
+
+/* ---------------- Laporan check-in dari perangkat ---------------- */
+
+// Kode alasan yang boleh dikirim perangkat; halaman admin menerjemahkannya.
+export const DEVICE_REASON_CODES = [
+  "invalid",
+  "storage",
+  "board",
+  "target",
+  "sha256",
+  "signature",
+  "size",
+  "flash",
+  "heap",
+  "download",
+  "restart",
+  "write",
+  "begin",
+  "end",
+] as const;
+export type DeviceReasonCode = (typeof DEVICE_REASON_CODES)[number];
+
+const RELEASE_PATTERN = /^\d{1,3}\.\d{1,3}\.\d{1,3}$/;
+const ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
+const PROFILE_PATTERN = /^[A-Za-z0-9._-]{1,80}$/;
+
+export function isValidFirmwareRelease(value: string): boolean {
+  return value.length <= 16 && RELEASE_PATTERN.test(value);
+}
+
+export type CheckInReport = {
+  release: string;
+  hardwareProfileCode: string;
+  remoteOtaEnabled: boolean;
+  settings: RemoteSettings;
+  changeThresholdLiter: number;
+  appliedConfigId: string | null;
+  rejectedConfig: { id: string; reason: DeviceReasonCode } | null;
+  installedUpdateId: string | null;
+  failedUpdate: { id: string; reason: DeviceReasonCode } | null;
+};
+
+export type CheckInReportParse =
+  { ok: true; report: CheckInReport } | { ok: false; error: string };
+
+function optionalId(
+  values: Map<string, string>,
+  key: string,
+): string | null | undefined {
+  const value = values.get(key);
+  if (value === undefined || value === "") return null;
+  return ID_PATTERN.test(value) ? value : undefined;
+}
+
+function optionalReason(
+  values: Map<string, string>,
+  key: string,
+): DeviceReasonCode | null | undefined {
+  const value = values.get(key);
+  if (value === undefined || value === "") return null;
+  return (DEVICE_REASON_CODES as readonly string[]).includes(value)
+    ? (value as DeviceReasonCode)
+    : undefined;
+}
+
+function wholeNumber(value: string | undefined): number | null {
+  if (value === undefined || !/^\d{1,6}$/.test(value)) return null;
+  return Number(value);
+}
+
+export function parseCheckInReport(text: string): CheckInReportParse {
+  const parsed = parseKeyValueText(text);
+  if (!parsed.ok) return parsed;
+  const values = parsed.values;
+  const invalid = {
+    ok: false as const,
+    error: "Laporan check-in tidak valid.",
+  };
+
+  const release = values.get("release") ?? "";
+  const hardwareProfileCode = values.get("profile") ?? "";
+  const remoteOta = values.get("remote_ota");
+  const sampleIntervalSec = wholeNumber(values.get("sample_sec"));
+  const heartbeatIntervalSec = wholeNumber(values.get("heartbeat_sec"));
+  const changePercentTenths = parsePercentTenths(
+    values.get("change_percent") ?? "",
+  );
+  const changeLiterText = values.get("change_liter") ?? "0";
+
+  if (
+    !isValidFirmwareRelease(release) ||
+    !PROFILE_PATTERN.test(hardwareProfileCode) ||
+    (remoteOta !== "0" && remoteOta !== "1") ||
+    sampleIntervalSec === null ||
+    heartbeatIntervalSec === null ||
+    changePercentTenths === null ||
+    !/^\d{1,7}(?:\.\d{1,2})?$/.test(changeLiterText)
+  ) {
+    return invalid;
+  }
+
+  const appliedConfigId = optionalId(values, "config_id");
+  const rejectedConfigId = optionalId(values, "config_rejected");
+  const rejectedReason = optionalReason(values, "config_reason");
+  const installedUpdateId = optionalId(values, "update_installed");
+  const failedUpdateId = optionalId(values, "update_failed");
+  const failedReason = optionalReason(values, "update_reason");
+
+  if (
+    appliedConfigId === undefined ||
+    rejectedConfigId === undefined ||
+    rejectedReason === undefined ||
+    installedUpdateId === undefined ||
+    failedUpdateId === undefined ||
+    failedReason === undefined ||
+    Boolean(rejectedConfigId) !== Boolean(rejectedReason) ||
+    Boolean(failedUpdateId) !== Boolean(failedReason)
+  ) {
+    return invalid;
+  }
+
+  return {
+    ok: true,
+    report: {
+      release,
+      hardwareProfileCode,
+      remoteOtaEnabled: remoteOta === "1",
+      settings: {
+        sampleIntervalSec,
+        heartbeatIntervalSec,
+        changePercentTenths,
+      },
+      changeThresholdLiter: Number(changeLiterText),
+      appliedConfigId,
+      rejectedConfig:
+        rejectedConfigId && rejectedReason
+          ? { id: rejectedConfigId, reason: rejectedReason }
+          : null,
+      installedUpdateId,
+      failedUpdate:
+        failedUpdateId && failedReason
+          ? { id: failedUpdateId, reason: failedReason }
+          : null,
+    },
+  };
+}
+
+/* ---------------- Jawaban check-in ke perangkat ---------------- */
+
+export type CheckInReply = {
+  checkInIntervalSec: number;
+  config: ({ id: string } & RemoteSettings) | null;
+  update: {
+    id: string;
+    release: string;
+    sizeBytes: number;
+    sha256: string;
+    hardwareProfileCode: string;
+    deviceCode: string;
+    chunkBytes: number;
+  } | null;
+};
+
+export function formatCheckInReply(reply: CheckInReply): string {
+  const entries: Array<[string, string]> = [
+    ["ftm_check_in", "1"],
+    ["check_in_sec", String(reply.checkInIntervalSec)],
+  ];
+  if (reply.config) {
+    entries.push(
+      ["config_id", reply.config.id],
+      ["sample_sec", String(reply.config.sampleIntervalSec)],
+      ["heartbeat_sec", String(reply.config.heartbeatIntervalSec)],
+      ["change_percent", formatPercentTenths(reply.config.changePercentTenths)],
+    );
+  }
+  if (reply.update) {
+    entries.push(
+      ["update_id", reply.update.id],
+      ["update_release", reply.update.release],
+      ["update_size", String(reply.update.sizeBytes)],
+      ["update_sha256", reply.update.sha256],
+      ["update_profile", reply.update.hardwareProfileCode],
+      ["update_device", reply.update.deviceCode],
+      ["update_chunk", String(reply.update.chunkBytes)],
+    );
+  }
+  return formatKeyValueText(entries);
+}
+
+/* ---------------- Cap target di dalam image ---------------- */
+
+// Firmware v2 menaruh teks ini di dalam programnya (remote_maintenance.h):
+//   FTM-TARGET|<kode perangkat>|<kode profil hardware>|<release>|
+// Server menolak image yang capnya bukan untuk perangkat, profil, dan versi
+// yang didaftarkan. Perangkat mencari cap untuk dirinya sendiri saat mengunduh.
+export const TARGET_STAMP_PREFIX = "FTM-TARGET|";
+const DEVICE_CODE_PATTERN = /^[A-Za-z0-9._-]{1,80}$/;
+
+export function buildTargetStamp({
+  deviceCode,
+  hardwareProfileCode,
+  release,
+}: {
+  deviceCode: string;
+  hardwareProfileCode: string;
+  release: string;
+}): string {
+  return `${TARGET_STAMP_PREFIX}${deviceCode}|${hardwareProfileCode}|${release}|`;
+}
+
+export type TargetStamp = {
+  deviceCode: string;
+  hardwareProfileCode: string;
+  release: string;
+};
+
+// Semua cap yang ada di image. Image yang sah punya tepat satu cap.
+export function findTargetStamps(image: Buffer): TargetStamp[] {
+  const stamps: TargetStamp[] = [];
+  const prefix = Buffer.from(TARGET_STAMP_PREFIX, "ascii");
+  let index = image.indexOf(prefix);
+
+  while (index >= 0) {
+    // Cap paling panjang: prefiks + 80 + 1 + 80 + 1 + 16 + 1 karakter.
+    const end = Math.min(image.length, index + prefix.length + 200);
+    const text = image.subarray(index + prefix.length, end).toString("latin1");
+    const parts = text.split("|");
+    if (parts.length >= 4) {
+      const [deviceCode, hardwareProfileCode, release] = parts;
+      if (
+        DEVICE_CODE_PATTERN.test(deviceCode) &&
+        PROFILE_PATTERN.test(hardwareProfileCode) &&
+        isValidFirmwareRelease(release)
+      ) {
+        stamps.push({ deviceCode, hardwareProfileCode, release });
+      }
+    }
+    index = image.indexOf(prefix, index + prefix.length);
+  }
+
+  return stamps;
+}
