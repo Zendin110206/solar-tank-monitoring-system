@@ -162,7 +162,9 @@ inline void testCheckInSchedule() {
   resetCheckInSchedule(wrap, 0xFFFFF000UL, SOLARTANK_CHECKIN_INTERVAL_MS);
   recordCheckIn(wrap, 0xFFFFF000UL, true);
   CHECK(!checkInDue(wrap, 1000));
-  CHECK(checkInDue(wrap, 0xFFFFF000UL + 3600000UL));
+  // Hitungan sengaja dibungkus ke 32 bit seperti millis() di ESP8266. Tanpa
+  // cast, kompilator 64 bit menganggapnya luapan dan tes gagal dikompilasi.
+  CHECK(checkInDue(wrap, static_cast<uint32_t>(0xFFFFF000UL + 3600000UL)));
 }
 
 inline void testReplyParsing() {
