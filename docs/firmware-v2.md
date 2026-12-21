@@ -510,6 +510,221 @@ Semua aturan di atas dibuktikan dengan tes otomatis dan uji di komputer dengan d
 belum terbukti: paket ganti firmware dari dashboard dipasang di ESP8266 sungguhan, lalu kiriman
 pertamanya lewat TLS ke alamat server sungguhan mengganti kunci dan interval seperti di atas.
 
+## Pemeliharaan jarak jauh
+
+Sejak firmware v2 versi program `2.1.0`, alat yang sudah dipasang lewat kabel USB bisa dirawat
+dari jauh, satu alat per perintah:
+
+- **tiga setelan**: interval ukur, interval tanda hidup, dan ambang perubahan (persen kapasitas);
+- **pembaruan program** lewat internet, hanya program bertanda tangan untuk alat itu sendiri.
+
+Alamat server dan Wi-Fi **tidak bisa** diubah dari jauh (lihat
+[Bila nanti alamat server atau Wi-Fi perlu diubah dari jauh](#bila-nanti-alamat-server-atau-wi-fi-perlu-diubah-dari-jauh)).
+Kiriman bacaan ke `/api/ingest` tidak berubah sama sekali.
+
+### Check-in
+
+| Hal             | Nilai                                                                                                                           |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Alamat          | `POST /api/device-maintenance/check-in` di server yang sama dengan `/api/ingest`                                                |
+| Kunci           | `X-Device-Id` dan `X-Api-Key`, sama dengan kiriman bacaan                                                                       |
+| Isi             | teks `kunci=nilai`, satu per baris (format sama dengan berkas pengaturan)                                                       |
+| Kapan           | slot jaringan kosong pertama setelah kiriman BOOT, lalu tiap 60 menit (`SOLARTANK_CHECKIN_INTERVAL_MS`, 15 menit sampai 24 jam) |
+| Segera          | di slot kosong berikutnya bila ada hasil yang harus dilaporkan (setelan dipasang atau ditolak, pembaruan gagal)                 |
+| Gagal           | dicoba lagi setelah 5, 10, 20, 40 menit, lalu paling jauh 60 menit                                                              |
+| Jumlah per hari | 24 check-in + 720 kiriman bacaan = 744, dibanding 4.320 kiriman v1 (82,8% lebih sedikit; tanpa check-in 83,3%)                  |
+
+Alat melapor apa yang **sedang** ia jalankan:
+
+```
+release=2.1.0
+profile=nodemcu-hcsr04-rectangular-v1
+remote_ota=1
+sample_sec=20
+heartbeat_sec=120
+change_percent=3.0
+change_liter=0.00
+config_id=cfg_...           (setelan jarak jauh terakhir yang dipasang)
+update_installed=upd_...    (atau update_failed=upd_... dan update_reason=...)
+```
+
+Server menjawab `ftm_check_in=1`, `check_in_sec`, lalu bila ada: setelan baru (`config_id`,
+`sample_sec`, `heartbeat_sec`, `change_percent`) dan tawaran pembaruan (`update_id`,
+`update_release`, `update_size`, `update_sha256`, `update_profile`, `update_device`,
+`update_chunk`). Jawaban yang rusak atau tidak lengkap ditolak seluruhnya: alat tidak memakai
+setelan atau pembaruan setengah.
+
+Kiriman bacaan selalu didahulukan. Check-in dan potongan unduhan hanya memakai siklus ukur yang
+**tidak** mengirim bacaan, dengan syarat yang sama dengan kiriman bacaan:
+
+- Wi-Fi tersambung;
+- jam dan sertifikat akar siap;
+- ukuran rekaman TLS sudah diketahui;
+- operasinya muat sebelum pengukuran berikutnya.
+
+Jadi satu siklus tetap memakai jaringan paling banyak satu kali, dan jadwal ukur 20 detik tetap.
+
+### Setelan jarak jauh
+
+| Setelan              | Batas (sama di server dan alat)                                 |
+| -------------------- | --------------------------------------------------------------- |
+| Interval ukur        | 5–300 detik                                                     |
+| Interval tanda hidup | 30–600 detik, tidak lebih pendek dari interval ukur             |
+| Ambang perubahan     | 1,0–20,0 % kapasitas; tetap minimal setara tinggi cairan 1,5 cm |
+
+1. Admin menyimpan setelan. Statusnya **pending**, dan setelan pending yang lama diganti.
+2. Alat menerima setelan itu saat check-in dan memeriksa batasnya.
+3. Bila lolos, setelan disimpan ke LittleFS (`/ftm-settings.txt`, beserta `config_id`).
+   Setelan baru **baru dipakai setelah penyimpanan berhasil**. Ambang liter tetap dari
+   perintah serial `CHANGE` dikembalikan ke 0 (otomatis).
+4. Di check-in berikutnya (segera), alat melapor setelan yang sedang berjalan.
+5. Server menandai **applied** hanya bila id dan ketiga nilai yang dilaporkan sama persis.
+   Saat itu juga interval status online/offline di server ikut berganti ke interval tanda
+   hidup yang baru.
+
+Setelan di luar batas, atau yang gagal disimpan, ditolak alat. Setelan lama tetap dipakai, dan
+penolakannya dilaporkan (`config_rejected`, alasan `invalid` atau `storage`).
+
+### Pembaruan program lewat internet
+
+Program disusun dan ditandatangani **di komputer pengembang**
+([Membuat kunci dan menandatangani program](#membuat-kunci-dan-menandatangani-program)). Server
+hanya menyimpan dan melayani program, dan hanya memegang kunci **publik**.
+
+Program firmware v2 berisi identitas, kunci perangkat, dan tangki alat itu (hasil kompilasi
+`device_config.h`), jadi **setiap program pembaruan khusus satu alat**. Untuk membuatnya:
+
+1. Ambil folder sketsa paket alat itu dari dashboard (atau paket ganti firmware).
+2. Naikkan `SOLARTANK_FIRMWARE_RELEASE`, misalnya ke `2.1.1`.
+3. Kompilasi dengan `public.key`, lalu tandatangani dengan `firmware-sign.mjs`.
+
+Di dalam program ada cap target `FTM-TARGET|<kode perangkat>|<kode profil hardware>|<versi>|`.
+Server menolak program yang capnya bukan untuk alat, profil, dan versi yang didaftarkan.
+
+Alat mulai mengunduh hanya bila **semua** syarat ini terpenuhi (selain itu, pembaruan ditolak dan
+dilaporkan):
+
+| Syarat                                                                        | Bila tidak terpenuhi            |
+| ----------------------------------------------------------------------------- | ------------------------------- |
+| Alat dikompilasi dengan `public.key` dan `SOLARTANK_REMOTE_OTA_ENABLED 1`     | ditolak (`signature`)           |
+| `update_device` = ID alat ini                                                 | ditolak (`target`)              |
+| `update_profile` = profil hardware alat ini                                   | ditolak (`board`)               |
+| Ruang flash kosong cukup                                                      | ditolak (`flash`)               |
+| Memori bebas cukup untuk TLS + potongan 8 KB + buffer Updater 4 KB + cadangan | ditolak (`heap`)                |
+| Kiriman bacaan terakhir sukses                                                | ditunda tanpa memakai percobaan |
+
+Alur unduhan:
+
+- Unduhan berjalan **satu potongan 8 KB per siklus kosong**. Program 528 KB butuh sekitar 65
+  potongan, kira-kira 30 menit (simulasi).
+- Setiap potongan diterima utuh ke memori dulu, baru dihitung SHA-256-nya, dicari capnya, dan
+  ditulis ke flash. Potongan yang terputus tidak pernah tertulis setengah.
+- Potongan gagal dicoba lagi di siklus berikutnya. Setelah 5 gagal berturut-turut, unduhan
+  dibatalkan dengan aman (`download`).
+- Selama jaringan tidak memenuhi syarat (misalnya server mati), alat tidak meminta potongan, lalu
+  melanjutkan setelah jaringan pulih.
+
+Setelah byte terakhir, program baru dipasang hanya bila tiga pemeriksaan ini lolos:
+
+1. SHA-256 seluruh program sama dengan `update_sha256`.
+2. Cap target untuk **alat ini** dan versi itu ditemukan di dalam program.
+3. `Update.end()` di core ESP8266 mencocokkan tanda tangan dengan `public.key` yang dikompilasi.
+
+Bila semuanya lolos, alat menyala ulang dengan program baru. Pembaruan baru dianggap **berhasil**
+di server ketika check-in program baru melaporkan versi target.
+
+Hasil yang belum dilaporkan disimpan di `/ftm-update.txt`, jadi tetap ada setelah restart.
+Unduhan yang terputus karena listrik padam dilaporkan sebagai `restart`.
+
+**Server** membatasi 3 percobaan per pembaruan, dengan jeda 1 jam × jumlah percobaan. Jadi tidak
+pernah ada pembaruan yang diulang tanpa akhir.
+
+### Saklar kompilasi
+
+| Saklar                          | Bawaan    | Arti                                                                                   |
+| ------------------------------- | --------- | -------------------------------------------------------------------------------------- |
+| `SOLARTANK_FIRMWARE_RELEASE`    | `"2.1.0"` | versi program yang dilaporkan dan dicap                                                |
+| `SOLARTANK_CHECKIN_INTERVAL_MS` | 3600000   | jarak check-in rutin                                                                   |
+| `SOLARTANK_REMOTE_OTA_ENABLED`  | 1         | 0 = tolak semua pembaruan lewat internet                                               |
+| `SOLARTANK_LOCAL_OTA_ENABLED`   | 1         | 0 = tidak ada OTA lokal (ArduinoOTA) walau ada `public.key`; paket dashboard memakai 0 |
+| `SOLARTANK_UPDATE_CHUNK_BYTES`  | 8192      | ukuran potongan unduhan (1024–16384)                                                   |
+
+### Memori dan flash (kompilasi `esp8266:esp8266:nodemcuv2`, konfigurasi contoh)
+
+| Ukuran                             | Sebelum (d76e98b) | Sesudah   | Selisih  |
+| ---------------------------------- | ----------------- | --------- | -------- |
+| RAM global, dengan `public.key`    | 34.080 B          | 35.848 B  | +1.768 B |
+| IRAM, dengan `public.key`          | 61.339 B          | 61.339 B  | 0        |
+| Kode di flash, dengan `public.key` | 478.376 B         | 488.032 B | +9.656 B |
+| RAM global, tanpa `public.key`     | 33.192 B          | 34.976 B  | +1.784 B |
+| Kode di flash, tanpa `public.key`  | 470.604 B         | 480.180 B | +9.576 B |
+
+Tata letak flash bawaan nodemcuv2 adalah **4M2M**: 2 MiB untuk program dan 2 MiB untuk LittleFS.
+
+- Program dengan `public.key` berukuran 528.224 B, atau 528.484 B sesudah ditandatangani.
+- Ruang kosong untuk program baru (rumus `ESP.getFreeSketchSpace()` di core 3.1.2) sekitar
+  1.564.672 B.
+- Jadi program sebesar ini **muat** (dicetak `pnpm firmware:compile`).
+- Memori bebas sebenarnya selama unduhan baru bisa diukur di alat.
+
+### Pemulihan lewat kabel USB
+
+OTA standar ESP8266 tidak bisa kembali sendiri ke program lama. Bila program baru menyala tetapi
+tidak pernah check-in, status pembaruan di server tetap **sedang berjalan**, tidak pernah
+berhasil. Penyebabnya misalnya program rusak atau kunci salah. Pemulihannya:
+
+1. Admin membatalkan pembaruan di halaman admin (supaya tidak ditawarkan lagi).
+2. Admin menyiapkan **paket ganti firmware** baru untuk alat itu. Kunci barunya berlaku setelah
+   kiriman pertama (aturan di [Ganti firmware perangkat yang sudah aktif](#ganti-firmware-perangkat-yang-sudah-aktif)).
+   Dengan begitu, paket tetap bisa dipakai walau program yang rusak membawa kunci yang lain.
+   Teknisi datang membawa laptop dengan paket itu.
+3. Upload lewat kabel USB seperti pemasangan pertama.
+
+   LittleFS **tidak** terhapus oleh upload sketsa biasa: setelan tersimpan, `config_id`, dan
+   catatan pembaruan tetap ada. Ketik `RESET-CONFIG` di Serial Monitor bila ingin kembali ke
+   nilai kompilasi.
+
+4. Pastikan `Kirim OK` dan `Check-in OK` muncul di Serial Monitor.
+
+Aturan alat sengaja hati-hati:
+
+- tidak mulai mengunduh bila memori atau flash kurang, atau bila kiriman terakhir gagal;
+- tidak memasang program tanpa SHA-256, cap target, dan tanda tangan yang cocok;
+- membatalkan unduhan setelah 5 potongan gagal.
+
+### Bila nanti alamat server atau Wi-Fi perlu diubah dari jauh
+
+Belum dibuat, dan sengaja tidak dibuat di paket ini. Alamat atau Wi-Fi yang salah memutus alat
+dari server, sehingga perbaikannya hanya bisa lewat kabel USB. Fitur seperti itu butuh desain
+pemulihan berikut:
+
+1. Setelan baru disimpan sebagai **calon**. Setelan lama tetap tersimpan terpisah.
+2. Alat mencoba calon itu: tersambung ke Wi-Fi baru, jam disetel, lalu check-in sukses ke alamat
+   baru dalam batas waktu (misalnya 10 menit).
+3. Bila gagal, alat **otomatis kembali** ke setelan lama dan melaporkan penolakan lewat alamat lama.
+4. Calon baru menjadi tetap hanya setelah check-in sukses di alamat baru. Server menandainya
+   applied setelah laporan itu.
+5. Alamat server baru hanya boleh dari daftar origin yang dikenal (misalnya ditandatangani seperti
+   program), supaya check-in tidak bisa diarahkan ke server palsu.
+
+### Yang belum terbukti tanpa alat
+
+Semua aturan di atas sudah dibuktikan dengan:
+
+- tes di komputer (`pnpm firmware:test`);
+- simulasi 24 jam (check-in, setelan, dan unduhan yang tidak melewatkan jadwal ukur);
+- tes server dengan database lokal.
+
+Yang belum terbukti:
+
+- lama jabat tangan TLS dan tulis flash per potongan di ESP8266 sungguhan;
+- memori bebas selama unduhan;
+- `Update.end()` dengan tanda tangan sungguhan;
+- perilaku saat listrik padam di tengah unduhan;
+- satu kali penyalaan ulang dengan program baru.
+
+Daftar uji mejanya ada di catatan uji alat FW-REMOTE.
+
 ## Syarat sebelum alat dipasangi v2
 
 Firmware v2 **belum boleh dipasang di alat lapangan** sampai tiga syarat ini terpenuhi:
@@ -692,8 +907,9 @@ perangkat itu, lalu isi `SOLARTANK_WIFI_SSID`, `SOLARTANK_WIFI_PASSWORD`, dan
 - **Memori untuk server tanpa rekaman kecil ketat.** Koneksi seperti itu butuh sekitar 28 KB
   memori bebas. Bila tidak cukup, kiriman ditahan, bukan alat berhenti. Angka sebenarnya harus
   diukur di alat.
-- **Belum ada konfigurasi jarak jauh.** Pengaturan diubah lewat kabel serial atau kompilasi
-  ulang.
+- **Konfigurasi jarak jauh hanya tiga setelan.** Interval ukur, interval tanda hidup, dan ambang
+  perubahan bisa diubah dari jauh; alamat server, Wi-Fi, ID, dan kunci tetap lewat kabel serial
+  atau kompilasi ulang (lihat [Pemeliharaan jarak jauh](#pemeliharaan-jarak-jauh)).
 - **Belum ada penyimpanan kiriman di berkas**, karena server belum menyimpan bacaan susulan dengan
   benar (lihat [Kenapa belum ada antrean kiriman](#kenapa-belum-ada-antrean-kiriman)). Selama
   server mati, hanya kiriman BOOT atau CHANGE terakhir yang diingat (di RAM, dengan angka terbaru).
@@ -707,8 +923,9 @@ perangkat itu, lalu isi `SOLARTANK_WIFI_SSID`, `SOLARTANK_WIFI_PASSWORD`, dan
   langkah itu, satu percobaan bisa lebih lama dari angka terburuk di atas.
 - **Selama satu operasi jaringan, OTA, halaman lokal, dan serial menunggu** (paling lama 27 detik
   pada server yang menahan setiap langkah, biasanya sekitar 2 detik).
-- **Paket berikutnya tetap lewat kabel USB.** Paket dari dashboard dibuat tanpa kunci OTA;
-  pembaruan jarak jauh lewat internet belum ada.
+- **Pembaruan lewat internet belum diuji di alat.** Program bertanda tangan untuk satu alat bisa
+  dikirim dari jauh (lihat [Pemeliharaan jarak jauh](#pemeliharaan-jarak-jauh)); program yang
+  rusak setelah terpasang hanya bisa dipulihkan lewat kabel USB.
 - Tegangan baterai tetap dikirim 3,70 V dan kecepatan suara tetap 29,1 µs per cm, sama dengan
   v1.
 - RSSI dibaca sekali per kiriman dan dipakai untuk ketiga kolom RSSI. Di v1 nilainya dibaca tiga

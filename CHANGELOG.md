@@ -11,6 +11,15 @@ dirilis ke `main`.
 
 ### Ditambahkan
 
+- Firmware v2 versi program 2.1.0 bisa dirawat dari jauh. Alat check-in ke server tiap 60 menit (24 check-in per
+  hari; bersama 720 kiriman bacaan tetap 82,8% lebih sedikit dari v1), menerima tiga setelan (interval ukur, interval
+  tanda hidup, ambang perubahan dalam persen kapasitas) yang baru dipakai setelah tersimpan di LittleFS, dan pembaruan
+  program bertanda tangan untuk alat itu saja. Program diunduh per potongan 8 KB di siklus yang tidak mengirim bacaan,
+  jadi pengukuran tiap 20 detik tetap; program baru dipasang hanya bila SHA-256, cap target alat, dan tanda tangannya
+  cocok. Alamat server dan Wi-Fi tidak bisa diubah dari jauh. Saklar baru `SOLARTANK_LOCAL_OTA_ENABLED` mematikan OTA
+  lokal tanpa mematikan pembaruan lewat internet. Isi kiriman ke `/api/ingest` dan firmware v1 tidak berubah. Belum
+  diuji di alat fisik.
+
 - Server pemeliharaan perangkat jarak jauh untuk firmware v2 (migrasi `011_add_device_remote_maintenance_mysql.sql`,
   aditif: empat tabel baru). Endpoint perangkat baru `/api/device-maintenance/check-in` (perangkat melapor versi
   program dan setelan yang sedang berjalan, lalu menerima perintah) dan `/api/device-maintenance/firmware` (potongan

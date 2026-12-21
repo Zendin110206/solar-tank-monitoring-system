@@ -6,9 +6,11 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstring>
 #include <vector>
 
 #include "network_schedule.h"
+#include "remote_maintenance.h"
 #include "report_policy.h"
 #include "scenario_list.h"
 #include "security_policy.h"
@@ -18,6 +20,10 @@ namespace sim {
 
 const uint32_t SAMPLE_MS = SOLARTANK_SAMPLE_INTERVAL_MS;
 const uint8_t MAX_SPACING = maxRetrySpacingCycles(SOLARTANK_HEARTBEAT_INTERVAL_MS, SAMPLE_MS);
+// Laporan check-in kira-kira 260 B; potongan 8 KB butuh waktu kirim dan tulis
+// flash tambahan (anggapan, sama sifatnya dengan angka di simulator_model.h).
+const uint32_t CHECK_IN_REQUEST_BYTES = 260;
+const uint32_t CHUNK_TRANSFER_AND_FLASH_MS = 400;
 
 struct Result {
   uint32_t delivered = 0;          // kiriman yang sukses diterima server
@@ -44,6 +50,14 @@ struct Result {
   uint32_t maxBlockMs = 0;         // satu siklus menahan loop (OTA, halaman lokal, serial)
   uint32_t maxRecoveryMs = 0;      // jaringan pulih -> kiriman tertunda terkirim
   uint32_t waitedForTime = 0;      // siklus terlambat yang tidak memulai operasi jaringan
+  // Pemeliharaan jarak jauh (FW-REMOTE).
+  uint32_t checkIns = 0;           // percobaan check-in (masing-masing satu koneksi)
+  uint32_t failedCheckIns = 0;
+  uint32_t chunkRequests = 0;      // permintaan potongan pembaruan (masing-masing satu koneksi)
+  uint32_t updatesInstalled = 0;
+  uint32_t updatesAborted = 0;
+  uint32_t updateStartMs = 0;
+  uint32_t updateDoneMs = 0;
   std::vector<uint32_t> eventDelaysMs;  // perubahan terlihat -> kiriman sukses
 };
 
@@ -78,12 +92,18 @@ struct Device {
   bool legacyStarted = false;
   uint32_t legacyLastStart = 0;
   uint32_t t = 0;
+  CheckInSchedule checkIn{};
+  DownloadSession download{};
+  bool offerUsed = false;      // simulasi: server menawarkan satu kali
+  bool rebootRequested = false;
 
   void boot(uint32_t now) {
     t = now;
     resetReportPolicy(policy);
     resetSampleSchedule(schedule);
     resetRetry(retry);
+    resetCheckInSchedule(checkIn, now, SOLARTANK_CHECKIN_INTERVAL_MS);
+    download.active = false;
     legacyStarted = false;
     probeKnown = false;
     // Sketsa menanyakan ukuran rekaman TLS saat menyala bila Wi-Fi tersambung
@@ -134,6 +154,56 @@ struct Device {
         if (!op.ok) probeKnown = false;  // https_connection.h: tanya lagi setelah gagal
         return op.ok;
       }
+    }
+  }
+
+  // Siklus tanpa kiriman bacaan: satu check-in atau satu potongan unduhan,
+  // dengan syarat yang sama dengan maintenanceOnce() di remote_maintenance.ino.
+  void maintenanceNow(SendGate gate) {
+    if (!download.active && !checkInDue(checkIn, t)) return;
+    if (!wifiConnected(sc, t) || gate != SEND_ALLOWED || !probeKnown) return;
+    const uint32_t allowed = worstMeasurementDelayMs(worstOperationMs(LIMITS), SAMPLE_MS, MEASUREMENT_MS);
+    if (!operationFits(t, schedule.nextDueMs, sendWorstCaseMs(LIMITS), allowed)) {
+      r.waitedForTime++;
+      return;
+    }
+    Operation op = sendAttempt(serverAt(sc, t), LIMITS.dnsTimeoutMs, LIMITS.httpStepTimeoutMs, CHECK_IN_REQUEST_BYTES);
+    r.estimatedBytes += op.estimatedBytes;
+    t += op.durationMs;
+    if (!op.ok) probeKnown = false;
+
+    if (download.active) {
+      r.chunkRequests++;
+      if (op.ok) {
+        const uint32_t n = nextChunkLength(download);
+        r.estimatedBytes += n;
+        t += CHUNK_TRANSFER_AND_FLASH_MS;
+        recordChunkOk(download, n);
+        if (downloadComplete(download)) {
+          download.active = false;
+          r.updatesInstalled++;
+          r.updateDoneMs = t;
+          rebootRequested = true;  // program baru dipasang: alat menyala ulang
+        }
+      } else if (recordChunkFailure(download)) {
+        download.active = false;
+        r.updatesAborted++;
+        requestCheckInSoon(checkIn, t);  // laporkan kegagalan
+      }
+      return;
+    }
+
+    r.checkIns++;
+    if (!op.ok) r.failedCheckIns++;
+    recordCheckIn(checkIn, t, op.ok);
+    if (op.ok && sc.updateOfferAtMs && t >= sc.updateOfferAtMs && !offerUsed) {
+      offerUsed = true;
+      CheckInReply offer{};
+      std::strcpy(offer.updateId, "upd_simulasi_01");
+      offer.updateSize = sc.updateBytes;
+      offer.updateChunk = 16384;
+      startDownloadSession(download, offer, SOLARTANK_UPDATE_CHUNK_BYTES);
+      r.updateStartMs = t;
     }
   }
 

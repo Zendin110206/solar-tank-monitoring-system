@@ -9,6 +9,7 @@
 #include "ftm_v2_config.h"
 #include "measurement_filter.h"
 #include "network_schedule_tests.h"
+#include "remote_maintenance_tests.h"
 #include "payload_v1.h"
 #include "report_policy.h"
 #include "security_policy.h"
@@ -308,6 +309,8 @@ DeviceSettings defaultSettings() {
   s.sampleIntervalMs = 20000;
   s.heartbeatIntervalMs = 120000;
   s.changeThresholdLiter = 0.0f;
+  s.changePercentTenths = 30;
+  s.appliedConfigId[0] = '\0';
   return s;
 }
 
@@ -736,6 +739,7 @@ int main(int argc, char **argv) {
   testTrustAnchorsHeader();
   testOtaPolicy();
   networktests::runAll();
+  remotetests::runAll();
   testPayloadMatchesV1(fixturesDir, updateFixtures);
 
   std::printf("Tes firmware: %d pemeriksaan, %d gagal\n", testsupport::checks(), testsupport::failures());
