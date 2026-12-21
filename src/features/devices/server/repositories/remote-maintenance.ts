@@ -91,23 +91,38 @@ async function authenticateDevice(
   deviceKey: string,
   { lock }: { lock: boolean },
 ): Promise<AuthenticatedDevice & { expectedReportIntervalSec: number }> {
+  const select = `
+    SELECT id, code, api_key_hash, is_active, expected_report_interval_sec
+    FROM monitoring_devices
+  `;
   const [rows] = await connection.execute<DeviceRow[]>(
-    `
-      SELECT id, code, api_key_hash, is_active, expected_report_interval_sec
-      FROM monitoring_devices
-      WHERE code = ?
-      LIMIT 1
-      ${lock ? "FOR UPDATE" : ""}
-    `,
+    `${select} WHERE code = ? LIMIT 1`,
     [deviceCode],
   );
-  const device = rows[0];
+  let device = rows[0];
   if (
     !device ||
     !device.api_key_hash ||
     !verifyDeviceKeyHash(deviceKey, device.api_key_hash)
   ) {
     throw new RemoteMaintenanceError("Device key tidak valid.", 401);
+  }
+  // Baris perangkat baru dikunci SETELAH kuncinya terbukti, jadi permintaan
+  // tanpa kunci yang benar tidak bisa menahan baris itu. Kunci perangkat
+  // diperiksa ulang karena bisa berganti di antara dua langkah ini (FW-02).
+  if (lock) {
+    const [locked] = await connection.execute<DeviceRow[]>(
+      `${select} WHERE id = ? FOR UPDATE`,
+      [device.id],
+    );
+    device = locked[0];
+    if (
+      !device ||
+      !device.api_key_hash ||
+      !verifyDeviceKeyHash(deviceKey, device.api_key_hash)
+    ) {
+      throw new RemoteMaintenanceError("Device key tidak valid.", 401);
+    }
   }
   if (!toBoolean(device.is_active)) {
     throw new RemoteMaintenanceError("Device tidak aktif.", 403);
@@ -186,7 +201,7 @@ async function lockDeviceOfRequest(
       JOIN monitoring_hardware_profiles hp ON hp.id = r.hardware_profile_id
       WHERE r.id = ? AND r.status = 'active'
       LIMIT 1
-      FOR UPDATE
+      FOR UPDATE OF d
     `,
     [requestId],
   );
@@ -270,6 +285,8 @@ type ActiveUpdateRow = RowDataPacket & {
   attempt_count: number;
   max_attempts: number;
   retry_after: Date | string | null;
+  last_offered_at: Date | string | null;
+  last_failure_at: Date | string | null;
   image_size: number;
   image_sha256: string;
   image_profile: string;
@@ -299,7 +316,8 @@ async function findActiveUpdate(
   const [rows] = await connection.execute<ActiveUpdateRow[]>(
     `
       SELECT u.id, u.status, u.target_release, u.attempt_count, u.max_attempts,
-             u.retry_after, i.size_bytes AS image_size, i.sha256 AS image_sha256,
+             u.retry_after, u.last_offered_at, u.last_failure_at,
+             i.size_bytes AS image_size, i.sha256 AS image_sha256,
              i.hardware_profile_code AS image_profile
       FROM monitoring_device_firmware_updates u
       JOIN monitoring_firmware_images i ON i.id = u.image_id
@@ -437,16 +455,21 @@ async function applyUpdateResults(
 
   if (report.failedUpdate?.id !== active.id) return;
 
-  // Laporan gagal yang sama bisa terkirim ulang (jawaban check-in sebelumnya
-  // tidak sampai ke perangkat). Selama masa tunggu percobaan berikutnya belum
-  // lewat, laporan itu sudah dihitung dan tidak menambah percobaan lagi.
-  const retryAfter = parseMysqlDateTimeAsUtc(active.retry_after);
-  if (
-    active.status === "pending" &&
-    retryAfter !== null &&
-    Date.parse(retryAfter) > receivedAt.getTime()
-  ) {
-    return;
+  // Satu laporan gagal dihitung paling banyak sekali per percobaan. Laporan
+  // yang sama bisa terkirim ulang (jawaban check-in sebelumnya tidak sampai ke
+  // perangkat). Saat masih "pending", laporan hanya dihitung bila pembaruan
+  // sudah DITAWARKAN lagi sejak kegagalan terakhir; tanpa tawaran baru, itu
+  // laporan lama. Saat "in_progress", percobaan itu baru dimulai sejak
+  // kegagalan terakhir (gagal selalu mengembalikan ke "pending").
+  if (active.status === "pending") {
+    const offeredAt = parseMysqlDateTimeAsUtc(active.last_offered_at);
+    const failedAt = parseMysqlDateTimeAsUtc(active.last_failure_at);
+    if (
+      offeredAt === null ||
+      (failedAt !== null && Date.parse(offeredAt) <= Date.parse(failedAt))
+    ) {
+      return;
+    }
   }
 
   // Kegagalan sebelum unduhan dimulai juga dihitung satu percobaan.
@@ -456,8 +479,8 @@ async function applyUpdateResults(
       : Number(active.attempt_count);
   if (attempts >= Number(active.max_attempts)) {
     await connection.execute(
-      "UPDATE monitoring_device_firmware_updates SET attempt_count = ? WHERE id = ?",
-      [attempts, active.id],
+      "UPDATE monitoring_device_firmware_updates SET attempt_count = ?, last_failure_at = ? WHERE id = ?",
+      [attempts, timestamp, active.id],
     );
     await finish(
       "failed",
@@ -475,10 +498,11 @@ async function applyUpdateResults(
   await connection.execute(
     `
       UPDATE monitoring_device_firmware_updates
-      SET status = 'pending', attempt_count = ?, last_error = ?, retry_after = ?
+      SET status = 'pending', attempt_count = ?, last_error = ?, retry_after = ?,
+          last_failure_at = ?
       WHERE id = ? AND status IN ('pending', 'in_progress')
     `,
-    [attempts, report.failedUpdate.reason, nextRetryAt, active.id],
+    [attempts, report.failedUpdate.reason, nextRetryAt, timestamp, active.id],
   );
   await insertProvisioningEvent({
     connection,
@@ -572,8 +596,12 @@ async function buildReply(
     !waiting &&
     report.remoteOtaEnabled &&
     report.hardwareProfileCode === active.image_profile &&
-    getFirmwareSigningPublicKey() !== null
+    serverOtaReady()
   ) {
+    await connection.execute(
+      "UPDATE monitoring_device_firmware_updates SET last_offered_at = ? WHERE id = ?",
+      [timestamp, active.id],
+    );
     reply.update = {
       id: active.id,
       release: active.target_release,
@@ -637,6 +665,9 @@ type ChunkUpdateRow = RowDataPacket & {
   max_attempts: number;
   retry_after: Date | string | null;
   storage_name: string;
+  image_profile: string;
+  reported_profile: string | null;
+  reported_remote_ota: number | boolean | null;
   size_bytes: number;
   sha256: string;
 };
@@ -674,9 +705,13 @@ export async function readFirmwareChunkFromMysql({
     const [rows] = await connection.execute<ChunkUpdateRow[]>(
       `
         SELECT u.id, u.status, u.attempt_count, u.max_attempts, u.retry_after,
-               i.storage_name, i.size_bytes, i.sha256
+               i.storage_name, i.size_bytes, i.sha256,
+               i.hardware_profile_code AS image_profile,
+               s.hardware_profile_code AS reported_profile,
+               s.remote_ota_enabled AS reported_remote_ota
         FROM monitoring_device_firmware_updates u
         JOIN monitoring_firmware_images i ON i.id = u.image_id
+        LEFT JOIN monitoring_device_maintenance_state s ON s.device_id = u.device_id
         WHERE u.id = ? AND u.device_id = ?
         LIMIT 1
         FOR UPDATE
@@ -692,15 +727,24 @@ export async function readFirmwareChunkFromMysql({
       throw new RemoteMaintenanceError("Potongan di luar ukuran image.", 416);
     }
     const retryAfter = parseMysqlDateTimeAsUtc(update.retry_after);
-    const startAllowed =
-      (update.status === "pending" || update.status === "in_progress") &&
+    // Syarat yang sama dengan tawaran di check-in.
+    const offerConditions =
+      serverOtaReady() &&
+      toBoolean(update.reported_remote_ota ?? false) &&
+      update.reported_profile === update.image_profile;
+    // Percobaan baru hanya dari "pending" (masih ada jatah, masa tunggu lewat).
+    // Offset 0 saat "in_progress" = mengulang percobaan yang sama (jawaban
+    // sebelumnya tidak sampai), jadi tidak menambah hitungan percobaan.
+    const newAttemptAllowed =
+      update.status === "pending" &&
       Number(update.attempt_count) < Number(update.max_attempts) &&
-      !(
-        update.status === "pending" &&
-        retryAfter !== null &&
-        Date.parse(retryAfter) > receivedAt.getTime()
-      );
-    if (offset === 0 ? !startAllowed : update.status !== "in_progress") {
+      !(retryAfter !== null && Date.parse(retryAfter) > receivedAt.getTime());
+    const allowed =
+      offset === 0
+        ? offerConditions &&
+          (newAttemptAllowed || update.status === "in_progress")
+        : update.status === "in_progress";
+    if (!allowed) {
       throw new RemoteMaintenanceError("Pembaruan tidak sedang berjalan.", 409);
     }
 
@@ -714,7 +758,7 @@ export async function readFirmwareChunkFromMysql({
     }
     const timestamp = formatMysqlDateTime(receivedAt);
 
-    if (offset === 0) {
+    if (offset === 0 && update.status === "pending") {
       const attempt = Number(update.attempt_count) + 1;
       await connection.execute(
         `
@@ -902,7 +946,8 @@ export async function registerFirmwareImageInMysql({
       return { imageId, updateId };
     });
   } catch (error) {
-    await deleteFirmwareImage(storageName);
+    // Galat aslinya yang dilaporkan, walau penghapusan berkas ikut gagal.
+    await deleteFirmwareImage(storageName).catch(() => undefined);
     throw error;
   }
 }

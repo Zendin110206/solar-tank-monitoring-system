@@ -382,6 +382,16 @@ describe("pembaruan program jarak jauh (integrasi)", () => {
     expect(await updates()).toMatchObject([
       { id: updateId, status: "in_progress", attempt_count: 1 },
     ]);
+    // Potongan pertama diminta ulang (jawaban sebelumnya tidak sampai) dan
+    // bersamaan: tetap percobaan yang sama.
+    const repeated = await Promise.all([
+      fetchChunk(device.deviceCode, device.deviceKey, updateId, 0, 1024),
+      fetchChunk(device.deviceCode, device.deviceKey, updateId, 0, 1024),
+    ]);
+    expect(repeated.map((chunk) => chunk.status)).toEqual([200, 200]);
+    expect(await updates()).toMatchObject([
+      { id: updateId, status: "in_progress", attempt_count: 1 },
+    ]);
 
     // Check-in dengan versi lama (misalnya sebelum restart): belum berhasil.
     await checkIn(device.deviceCode, device.deviceKey);
@@ -511,13 +521,20 @@ describe("pembaruan program jarak jauh (integrasi)", () => {
         [updateId],
       );
 
-    // Percobaan 2: perangkat menolak sebelum mengunduh (memori kurang).
+    // Masa tunggu lewat, tetapi laporan gagal yang LAMA terkirim lagi (alat
+    // belum menerima jawaban): tidak dihitung, dan pembaruan ditawarkan lagi.
     await endWait();
     expect(
-      (await checkIn(device.deviceCode, device.deviceKey, report())).values.get(
+      (await checkIn(device.deviceCode, device.deviceKey, failure)).values.get(
         "update_id",
       ),
     ).toBe(updateId);
+    expect((await updates()).at(-1)).toMatchObject({
+      status: "pending",
+      attempt_count: 1,
+    });
+
+    // Percobaan 2: perangkat menolak sebelum mengunduh (memori kurang).
     await checkIn(
       device.deviceCode,
       device.deviceKey,
@@ -645,6 +662,51 @@ describe("pembaruan program jarak jauh (integrasi)", () => {
         )
       ).values.has("update_id"),
     ).toBe(false);
+  });
+
+  it("syarat tawaran juga berlaku untuk potongan pertama; kunci publik rusak tidak mematikan check-in", async () => {
+    const { updateId } = await register(
+      makeImage({
+        deviceCode: device.deviceCode,
+        release: "2.6.5",
+        privateKey: signing.privateKey,
+      }),
+      { release: "2.6.5" },
+    );
+    const pending = { id: updateId };
+    // Alat terakhir melapor tanpa OTA jarak jauh: unduhan tidak bisa dimulai.
+    await checkIn(
+      device.deviceCode,
+      device.deviceKey,
+      reportText({ release: "2.5.0", remote_ota: "0" }),
+    );
+    expect(
+      (
+        await fetchChunk(
+          device.deviceCode,
+          device.deviceKey,
+          pending.id,
+          0,
+          1024,
+        )
+      ).status,
+    ).toBe(409);
+    expect((await updates()).at(-1)).toMatchObject({
+      status: "pending",
+      attempt_count: 0,
+    });
+    vi.stubEnv("FTM_FIRMWARE_SIGNING_PUBLIC_KEY", "bukan-kunci-pem");
+    try {
+      const result = await checkIn(
+        device.deviceCode,
+        device.deviceKey,
+        reportText({ release: "2.5.0" }),
+      );
+      expect(result.status).toBe(200);
+      expect(result.values.has("update_id")).toBe(false);
+    } finally {
+      vi.stubEnv("FTM_FIRMWARE_SIGNING_PUBLIC_KEY", signing.publicPem);
+    }
   });
 
   it("tanpa kunci publik di server: tidak ada tawaran dan pendaftaran ditolak", async () => {

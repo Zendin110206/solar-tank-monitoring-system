@@ -102,6 +102,10 @@ CREATE TABLE IF NOT EXISTS monitoring_device_firmware_updates (
   max_attempts INT NOT NULL DEFAULT 3,
   retry_after TIMESTAMP(3) NULL,
   last_error VARCHAR(32) NULL,
+  -- Laporan gagal dihitung satu kali per tawaran: hanya bila pembaruan sudah
+  -- ditawarkan lagi sejak kegagalan terakhir (laporan dobel tidak dihitung).
+  last_offered_at TIMESTAMP(3) NULL,
+  last_failure_at TIMESTAMP(3) NULL,
   created_by_user_id VARCHAR(64) NULL,
   created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   started_at TIMESTAMP(3) NULL,
