@@ -17,6 +17,22 @@ describe("backend network boundary", () => {
       authorizeBackendRequest(request("/api/ingest", {}, "POST")),
     ).toBeNull();
   });
+  it("lets device maintenance routes through without a relay credential", () => {
+    // Perangkat memakai kunci perangkatnya sendiri; route itu yang memeriksanya.
+    expect(
+      authorizeBackendRequest(
+        request("/api/device-maintenance/check-in", {}, "POST"),
+      ),
+    ).toBeNull();
+    expect(
+      authorizeBackendRequest(request("/api/device-maintenance/firmware")),
+    ).toBeNull();
+    // Rute lain di bawah prefiks yang sama tetap butuh kunci relay.
+    expect(
+      authorizeBackendRequest(request("/api/device-maintenance/images"))
+        ?.status,
+    ).toBe(503);
+  });
   it("fails closed for internal APIs when the key is absent or wrong", () => {
     expect(
       authorizeBackendRequest(request("/api/internal/query"))?.status,

@@ -73,6 +73,18 @@ export const serverEnv = {
   get DEVICE_PACKAGE_ENCRYPTION_KEY() {
     return process.env.DEVICE_PACKAGE_ENCRYPTION_KEY;
   },
+  /** Folder image firmware untuk pembaruan jarak jauh (di luar repositori). */
+  get FTM_FIRMWARE_IMAGE_DIR() {
+    return process.env.FTM_FIRMWARE_IMAGE_DIR;
+  },
+  /** Ukuran image firmware terbesar yang boleh diunggah, dalam byte. */
+  get FTM_FIRMWARE_IMAGE_MAX_BYTES() {
+    return process.env.FTM_FIRMWARE_IMAGE_MAX_BYTES;
+  },
+  /** Kunci PUBLIK (PEM) pasangan kunci tanda tangan firmware; tanpa ini OTA jarak jauh mati. */
+  get FTM_FIRMWARE_SIGNING_PUBLIC_KEY() {
+    return process.env.FTM_FIRMWARE_SIGNING_PUBLIC_KEY;
+  },
   /** Masa berlaku tautan unduh paket dalam hari. */
   get DEVICE_PACKAGE_DOWNLOAD_TTL_DAYS() {
     return process.env.DEVICE_PACKAGE_DOWNLOAD_TTL_DAYS;

@@ -16,6 +16,11 @@ import {
   revokeDeviceProvisioning,
 } from "@/features/devices/server/device-request-service";
 import {
+  cancelFirmwareUpdate,
+  saveRemoteConfigChange,
+} from "@/features/devices/server/remote-maintenance-service";
+import { parsePercentTenths } from "@/features/devices/domain/remote-maintenance";
+import {
   cleanupMonitoringDeviceRequests,
   resetMonitoringDeviceData,
 } from "@/features/admin/server/maintenance-service";
@@ -475,6 +480,72 @@ export async function cleanupDeviceRequestsAction(
     revalidateMonitoringDevicePages();
 
     return getActionSuccess(formatCleanupSummary(result));
+  } catch (error) {
+    return getActionError(error);
+  }
+}
+
+function getWholeSeconds(formData: FormData, key: string): number {
+  const value = getRequiredFormValue(formData, key);
+  return /^\d{1,6}$/.test(value) ? Number(value) : Number.NaN;
+}
+
+// Setelan jarak jauh untuk SATU perangkat aktif. Disimpan sebagai "pending";
+// baru dianggap terpasang setelah perangkat melapor memakainya.
+export async function saveRemoteConfigAction(
+  _state: DeviceRequestAdminActionState,
+  formData: FormData,
+): Promise<DeviceRequestAdminActionState> {
+  const admin = await requirePageAdmin();
+
+  try {
+    assertValidAdminActionCsrf({ formData, sessionId: admin.sessionId });
+    assertMysqlStorageIsReady();
+
+    const changePercentTenths = parsePercentTenths(
+      getRequiredFormValue(formData, "changePercent"),
+    );
+    await saveRemoteConfigChange({
+      adminUserId: admin.id,
+      requestId: getRequiredFormValue(formData, "requestId"),
+      settings: {
+        sampleIntervalSec: getWholeSeconds(formData, "sampleIntervalSec"),
+        heartbeatIntervalSec: getWholeSeconds(formData, "heartbeatIntervalSec"),
+        changePercentTenths: changePercentTenths ?? Number.NaN,
+      },
+    });
+    revalidatePath(ADMIN_DEVICE_REQUEST_PATH);
+
+    return getActionSuccess(
+      "Setelan disimpan dan menunggu perangkat. Setelan baru dipakai setelah perangkat check-in dan melapor memakainya.",
+    );
+  } catch (error) {
+    return getActionError(error);
+  }
+}
+
+// Membatalkan pembaruan program yang belum selesai untuk satu perangkat.
+export async function cancelFirmwareUpdateAction(
+  _state: DeviceRequestAdminActionState,
+  formData: FormData,
+): Promise<DeviceRequestAdminActionState> {
+  const admin = await requirePageAdmin();
+
+  try {
+    assertValidAdminActionCsrf({ formData, sessionId: admin.sessionId });
+    assertMysqlStorageIsReady();
+
+    const result = await cancelFirmwareUpdate({
+      adminUserId: admin.id,
+      requestId: getRequiredFormValue(formData, "requestId"),
+    });
+    revalidatePath(ADMIN_DEVICE_REQUEST_PATH);
+
+    return getActionSuccess(
+      result.cancelled
+        ? "Pembaruan program dibatalkan. Perangkat tetap memakai program yang sedang berjalan."
+        : "Tidak ada pembaruan program yang sedang menunggu.",
+    );
   } catch (error) {
     return getActionError(error);
   }

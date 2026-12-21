@@ -3,6 +3,12 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { serverEnv } from "@/lib/config/server-env";
 
+const DEVICE_ROUTES = new Set([
+  "/api/ingest",
+  "/api/device-maintenance/check-in",
+  "/api/device-maintenance/firmware",
+]);
+
 function deny(status: number) {
   return NextResponse.json(
     { ok: false, error: "Akses backend tidak tersedia." },
@@ -18,7 +24,9 @@ export function authorizeBackendRequest(
   request: NextRequest,
 ): NextResponse | null {
   const path = request.nextUrl.pathname;
-  if (path === "/api/ingest" || path === "/api/health") return null;
+  // Rute perangkat: perangkat bicara langsung ke backend dengan kunci perangkatnya
+  // sendiri (bukan lewat relay web), jadi tidak memakai kunci relay.
+  if (DEVICE_ROUTES.has(path) || path === "/api/health") return null;
   if (!path.startsWith("/api/")) return deny(404);
   const expected = serverEnv.FTM_RELAY_SECRET?.trim();
   if (!expected || expected.length < 32) return deny(503);

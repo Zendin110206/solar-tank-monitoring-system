@@ -19,6 +19,7 @@ const MIGRATIONS = [
   "008_enforce_unique_telegram_binding_mysql.sql",
   "009_extend_site_location_taxonomy_mysql.sql",
   "010_add_firmware_v2_catalog_mysql.sql",
+  "011_add_device_remote_maintenance_mysql.sql",
 ];
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);

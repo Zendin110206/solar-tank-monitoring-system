@@ -19,6 +19,8 @@ export const webActions = {
   "devices.reissueDevicePackageAction": devices.reissueDevicePackageAction,
   "devices.prepareFirmwareChangePackageAction":
     devices.prepareFirmwareChangePackageAction,
+  "devices.saveRemoteConfigAction": devices.saveRemoteConfigAction,
+  "devices.cancelFirmwareUpdateAction": devices.cancelFirmwareUpdateAction,
   "devices.revokeDeviceProvisioningAction":
     devices.revokeDeviceProvisioningAction,
   "devices.resetMonitoringDeviceDataAction":
