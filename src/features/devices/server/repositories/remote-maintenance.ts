@@ -8,7 +8,10 @@ import {
   FIRMWARE_CHUNK_MAX_BYTES,
   FIRMWARE_UPDATE_MAX_ATTEMPTS,
   FIRMWARE_UPDATE_RETRY_STEP_SEC,
+  FIRST_RELEASE_WITH_STORED_IDENTITY,
+  compareFirmwareReleases,
   findTargetStamps,
+  imageContainsDeviceKey,
   formatCheckInReply,
   isValidFirmwareRelease,
   sameRemoteSettings,
@@ -65,6 +68,15 @@ export class RemoteMaintenanceError extends Error {
     super(message);
     this.name = "RemoteMaintenanceError";
   }
+}
+
+// true bila versi ini menyimpan identitas alat di LittleFS (>= 2.2.0).
+function releaseStoresIdentity(release: string | null): boolean {
+  return (
+    release !== null &&
+    isValidFirmwareRelease(release) &&
+    compareFirmwareReleases(release, FIRST_RELEASE_WITH_STORED_IDENTITY) >= 0
+  );
 }
 
 function createId(prefix: string): string {
@@ -601,6 +613,10 @@ async function buildReply(
     !waiting &&
     report.remoteOtaEnabled &&
     report.hardwareProfileCode === active.image_profile &&
+    // Alat di bawah 2.2.0 belum menyimpan identitasnya (misalnya dipasang
+    // ulang lewat USB dengan paket lama setelah target dibuat): jangan
+    // ditawari image pembaruan yang tanpa identitas.
+    releaseStoresIdentity(report.release) &&
     serverOtaReady()
   ) {
     await connection.execute(
@@ -673,6 +689,7 @@ type ChunkUpdateRow = RowDataPacket & {
   image_profile: string;
   reported_profile: string | null;
   reported_remote_ota: number | boolean | null;
+  reported_release: string | null;
   size_bytes: number;
   sha256: string;
 };
@@ -713,7 +730,8 @@ export async function readFirmwareChunkFromMysql({
                i.storage_name, i.size_bytes, i.sha256,
                i.hardware_profile_code AS image_profile,
                s.hardware_profile_code AS reported_profile,
-               s.remote_ota_enabled AS reported_remote_ota
+               s.remote_ota_enabled AS reported_remote_ota,
+               s.firmware_release AS reported_release
         FROM monitoring_device_firmware_updates u
         JOIN monitoring_firmware_images i ON i.id = u.image_id
         LEFT JOIN monitoring_device_maintenance_state s ON s.device_id = u.device_id
@@ -736,7 +754,8 @@ export async function readFirmwareChunkFromMysql({
     const offerConditions =
       serverOtaReady() &&
       toBoolean(update.reported_remote_ota ?? false) &&
-      update.reported_profile === update.image_profile;
+      update.reported_profile === update.image_profile &&
+      releaseStoresIdentity(update.reported_release);
     // Percobaan baru hanya dari "pending" (masih ada jatah, masa tunggu lewat).
     // Offset 0 saat "in_progress" = mengulang percobaan yang sama (jawaban
     // sebelumnya tidak sampai), jadi tidak menambah hitungan percobaan.
@@ -825,7 +844,15 @@ export async function registerFirmwareImageInMysql({
   }
   if (!isValidFirmwareRelease(release)) {
     throw new RemoteMaintenanceError(
-      "Versi harus berbentuk angka.angka.angka, misalnya 2.1.0.",
+      "Versi harus berbentuk angka.angka.angka, misalnya 2.2.1.",
+      400,
+    );
+  }
+  // Versi target juga wajib menyimpan identitas: image berlabel di bawah
+  // 2.2.0 akan membuat alat ditolak untuk pembaruan berikutnya.
+  if (!releaseStoresIdentity(release)) {
+    throw new RemoteMaintenanceError(
+      `Versi image pembaruan minimal ${FIRST_RELEASE_WITH_STORED_IDENTITY}.`,
       400,
     );
   }
@@ -856,6 +883,22 @@ export async function registerFirmwareImageInMysql({
     );
   }
   const [stamp] = stamps;
+  // Image pembaruan wajib dikompilasi TANPA identitas (Wi-Fi, ID, kunci,
+  // alamat server), supaya alat tetap memakai identitas tersimpannya. Server
+  // memeriksa penanda jenisnya dan pola kunci perangkat; nama/sandi Wi-Fi tidak
+  // bisa dikenali server (dijaga kompilasi firmware dan skripnya).
+  if (stamp.kind !== "update") {
+    throw new RemoteMaintenanceError(
+      "Program ini bukan image pembaruan. Buat dengan scripts/firmware-update-image.mjs (tanpa Wi-Fi, ID, kunci, dan alamat server).",
+      400,
+    );
+  }
+  if (imageContainsDeviceKey(image)) {
+    throw new RemoteMaintenanceError(
+      "Program ini memuat kunci perangkat. Image pembaruan harus dikompilasi tanpa identitas.",
+      400,
+    );
+  }
   if (stamp.release !== release) {
     throw new RemoteMaintenanceError(
       "Versi di dalam program tidak sama dengan versi yang diisi.",
@@ -991,6 +1034,14 @@ async function checkImageTarget(
   if (state.firmware_release === release) {
     throw new RemoteMaintenanceError(
       "Perangkat sudah menjalankan versi ini.",
+      409,
+    );
+  }
+  // Alat lama belum menyimpan identitasnya: image pembaruan (tanpa identitas)
+  // akan membuatnya kehilangan Wi-Fi dan kunci setelah restart.
+  if (!releaseStoresIdentity(state.firmware_release)) {
+    throw new RemoteMaintenanceError(
+      `Perangkat masih menjalankan ${state.firmware_release}, yang belum menyimpan identitasnya. Pasang firmware ${FIRST_RELEASE_WITH_STORED_IDENTITY} atau lebih baru lewat kabel USB dulu.`,
       409,
     );
   }

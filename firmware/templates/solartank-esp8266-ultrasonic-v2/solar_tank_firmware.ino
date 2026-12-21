@@ -50,6 +50,7 @@
 #include <LittleFS.h>
 #include <time.h>
 #include <math.h>
+#include <new>
 
 #ifndef SOLARTANK_WIFI_SSID
   #define SOLARTANK_WIFI_SSID ""
@@ -75,6 +76,34 @@ static_assert(SOLARTANK_LOCAL_OTA_ENABLED == 0 || SOLARTANK_LOCAL_OTA_ENABLED ==
 #endif
 static_assert(SOLARTANK_LOCAL_OTA_ENABLED == 0 || sizeof(SOLARTANK_OTA_PASSWORD) > 8,
               "Isi SOLARTANK_OTA_PASSWORD (minimal 8 karakter) sebelum kompilasi.");
+
+// IMAGE PEMBARUAN (program untuk dikirim lewat internet, lihat
+// docs/firmware-v2.md dan scripts/firmware-update-image.mjs). Program seperti
+// itu TIDAK boleh membawa identitas: alat memakai identitas yang sudah
+// tersimpan di LittleFS (identity_store.h). Kompilasi sengaja gagal bila
+// Wi-Fi, ID, kunci, atau alamat server ikut terisi.
+#ifndef SOLARTANK_UPDATE_IMAGE
+  #define SOLARTANK_UPDATE_IMAGE 0
+#endif
+static_assert(SOLARTANK_UPDATE_IMAGE == 0 || SOLARTANK_UPDATE_IMAGE == 1,
+              "SOLARTANK_UPDATE_IMAGE harus 0 atau 1.");
+#if SOLARTANK_UPDATE_IMAGE
+  #ifndef SOLARTANK_UPDATE_TARGET_DEVICE
+    #define SOLARTANK_UPDATE_TARGET_DEVICE ""
+  #endif
+  static_assert(sizeof(SOLARTANK_WIFI_SSID) == 1 && sizeof(SOLARTANK_WIFI_PASSWORD) == 1 &&
+                  sizeof(SOLARTANK_DEVICE_CODE) == 1 && sizeof(SOLARTANK_DEVICE_KEY) == 1 &&
+                  sizeof(SOLARTANK_API_BASE_URL) == 1,
+                "Image pembaruan TIDAK boleh berisi Wi-Fi, ID alat, kunci alat, atau alamat server. "
+                "Kosongkan nilainya; alat memakai identitas yang tersimpan.");
+  static_assert(sizeof(SOLARTANK_UPDATE_TARGET_DEVICE) > 1,
+                "Isi SOLARTANK_UPDATE_TARGET_DEVICE dengan kode perangkat tujuan image pembaruan.");
+  #define FTM_STAMP_DEVICE SOLARTANK_UPDATE_TARGET_DEVICE
+  #define FTM_STAMP_KIND "update"
+#else
+  #define FTM_STAMP_DEVICE SOLARTANK_DEVICE_CODE
+  #define FTM_STAMP_KIND "usb"
+#endif
 
 // Core ESP8266 membuat Updater_Signing.h saat kompilasi dari public.key di folder
 // sketsa: ARDUINO_SIGNING 1 beserta kuncinya, atau ARDUINO_SIGNING 0 bila tidak
@@ -112,18 +141,24 @@ static_assert(SOLARTANK_LOCAL_OTA_ENABLED == 0 || sizeof(SOLARTANK_OTA_PASSWORD)
 #include "https_connection.h"
 #include "network_schedule.h"
 #include "remote_maintenance.h"
+#include "identity_store.h"
 
 /* ===================== Identitas dan jaringan ===================== */
 const char FIRMWARE_VERSION[] = "v2";
 // Cap target di dalam program (flash). Server menolak program yang capnya bukan
-// untuk perangkat, profil hardware, dan versi yang didaftarkan; alat yang
-// mengunduh pembaruan mencari cap untuk dirinya sendiri.
-const char FTM_TARGET_STAMP[] PROGMEM = "FTM-TARGET|" SOLARTANK_DEVICE_CODE "|" SOLARTANK_HARDWARE_PROFILE_CODE
-                                        "|" SOLARTANK_FIRMWARE_RELEASE "|";
-String wifiSsid = SOLARTANK_WIFI_SSID;
-String wifiPass = SOLARTANK_WIFI_PASSWORD;
-String deviceId = SOLARTANK_DEVICE_CODE;
-String apiKey = SOLARTANK_DEVICE_KEY;
+// untuk perangkat, profil hardware, dan versi yang didaftarkan, atau yang bukan
+// jenis "update"; alat yang mengunduh pembaruan mencari cap untuk dirinya
+// sendiri dengan jenis "update".
+const char FTM_TARGET_STAMP[] PROGMEM = "FTM-TARGET|" FTM_STAMP_DEVICE "|" SOLARTANK_HARDWARE_PROFILE_CODE
+                                        "|" SOLARTANK_FIRMWARE_RELEASE "|" FTM_STAMP_KIND "|";
+// Identitas yang dipakai (dipilih saat menyala, identity_store.h).
+ftm::DeviceIdentity identity;
+ftm::IdentitySource identitySource = ftm::IDENTITY_INCOMPLETE;
+const char IDENTITY_PATH[] = "/ftm-identity.txt";
+String wifiSsid;
+String wifiPass;
+String deviceId;
+String apiKey;
 String deviceIdActive;
 String mdnsHostName;
 
@@ -209,10 +244,159 @@ float readBatteryVoltage() {
 }
 
 /* ===================== Pengaturan tersimpan ===================== */
+/* ===================== Berkas kecil yang tahan listrik padam ===================== */
+// Tulis ke <path>.tmp, cek ukurannya, lalu ganti nama. LittleFS.rename() di core
+// 3.1.2 memakai lfs_rename yang atomik: berkas akhir berisi versi lama atau
+// versi baru, tidak pernah setengah (storage_format.h).
+bool writeFileAtomic(const char *path, const char *text) {
+  if (!storageReady) return false;
+  char tmpPath[40];
+  snprintf(tmpPath, sizeof(tmpPath), "%s.tmp", path);
+  size_t length = strlen(text);
+  File file = LittleFS.open(tmpPath, "w");
+  if (!file) return false;
+  size_t written = file.write((const uint8_t *)text, length);
+  file.close();
+  File check = LittleFS.open(tmpPath, "r");
+  size_t size = check ? check.size() : 0;
+  if (check) check.close();
+  if (written != length || size != length) {
+    LittleFS.remove(tmpPath);
+    return false;
+  }
+  return LittleFS.rename(tmpPath, path);
+}
+
+// -1 = tidak ada; selain itu panjang isi. Berkas yang lebih besar dari buffer
+// dianggap rusak (panjang = outSize, isi tidak dipakai).
+int readSmallFile(const char *path, char *out, size_t outSize) {
+  out[0] = '\0';
+  if (!storageReady || !LittleFS.exists(path)) return -1;
+  File file = LittleFS.open(path, "r");
+  if (!file) return -1;
+  if (file.size() >= outSize) {
+    file.close();
+    return (int)outSize;
+  }
+  size_t length = file.readBytes(out, outSize - 1);
+  file.close();
+  out[length] = '\0';
+  return (int)length;
+}
+
+// Sisa berkas .tmp dari listrik padam di tengah penulisan tidak pernah dibaca.
+void beginStorage() {
+  storageReady = LittleFS.begin();
+  if (!storageReady) {
+    Serial.println(F("LittleFS tidak siap. Memakai nilai dari kompilasi."));
+    return;
+  }
+  const char *paths[] = {"/ftm-settings.txt.tmp", "/ftm-identity.txt.tmp", "/ftm-update.txt.tmp"};
+  for (const char *path : paths) {
+    if (LittleFS.exists(path)) LittleFS.remove(path);
+  }
+}
+
+/* ===================== Identitas operasional ===================== */
+bool saveIdentity(const ftm::DeviceIdentity &value) {
+  char text[ftm::IDENTITY_FILE_MAX];
+  return ftm::formatIdentityFile(value, text, sizeof(text)) && writeFileAtomic(IDENTITY_PATH, text);
+}
+
+void applyIdentityToRuntime() {
+  wifiSsid = identity.wifiSsid;
+  wifiPass = identity.wifiPass;
+  deviceId = identity.deviceId;
+  apiKey = identity.deviceKey;
+}
+
+// Memilih identitas saat menyala (aturan di identity_store.h). Buffer sekali
+// pakai dipesan dari heap, bukan tumpukan 4 KB.
+struct IdentityScratch {
+  ftm::DeviceIdentity compiled;
+  ftm::DeviceIdentity stored;
+  char text[ftm::IDENTITY_FILE_MAX];
+};
+
+void loadIdentity() {
+  IdentityScratch *scratch = new (std::nothrow) IdentityScratch();
+  if (scratch == nullptr) {
+    Serial.println(F("PERINGATAN: memori tidak cukup untuk membaca identitas."));
+    ftm::clearIdentity(identity);
+    identitySource = ftm::IDENTITY_INCOMPLETE;
+    applyIdentityToRuntime();
+    return;
+  }
+  if (!ftm::identityFromCompiled(SOLARTANK_WIFI_SSID, SOLARTANK_WIFI_PASSWORD, SOLARTANK_DEVICE_CODE,
+                                 SOLARTANK_DEVICE_KEY, SOLARTANK_API_BASE_URL, scratch->compiled)) {
+    Serial.println(F("Identitas di program tidak sah (terlalu panjang atau alamat salah): diabaikan."));
+    ftm::clearIdentity(scratch->compiled);
+  }
+
+  ftm::IdentityLoad load = ftm::IDENTITY_ABSENT;
+  int length = readSmallFile(IDENTITY_PATH, scratch->text, sizeof(scratch->text));
+  if (length >= (int)sizeof(scratch->text)) {
+    load = ftm::IDENTITY_CORRUPT;
+  } else if (length >= 0) {
+    load = ftm::parseIdentityFile(scratch->text, scratch->stored);
+  }
+  if (load == ftm::IDENTITY_CORRUPT) {
+    Serial.println(F("Berkas identitas rusak atau tidak sah: diabaikan."));
+  }
+
+  bool save = false;
+  identitySource = ftm::resolveIdentity(scratch->compiled, load == ftm::IDENTITY_LOADED, scratch->stored,
+                                        identity, save);
+  delete scratch;
+  if (save && !saveIdentity(identity)) {
+    Serial.println(F("PERINGATAN: identitas gagal disimpan. Pembaruan lewat internet bisa membuat alat "
+                     "kehilangan Wi-Fi dan kunci."));
+  }
+  if (identitySource == ftm::IDENTITY_INCOMPLETE) {
+    Serial.println(F("PERINGATAN: identitas alat tidak lengkap (Wi-Fi, ID, kunci, atau alamat server). "
+                     "Alat tidak bisa mengirim. Pasang ulang lewat kabel USB dengan paket dari dashboard."));
+  }
+  applyIdentityToRuntime();
+}
+
+// SAVE: identitas yang sedang dipakai (termasuk WIFI/PASS/DEVICE/KEY dari
+// serial) disimpan permanen, dengan sidik kompilasi yang sama supaya tidak
+// ditimpa lagi oleh program yang sama saat menyala.
+bool saveRuntimeIdentity() {
+  ftm::DeviceIdentity next = identity;
+  if (!ftm::copyIdentityField(next.wifiSsid, sizeof(next.wifiSsid), wifiSsid.c_str()) ||
+      !ftm::copyIdentityField(next.wifiPass, sizeof(next.wifiPass), wifiPass.c_str()) ||
+      !ftm::copyIdentityField(next.deviceId, sizeof(next.deviceId), deviceId.c_str()) ||
+      !ftm::copyIdentityField(next.deviceKey, sizeof(next.deviceKey), apiKey.c_str())) {
+    return false;
+  }
+  // Alamat server yang sedang dipakai (perintah serial API ikut disimpan).
+  strncpy(next.apiUrl, activeSettings.apiUrl, sizeof(next.apiUrl) - 1);
+  next.apiUrl[sizeof(next.apiUrl) - 1] = '\0';
+  if (!ftm::identityComplete(next)) return false;
+  if (!saveIdentity(next)) {
+    Serial.println(F("Penyimpanan LittleFS gagal."));
+    return false;
+  }
+  identity = next;
+  if (identitySource == ftm::IDENTITY_INCOMPLETE) identitySource = ftm::IDENTITY_FROM_STORED;
+  return true;
+}
+
+// Alamat server selalu dari identitas (pemasangan USB baru menimpanya), bukan
+// dari baris api_url di berkas setelan lama.
+void syncApiUrlFromIdentity() {
+  if (!ftm::isAcceptableApiUrl(identity.apiUrl)) return;
+  strncpy(activeSettings.apiUrl, identity.apiUrl, sizeof(activeSettings.apiUrl) - 1);
+  activeSettings.apiUrl[sizeof(activeSettings.apiUrl) - 1] = '\0';
+  strcpy(savedSettings.apiUrl, activeSettings.apiUrl);
+}
+
 void fillCompiledSettings() {
+  // Alamat server dari identitas (tersimpan atau dari program yang baru dipasang).
   compiledSettings.apiUrl[0] = '\0';
-  ftm::buildIngestUrl(SOLARTANK_API_BASE_URL, compiledSettings.apiUrl,
-                      sizeof(compiledSettings.apiUrl));
+  strncpy(compiledSettings.apiUrl, identity.apiUrl, sizeof(compiledSettings.apiUrl) - 1);
+  compiledSettings.apiUrl[sizeof(compiledSettings.apiUrl) - 1] = '\0';
   compiledSettings.sampleIntervalMs = SOLARTANK_SAMPLE_INTERVAL_MS;
   compiledSettings.heartbeatIntervalMs = SOLARTANK_HEARTBEAT_INTERVAL_MS;
   compiledSettings.changeThresholdLiter = SOLARTANK_CHANGE_THRESHOLD_LITER;
@@ -234,38 +418,32 @@ void applySettingsToPolicy() {
 void loadSettings() {
   activeSettings = compiledSettings;
   savedSettings = compiledSettings;
-  storageReady = LittleFS.begin();
-  if (!storageReady) {
-    Serial.println(F("LittleFS tidak siap. Memakai pengaturan dari kompilasi."));
-    return;
-  }
-  if (!LittleFS.exists(SETTINGS_PATH)) return;
+  char text[ftm::SETTINGS_FILE_MAX];
+  int length = readSmallFile(SETTINGS_PATH, text, sizeof(text));
+  if (length < 0) return;
+  ftm::StoredTextStatus status =
+    length >= (int)sizeof(text) ? ftm::STORED_CORRUPT : ftm::parseSettingsFile(text, activeSettings);
 
-  File file = LittleFS.open(SETTINGS_PATH, "r");
-  if (!file) return;
-  char text[400];
-  size_t length = file.readBytes(text, sizeof(text) - 1);
-  file.close();
-  text[length] = '\0';
-
-  if (ftm::parseSettingsText(text, activeSettings)) {
+  if (status == ftm::STORED_OK || status == ftm::STORED_LEGACY) {
+    if (ftm::raiseHeartbeatForFreeCycles(activeSettings)) {
+      Serial.println(F("Tanda hidup tersimpan kurang dari 2 x interval ukur: dinaikkan supaya check-in "
+                       "selalu dapat giliran."));
+    }
     savedSettings = activeSettings;
-    Serial.println(F("Pengaturan tersimpan dimuat dari LittleFS."));
+    Serial.print(F("Pengaturan tersimpan dimuat dari LittleFS ("));
+    Serial.print(ftm::storedTextStatusName(status));
+    Serial.println(F(")."));
   } else {
-    Serial.println(F("Pengaturan tersimpan rusak atau di luar batas. Memakai nilai kompilasi."));
+    Serial.print(F("Pengaturan tersimpan "));
+    Serial.print(ftm::storedTextStatusName(status));
+    Serial.println(F(" atau di luar batas: diabaikan, memakai nilai kompilasi."));
     activeSettings = compiledSettings;
   }
 }
 
 bool saveSettingsValue(const ftm::DeviceSettings &settings) {
-  if (!storageReady) return false;
-  char text[400];
-  if (!ftm::formatSettingsText(settings, text, sizeof(text))) return false;
-  File file = LittleFS.open(SETTINGS_PATH, "w");
-  if (!file) return false;
-  size_t written = file.print(text);
-  file.close();
-  return written == strlen(text);
+  char text[ftm::SETTINGS_FILE_MAX];
+  return ftm::formatSettingsFile(settings, text, sizeof(text)) && writeFileAtomic(SETTINGS_PATH, text);
 }
 
 bool saveSettings() {
@@ -278,6 +456,7 @@ void resetSettings() {
   if (storageReady && LittleFS.exists(SETTINGS_PATH)) LittleFS.remove(SETTINGS_PATH);
   activeSettings = compiledSettings;
   savedSettings = compiledSettings;
+  syncApiUrlFromIdentity();  // alamat server tetap dari identitas tersimpan
   applySettingsToPolicy();
 }
 
@@ -286,6 +465,8 @@ void printConfig() {
   Serial.println(F("Pengaturan sekarang:"));
   Serial.print(F("  Firmware: "));
   Serial.println(FIRMWARE_VERSION);
+  Serial.print(F("  Identitas: "));
+  Serial.println(ftm::identitySourceName(identitySource));
   Serial.print(F("  WiFi SSID: "));
   Serial.println(wifiSsid.length() > 0 ? wifiSsid : "(belum diisi)");
   Serial.print(F("  WiFi password: "));
@@ -340,16 +521,16 @@ void printConfig() {
   Serial.println(storageReady ? "LittleFS siap" : "LittleFS tidak siap");
   Serial.println(F("Perintah:"));
   Serial.println(F("  SHOW"));
-  Serial.println(F("  WIFI <ssid>          (sampai restart)"));
-  Serial.println(F("  PASS <password>      (sampai restart)"));
-  Serial.println(F("  DEVICE <id>          (sampai restart)"));
-  Serial.println(F("  KEY <device-key>     (sampai restart)"));
+  Serial.println(F("  WIFI <ssid>          (SAVE = permanen)"));
+  Serial.println(F("  PASS <password>      (SAVE = permanen)"));
+  Serial.println(F("  DEVICE <id>          (SAVE = permanen)"));
+  Serial.println(F("  KEY <device-key>     (SAVE = permanen)"));
   Serial.println(F("  API <base-url-atau-/api/ingest>"));
   Serial.println(F("  SAMPLE <detik>       (5-300)"));
-  Serial.println(F("  HEARTBEAT <detik>    (30-600, tidak kurang dari SAMPLE)"));
+  Serial.println(F("  HEARTBEAT <detik>    (30-600, minimal 2 x SAMPLE)"));
   Serial.println(F("  CHANGE <liter>       (0 = otomatis)"));
-  Serial.println(F("  SAVE                 (simpan API, SAMPLE, HEARTBEAT, CHANGE)"));
-  Serial.println(F("  RESET-CONFIG         (hapus simpanan, kembali ke nilai kompilasi)"));
+  Serial.println(F("  SAVE                 (simpan setelan dan identitas: Wi-Fi, ID, kunci)"));
+  Serial.println(F("  RESET-CONFIG         (hapus setelan tersimpan; identitas tetap)"));
 }
 
 void applySerialCommand(String line) {
@@ -364,23 +545,29 @@ void applySerialCommand(String line) {
 
   if (command == "SHOW") {
     printConfig();
+  } else if ((command == "WIFI" || command == "PASS") && !ftm::wifiTextAcceptable(value.c_str())) {
+    Serial.println(F("Ditolak: karakter kontrol tidak boleh ada di nama atau sandi Wi-Fi."));
+  } else if (command == "DEVICE" && value.length() > 0 && !ftm::deviceIdAcceptable(value.c_str())) {
+    Serial.println(F("Ditolak: ID alat hanya huruf, angka, titik, garis bawah, atau tanda minus."));
+  } else if (command == "KEY" && value.length() > 0 && !ftm::keyTextAcceptable(value.c_str())) {
+    Serial.println(F("Ditolak: kunci alat tidak boleh berisi spasi."));
   } else if (command == "WIFI" && value.length() > 0) {
     wifiSsid = value;
     WiFi.disconnect();
     ftm::resetWifiReconnect(wifiReconnect);  // sambung ulang di putaran berikutnya
-    Serial.println(F("WiFi SSID diganti sampai restart."));
+    Serial.println(F("WiFi SSID diganti. Ketik SAVE supaya tetap ada setelah restart."));
   } else if (command == "PASS" && value.length() > 0) {
     wifiPass = value;
     WiFi.disconnect();
     ftm::resetWifiReconnect(wifiReconnect);
-    Serial.println(F("WiFi password diganti sampai restart."));
+    Serial.println(F("WiFi password diganti. Ketik SAVE supaya tetap ada setelah restart."));
   } else if (command == "DEVICE" && value.length() > 0) {
     deviceId = value;
     deviceIdActive = deviceId;
-    Serial.println(F("Device ID diganti sampai restart."));
+    Serial.println(F("Device ID diganti. Ketik SAVE supaya tetap ada setelah restart."));
   } else if (command == "KEY" && value.length() > 0) {
     apiKey = value;
-    Serial.println(F("Device key diganti sampai restart."));
+    Serial.println(F("Device key diganti. Ketik SAVE supaya tetap ada setelah restart."));
   } else if (command == "API" && value.length() > 0) {
     char url[ftm::API_URL_MAX_LENGTH];
     if (ftm::buildIngestUrl(value.c_str(), url, sizeof(url)) && ftm::isAcceptableApiUrl(url)) {
@@ -393,23 +580,23 @@ void applySerialCommand(String line) {
     uint32_t ms = 0;
     if (ftm::parseSecondsToMs(value.c_str(), ftm::SAMPLE_INTERVAL_MIN_MS,
                               ftm::SAMPLE_INTERVAL_MAX_MS, ms) &&
-        ms <= activeSettings.heartbeatIntervalMs) {
+        ftm::heartbeatLeavesFreeCycles(ms, activeSettings.heartbeatIntervalMs)) {
       activeSettings.sampleIntervalMs = ms;
       ftm::resetSampleSchedule(sampleSchedule);  // jadwal baru mulai dari pengukuran berikutnya
       Serial.println(F("Interval ukur diganti. Ketik SAVE supaya tetap ada."));
     } else {
-      Serial.println(F("SAMPLE ditolak. Isi 5-300 detik dan tidak lebih dari HEARTBEAT."));
+      Serial.println(F("SAMPLE ditolak. Isi 5-300 detik dan paling besar setengah HEARTBEAT."));
     }
   } else if (command == "HEARTBEAT") {
     uint32_t ms = 0;
     if (ftm::parseSecondsToMs(value.c_str(), ftm::HEARTBEAT_INTERVAL_MIN_MS,
                               ftm::HEARTBEAT_INTERVAL_MAX_MS, ms) &&
-        ms >= activeSettings.sampleIntervalMs) {
+        ftm::heartbeatLeavesFreeCycles(activeSettings.sampleIntervalMs, ms)) {
       activeSettings.heartbeatIntervalMs = ms;
       applySettingsToPolicy();
       Serial.println(F("Interval tanda hidup diganti. Ketik SAVE supaya tetap ada."));
     } else {
-      Serial.println(F("HEARTBEAT ditolak. Isi 30-600 detik dan tidak kurang dari SAMPLE."));
+      Serial.println(F("HEARTBEAT ditolak. Isi 30-600 detik dan minimal 2 x SAMPLE."));
     }
   } else if (command == "CHANGE") {
     float liter = 0.0f;
@@ -423,6 +610,9 @@ void applySerialCommand(String line) {
   } else if (command == "SAVE") {
     Serial.println(saveSettings() ? "Pengaturan disimpan di LittleFS."
                                   : "Gagal menyimpan pengaturan.");
+    Serial.println(saveRuntimeIdentity()
+                     ? "Identitas (Wi-Fi, ID, kunci, alamat server) disimpan di LittleFS."
+                     : "Identitas TIDAK disimpan: belum lengkap/tidak sah, atau penyimpanan gagal.");
   } else if (command == "RESET-CONFIG") {
     resetSettings();
     Serial.println(F("Simpanan dihapus. Memakai nilai dari kompilasi."));
@@ -514,8 +704,18 @@ void runMeasurementCycle(unsigned long nowMs, const ftm::SampleStart &start) {
     ftm::decideReport(policyState, policyConfig, nowMs, lastEcho.valid, lastLevel.volumeLiter);
   if (reason == ftm::REPORT_NONE) {
     // Siklus tanpa kiriman bacaan: boleh dipakai check-in atau satu potongan
-    // pembaruan (remote_maintenance.ino). Kiriman bacaan selalu didahulukan.
+    // pembaruan (remote_maintenance.ino). Kiriman bacaan didahulukan.
     maintenanceOnce(nowMs);
+    return;
+  }
+  if (checkInTakesThisCycle(nowMs, reason)) {
+    // Check-in sudah terlambat 10 menit dan siklus ini hanya untuk tanda hidup
+    // atau mode cepat: check-in dulu, kiriman itu dicoba di siklus berikutnya.
+    Serial.print(F("Check-in terlambat: siklus ini dipakai check-in, kiriman "));
+    Serial.print(ftm::reportReasonName(reason));
+    Serial.println(F(" digeser satu siklus."));
+    maintenanceOnce(nowMs);
+    ftm::recordReportResult(policyState, policyConfig, nowMs, reason, false, lastLevel.volumeLiter);
     return;
   }
 
@@ -656,8 +856,11 @@ void setup() {
   tank.capacityLiter = SOLARTANK_TANK_CAPACITY_LITER;
   tank.sensorTopOffsetCm = SOLARTANK_SENSOR_MOUNT_HEIGHT_CM;
 
+  beginStorage();
+  loadIdentity();
   fillCompiledSettings();
   loadSettings();
+  syncApiUrlFromIdentity();
   applySettingsToPolicy();
   ftm::resetReportPolicy(policyState);
   ftm::resetSampleSchedule(sampleSchedule);

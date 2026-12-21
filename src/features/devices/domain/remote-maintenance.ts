@@ -52,11 +52,13 @@ export function validateRemoteSettings(
       error: "Interval tanda hidup harus 30 sampai 600 detik.",
     };
   }
-  if (heartbeatIntervalSec < sampleIntervalSec) {
+  // Minimal 2 x interval ukur: selalu ada siklus ukur tanpa kiriman bacaan
+  // untuk check-in pemeliharaan (aturan yang sama di firmware,
+  // remote_maintenance.h dan settings_store.h).
+  if (heartbeatIntervalSec < 2 * sampleIntervalSec) {
     return {
       ok: false,
-      error:
-        "Interval tanda hidup tidak boleh lebih pendek dari interval ukur.",
+      error: "Interval tanda hidup minimal 2 kali interval ukur.",
     };
   }
   if (!inRange(changePercentTenths, limits.changePercentTenths)) {
@@ -155,6 +157,23 @@ const PROFILE_PATTERN = /^[A-Za-z0-9._-]{1,80}$/;
 
 export function isValidFirmwareRelease(value: string): boolean {
   return value.length <= 16 && RELEASE_PATTERN.test(value);
+}
+
+// Versi program terendah yang MENYIMPAN identitas di LittleFS (Wi-Fi, ID,
+// kunci, alamat server). Alat di bawah versi ini akan kehilangan identitasnya
+// bila menerima image pembaruan (yang sengaja tanpa identitas), jadi harus
+// dipasang ulang lewat kabel USB lebih dulu.
+export const FIRST_RELEASE_WITH_STORED_IDENTITY = "2.2.0";
+
+// Membandingkan "a.b.c": negatif bila left < right, 0 bila sama.
+export function compareFirmwareReleases(left: string, right: string): number {
+  const a = left.split(".").map(Number);
+  const b = right.split(".").map(Number);
+  for (let index = 0; index < 3; index++) {
+    const difference = (a[index] ?? 0) - (b[index] ?? 0);
+    if (difference !== 0) return difference;
+  }
+  return 0;
 }
 
 export type CheckInReport = {
@@ -319,30 +338,48 @@ export function formatCheckInReply(reply: CheckInReply): string {
 
 /* ---------------- Cap target di dalam image ---------------- */
 
-// Firmware v2 menaruh teks ini di dalam programnya (remote_maintenance.h):
-//   FTM-TARGET|<kode perangkat>|<kode profil hardware>|<release>|
-// Server menolak image yang capnya bukan untuk perangkat, profil, dan versi
-// yang didaftarkan. Perangkat mencari cap untuk dirinya sendiri saat mengunduh.
+// Firmware v2 menaruh teks ini di dalam programnya (solar_tank_firmware.ino):
+//   FTM-TARGET|<kode perangkat>|<kode profil hardware>|<release>|<jenis>|
+// Jenis "update" = image pembaruan yang dikompilasi TANPA identitas
+// (SOLARTANK_UPDATE_IMAGE 1); "usb" = program biasa untuk kabel USB. Server
+// hanya mendaftarkan cap jenis "update" untuk perangkat, profil, dan versi
+// yang benar. Perangkat mencari cap jenis "update" untuk dirinya sendiri.
 export const TARGET_STAMP_PREFIX = "FTM-TARGET|";
+export const TARGET_STAMP_KIND_UPDATE = "update";
+const STAMP_KIND_PATTERN = /^(update|usb)$/;
 const DEVICE_CODE_PATTERN = /^[A-Za-z0-9._-]{1,80}$/;
 
 export function buildTargetStamp({
   deviceCode,
   hardwareProfileCode,
   release,
+  kind = TARGET_STAMP_KIND_UPDATE,
 }: {
   deviceCode: string;
   hardwareProfileCode: string;
   release: string;
+  kind?: "update" | "usb";
 }): string {
-  return `${TARGET_STAMP_PREFIX}${deviceCode}|${hardwareProfileCode}|${release}|`;
+  return `${TARGET_STAMP_PREFIX}${deviceCode}|${hardwareProfileCode}|${release}|${kind}|`;
 }
 
 export type TargetStamp = {
   deviceCode: string;
   hardwareProfileCode: string;
   release: string;
+  // null = cap model lama tanpa jenis (firmware 2.1.0): bukan image pembaruan.
+  kind: "update" | "usb" | null;
 };
+
+// Kunci perangkat buatan server: "stk_" + 43 karakter base64url
+// (createDeviceKey). Image pembaruan yang benar tidak pernah memuatnya.
+const DEVICE_KEY_IN_IMAGE = /stk_[A-Za-z0-9_-]{43}/;
+
+// true bila image memuat sesuatu yang berbentuk kunci perangkat, tanda image
+// itu dikompilasi DENGAN identitas (bukan image pembaruan yang benar).
+export function imageContainsDeviceKey(image: Buffer): boolean {
+  return DEVICE_KEY_IN_IMAGE.test(image.toString("latin1"));
+}
 
 // Semua cap yang ada di image. Image yang sah punya tepat satu cap.
 export function findTargetStamps(image: Buffer): TargetStamp[] {
@@ -356,13 +393,17 @@ export function findTargetStamps(image: Buffer): TargetStamp[] {
     const text = image.subarray(index + prefix.length, end).toString("latin1");
     const parts = text.split("|");
     if (parts.length >= 4) {
-      const [deviceCode, hardwareProfileCode, release] = parts;
+      const [deviceCode, hardwareProfileCode, release, kindText] = parts;
       if (
         DEVICE_CODE_PATTERN.test(deviceCode) &&
         PROFILE_PATTERN.test(hardwareProfileCode) &&
         isValidFirmwareRelease(release)
       ) {
-        stamps.push({ deviceCode, hardwareProfileCode, release });
+        const kind =
+          parts.length >= 5 && STAMP_KIND_PATTERN.test(kindText)
+            ? (kindText as "update" | "usb")
+            : null;
+        stamps.push({ deviceCode, hardwareProfileCode, release, kind });
       }
     }
     index = image.indexOf(prefix, index + prefix.length);

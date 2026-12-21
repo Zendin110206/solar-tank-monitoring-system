@@ -30,13 +30,15 @@
 #include <string.h>
 
 #include "network_schedule.h"
+#include "report_policy.h"
 #include "settings_store.h"
+#include "storage_format.h"
 
 // Versi program yang dilaporkan saat check-in. Naikkan setiap membuat program
 // baru untuk pembaruan jarak jauh (server menolak versi yang sama dengan yang
 // sedang berjalan). Label "v2" di halaman lokal tidak ikut berubah.
 #ifndef SOLARTANK_FIRMWARE_RELEASE
-  #define SOLARTANK_FIRMWARE_RELEASE "2.1.0"
+  #define SOLARTANK_FIRMWARE_RELEASE "2.2.0"
 #endif
 
 // Jarak check-in rutin. 60 menit = 24 check-in per hari, kira-kira 3% dari
@@ -84,7 +86,7 @@ struct RemoteSettings {
 inline bool remoteSettingsValid(const RemoteSettings &s) {
   return s.sampleSec >= REMOTE_SAMPLE_MIN_SEC && s.sampleSec <= REMOTE_SAMPLE_MAX_SEC &&
          s.heartbeatSec >= REMOTE_HEARTBEAT_MIN_SEC && s.heartbeatSec <= REMOTE_HEARTBEAT_MAX_SEC &&
-         s.heartbeatSec >= s.sampleSec && s.changeTenths >= REMOTE_CHANGE_MIN_TENTHS &&
+         s.heartbeatSec >= 2 * s.sampleSec && s.changeTenths >= REMOTE_CHANGE_MIN_TENTHS &&
          s.changeTenths <= REMOTE_CHANGE_MAX_TENTHS;
 }
 
@@ -446,10 +448,15 @@ inline bool formatCheckInReport(const CheckInReportInputs &in, char *out, size_t
 /* ---------------- Cap target ---------------- */
 
 // Sama dengan buildTargetStamp() di server:
-//   FTM-TARGET|<kode perangkat>|<kode profil hardware>|<versi>|
-inline bool buildTargetStamp(const char *deviceCode, const char *profile, const char *release, char *out,
-                             size_t outSize) {
-  int written = snprintf(out, outSize, "FTM-TARGET|%s|%s|%s|", deviceCode, profile, release);
+//   FTM-TARGET|<kode perangkat>|<kode profil hardware>|<versi>|<jenis>|
+// Jenis "update" = image pembaruan tanpa identitas (SOLARTANK_UPDATE_IMAGE 1);
+// "usb" = program biasa untuk dipasang lewat kabel. Alat hanya memasang
+// pembaruan dengan cap jenis "update" untuk dirinya sendiri.
+const char STAMP_KIND_UPDATE[] = "update";
+
+inline bool buildTargetStamp(const char *deviceCode, const char *profile, const char *release, const char *kind,
+                             char *out, size_t outSize) {
+  int written = snprintf(out, outSize, "FTM-TARGET|%s|%s|%s|%s|", deviceCode, profile, release, kind);
   return written > 0 && (size_t)written < outSize;
 }
 
@@ -488,6 +495,22 @@ inline void feedStampMatcher(StampMatcher &m, const uint8_t *data, size_t size) 
     if (c == m.pattern[m.matched]) m.matched++;
     if (m.matched == m.length) m.found = true;
   }
+}
+
+/* ---------------- Giliran check-in (R-01) ---------------- */
+
+// Check-in yang terlambat sejauh ini boleh mengambil siklus yang alasannya
+// hanya tanda hidup atau mode cepat. Kiriman itu digeser satu siklus (dicatat
+// sebagai belum terkirim, jadi dicoba lagi di siklus berikutnya). BOOT dan
+// CHANGE tidak pernah didahului.
+const uint32_t CHECKIN_TAKEOVER_AFTER_MS = 600000UL;  // 10 menit
+
+inline bool checkInTakesCycle(ReportReason reason, const CheckInSchedule &schedule, uint32_t nowMs,
+                              bool downloadActive) {
+  if (downloadActive) return false;
+  if (reason != REPORT_HEARTBEAT && reason != REPORT_FAST) return false;
+  if (!checkInDue(schedule, nowMs)) return false;
+  return (uint32_t)(nowMs - schedule.nextDueMs) >= CHECKIN_TAKEOVER_AFTER_MS;
 }
 
 /* ---------------- Keputusan mulai pembaruan ---------------- */
@@ -628,6 +651,29 @@ inline bool formatUpdateNote(const UpdateNote &n, char *out, size_t outSize) {
 }
 
 // Catatan yang rusak dianggap tidak ada (NOTE_NONE).
+// Berkas /ftm-update.txt: v=2, isi catatan, crc (storage_format.h).
+inline bool formatUpdateNoteFile(const UpdateNote &n, char *out, size_t outSize) {
+  if (outSize <= STORAGE_VERSION_LENGTH) return false;
+  strcpy(out, STORAGE_VERSION_LINE);
+  return formatUpdateNote(n, out + STORAGE_VERSION_LENGTH, outSize - STORAGE_VERSION_LENGTH) &&
+         appendStoredChecksum(out, outSize);
+}
+
+inline UpdateNote parseUpdateNote(const char *text);
+
+// Catatan rusak (checksum salah, terpotong) dianggap tidak ada. Catatan lama
+// tanpa v=2 tetap dibaca.
+inline UpdateNote parseUpdateNoteFile(char *text) {
+  const char *body = "";
+  StoredTextStatus status = openStoredText(text, &body);
+  if (status != STORED_OK && status != STORED_LEGACY) {
+    UpdateNote none;
+    memset(&none, 0, sizeof(none));
+    return none;
+  }
+  return parseUpdateNote(body);
+}
+
 inline UpdateNote parseUpdateNote(const char *text) {
   UpdateNote note;
   memset(&note, 0, sizeof(note));

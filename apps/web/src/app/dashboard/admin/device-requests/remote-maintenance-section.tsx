@@ -218,10 +218,12 @@ function RemoteConfigForm({
         </label>
       </div>
       <p className="text-xs leading-5 text-zinc-500">
-        Batas: ukur 5–300 detik, tanda hidup 30–600 detik dan tidak lebih pendek
-        dari interval ukur, ambang 1–20 % kapasitas. Setelan dipakai setelah
-        alat check-in (paling lama sekitar 1 jam) dan melapor memakainya.
-        Menyimpan lagi menggantikan setelan yang masih menunggu.
+        Batas: ukur 5–300 detik, tanda hidup 30–600 detik dan minimal 2 kali
+        interval ukur, ambang 1–20 % kapasitas. Alat mengambil setelan saat
+        check-in, biasanya dalam sekitar 1 jam; bisa lebih lama bila jaringan
+        atau server bermasalah. Setelan baru dianggap terpasang setelah alat
+        melapor memakainya. Menyimpan lagi menggantikan setelan yang masih
+        menunggu.
       </p>
       <FormButton
         icon={<Save className="size-4" aria-hidden="true" />}
@@ -249,11 +251,15 @@ function CancelUpdateForm({
     <form action={formAction} className="grid gap-1.5">
       <input name="csrfToken" type="hidden" value={csrfToken} />
       <input name="requestId" type="hidden" value={requestId} />
+      <p className="text-xs leading-5 text-zinc-500">
+        Membatalkan hanya menghentikan tawaran pembaruan ini di server. Program
+        yang sudah terpasang di alat TIDAK dikembalikan ke versi sebelumnya.
+      </p>
       <FormButton
         icon={<Ban className="size-4" aria-hidden="true" />}
         tone="neutral"
       >
-        Batalkan pembaruan
+        Hentikan tawaran pembaruan
       </FormButton>
       <Message message={state.message} status={state.status} />
     </form>
@@ -296,7 +302,7 @@ function UploadImageForm({
         setResult({
           status: "success",
           message:
-            "Program disimpan dan dijadikan target. Alat mengunduhnya setelah check-in berikutnya; berhasil hanya setelah alat melapor versi barunya.",
+            "Program disimpan dan dijadikan target. Alat mengunduhnya setelah check-in berikutnya (biasanya dalam sekitar 1 jam, bisa lebih lama bila jaringan atau server bermasalah); berhasil hanya setelah alat melapor versi barunya.",
         });
         router.refresh();
       } else {
@@ -325,7 +331,7 @@ function UploadImageForm({
       <input name="requestId" type="hidden" value={requestId} />
       <label className="grid gap-1" htmlFor={fieldId("file")}>
         <span className="text-xs font-semibold text-zinc-600">
-          Program bertanda tangan (.bin.signed)
+          Image pembaruan bertanda tangan (.bin.signed)
         </span>
         <input
           accept=".bin,.signed,application/octet-stream"
@@ -374,8 +380,10 @@ function UploadImageForm({
         </p>
       ) : (
         <p className="text-xs leading-5 text-zinc-500">
-          Server memeriksa tanda tangan, cap target alat ini, versi, dan SHA-256
-          sebelum menyimpan. Alat memeriksanya lagi sebelum memasang.
+          Hanya image pembaruan (dibuat tanpa Wi-Fi, ID, kunci, dan alamat
+          server; lihat dokumen firmware v2). Server memeriksa tanda tangan, cap
+          target alat ini, jenis image, versi, dan SHA-256 sebelum menyimpan.
+          Alat memeriksanya lagi sebelum memasang.
         </p>
       )}
       <button

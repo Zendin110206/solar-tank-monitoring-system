@@ -89,7 +89,7 @@ async function imageCount() {
 function register(
   image: Buffer,
   {
-    release = "2.2.0",
+    release = "2.2.1",
     requestId = device.requestId,
     expectedSha256 = sha256(image),
   }: { release?: string; requestId?: string; expectedSha256?: string } = {},
@@ -162,7 +162,7 @@ describe("pembaruan program jarak jauh (integrasi)", () => {
       register(
         makeImage({
           deviceCode: device.deviceCode,
-          release: "2.2.0",
+          release: "2.2.1",
           privateKey: signing.privateKey,
         }),
       ),
@@ -181,7 +181,7 @@ describe("pembaruan program jarak jauh (integrasi)", () => {
       register(
         makeImage({
           deviceCode: device.deviceCode,
-          release: "2.2.0",
+          release: "2.2.1",
           privateKey: signing.privateKey,
         }),
       ),
@@ -196,7 +196,7 @@ describe("pembaruan program jarak jauh (integrasi)", () => {
     const good = () =>
       makeImage({
         deviceCode: device.deviceCode,
-        release: "2.2.0",
+        release: "2.2.1",
         privateKey: signing.privateKey,
       });
     const stranger = makeSigningKeys();
@@ -208,7 +208,7 @@ describe("pembaruan program jarak jauh (integrasi)", () => {
       register(
         makeImage({
           deviceCode: device.deviceCode,
-          release: "2.2.0",
+          release: "2.2.1",
           privateKey: stranger.privateKey,
         }),
       ),
@@ -218,7 +218,7 @@ describe("pembaruan program jarak jauh (integrasi)", () => {
       register(
         makeImage({
           deviceCode: other.deviceCode,
-          release: "2.2.0",
+          release: "2.2.1",
           privateKey: signing.privateKey,
         }),
       ),
@@ -227,7 +227,7 @@ describe("pembaruan program jarak jauh (integrasi)", () => {
       register(
         makeImage({
           deviceCode: device.deviceCode,
-          release: "2.2.0",
+          release: "2.2.1",
           hardwareProfileCode: "nodemcu-hcsr04-horizontal-cylinder-v1",
           privateKey: signing.privateKey,
         }),
@@ -244,20 +244,53 @@ describe("pembaruan program jarak jauh (integrasi)", () => {
       register(
         makeImage({
           deviceCode: device.deviceCode,
-          release: "2.2.0",
+          release: "2.2.1",
           privateKey: signing.privateKey,
           sizeBytes: 1024 * 1024 + 1,
         }),
       ),
     ).rejects.toThrow(/Ukuran image/);
+    // R-03: alat yang masih 2.1.0 belum menyimpan identitasnya; image
+    // pembaruan tanpa identitas akan membuatnya kehilangan Wi-Fi dan kunci.
+    await checkIn(
+      device.deviceCode,
+      device.deviceKey,
+      reportText({ release: "2.1.0" }),
+    );
+    await expect(register(good())).rejects.toThrow(
+      /belum menyimpan identitasnya/,
+    );
+    await checkIn(device.deviceCode, device.deviceKey);
+    // R-03: program biasa untuk kabel USB (cap jenis "usb") dan program yang
+    // memuat kunci perangkat ditolak: image pembaruan harus tanpa identitas.
     await expect(
       register(
         makeImage({
           deviceCode: device.deviceCode,
-          release: "2.1.0",
+          release: "2.2.1",
+          privateKey: signing.privateKey,
+          kind: "usb",
+        }),
+      ),
+    ).rejects.toThrow(/bukan image pembaruan/);
+    await expect(
+      register(
+        makeImage({
+          deviceCode: device.deviceCode,
+          release: "2.2.1",
+          privateKey: signing.privateKey,
+          extraText: device.deviceKey.replace(/^.*$/, `stk_${"K".repeat(43)}`),
+        }),
+      ),
+    ).rejects.toThrow(/memuat kunci perangkat/);
+    await expect(
+      register(
+        makeImage({
+          deviceCode: device.deviceCode,
+          release: "2.2.0",
           privateKey: signing.privateKey,
         }),
-        { release: "2.1.0" },
+        { release: "2.2.0" },
       ),
     ).rejects.toThrow(/sudah menjalankan versi ini/);
     // Image untuk perangkat A tidak bisa didaftarkan ke pengajuan perangkat B.
@@ -280,7 +313,7 @@ describe("pembaruan program jarak jauh (integrasi)", () => {
         register(
           makeImage({
             deviceCode: device.deviceCode,
-            release: "2.2.0",
+            release: "2.2.1",
             privateKey: signing.privateKey,
           }),
         ),
@@ -294,7 +327,7 @@ describe("pembaruan program jarak jauh (integrasi)", () => {
   it("alur lengkap: pending → in_progress saat unduhan dimulai → success hanya dari laporan versi", async () => {
     const image = makeImage({
       deviceCode: device.deviceCode,
-      release: "2.2.0",
+      release: "2.2.1",
       privateKey: signing.privateKey,
     });
     const { updateId } = await register(image);
@@ -312,7 +345,7 @@ describe("pembaruan program jarak jauh (integrasi)", () => {
 
     const offered = await checkIn(device.deviceCode, device.deviceKey);
     expect(offered.values.get("update_id")).toBe(updateId);
-    expect(offered.values.get("update_release")).toBe("2.2.0");
+    expect(offered.values.get("update_release")).toBe("2.2.1");
     expect(offered.values.get("update_size")).toBe(String(image.length));
     expect(offered.values.get("update_sha256")).toBe(sha256(image));
     expect(offered.values.get("update_device")).toBe(device.deviceCode);
@@ -401,7 +434,7 @@ describe("pembaruan program jarak jauh (integrasi)", () => {
     await checkIn(
       device.deviceCode,
       device.deviceKey,
-      reportText({ release: "2.2.0", update_installed: updateId }),
+      reportText({ release: "2.2.1", update_installed: updateId }),
     );
     expect(await updates()).toMatchObject([
       { id: updateId, status: "success", attempt_count: 1 },
@@ -410,13 +443,13 @@ describe("pembaruan program jarak jauh (integrasi)", () => {
     await checkIn(
       device.deviceCode,
       device.deviceKey,
-      reportText({ release: "2.1.0" }),
+      reportText({ release: "2.2.0" }),
     );
     await checkIn(
       device.deviceCode,
       device.deviceKey,
       reportText({
-        release: "2.1.0",
+        release: "2.2.0",
         update_failed: updateId,
         update_reason: "download",
       }),
@@ -431,8 +464,8 @@ describe("pembaruan program jarak jauh (integrasi)", () => {
     expect(
       overview.devices.find((item) => item.requestId === device.requestId),
     ).toMatchObject({
-      reported: { release: "2.1.0" },
-      latestUpdate: { id: updateId, status: "success", targetRelease: "2.2.0" },
+      reported: { release: "2.2.0" },
+      latestUpdate: { id: updateId, status: "success", targetRelease: "2.2.1" },
     });
     expect(overview.remoteOtaServerReady).toBe(true);
   });
@@ -441,7 +474,7 @@ describe("pembaruan program jarak jauh (integrasi)", () => {
     await checkIn(
       device.deviceCode,
       device.deviceKey,
-      reportText({ release: "2.2.0" }),
+      reportText({ release: "2.2.1" }),
     );
     const { updateId } = await register(
       makeImage({
@@ -486,7 +519,7 @@ describe("pembaruan program jarak jauh (integrasi)", () => {
   it("gagal dengan jeda dan batas 3 percobaan; laporan gagal dobel tidak dihitung dua kali", async () => {
     const updateId = (await updates()).at(-1)!.id;
     const report = (fields: Record<string, string> = {}) =>
-      reportText({ release: "2.2.0", ...fields });
+      reportText({ release: "2.2.1", ...fields });
 
     // Percobaan 1: unduhan dimulai lalu perangkat melapor gagal.
     expect(
@@ -589,7 +622,7 @@ describe("pembaruan program jarak jauh (integrasi)", () => {
     await checkIn(
       device.deviceCode,
       device.deviceKey,
-      reportText({ release: "2.2.0", update_installed: updateId }),
+      reportText({ release: "2.2.1", update_installed: updateId }),
     );
     expect((await updates()).at(-1)).toMatchObject({
       id: updateId,
@@ -711,6 +744,105 @@ describe("pembaruan program jarak jauh (integrasi)", () => {
     } finally {
       vi.stubEnv("FTM_FIRMWARE_SIGNING_PUBLIC_KEY", signing.publicPem);
     }
+  });
+
+  it("alat yang dipasang ulang ke 2.1.0 setelah target dibuat tidak ditawari dan tidak bisa mengunduh", async () => {
+    await checkIn(
+      device.deviceCode,
+      device.deviceKey,
+      reportText({ release: "2.7.5" }),
+    );
+    const { updateId } = await register(
+      makeImage({
+        deviceCode: device.deviceCode,
+        release: "2.7.6",
+        privateKey: signing.privateKey,
+      }),
+      { release: "2.7.6" },
+    );
+    // Teknisi memasang paket lama 2.1.0 lewat USB: alat melapor 2.1.0.
+    const offer = await checkIn(
+      device.deviceCode,
+      device.deviceKey,
+      reportText({ release: "2.1.0" }),
+    );
+    expect(offer.values.has("update_id")).toBe(false);
+    expect(
+      (await fetchChunk(device.deviceCode, device.deviceKey, updateId, 0, 1024))
+        .status,
+    ).toBe(409);
+    expect(
+      (await updates()).find((item) => item.id === updateId),
+    ).toMatchObject({ status: "pending", attempt_count: 0 });
+    // Versi image di bawah 2.2.0 juga ditolak saat didaftarkan.
+    await checkIn(
+      device.deviceCode,
+      device.deviceKey,
+      reportText({ release: "2.7.5" }),
+    );
+    await expect(
+      register(
+        makeImage({
+          deviceCode: device.deviceCode,
+          release: "2.1.1",
+          privateKey: signing.privateKey,
+        }),
+        { release: "2.1.1" },
+      ),
+    ).rejects.toThrow(/minimal 2\.2\.0/);
+    await cancelFirmwareUpdate({
+      adminUserId: "usr_admin",
+      requestId: device.requestId,
+    });
+  });
+
+  it("simulasi ujung-ke-ujung image pembaruan: identitas tersimpan tetap dipakai setelah restart", async () => {
+    // Alat tiruan: identitas tersimpan di LittleFS = ID dan kunci yang dipakai
+    // sejak pemasangan USB. Image pembaruan tidak membawa identitas, jadi
+    // setelah "restart" alat tetap check-in dengan ID dan kunci yang SAMA
+    // (aturan alat diuji di firmware/tests/host/identity_storage_tests.h).
+    const storedIdentity = {
+      deviceCode: device.deviceCode,
+      deviceKey: device.deviceKey,
+    };
+    await checkIn(
+      storedIdentity.deviceCode,
+      storedIdentity.deviceKey,
+      reportText({ release: "2.7.5" }),
+    );
+    const image = makeImage({
+      deviceCode: device.deviceCode,
+      release: "2.8.5",
+      privateKey: signing.privateKey,
+    });
+    // Image pembaruan yang benar tidak memuat kunci perangkat.
+    expect(image.includes(Buffer.from(storedIdentity.deviceKey))).toBe(false);
+    const { updateId } = await register(image, { release: "2.8.5" });
+
+    const offer = await checkIn(
+      storedIdentity.deviceCode,
+      storedIdentity.deviceKey,
+      reportText({ release: "2.7.5" }),
+    );
+    expect(offer.values.get("update_id")).toBe(updateId);
+    const downloaded = await downloadAll(updateId, image.length);
+    expect(sha256(downloaded)).toBe(offer.values.get("update_sha256"));
+    // Alat hanya memasang cap jenis "update" untuk dirinya sendiri.
+    expect(
+      downloaded.includes(Buffer.from(`|${storedIdentity.deviceCode}|`)) &&
+        downloaded.includes(Buffer.from("|2.8.5|update|")),
+    ).toBe(true);
+
+    // "Restart" dengan program baru: identitas dari LittleFS, tidak berubah.
+    const afterRestart = await checkIn(
+      storedIdentity.deviceCode,
+      storedIdentity.deviceKey,
+      reportText({ release: "2.8.5", update_installed: updateId }),
+    );
+    expect(afterRestart.status).toBe(200);
+    expect(
+      (await updates()).find((item) => item.id === updateId),
+    ).toMatchObject({ status: "success" });
   });
 
   it("tanpa kunci publik di server: tidak ada tawaran dan pendaftaran ditolak", async () => {

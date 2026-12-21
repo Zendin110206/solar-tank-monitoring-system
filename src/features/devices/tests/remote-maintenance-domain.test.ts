@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildTargetStamp,
   findTargetStamps,
+  imageContainsDeviceKey,
   formatCheckInReply,
   parseCheckInReport,
   parseKeyValueText,
@@ -50,6 +51,27 @@ describe("setelan jarak jauh", () => {
         heartbeatIntervalSec: 30,
       }).ok,
     ).toBe(false);
+    // Tanda hidup minimal 2 x ukur (sama dengan firmware): 30/30 dan 30/59
+    // ditolak, 30/60 diterima.
+    for (const heartbeatIntervalSec of [30, 59]) {
+      expect(
+        validateRemoteSettings({
+          ...ok,
+          sampleIntervalSec: 30,
+          heartbeatIntervalSec,
+        }),
+      ).toEqual({
+        ok: false,
+        error: "Interval tanda hidup minimal 2 kali interval ukur.",
+      });
+    }
+    expect(
+      validateRemoteSettings({
+        ...ok,
+        sampleIntervalSec: 30,
+        heartbeatIntervalSec: 60,
+      }).ok,
+    ).toBe(true);
     expect(validateRemoteSettings({ ...ok, changePercentTenths: 9 }).ok).toBe(
       false,
     );
@@ -158,16 +180,46 @@ describe("cap target image", () => {
       Buffer.from(`${stamp}\0`, "ascii"),
       Buffer.alloc(64, 0xff),
     ]);
+    // Teks sama persis dengan tes firmware (remote_maintenance_tests.h).
+    expect(stamp).toBe(
+      "FTM-TARGET|device-contoh-1|nodemcu-hcsr04-rectangular-v1|2.1.0|update|",
+    );
     expect(findTargetStamps(image)).toEqual([
       {
         deviceCode: "device-contoh-1",
         hardwareProfileCode: "nodemcu-hcsr04-rectangular-v1",
         release: "2.1.0",
+        kind: "update",
       },
     ]);
+    // Cap program USB dan cap model lama (tanpa jenis) dikenali sebagai bukan
+    // image pembaruan.
+    const usb = buildTargetStamp({
+      deviceCode: "device-contoh-1",
+      hardwareProfileCode: "nodemcu-hcsr04-rectangular-v1",
+      release: "2.1.0",
+      kind: "usb",
+    });
+    expect(findTargetStamps(Buffer.from(`${usb}\0`))[0]?.kind).toBe("usb");
+    expect(
+      findTargetStamps(
+        Buffer.from(
+          "FTM-TARGET|device-contoh-1|nodemcu-hcsr04-rectangular-v1|2.1.0|\0",
+        ),
+      )[0]?.kind,
+    ).toBeNull();
     expect(findTargetStamps(Buffer.alloc(32))).toEqual([]);
     expect(
       findTargetStamps(Buffer.concat([image, Buffer.from(stamp, "ascii")])),
     ).toHaveLength(2);
+  });
+});
+
+describe("kunci perangkat di dalam image", () => {
+  it("mengenali pola kunci buatan server dan tidak salah tangkap", () => {
+    const key = `stk_${"A".repeat(43)}`;
+    expect(imageContainsDeviceKey(Buffer.from(`xx${key}\0yy`))).toBe(true);
+    expect(imageContainsDeviceKey(Buffer.from("stk_pendek\0"))).toBe(false);
+    expect(imageContainsDeviceKey(Buffer.alloc(1024, 0xff))).toBe(false);
   });
 });

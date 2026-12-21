@@ -176,6 +176,9 @@ describe("check-in dan setelan jarak jauh (integrasi)", () => {
       await expect(save(20, 10, 30)).rejects.toThrow(/tanda hidup/);
       await expect(save(4, 120, 30)).rejects.toThrow(/Interval ukur/);
       await expect(save(20, 120, 5)).rejects.toThrow(/Ambang/);
+      // R-01: tanda hidup = interval ukur ditolak (alat tidak akan punya
+      // siklus kosong untuk check-in).
+      await expect(save(30, 30, 30)).rejects.toThrow(/2 kali interval ukur/);
       expect(await deviceState()).toEqual(before);
     });
   });

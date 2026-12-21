@@ -551,7 +551,7 @@ export async function cancelFirmwareUpdateAction(
 
     return getActionSuccess(
       result.cancelled
-        ? "Pembaruan program dibatalkan. Perangkat tetap memakai program yang sedang berjalan."
+        ? "Tawaran pembaruan dihentikan di server. Program yang sudah terpasang di alat tidak dikembalikan; alat tetap memakai program yang sedang berjalan."
         : "Tidak ada pembaruan program yang sedang menunggu.",
     );
   } catch (error) {
