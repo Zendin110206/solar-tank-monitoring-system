@@ -353,6 +353,72 @@ inline void testDownloadSession() {
   CHECK(recordChunkFailure(d));
 }
 
+// Urutan pemeriksaan akhir (pelajaran tinjauan): SHA-256 dan cap target harus
+// diperiksa SEBELUM byte terakhir ditulis, karena Updater core yang sudah
+// lengkap dipasang oleh end() bila tanda tangannya sah. Model kecil Updater di
+// bawah meniru aturan Updater.cpp 3.1.2: end(false) membuang hanya bila belum
+// lengkap; end() pada Updater lengkap = terpasang (dengan tanda tangan sah).
+struct UpdaterModel {
+  uint32_t size = 0, written = 0;
+  bool installed = false;
+  void begin(uint32_t s) { size = s; written = 0; }
+  void write(uint32_t n) { written += n; }
+  void end(bool evenIfRemaining) {
+    if (written != size && !evenIfRemaining) { size = 0; return; }  // dibuang
+    installed = true;  // tanda tangan dianggap sah: program terpasang
+  }
+};
+
+inline bool runDownload(const char *servedSha, bool stampInImage, UpdaterModel &updater) {
+  CheckInReply offer;
+  CHECK(parseCheckInReply(fullReply().c_str(), offer));
+  DownloadSession d;
+  startDownloadSession(d, offer, SOLARTANK_UPDATE_CHUNK_BYTES);
+  updater.begin(offer.updateSize);
+  while (!downloadComplete(d)) {
+    uint32_t n = nextChunkLength(d);
+    if (isFinalChunk(d, n)) {
+      const char *failure = finalCheckFailure(servedSha, offer.updateSha256, stampInImage);
+      if (failure != nullptr) {
+        updater.end(false);  // abortDownload: belum lengkap -> dibuang
+        return false;
+      }
+    }
+    updater.write(n);
+    recordChunkOk(d, n);
+  }
+  updater.end(false);  // finishDownload memanggil end() (tanda tangan)
+  return true;
+}
+
+inline void testFinalChecksBeforeLastWrite() {
+  UpdaterModel good;
+  CHECK(runDownload(GOOD_SHA, true, good));
+  CHECK(good.installed);
+
+  // Program asing (cap untuk alat lain) bertanda tangan sah: TIDAK terpasang.
+  UpdaterModel foreign;
+  CHECK(!runDownload(GOOD_SHA, false, foreign));
+  CHECK(!foreign.installed);
+
+  // Isi unduhan tidak sama dengan SHA-256 yang diharapkan: TIDAK terpasang.
+  UpdaterModel corrupted;
+  CHECK(!runDownload("ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", true, corrupted));
+  CHECK(!corrupted.installed);
+
+  // Urutan naif (tulis semua byte, baru periksa, lalu end(false)) memasang
+  // program asing: inilah yang dicegah isFinalChunk().
+  UpdaterModel naive;
+  naive.begin(450000);
+  naive.write(450000);
+  naive.end(false);
+  CHECK(naive.installed);
+
+  CHECK_EQ(std::string(finalCheckFailure(GOOD_SHA, "x", true)), std::string("sha256"));
+  CHECK_EQ(std::string(finalCheckFailure(GOOD_SHA, GOOD_SHA, false)), std::string("target"));
+  CHECK(finalCheckFailure(GOOD_SHA, GOOD_SHA, true) == nullptr);
+}
+
 inline void testUpdateNote() {
   UpdateNote note = {NOTE_FAILED, "upd_abcdefgh", "signature"};
   char text[128];
@@ -372,6 +438,14 @@ inline void testUpdateNote() {
   CHECK_EQ(parseUpdateNote("update_id=upd_abcdefgh\nstate=lain\n").state, NOTE_NONE);
 }
 
+inline void testDuplicateReplyKeys() {
+  CheckInReply reply;
+  // Sama dengan server: kunci yang dikenal tidak boleh muncul dua kali.
+  CHECK(!parseCheckInReply("ftm_check_in=1\ncheck_in_sec=3600\ncheck_in_sec=60\n", reply));
+  CHECK(!parseCheckInReply((fullReply() + "update_size=1\n").c_str(), reply));
+  CHECK(parseCheckInReply("ftm_check_in=1\nlain=1\nlain=2\n", reply));  // kunci tak dikenal diabaikan
+}
+
 inline void runAll() {
   testSettingsLimitsMatchServer();
   testSettingsFileWithRemoteFields();
@@ -384,6 +458,8 @@ inline void runAll() {
   testUpdateDecision();
   testDownloadSession();
   testUpdateNote();
+  testFinalChecksBeforeLastWrite();
+  testDuplicateReplyKeys();
 }
 
 }  // namespace remotetests

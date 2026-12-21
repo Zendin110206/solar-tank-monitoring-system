@@ -139,6 +139,10 @@ const char SETTINGS_PATH[] = "/ftm-settings.txt";
 ftm::TankGeometry tank;
 ftm::DeviceSettings compiledSettings;  // nilai dari kompilasi
 ftm::DeviceSettings activeSettings;    // nilai yang sedang dipakai
+// Nilai yang tersimpan di LittleFS. Setelan jarak jauh disimpan di atas nilai
+// ini, bukan di atas activeSettings, supaya perubahan serial yang belum di-SAVE
+// (misalnya alamat server sementara) tidak ikut tersimpan.
+ftm::DeviceSettings savedSettings;
 bool storageReady = false;
 
 ftm::ReportPolicyConfig policyConfig;
@@ -229,6 +233,7 @@ void applySettingsToPolicy() {
 
 void loadSettings() {
   activeSettings = compiledSettings;
+  savedSettings = compiledSettings;
   storageReady = LittleFS.begin();
   if (!storageReady) {
     Serial.println(F("LittleFS tidak siap. Memakai pengaturan dari kompilasi."));
@@ -244,6 +249,7 @@ void loadSettings() {
   text[length] = '\0';
 
   if (ftm::parseSettingsText(text, activeSettings)) {
+    savedSettings = activeSettings;
     Serial.println(F("Pengaturan tersimpan dimuat dari LittleFS."));
   } else {
     Serial.println(F("Pengaturan tersimpan rusak atau di luar batas. Memakai nilai kompilasi."));
@@ -262,11 +268,16 @@ bool saveSettingsValue(const ftm::DeviceSettings &settings) {
   return written == strlen(text);
 }
 
-bool saveSettings() { return saveSettingsValue(activeSettings); }
+bool saveSettings() {
+  if (!saveSettingsValue(activeSettings)) return false;
+  savedSettings = activeSettings;
+  return true;
+}
 
 void resetSettings() {
   if (storageReady && LittleFS.exists(SETTINGS_PATH)) LittleFS.remove(SETTINGS_PATH);
   activeSettings = compiledSettings;
+  savedSettings = compiledSettings;
   applySettingsToPolicy();
 }
 

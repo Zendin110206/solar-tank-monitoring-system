@@ -274,6 +274,7 @@ inline bool parseCheckInReply(const char *text, CheckInReply &out) {
   bool marker = false;
   uint8_t configFields = 0, updateFields = 0;
   bool configIdSeen = false, updateIdSeen = false;
+  uint32_t seenKeys = 0;  // kunci yang dikenal tidak boleh dobel (sama dengan server)
 
   const char *line = text;
   while (*line) {
@@ -292,6 +293,15 @@ inline bool parseCheckInReply(const char *text, CheckInReply &out) {
       const char *key = buffer;
       const char *value = equals + 1;
       uint32_t number = 0;
+      static const char *const KNOWN_KEYS[] = {
+        "ftm_check_in", "check_in_sec", "config_id", "sample_sec", "heartbeat_sec", "change_percent",
+        "update_id", "update_release", "update_size", "update_sha256", "update_profile", "update_device",
+        "update_chunk"};
+      for (uint32_t k = 0; k < sizeof(KNOWN_KEYS) / sizeof(KNOWN_KEYS[0]); k++) {
+        if (strcmp(key, KNOWN_KEYS[k]) != 0) continue;
+        if (seenKeys & (1UL << k)) return false;
+        seenKeys |= 1UL << k;
+      }
 
       if (strcmp(key, "ftm_check_in") == 0) {
         marker = strcmp(value, "1") == 0;
@@ -559,6 +569,23 @@ inline uint32_t nextChunkLength(const DownloadSession &d) {
 }
 
 inline bool downloadComplete(const DownloadSession &d) { return d.active && d.offset == d.size; }
+
+// true = potongan ini berisi byte terakhir program. SHA-256 dan cap target
+// HARUS diperiksa sebelum potongan ini ditulis ke Updater: Updater yang belum
+// menerima semua byte selalu dibuang oleh Update.end(false), tetapi Updater
+// yang sudah lengkap dipasang oleh Update.end() bila tanda tangannya sah
+// (Updater.cpp core 3.1.2), walau program itu bukan untuk alat ini.
+inline bool isFinalChunk(const DownloadSession &d, uint32_t length) {
+  return d.active && d.offset + length == d.size;
+}
+
+// Kode alasan bila pemeriksaan akhir gagal, atau nullptr bila lolos.
+inline const char *finalCheckFailure(const char *computedSha256Hex, const char *expectedSha256Hex,
+                                     bool stampFound) {
+  if (strcmp(computedSha256Hex, expectedSha256Hex) != 0) return "sha256";
+  if (!stampFound) return "target";
+  return nullptr;
+}
 
 // true = potongan diterima utuh dan boleh ditulis.
 inline void recordChunkOk(DownloadSession &d, uint32_t length) {

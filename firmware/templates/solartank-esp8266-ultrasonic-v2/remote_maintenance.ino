@@ -22,6 +22,11 @@ const size_t CHECK_IN_REPLY_MAX_BYTES = 2048;
 // Waktu tulis flash dan hitung SHA-256 satu potongan, disisihkan dari batas
 // membaca isi supaya satu potongan tetap muat dalam batas satu kiriman.
 const uint32_t CHUNK_FLASH_ALLOWANCE_MS = 500;
+const uint32_t FINAL_CHECK_ALLOWANCE_MS = 1500;
+// Batas membaca satu potongan paling sedikit ini, berapa pun batas langkah HTTP.
+const uint32_t CHUNK_MIN_READ_MS = 500;
+static_assert(SOLARTANK_HTTP_STEP_TIMEOUT_MS >= CHUNK_FLASH_ALLOWANCE_MS + FINAL_CHECK_ALLOWANCE_MS + CHUNK_MIN_READ_MS,
+              "Pemeliharaan jarak jauh butuh SOLARTANK_HTTP_STEP_TIMEOUT_MS minimal 2500.");
 // Buffer Updater satu sektor flash (4 KB) dipesan saat pembaruan dimulai.
 const uint32_t UPDATER_BUFFER_BYTES = 4096;
 
@@ -122,14 +127,21 @@ void buildCheckInReport(char *out, size_t outSize) {
 }
 
 // Setelan dari server: periksa, SIMPAN, baru pakai. Gagal simpan = tolak.
+// Yang disimpan = nilai tersimpan + tiga setelan baru; yang dipakai = nilai
+// berjalan + tiga setelan baru (alamat server dan lainnya tidak disentuh).
 void applyConfigFromReply(const ftm::CheckInReply &reply) {
   ftm::DeviceSettings next;
-  ftm::RemoteConfigPlan plan = ftm::planRemoteConfig(activeSettings, reply, next);
-  if (plan == ftm::REMOTE_CONFIG_NONE) return;
+  ftm::RemoteConfigPlan plan = ftm::planRemoteConfig(savedSettings, reply, next);
+  if (plan == ftm::REMOTE_CONFIG_NONE) return;  // tidak ada, atau sudah tersimpan
 
   if (plan == ftm::REMOTE_CONFIG_APPLY && saveSettingsValue(next)) {
+    savedSettings = next;
     bool sampleChanged = next.sampleIntervalMs != activeSettings.sampleIntervalMs;
-    activeSettings = next;
+    activeSettings.sampleIntervalMs = next.sampleIntervalMs;
+    activeSettings.heartbeatIntervalMs = next.heartbeatIntervalMs;
+    activeSettings.changePercentTenths = next.changePercentTenths;
+    activeSettings.changeThresholdLiter = next.changeThresholdLiter;
+    strcpy(activeSettings.appliedConfigId, next.appliedConfigId);
     applySettingsToPolicy();
     if (sampleChanged) ftm::resetSampleSchedule(sampleSchedule);
     rejectedConfigId[0] = '\0';
@@ -145,7 +157,7 @@ void applyConfigFromReply(const ftm::CheckInReply &reply) {
 }
 
 void handleCheckInReply(const char *text) {
-  ftm::CheckInReply reply;
+  static ftm::CheckInReply reply;  // statis: tumpukan ESP8266 hanya 4 KB
   if (!ftm::parseCheckInReply(text, reply)) {
     Serial.println(F("Jawaban check-in tidak bisa dibaca. Dicoba lagi nanti."));
     ftm::recordCheckIn(checkInSchedule, millis(), false);
@@ -163,13 +175,18 @@ void handleCheckInReply(const char *text) {
   if (reply.hasUpdate && !download.active) startDownload(reply);
 }
 
+bool checkInFailed() {
+  ftm::recordCheckIn(checkInSchedule, millis(), false);  // jeda 5, 10, 20, 40, 60 menit
+  return false;
+}
+
 bool checkInOnce(ftm::ConnectionMode mode, uint32_t epochNow) {
   char url[ftm::API_URL_MAX_LENGTH + 32];
-  if (!ftm::buildMaintenanceUrl(activeSettings.apiUrl, CHECK_IN_PATH, url, sizeof(url))) return false;
-  if (!resolveServerHost()) return false;
+  if (!ftm::buildMaintenanceUrl(activeSettings.apiUrl, CHECK_IN_PATH, url, sizeof(url))) return checkInFailed();
+  if (!resolveServerHost()) return checkInFailed();
   char report[512];
   buildCheckInReport(report, sizeof(report));
-  if (report[0] == '\0') return false;
+  if (report[0] == '\0') return checkInFailed();
 
   HTTPClient http;
   int code = -1;
@@ -178,19 +195,23 @@ bool checkInOnce(ftm::ConnectionMode mode, uint32_t epochNow) {
     printLabConnectionWarning(mode);
     WiFiClient client;
     code = maintenanceRequest(client, url, report, http);
-    if (code == 200 && http.getSize() <= (int)CHECK_IN_REPLY_MAX_BYTES) body = http.getString();
+    if (code == 200 && http.getSize() > 0 && http.getSize() <= (int)CHECK_IN_REPLY_MAX_BYTES)
+      body = http.getString();
     http.end();
   } else {
     if (mode == ftm::CONNECTION_HTTPS_INSECURE_LAB) printLabConnectionWarning(mode);
     BearSSL::WiFiClientSecure client;
     if (!httpsConnection.prepare(client, url, mode == ftm::CONNECTION_HTTPS_VERIFIED, epochNow,
                                  SOLARTANK_HTTP_STEP_TIMEOUT_MS)) {
-      return false;
+      return checkInFailed();
     }
     code = maintenanceRequest(client, url, report, http);
-    if (code == 200 && http.getSize() <= (int)CHECK_IN_REPLY_MAX_BYTES) body = http.getString();
+    // Jawaban wajib ber-Content-Length dan kecil, supaya tidak pernah dibaca tanpa batas.
+    if (code == 200 && http.getSize() > 0 && http.getSize() <= (int)CHECK_IN_REPLY_MAX_BYTES)
+      body = http.getString();
     http.end();
-    httpsConnection.finish(code == 200);
+    // Hanya galat sambungan yang membuat ukuran rekaman TLS ditanyakan lagi.
+    httpsConnection.finish(code > 0);
   }
 
   Serial.print(F("Check-in -> "));
@@ -211,13 +232,23 @@ void freeChunkBuffer() {
   }
 }
 
-// Batal aman: Update.end() tanpa semua byte hanya mengosongkan Updater; program
-// lama tetap dipakai.
+// Batal aman: Update.end(false) pada Updater yang BELUM menerima semua byte
+// hanya mengosongkannya; program lama tetap dipakai. Pemeriksaan akhir dibuat
+// sebelum byte terakhir ditulis (isFinalChunk), jadi Updater yang sudah
+// lengkap tidak pernah sampai ke sini. Bila tetap terjadi, end() TIDAK
+// dipanggil (end() akan memasangnya) dan alat menyala ulang: tanpa end(),
+// perintah pasang tidak pernah ditulis dan program lama yang menyala.
 void abortDownload(const char *reason) {
-  if (Update.isRunning()) Update.end(false);
+  bool complete = Update.isRunning() && Update.isFinished();
+  if (Update.isRunning() && !complete) Update.end(false);
   freeChunkBuffer();
   download.active = false;
   recordUpdateFailure(download.updateId, reason);
+  if (complete) {
+    Serial.println(F("Program lengkap ditolak sebelum dipasang. Alat menyala ulang dengan program lama."));
+    delay(200);
+    ESP.restart();
+  }
 }
 
 void startDownload(const ftm::CheckInReply &offer) {
@@ -234,7 +265,9 @@ void startDownload(const ftm::CheckInReply &offer) {
                                 (uint32_t)ESP.getFreeHeap(),
                                 (uint32_t)ESP.getMaxFreeBlockSize(),
                                 tlsNeed + chunk + UPDATER_BUFFER_BYTES + SOLARTANK_TLS_HEAP_RESERVE_BYTES,
-                                chunk,
+                                // Blok terbesar: buffer potongan, dan juga buffer terima TLS
+                                // yang masih harus muat setelah potongan dipesan.
+                                chunk > plan.receiveBytes ? chunk : (uint32_t)plan.receiveBytes,
                                 retryState.consecutiveFailures};
   ftm::UpdateRefusal refusal = ftm::decideUpdateStart(offer, env);
   if (refusal == ftm::UPDATE_REFUSE_NETWORK) {
@@ -263,6 +296,15 @@ void startDownload(const ftm::CheckInReply &offer) {
     recordUpdateFailure(offer.updateId, "begin");
     return;
   }
+  // Setelah buffer potongan dan buffer Updater dipesan, koneksi TLS (kiriman
+  // bacaan dan potongan) masih harus muat. Bila tidak, batal sekarang.
+  if (mode != ftm::CONNECTION_HTTP_LAB &&
+      ESP.getMaxFreeBlockSize() < plan.receiveBytes + SOLARTANK_TLS_HEAP_RESERVE_BYTES) {
+    Update.end(false);
+    freeChunkBuffer();
+    recordUpdateFailure(offer.updateId, "heap");
+    return;
+  }
 
   ftm::startDownloadSession(download, offer, chunk);
   strcpy(downloadSha256, offer.updateSha256);
@@ -279,21 +321,19 @@ void startDownload(const ftm::CheckInReply &offer) {
   Serial.println(F(" B, satu potongan per siklus ukur yang tidak mengirim bacaan."));
 }
 
-void finishDownload() {
+// SHA-256 seluruh program (sampai potongan yang sedang diperiksa) dan cap target.
+// br_sha256_out tidak mengubah hitungan berjalan.
+const char *checkDownloadedImage() {
   uint8_t digest[32];
   br_sha256_out(&downloadHash, digest);
   char hex[ftm::MAINT_SHA256_HEX + 1];
   for (int i = 0; i < 32; i++) snprintf(hex + i * 2, 3, "%02x", digest[i]);
-  freeChunkBuffer();
+  return ftm::finalCheckFailure(hex, downloadSha256, downloadStamp.found);
+}
 
-  if (strcmp(hex, downloadSha256) != 0) {
-    abortDownload("sha256");
-    return;
-  }
-  if (!downloadStamp.found) {
-    abortDownload("target");
-    return;
-  }
+// Semua byte sudah ditulis dan sudah lolos SHA-256 + cap target.
+void finishDownload() {
+  freeChunkBuffer();
   // Update.end() memeriksa tanda tangan dengan public.key yang dikompilasi.
   if (!Update.end()) {
     download.active = false;
@@ -314,9 +354,9 @@ void finishDownload() {
 
 // Satu potongan: diterima UTUH ke memori dulu, baru dihitung dan ditulis.
 template <typename ClientType>
-bool fetchChunkWithClient(ClientType &client, const char *url, uint32_t length) {
+bool fetchChunkWithClient(ClientType &client, const char *url, uint32_t length, int &code) {
   HTTPClient http;
-  int code = maintenanceRequest(client, url, nullptr, http);
+  code = maintenanceRequest(client, url, nullptr, http);
   if (code != 200 || http.getSize() != (int)length) {
     Serial.print(F("Potongan -> "));
     Serial.println(code);
@@ -328,7 +368,13 @@ bool fetchChunkWithClient(ClientType &client, const char *url, uint32_t length) 
   WiFiClient *stream = http.getStreamPtr();
   uint32_t received = 0;
   unsigned long startMs = millis();
-  const uint32_t limitMs = SOLARTANK_HTTP_STEP_TIMEOUT_MS - CHUNK_FLASH_ALLOWANCE_MS;
+  // Potongan terakhir juga menyisakan waktu untuk Update.end() (hitung ulang
+  // isi flash dan periksa tanda tangan RSA).
+  const uint32_t reserveMs =
+    CHUNK_FLASH_ALLOWANCE_MS + (ftm::isFinalChunk(download, length) ? FINAL_CHECK_ALLOWANCE_MS : 0);
+  const uint32_t limitMs = SOLARTANK_HTTP_STEP_TIMEOUT_MS > reserveMs + CHUNK_MIN_READ_MS
+                             ? SOLARTANK_HTTP_STEP_TIMEOUT_MS - reserveMs
+                             : CHUNK_MIN_READ_MS;
   while (received < length && millis() - startMs < limitMs) {
     size_t available = stream->available();
     if (available == 0) {
@@ -354,10 +400,11 @@ bool downloadChunkOnce(ftm::ConnectionMode mode, uint32_t epochNow) {
   if (!resolveServerHost()) return false;
 
   bool ok = false;
+  int code = -1;
   if (mode == ftm::CONNECTION_HTTP_LAB) {
     printLabConnectionWarning(mode);
     WiFiClient client;
-    ok = fetchChunkWithClient(client, url, length);
+    ok = fetchChunkWithClient(client, url, length, code);
   } else {
     if (mode == ftm::CONNECTION_HTTPS_INSECURE_LAB) printLabConnectionWarning(mode);
     BearSSL::WiFiClientSecure client;
@@ -365,13 +412,22 @@ bool downloadChunkOnce(ftm::ConnectionMode mode, uint32_t epochNow) {
                                  SOLARTANK_HTTP_STEP_TIMEOUT_MS)) {
       return false;
     }
-    ok = fetchChunkWithClient(client, url, length);
-    httpsConnection.finish(ok);
+    ok = fetchChunkWithClient(client, url, length, code);
+    // Hanya galat sambungan yang membuat ukuran rekaman TLS ditanyakan lagi.
+    httpsConnection.finish(code > 0);
   }
   if (!ok) return false;
 
   br_sha256_update(&downloadHash, chunkBuffer, length);
   ftm::feedStampMatcher(downloadStamp, chunkBuffer, length);
+  // Byte terakhir hanya ditulis setelah SHA-256 dan cap target cocok.
+  if (ftm::isFinalChunk(download, length)) {
+    const char *failure = checkDownloadedImage();
+    if (failure != nullptr) {
+      abortDownload(failure);
+      return true;  // jaringan sendiri berhasil
+    }
+  }
   if (Update.write(chunkBuffer, length) != length) {
     abortDownload("write");
     return true;  // jaringan sendiri berhasil

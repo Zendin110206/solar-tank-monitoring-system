@@ -615,7 +615,7 @@ dilaporkan):
 
 Alur unduhan:
 
-- Unduhan berjalan **satu potongan 8 KB per siklus kosong**. Program 528 KB butuh sekitar 65
+- Unduhan berjalan **satu potongan 8 KB per siklus kosong**. Program 529 KB butuh sekitar 65
   potongan, kira-kira 30 menit (simulasi).
 - Setiap potongan diterima utuh ke memori dulu, baru dihitung SHA-256-nya, dicari capnya, dan
   ditulis ke flash. Potongan yang terputus tidak pernah tertulis setengah.
@@ -624,11 +624,20 @@ Alur unduhan:
 - Selama jaringan tidak memenuhi syarat (misalnya server mati), alat tidak meminta potongan, lalu
   melanjutkan setelah jaringan pulih.
 
-Setelah byte terakhir, program baru dipasang hanya bila tiga pemeriksaan ini lolos:
+Program baru dipasang hanya bila tiga pemeriksaan ini lolos:
 
 1. SHA-256 seluruh program sama dengan `update_sha256`.
 2. Cap target untuk **alat ini** dan versi itu ditemukan di dalam program.
 3. `Update.end()` di core ESP8266 mencocokkan tanda tangan dengan `public.key` yang dikompilasi.
+
+Pemeriksaan 1 dan 2 dilakukan **sebelum potongan terakhir ditulis** ke flash. Alasannya ada di
+`Updater.cpp` core 3.1.2:
+
+- Updater yang belum menerima semua byte selalu dibuang oleh `Update.end(false)`.
+- Updater yang sudah lengkap justru dipasang, bila tanda tangannya sah, walaupun programnya
+  bukan untuk alat ini.
+
+Jadi program yang gagal di pemeriksaan 1 atau 2 dibuang selagi byte terakhirnya belum ditulis.
 
 Bila semuanya lolos, alat menyala ulang dengan program baru. Pembaruan baru dianggap **berhasil**
 di server ketika check-in program baru melaporkan versi target.
@@ -649,19 +658,22 @@ pernah ada pembaruan yang diulang tanpa akhir.
 | `SOLARTANK_LOCAL_OTA_ENABLED`   | 1         | 0 = tidak ada OTA lokal (ArduinoOTA) walau ada `public.key`; paket dashboard memakai 0 |
 | `SOLARTANK_UPDATE_CHUNK_BYTES`  | 8192      | ukuran potongan unduhan (1024–16384)                                                   |
 
+Pemeliharaan jarak jauh butuh `SOLARTANK_HTTP_STEP_TIMEOUT_MS` minimal 2500 (bawaan 5000): kompilasi
+ditolak bila lebih kecil, supaya potongan terakhir tetap punya waktu baca dan waktu pemeriksaan.
+
 ### Memori dan flash (kompilasi `esp8266:esp8266:nodemcuv2`, konfigurasi contoh)
 
-| Ukuran                             | Sebelum (d76e98b) | Sesudah   | Selisih  |
-| ---------------------------------- | ----------------- | --------- | -------- |
-| RAM global, dengan `public.key`    | 34.080 B          | 35.848 B  | +1.768 B |
-| IRAM, dengan `public.key`          | 61.339 B          | 61.339 B  | 0        |
-| Kode di flash, dengan `public.key` | 478.376 B         | 488.032 B | +9.656 B |
-| RAM global, tanpa `public.key`     | 33.192 B          | 34.976 B  | +1.784 B |
-| Kode di flash, tanpa `public.key`  | 470.604 B         | 480.180 B | +9.576 B |
+| Ukuran                             | Sebelum (d76e98b) | Sesudah   | Selisih   |
+| ---------------------------------- | ----------------- | --------- | --------- |
+| RAM global, dengan `public.key`    | 34.080 B          | 36.540 B  | +2.460 B  |
+| IRAM, dengan `public.key`          | 61.339 B          | 61.339 B  | 0         |
+| Kode di flash, dengan `public.key` | 478.376 B         | 488.644 B | +10.268 B |
+| RAM global, tanpa `public.key`     | 33.192 B          | 35.668 B  | +2.476 B  |
+| Kode di flash, tanpa `public.key`  | 470.604 B         | 480.792 B | +10.188 B |
 
 Tata letak flash bawaan nodemcuv2 adalah **4M2M**: 2 MiB untuk program dan 2 MiB untuk LittleFS.
 
-- Program dengan `public.key` berukuran 528.224 B, atau 528.484 B sesudah ditandatangani.
+- Program dengan `public.key` berukuran 528.896 B, atau 529.156 B sesudah ditandatangani.
 - Ruang kosong untuk program baru (rumus `ESP.getFreeSketchSpace()` di core 3.1.2) sekitar
   1.564.672 B.
 - Jadi program sebesar ini **muat** (dicetak `pnpm firmware:compile`).

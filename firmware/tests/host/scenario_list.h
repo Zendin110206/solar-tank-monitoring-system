@@ -151,11 +151,11 @@ inline std::vector<Scenario> buildScenarios(const ftm::TankGeometry &tank) {
   n.accessPointDown = [](uint32_t t) { return within(t, hours(4.0f), hours(4.0f)) && (t % 180000UL) >= 120000UL; };
   n.expectChange = n.networkTrouble = true;
 
-  // Pembaruan program 528 KB (ukuran program v2 dengan kunci publik, bertanda tangan) ditawarkan
+  // Pembaruan program 529 KB (ukuran program v2 dengan kunci publik, bertanda tangan) ditawarkan
   // di jam ke-2; tangki diisi ulang saat unduhan berjalan.
-  Scenario &o = add("o", "pembaruan program 528 KB, isi ulang saat mengunduh", refillAt(hours(2.0f) + 5 * MINUTE_MS, base, cap));
+  Scenario &o = add("o", "pembaruan program 529 KB, isi ulang saat mengunduh", refillAt(hours(2.0f) + 5 * MINUTE_MS, base, cap));
   o.updateOfferAtMs = hours(2.0f);
-  o.updateBytes = 528484;
+  o.updateBytes = 529156;
   o.expectChange = true;
 
   // Server mati 10 menit di tengah unduhan: selama server mati alat tidak
@@ -164,7 +164,7 @@ inline std::vector<Scenario> buildScenarios(const ftm::TankGeometry &tank) {
   // potongan gagal berturut-turut diuji di remote_maintenance_tests.h.
   Scenario &q = add("p", "pembaruan program, server mati 10 menit di tengah unduhan", [=](uint32_t) { return base; });
   q.updateOfferAtMs = hours(2.0f);
-  q.updateBytes = 528484;
+  q.updateBytes = 529156;
   q.server = serverDuring(hours(2.0f) + 6 * MINUTE_MS, 10 * MINUTE_MS, SERVER_UNREACHABLE);
   q.networkTrouble = true;
   return list;
