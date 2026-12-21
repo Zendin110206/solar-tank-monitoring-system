@@ -31,7 +31,9 @@ export {
 
 const DEFAULT_MAX_BYTES = 1024 * 1024;
 const MIN_MAX_BYTES = 64 * 1024;
-const LIMIT_MAX_BYTES = 4 * 1024 * 1024;
+// Paling besar 1 MiB: sama dengan batas rute unggah di relay web
+// (apps/web/src/backend/relay.ts). Program v2 sekitar 525 KB.
+const LIMIT_MAX_BYTES = 1024 * 1024;
 const SIGNATURE_LENGTH_BYTES = 4;
 // Byte pertama image aplikasi ESP8266 (format esptool).
 const ESP_IMAGE_MAGIC = 0xe9;
@@ -57,7 +59,7 @@ export function getFirmwareImageMaxBytes(): number {
     value > LIMIT_MAX_BYTES
   ) {
     throw new FirmwareImageError(
-      "FTM_FIRMWARE_IMAGE_MAX_BYTES harus 65536 sampai 4194304.",
+      "FTM_FIRMWARE_IMAGE_MAX_BYTES harus 65536 sampai 1048576.",
     );
   }
   return value;

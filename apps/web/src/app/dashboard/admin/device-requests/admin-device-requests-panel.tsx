@@ -37,7 +37,7 @@ type AdminDeviceRequestsPanelProps = {
   firmwareTemplates: MonitoringFirmwareTemplate[];
   hardwareProfiles: MonitoringHardwareProfile[];
   isMysqlEnabled: boolean;
-  remoteMaintenance: RemoteMaintenanceOverview;
+  remoteMaintenance: RemoteMaintenanceOverview | null;
   totalRequestCount: number;
 };
 
@@ -187,7 +187,7 @@ function RequestDetailModal({
   maintenanceStatus,
   onClose,
   profile,
-  remoteOtaServerReady,
+  remoteMaintenance,
   request,
 }: {
   csrfToken: string;
@@ -196,7 +196,7 @@ function RequestDetailModal({
   maintenanceStatus: RemoteMaintenanceDeviceStatus | undefined;
   onClose: () => void;
   profile: MonitoringHardwareProfile | undefined;
-  remoteOtaServerReady: boolean;
+  remoteMaintenance: RemoteMaintenanceOverview | null;
   request: MonitoringDeviceRequest;
 }) {
   const canReview = request.status === "pending_admin_review";
@@ -389,7 +389,7 @@ function RequestDetailModal({
               {request.status === "active" ? (
                 <RemoteMaintenanceSection
                   csrfToken={csrfToken}
-                  remoteOtaServerReady={remoteOtaServerReady}
+                  overview={remoteMaintenance}
                   status={maintenanceStatus}
                 />
               ) : null}
@@ -521,7 +521,12 @@ export function AdminDeviceRequestsPanel({
 }: AdminDeviceRequestsPanelProps) {
   const maintenanceByRequestId = useMemo(
     () =>
-      new Map(remoteMaintenance.devices.map((item) => [item.requestId, item])),
+      new Map(
+        (remoteMaintenance?.devices ?? []).map((item) => [
+          item.requestId,
+          item,
+        ]),
+      ),
     [remoteMaintenance],
   );
   const [activeRequestId, setActiveRequestId] = useState<string | null>(null);
@@ -661,7 +666,7 @@ export function AdminDeviceRequestsPanel({
           maintenanceStatus={maintenanceByRequestId.get(activeRequest.id)}
           onClose={() => setActiveRequestId(null)}
           profile={profileById.get(activeRequest.hardwareProfileId)}
-          remoteOtaServerReady={remoteMaintenance.remoteOtaServerReady}
+          remoteMaintenance={remoteMaintenance}
           request={activeRequest}
         />
       ) : null}

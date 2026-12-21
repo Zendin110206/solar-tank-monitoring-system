@@ -1068,7 +1068,7 @@ export async function listRemoteMaintenanceStatusFromMysql(): Promise<RemoteMain
     `,
   );
   if (devices.length === 0) {
-    return { remoteOtaServerReady: serverOtaReady(), devices: [] };
+    return { ...serverOtaStatus(), devices: [] };
   }
   const deviceIds = devices.map((row) => row.device_id);
   const [configs] = await pool.query<RowDataPacket[]>(
@@ -1091,7 +1091,7 @@ export async function listRemoteMaintenanceStatusFromMysql(): Promise<RemoteMain
   );
 
   return {
-    remoteOtaServerReady: serverOtaReady(),
+    ...serverOtaStatus(),
     devices: devices.map((row) => {
       const config = configs.find((item) => item.device_id === row.device_id);
       const update = updates.find((item) => item.device_id === row.device_id);
@@ -1148,9 +1148,20 @@ export async function listRemoteMaintenanceStatusFromMysql(): Promise<RemoteMain
 }
 
 function serverOtaReady(): boolean {
+  return serverOtaStatus().remoteOtaServerReady;
+}
+
+function serverOtaStatus(): Pick<
+  RemoteMaintenanceOverview,
+  "remoteOtaServerReady" | "remoteOtaKeyStatus"
+> {
   try {
-    return getFirmwareSigningPublicKey() !== null;
+    const ready = getFirmwareSigningPublicKey() !== null;
+    return {
+      remoteOtaServerReady: ready,
+      remoteOtaKeyStatus: ready ? "ready" : "missing",
+    };
   } catch {
-    return false;
+    return { remoteOtaServerReady: false, remoteOtaKeyStatus: "invalid" };
   }
 }

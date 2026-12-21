@@ -13,6 +13,7 @@ import {
   describeMaintenanceReason,
   formatPercentTenths,
   type RemoteMaintenanceDeviceStatus,
+  type RemoteMaintenanceOverview,
   type RemoteSettings,
 } from "@/features/devices/domain/remote-maintenance";
 import { formatDateTimeOrDash } from "@/lib/format";
@@ -41,15 +42,20 @@ function Message({
   status: "idle" | "success" | "error";
   message: string;
 }) {
-  if (status === "idle" || !message) return null;
+  // Wilayah aria-live selalu ada supaya pesan baru dibacakan pembaca layar.
+  const hidden = status === "idle" || !message;
   return (
     <p
       aria-live="polite"
-      className={`text-xs font-semibold leading-5 ${
-        status === "success" ? "text-emerald-700" : "text-red-700"
-      }`}
+      className={
+        hidden
+          ? "sr-only"
+          : `text-xs font-semibold leading-5 ${
+              status === "success" ? "text-emerald-700" : "text-red-700"
+            }`
+      }
     >
-      {message}
+      {hidden ? "" : message}
     </p>
   );
 }
@@ -215,6 +221,7 @@ function RemoteConfigForm({
         Batas: ukur 5–300 detik, tanda hidup 30–600 detik dan tidak lebih pendek
         dari interval ukur, ambang 1–20 % kapasitas. Setelan dipakai setelah
         alat check-in (paling lama sekitar 1 jam) dan melapor memakainya.
+        Menyimpan lagi menggantikan setelan yang masih menunggu.
       </p>
       <FormButton
         icon={<Save className="size-4" aria-hidden="true" />}
@@ -386,14 +393,28 @@ function UploadImageForm({
 
 export function RemoteMaintenanceSection({
   csrfToken,
-  remoteOtaServerReady,
+  overview,
   status,
 }: {
   csrfToken: string;
-  remoteOtaServerReady: boolean;
+  overview: RemoteMaintenanceOverview | null;
   status: RemoteMaintenanceDeviceStatus | undefined;
 }) {
+  if (!overview) {
+    return (
+      <section className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-red-600">
+          Pemeliharaan jarak jauh
+        </p>
+        <p className="mt-2 text-sm leading-6 text-amber-800">
+          Data pemeliharaan jarak jauh belum bisa dimuat. Pastikan migrasi 011
+          sudah dijalankan di server, lalu muat ulang halaman.
+        </p>
+      </section>
+    );
+  }
   if (!status) return null;
+  const remoteOtaServerReady = overview.remoteOtaServerReady;
   const { reported, latestConfig, latestUpdate } = status;
   const updateActive =
     latestUpdate?.status === "pending" ||
@@ -404,7 +425,9 @@ export function RemoteMaintenanceSection({
     changePercentTenths: 30,
   };
   const uploadDisabledReason = !remoteOtaServerReady
-    ? "Pembaruan program jarak jauh belum aktif: kunci publik tanda tangan belum diatur di server. Setelan jarak jauh tetap bisa dipakai."
+    ? overview.remoteOtaKeyStatus === "invalid"
+      ? "Kunci publik tanda tangan di server salah format (FTM_FIRMWARE_SIGNING_PUBLIC_KEY). Pembaruan program jarak jauh mati sampai diperbaiki; setelan jarak jauh tetap bisa dipakai."
+      : "Pembaruan program jarak jauh belum aktif: kunci publik tanda tangan belum diatur di server. Setelan jarak jauh tetap bisa dipakai."
     : !reported
       ? "Alat belum pernah check-in. Pembaruan program bisa dikirim setelah alat dengan firmware v2 2.1.0 atau lebih baru melapor."
       : !reported.remoteOtaEnabled

@@ -111,21 +111,20 @@ export default async function AdminDeviceRequestsPage({
   const statusFilter = getRequestedStatus(params.status);
   const csrfToken = await createAdminActionCsrfToken(admin.sessionId);
   const isMysqlEnabled = (await getMonitoringStorageDriver()) === "mysql";
-  const [
-    requests,
-    hardwareProfiles,
-    firmwareTemplates,
-    firmwareStatuses,
-    remoteMaintenance,
-  ] = isMysqlEnabled
-    ? await Promise.all([
-        listDeviceRequestsForAdmin(),
-        listDeviceHardwareProfiles(),
-        listDeviceFirmwareTemplates(),
-        listDeviceFirmwareStatus(),
-        listRemoteMaintenanceStatus(),
-      ])
-    : [[], [], [], [], { remoteOtaServerReady: false, devices: [] }];
+  const [requests, hardwareProfiles, firmwareTemplates, firmwareStatuses] =
+    isMysqlEnabled
+      ? await Promise.all([
+          listDeviceRequestsForAdmin(),
+          listDeviceHardwareProfiles(),
+          listDeviceFirmwareTemplates(),
+          listDeviceFirmwareStatus(),
+        ])
+      : [[], [], [], []];
+  // Dimuat terpisah: bila gagal (misalnya migrasi 011 belum dijalankan),
+  // halaman pengajuan tetap bisa dipakai dan kartunya memberi tahu.
+  const remoteMaintenance = isMysqlEnabled
+    ? await listRemoteMaintenanceStatus().catch(() => null)
+    : null;
   const pendingCount = requests.filter(
     (request) => request.status === "pending_admin_review",
   ).length;

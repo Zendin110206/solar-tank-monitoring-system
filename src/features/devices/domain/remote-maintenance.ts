@@ -455,5 +455,7 @@ export type RemoteMaintenanceDeviceStatus = {
 
 export type RemoteMaintenanceOverview = {
   remoteOtaServerReady: boolean;
+  // "invalid" = FTM_FIRMWARE_SIGNING_PUBLIC_KEY diisi tetapi bukan kunci RSA PEM.
+  remoteOtaKeyStatus: "ready" | "missing" | "invalid";
   devices: RemoteMaintenanceDeviceStatus[];
 };
