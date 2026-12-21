@@ -554,6 +554,11 @@ Server menjawab `ftm_check_in=1`, `check_in_sec`, lalu bila ada: setelan baru (`
 `update_chunk`). Jawaban yang rusak atau tidak lengkap ditolak seluruhnya: alat tidak memakai
 setelan atau pembaruan setengah.
 
+Jawaban server dibaca ke penampung yang dibatasi ukuran (1 KB untuk check-in, tepat satu potongan
+untuk unduhan) dan waktu (satu batas langkah HTTP), lewat pembaca HTTPClient yang juga mengerti
+jawaban _chunked_. Server Next.js tidak selalu mengirim Content-Length, jadi alat tidak bergantung
+padanya, dan jawaban tetap tidak pernah dibaca tanpa batas.
+
 Kiriman bacaan selalu didahulukan. Check-in dan potongan unduhan hanya memakai siklus ukur yang
 **tidak** mengirim bacaan, dengan syarat yang sama dengan kiriman bacaan:
 
@@ -667,13 +672,13 @@ ditolak bila lebih kecil, supaya potongan terakhir tetap punya waktu baca dan wa
 | ---------------------------------- | ----------------- | --------- | --------- |
 | RAM global, dengan `public.key`    | 34.080 B          | 36.540 B  | +2.460 B  |
 | IRAM, dengan `public.key`          | 61.339 B          | 61.339 B  | 0         |
-| Kode di flash, dengan `public.key` | 478.376 B         | 488.644 B | +10.268 B |
+| Kode di flash, dengan `public.key` | 478.376 B         | 488.532 B | +10.156 B |
 | RAM global, tanpa `public.key`     | 33.192 B          | 35.668 B  | +2.476 B  |
-| Kode di flash, tanpa `public.key`  | 470.604 B         | 480.792 B | +10.188 B |
+| Kode di flash, tanpa `public.key`  | 470.604 B         | 480.664 B | +10.088 B |
 
 Tata letak flash bawaan nodemcuv2 adalah **4M2M**: 2 MiB untuk program dan 2 MiB untuk LittleFS.
 
-- Program dengan `public.key` berukuran 528.896 B, atau 529.156 B sesudah ditandatangani.
+- Program dengan `public.key` berukuran 528.784 B, atau 529.044 B sesudah ditandatangani.
 - Ruang kosong untuk program baru (rumus `ESP.getFreeSketchSpace()` di core 3.1.2) sekitar
   1.564.672 B.
 - Jadi program sebesar ini **muat** (dicetak `pnpm firmware:compile`).

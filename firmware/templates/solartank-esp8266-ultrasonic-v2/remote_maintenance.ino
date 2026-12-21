@@ -18,7 +18,8 @@
 const char CHECK_IN_PATH[] = "/api/device-maintenance/check-in";
 const char FIRMWARE_PATH[] = "/api/device-maintenance/firmware";
 const char UPDATE_NOTE_PATH[] = "/ftm-update.txt";
-const size_t CHECK_IN_REPLY_MAX_BYTES = 2048;
+// Jawaban check-in terbesar: setelan + tawaran pembaruan, sekitar 450 B.
+const size_t CHECK_IN_REPLY_MAX_BYTES = 1024;
 // Waktu tulis flash dan hitung SHA-256 satu potongan, disisihkan dari batas
 // membaca isi supaya satu potongan tetap muat dalam batas satu kiriman.
 const uint32_t CHUNK_FLASH_ALLOWANCE_MS = 500;
@@ -92,6 +93,45 @@ void recordUpdateFailure(const char *updateId, const char *reason) {
 }
 
 /* ===================== Koneksi ===================== */
+// Penampung jawaban dengan batas ukuran DAN batas waktu. Dipakai dengan
+// HTTPClient::writeToPrint(), yang juga membaca jawaban "chunked" (server
+// Next.js tidak selalu mengirim Content-Length). Begitu penuh atau lewat
+// waktu, write() mengembalikan 0 sehingga pembacaan berhenti dengan galat:
+// jawaban tidak pernah dibaca tanpa batas.
+class BoundedSink : public Print {
+ public:
+  BoundedSink(uint8_t *buffer, size_t capacity, uint32_t limitMs)
+      : buffer_(buffer), capacity_(capacity), limitMs_(limitMs), startMs_(millis()) {}
+  size_t write(uint8_t c) override {
+    if (length_ >= capacity_ || millis() - startMs_ >= limitMs_) return 0;
+    buffer_[length_++] = c;
+    return 1;
+  }
+  size_t write(const uint8_t *data, size_t size) override {
+    size_t n = 0;
+    while (n < size && write(data[n]) == 1) n++;
+    return n;
+  }
+  int availableForWrite() override { return (int)(capacity_ - length_); }
+  bool outputCanTimeout() override { return length_ < capacity_; }
+  size_t length() const { return length_; }
+
+ private:
+  uint8_t *buffer_;
+  size_t capacity_;
+  uint32_t limitMs_;
+  uint32_t startMs_;
+  size_t length_ = 0;
+};
+
+// Membaca isi jawaban ke buffer. Hasil: jumlah byte, atau -1 bila gagal,
+// terlalu besar, atau lewat waktu.
+int readBody(HTTPClient &http, uint8_t *buffer, size_t capacity, uint32_t limitMs) {
+  BoundedSink sink(buffer, capacity, limitMs);
+  int written = http.writeToPrint(&sink);
+  if (written < 0 || (size_t)written != sink.length()) return -1;
+  return written;
+}
 // Satu permintaan HTTP(S) ke server dengan klien yang sudah disiapkan.
 // Hasilnya kode HTTP (<= 0 = gagal sebelum ada jawaban).
 template <typename ClientType>
@@ -188,27 +228,29 @@ bool checkInOnce(ftm::ConnectionMode mode, uint32_t epochNow) {
   buildCheckInReport(report, sizeof(report));
   if (report[0] == '\0') return checkInFailed();
 
+  // Buffer jawaban hanya dipesan selama check-in ini (bukan memori tetap).
+  uint8_t *body = (uint8_t *)malloc(CHECK_IN_REPLY_MAX_BYTES + 1);
+  if (body == nullptr) return checkInFailed();
   HTTPClient http;
   int code = -1;
-  String body;
+  int bodyLength = -1;
   if (mode == ftm::CONNECTION_HTTP_LAB) {
     printLabConnectionWarning(mode);
     WiFiClient client;
     code = maintenanceRequest(client, url, report, http);
-    if (code == 200 && http.getSize() > 0 && http.getSize() <= (int)CHECK_IN_REPLY_MAX_BYTES)
-      body = http.getString();
+    if (code == 200) bodyLength = readBody(http, body, CHECK_IN_REPLY_MAX_BYTES, SOLARTANK_HTTP_STEP_TIMEOUT_MS);
     http.end();
   } else {
     if (mode == ftm::CONNECTION_HTTPS_INSECURE_LAB) printLabConnectionWarning(mode);
     BearSSL::WiFiClientSecure client;
     if (!httpsConnection.prepare(client, url, mode == ftm::CONNECTION_HTTPS_VERIFIED, epochNow,
                                  SOLARTANK_HTTP_STEP_TIMEOUT_MS)) {
+      free(body);
       return checkInFailed();
     }
     code = maintenanceRequest(client, url, report, http);
-    // Jawaban wajib ber-Content-Length dan kecil, supaya tidak pernah dibaca tanpa batas.
-    if (code == 200 && http.getSize() > 0 && http.getSize() <= (int)CHECK_IN_REPLY_MAX_BYTES)
-      body = http.getString();
+    // Jawaban paling besar 1 KB dan harus selesai dalam satu batas langkah.
+    if (code == 200) bodyLength = readBody(http, body, CHECK_IN_REPLY_MAX_BYTES, SOLARTANK_HTTP_STEP_TIMEOUT_MS);
     http.end();
     // Hanya galat sambungan yang membuat ukuran rekaman TLS ditanyakan lagi.
     httpsConnection.finish(code > 0);
@@ -216,11 +258,14 @@ bool checkInOnce(ftm::ConnectionMode mode, uint32_t epochNow) {
 
   Serial.print(F("Check-in -> "));
   Serial.println(code);
-  if (code != 200 || body.length() == 0 || body.length() > CHECK_IN_REPLY_MAX_BYTES) {
+  if (code != 200 || bodyLength <= 0) {
+    free(body);
     ftm::recordCheckIn(checkInSchedule, millis(), false);
     return false;
   }
-  handleCheckInReply(body.c_str());
+  body[bodyLength] = '\0';
+  handleCheckInReply((const char *)body);
+  free(body);
   return true;
 }
 
@@ -357,7 +402,7 @@ template <typename ClientType>
 bool fetchChunkWithClient(ClientType &client, const char *url, uint32_t length, int &code) {
   HTTPClient http;
   code = maintenanceRequest(client, url, nullptr, http);
-  if (code != 200 || http.getSize() != (int)length) {
+  if (code != 200) {
     Serial.print(F("Potongan -> "));
     Serial.println(code);
     http.end();
@@ -365,9 +410,6 @@ bool fetchChunkWithClient(ClientType &client, const char *url, uint32_t length, 
     if (code == 404 || code == 409 || code == 410) download.chunkFailures = ftm::UPDATE_MAX_CHUNK_FAILURES;
     return false;
   }
-  WiFiClient *stream = http.getStreamPtr();
-  uint32_t received = 0;
-  unsigned long startMs = millis();
   // Potongan terakhir juga menyisakan waktu untuk Update.end() (hitung ulang
   // isi flash dan periksa tanda tangan RSA).
   const uint32_t reserveMs =
@@ -375,19 +417,10 @@ bool fetchChunkWithClient(ClientType &client, const char *url, uint32_t length, 
   const uint32_t limitMs = SOLARTANK_HTTP_STEP_TIMEOUT_MS > reserveMs + CHUNK_MIN_READ_MS
                              ? SOLARTANK_HTTP_STEP_TIMEOUT_MS - reserveMs
                              : CHUNK_MIN_READ_MS;
-  while (received < length && millis() - startMs < limitMs) {
-    size_t available = stream->available();
-    if (available == 0) {
-      if (!stream->connected()) break;
-      delay(1);
-      continue;
-    }
-    size_t want = length - received;
-    if (available < want) want = available;
-    received += stream->readBytes(chunkBuffer + received, want);
-  }
+  // Harus tepat `length` byte: lebih (penampung penuh) atau kurang = gagal.
+  int received = readBody(http, chunkBuffer, length, limitMs);
   http.end();
-  return received == length;
+  return received == (int)length;
 }
 
 bool downloadChunkOnce(ftm::ConnectionMode mode, uint32_t epochNow) {
