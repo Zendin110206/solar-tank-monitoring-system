@@ -46,10 +46,14 @@ export async function POST(request: Request) {
       ...credentials,
       report: parsed.report,
     });
-    return new Response(reply, {
+    // Content-Length wajib: firmware membaca jawaban hanya bila ukurannya
+    // diketahui dan kecil (tidak pernah membaca tanpa batas).
+    const bytes = new TextEncoder().encode(reply);
+    return new Response(bytes, {
       status: 200,
       headers: {
         "Cache-Control": "no-store",
+        "Content-Length": String(bytes.byteLength),
         "Content-Type": "text/plain; charset=utf-8",
       },
     });

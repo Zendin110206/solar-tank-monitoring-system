@@ -195,6 +195,9 @@ export async function checkIn(
   const text = await response.text();
   const values = new Map<string, string>();
   if (response.status === 200) {
+    expect(response.headers.get("content-length")).toBe(
+      String(Buffer.byteLength(text)),
+    );
     for (const line of text.split("\n").filter(Boolean)) {
       const equals = line.indexOf("=");
       values.set(line.slice(0, equals), line.slice(equals + 1));
