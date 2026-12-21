@@ -370,11 +370,26 @@ bool saveRuntimeIdentity() {
       !ftm::copyIdentityField(next.deviceKey, sizeof(next.deviceKey), apiKey.c_str())) {
     return false;
   }
-  if (next.apiUrl[0] == '\0') strcpy(next.apiUrl, activeSettings.apiUrl);
-  if (!ftm::identityComplete(next) || !saveIdentity(next)) return false;
+  // Alamat server yang sedang dipakai (perintah serial API ikut disimpan).
+  strncpy(next.apiUrl, activeSettings.apiUrl, sizeof(next.apiUrl) - 1);
+  next.apiUrl[sizeof(next.apiUrl) - 1] = '\0';
+  if (!ftm::identityComplete(next)) return false;
+  if (!saveIdentity(next)) {
+    Serial.println(F("Penyimpanan LittleFS gagal."));
+    return false;
+  }
   identity = next;
   if (identitySource == ftm::IDENTITY_INCOMPLETE) identitySource = ftm::IDENTITY_FROM_STORED;
   return true;
+}
+
+// Alamat server selalu dari identitas (pemasangan USB baru menimpanya), bukan
+// dari baris api_url di berkas setelan lama.
+void syncApiUrlFromIdentity() {
+  if (!ftm::isAcceptableApiUrl(identity.apiUrl)) return;
+  strncpy(activeSettings.apiUrl, identity.apiUrl, sizeof(activeSettings.apiUrl) - 1);
+  activeSettings.apiUrl[sizeof(activeSettings.apiUrl) - 1] = '\0';
+  strcpy(savedSettings.apiUrl, activeSettings.apiUrl);
 }
 
 void fillCompiledSettings() {
@@ -410,6 +425,10 @@ void loadSettings() {
     length >= (int)sizeof(text) ? ftm::STORED_CORRUPT : ftm::parseSettingsFile(text, activeSettings);
 
   if (status == ftm::STORED_OK || status == ftm::STORED_LEGACY) {
+    if (ftm::raiseHeartbeatForFreeCycles(activeSettings)) {
+      Serial.println(F("Tanda hidup tersimpan kurang dari 2 x interval ukur: dinaikkan supaya check-in "
+                       "selalu dapat giliran."));
+    }
     savedSettings = activeSettings;
     Serial.print(F("Pengaturan tersimpan dimuat dari LittleFS ("));
     Serial.print(ftm::storedTextStatusName(status));
@@ -437,6 +456,7 @@ void resetSettings() {
   if (storageReady && LittleFS.exists(SETTINGS_PATH)) LittleFS.remove(SETTINGS_PATH);
   activeSettings = compiledSettings;
   savedSettings = compiledSettings;
+  syncApiUrlFromIdentity();  // alamat server tetap dari identitas tersimpan
   applySettingsToPolicy();
 }
 
@@ -525,6 +545,12 @@ void applySerialCommand(String line) {
 
   if (command == "SHOW") {
     printConfig();
+  } else if ((command == "WIFI" || command == "PASS") && !ftm::wifiTextAcceptable(value.c_str())) {
+    Serial.println(F("Ditolak: karakter kontrol tidak boleh ada di nama atau sandi Wi-Fi."));
+  } else if (command == "DEVICE" && value.length() > 0 && !ftm::deviceIdAcceptable(value.c_str())) {
+    Serial.println(F("Ditolak: ID alat hanya huruf, angka, titik, garis bawah, atau tanda minus."));
+  } else if (command == "KEY" && value.length() > 0 && !ftm::keyTextAcceptable(value.c_str())) {
+    Serial.println(F("Ditolak: kunci alat tidak boleh berisi spasi."));
   } else if (command == "WIFI" && value.length() > 0) {
     wifiSsid = value;
     WiFi.disconnect();
@@ -586,7 +612,7 @@ void applySerialCommand(String line) {
                                   : "Gagal menyimpan pengaturan.");
     Serial.println(saveRuntimeIdentity()
                      ? "Identitas (Wi-Fi, ID, kunci, alamat server) disimpan di LittleFS."
-                     : "Identitas TIDAK disimpan: belum lengkap (Wi-Fi, ID, kunci, alamat server).");
+                     : "Identitas TIDAK disimpan: belum lengkap/tidak sah, atau penyimpanan gagal.");
   } else if (command == "RESET-CONFIG") {
     resetSettings();
     Serial.println(F("Simpanan dihapus. Memakai nilai dari kompilasi."));
@@ -834,6 +860,7 @@ void setup() {
   loadIdentity();
   fillCompiledSettings();
   loadSettings();
+  syncApiUrlFromIdentity();
   applySettingsToPolicy();
   ftm::resetReportPolicy(policyState);
   ftm::resetSampleSchedule(sampleSchedule);

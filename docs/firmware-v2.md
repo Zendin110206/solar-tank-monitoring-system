@@ -624,7 +624,7 @@ satu alat**. Cara membuatnya (di komputer pengembang):
 
 ```
 node scripts/firmware-update-image.mjs <folder solar_tank_firmware dari paket alat itu> \
-  --versi 2.2.1 --kunci-privat <private.key> --keluaran <folder di luar repositori>
+  --versi 2.2.1 --keluaran <folder di luar repositori> --kunci-privat <private.key>
 ```
 
 Skrip itu:
@@ -638,8 +638,14 @@ Skrip itu:
 5. menandatangani, lalu mencetak ukuran dan SHA-256 untuk diisi admin.
 
 Firmware menolak dikompilasi sebagai image pembaruan bila identitas ikut terisi (`pnpm
-firmware:compile` membuktikan dua-duanya: tanpa identitas lulus, dengan identitas ditolak). Versi
-harus lebih tinggi dari versi yang sedang berjalan.
+firmware:compile` membuktikan dua-duanya: tanpa identitas lulus, dengan identitas ditolak).
+
+Versi image pembaruan harus:
+
+- **minimal `2.2.0`** (skrip dan server menolak yang lebih rendah);
+- lebih tinggi dari versi yang sedang berjalan.
+
+`device_config.h` asli, yang berisi kunci, tidak pernah disalin ke folder sementara skrip.
 
 Di dalam program ada cap target `FTM-TARGET|<kode perangkat>|<kode profil hardware>|<versi>|<jenis>|`.
 Jenisnya `update` untuk image pembaruan dan `usb` untuk program biasa yang dipasang lewat kabel.
@@ -650,6 +656,9 @@ Server menolak program yang:
 - capnya bukan jenis `update`;
 - memuat sesuatu yang berbentuk kunci perangkat (`stk_` + 43 karakter);
 - ditujukan ke alat yang masih melapor versi di bawah `2.2.0`.
+
+Syarat versi ini juga diperiksa saat pembaruan **ditawarkan** dan saat potongan diunduh. Alat yang
+dipasang ulang ke paket lama `2.1.0` sesudah target dibuat tidak akan menerima image itu.
 
 Yang **tidak** bisa diperiksa server: nama dan sandi Wi-Fi di dalam program, karena bentuknya
 bebas. Itu dijaga oleh kompilasi firmware dan skrip di atas. Alat juga hanya memasang cap jenis
@@ -676,6 +685,17 @@ Saat menyala, alat memilih identitas dengan aturan berikut:
 
 - **Lengkap** berarti nama Wi-Fi, ID alat, kunci alat, dan alamat server terisi. Sandi Wi-Fi boleh
   kosong untuk Wi-Fi terbuka.
+- Identitas hanya disimpan bila pasti terbaca lagi:
+  - nama dan sandi Wi-Fi boleh berisi spasi, `=`, dan huruf non-ASCII, tetapi tidak boleh
+    karakter kontrol;
+  - ID alat hanya huruf, angka, titik, garis bawah, atau tanda minus;
+  - kunci tanpa spasi.
+
+  Nilai yang tidak memenuhi aturan ditolak perintah serial dan tidak pernah disimpan.
+
+- **Alamat server selalu dari identitas.** Pemasangan USB dengan alamat baru menimpanya, walaupun
+  berkas setelan lama masih menyimpan `api_url`. `API` lalu `SAVE` lewat serial juga menyimpannya ke
+  identitas.
 - Perintah serial `WIFI`, `PASS`, `DEVICE`, dan `KEY` lalu `SAVE` menyimpan identitas secara
   permanen.
 - `SHOW` menampilkan sumber identitas. Sandi dan kunci selalu disamarkan, misalnya `st****aa`.
@@ -694,13 +714,13 @@ menyala.
 
 Isi berkas diapit `v=2` dan `crc=` (CRC32). Saat membaca:
 
-| Isi berkas                                | Hasil                                                               |
-| ----------------------------------------- | ------------------------------------------------------------------- |
-| utuh                                      | dipakai                                                             |
-| kosong                                    | diabaikan                                                           |
-| terpotong atau checksum salah             | ditolak seluruhnya: nilai kompilasi dipakai, Serial menulis "rusak" |
-| checksum cocok tetapi nilai di luar batas | ditolak seluruhnya: nilai kompilasi dipakai                         |
-| format lama `2.1.0` (tanpa `v=2`)         | tetap dibaca dan diperiksa batasnya                                 |
+| Isi berkas                                | Hasil                                                                                    |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------- |
+| utuh                                      | dipakai                                                                                  |
+| kosong                                    | diabaikan                                                                                |
+| terpotong atau checksum salah             | ditolak seluruhnya: nilai kompilasi dipakai, Serial menulis "rusak"                      |
+| checksum cocok tetapi nilai di luar batas | ditolak seluruhnya: nilai kompilasi dipakai                                              |
+| format lama `2.1.0` (tanpa `v=2`)         | tetap dibaca dan diperiksa batasnya; tanda hidup di bawah 2 × ukur dinaikkan ke 2 × ukur |
 
 Alat mulai mengunduh hanya bila **semua** syarat ini terpenuhi (selain itu, pembaruan ditolak dan
 dilaporkan):
@@ -822,16 +842,16 @@ ditolak bila lebih kecil, supaya potongan terakhir tetap punya waktu baca dan wa
 | ---------------------------------- | --------------------------- | --------------- | ---------------- |
 | RAM global, dengan `public.key`    | 34.080 B                    | 36.540 B        | 37.560 B         |
 | IRAM, dengan `public.key`          | 61.339 B                    | 61.339 B        | 61.339 B         |
-| Kode di flash, dengan `public.key` | 478.376 B                   | 488.532 B       | 492.440 B        |
+| Kode di flash, dengan `public.key` | 478.376 B                   | 488.532 B       | 493.340 B        |
 | RAM global, tanpa `public.key`     | 33.192 B                    | 35.668 B        | 36.688 B         |
-| Kode di flash, tanpa `public.key`  | 470.604 B                   | 480.664 B       | 484.604 B        |
+| Kode di flash, tanpa `public.key`  | 470.604 B                   | 480.664 B       | 485.488 B        |
 
 Tambahan 2.2.0 (sekitar 1 KB RAM) terutama identitas yang dipakai (472 B) dan aturan berkas
 aman. Buffer sekali pakai saat menyala dipesan dari heap, bukan tumpukan 4 KB.
 
 Tata letak flash bawaan nodemcuv2 adalah **4M2M**: 2 MiB untuk program dan 2 MiB untuk LittleFS.
 
-- Program dengan `public.key` berukuran 533.248 B, atau 533.508 B sesudah ditandatangani.
+- Program dengan `public.key` berukuran 534.144 B, atau 534.404 B sesudah ditandatangani.
 - Ruang kosong untuk program baru (rumus `ESP.getFreeSketchSpace()` di core 3.1.2) sekitar
   1.560.576 B.
 - Jadi program sebesar ini **muat** (dicetak `pnpm firmware:compile`).

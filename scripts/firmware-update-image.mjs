@@ -1,7 +1,7 @@
 // Membuat IMAGE PEMBARUAN firmware v2 untuk dikirim lewat internet
 // (pemeliharaan jarak jauh, docs/firmware-v2.md).
 //
-//   node scripts/firmware-update-image.mjs <folder-sketsa-paket> --versi 2.1.1 \
+//   node scripts/firmware-update-image.mjs <folder-sketsa-paket> --versi 2.2.1 \
 //     --kunci-privat <private.key> --keluaran <folder-di-luar-repositori>
 //
 // <folder-sketsa-paket> = folder solar_tank_firmware dari paket dashboard alat
@@ -66,9 +66,25 @@ function setDefine(config, name, value) {
 // Mengubah isi device_config.h menjadi konfigurasi image pembaruan. Hasil:
 // { config, deviceCode, secrets } — secrets = nilai asli yang tidak boleh ada
 // di program (untuk diperiksa, tidak pernah dicetak).
+// Versi terendah yang menyimpan identitas di alat (sama dengan server).
+const FIRST_RELEASE_WITH_STORED_IDENTITY = [2, 2, 0];
+
+function releaseAtLeast(release, minimum) {
+  const parts = release.split(".").map(Number);
+  for (let index = 0; index < 3; index++) {
+    if (parts[index] !== minimum[index]) return parts[index] > minimum[index];
+  }
+  return true;
+}
+
 export function toUpdateImageConfig(config, release) {
   if (!RELEASE_PATTERN.test(release)) {
-    throw new Error("Versi harus angka.angka.angka, misalnya 2.1.1.");
+    throw new Error("Versi harus angka.angka.angka, misalnya 2.2.1.");
+  }
+  if (!releaseAtLeast(release, FIRST_RELEASE_WITH_STORED_IDENTITY)) {
+    throw new Error(
+      "Versi image pembaruan minimal 2.2.0 (versi yang menyimpan identitas alat).",
+    );
   }
   const deviceCode = readDefine(config, "SOLARTANK_DEVICE_CODE");
   if (!deviceCode) {
@@ -138,7 +154,12 @@ export function buildUpdateImage({
   const work = mkdtempSync(path.join(tmpdir(), "ftm-image-pembaruan-"));
   try {
     const sketchDir = path.join(work, SKETCH_NAME);
-    cpSync(sketchFolder, sketchDir, { recursive: true });
+    // device_config.h asli (berisi kunci dan Wi-Fi) TIDAK disalin; hanya
+    // versi yang sudah dikosongkan yang ditulis ke folder sementara.
+    cpSync(sketchFolder, sketchDir, {
+      recursive: true,
+      filter: (source) => path.basename(source) !== "device_config.h",
+    });
     const converted = toUpdateImageConfig(
       readFileSync(configPath, "utf8"),
       release,
@@ -204,10 +225,11 @@ function main(args) {
     (arg, index) => !arg.startsWith("--") && !args[index - 1]?.startsWith("--"),
   );
   const release = option(args, "--versi");
-  if (!sketchFolder || !release) {
+  const outputFolder = option(args, "--keluaran");
+  if (!sketchFolder || !release || !outputFolder) {
     console.error(
-      "Pakai: node scripts/firmware-update-image.mjs <folder-sketsa-paket> --versi 2.1.1 " +
-        "[--kunci-privat <private.key>] [--keluaran <folder>]",
+      "Pakai: node scripts/firmware-update-image.mjs <folder-sketsa-paket> --versi 2.2.1 " +
+        "--keluaran <folder-di-luar-repositori> [--kunci-privat <private.key>]",
     );
     return 1;
   }
@@ -215,7 +237,7 @@ function main(args) {
     sketchFolder: path.resolve(sketchFolder),
     release,
     privateKeyPath: option(args, "--kunci-privat"),
-    outputFolder: option(args, "--keluaran"),
+    outputFolder,
   });
   if (!result.ok) {
     console.error(result.output);

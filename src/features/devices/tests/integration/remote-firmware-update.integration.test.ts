@@ -746,6 +746,56 @@ describe("pembaruan program jarak jauh (integrasi)", () => {
     }
   });
 
+  it("alat yang dipasang ulang ke 2.1.0 setelah target dibuat tidak ditawari dan tidak bisa mengunduh", async () => {
+    await checkIn(
+      device.deviceCode,
+      device.deviceKey,
+      reportText({ release: "2.7.5" }),
+    );
+    const { updateId } = await register(
+      makeImage({
+        deviceCode: device.deviceCode,
+        release: "2.7.6",
+        privateKey: signing.privateKey,
+      }),
+      { release: "2.7.6" },
+    );
+    // Teknisi memasang paket lama 2.1.0 lewat USB: alat melapor 2.1.0.
+    const offer = await checkIn(
+      device.deviceCode,
+      device.deviceKey,
+      reportText({ release: "2.1.0" }),
+    );
+    expect(offer.values.has("update_id")).toBe(false);
+    expect(
+      (await fetchChunk(device.deviceCode, device.deviceKey, updateId, 0, 1024))
+        .status,
+    ).toBe(409);
+    expect(
+      (await updates()).find((item) => item.id === updateId),
+    ).toMatchObject({ status: "pending", attempt_count: 0 });
+    // Versi image di bawah 2.2.0 juga ditolak saat didaftarkan.
+    await checkIn(
+      device.deviceCode,
+      device.deviceKey,
+      reportText({ release: "2.7.5" }),
+    );
+    await expect(
+      register(
+        makeImage({
+          deviceCode: device.deviceCode,
+          release: "2.1.1",
+          privateKey: signing.privateKey,
+        }),
+        { release: "2.1.1" },
+      ),
+    ).rejects.toThrow(/minimal 2\.2\.0/);
+    await cancelFirmwareUpdate({
+      adminUserId: "usr_admin",
+      requestId: device.requestId,
+    });
+  });
+
   it("simulasi ujung-ke-ujung image pembaruan: identitas tersimpan tetap dipakai setelah restart", async () => {
     // Alat tiruan: identitas tersimpan di LittleFS = ID dan kunci yang dipakai
     // sejak pemasangan USB. Image pembaruan tidak membawa identitas, jadi

@@ -353,12 +353,59 @@ inline void testBootSequence() {
   CHECK_EQ(bootDevice(fs, updateImage, running), IDENTITY_FROM_STORED);
 }
 
+// Temuan peninjau: identitas yang disimpan harus PASTI terbaca lagi. Semua
+// nilai yang lolos identityComplete() bolak-balik lewat berkas tanpa berubah.
+inline void testStoredIdentityAlwaysReadable() {
+  const char *ssids[] = {"Kantor\xE2\x98\x95", "wifi uji lantai 2", "SSID=dengan=sama", "x"};
+  for (const char *ssid : ssids) {
+    DeviceIdentity id = compiledOf(ssid, "sandi \xC3\xA9 uji", "device-contoh-1", KEY_A,
+                                   "https://server.example.test");
+    CHECK(identityComplete(id));
+    char text[IDENTITY_FILE_MAX];
+    CHECK(formatIdentityFile(id, text, sizeof(text)));
+    DeviceIdentity back;
+    CHECK_EQ(parseIdentityFile(text, back), IDENTITY_LOADED);
+    CHECK_EQ(std::string(back.wifiSsid), std::string(ssid));
+    CHECK_EQ(std::string(back.wifiPass), std::string("sandi \xC3\xA9 uji"));
+  }
+  // Nilai yang TIDAK bisa disimpan tidak pernah dianggap lengkap, jadi tidak
+  // pernah ditulis (alat memberi pesan jelas, berkas lama tetap).
+  DeviceIdentity bad;
+  CHECK(!identityFromCompiled("wifi", "", "STO PSR/01", KEY_A, "https://server.example.test", bad));
+  CHECK(!identityFromCompiled("wifi", "", "device-contoh-1", "stk_aaa aaa", "https://server.example.test", bad));
+  CHECK(!identityFromCompiled("wifi\x01", "", "device-contoh-1", KEY_A, "https://server.example.test", bad));
+  DeviceIdentity manual = compiledOf("wifi", "", "device-contoh-1", KEY_A, "https://server.example.test");
+  strcpy(manual.deviceId, "STO PSR/01");  // seperti perintah serial DEVICE yang salah
+  CHECK(!identityComplete(manual));
+  DeviceIdentity out;
+  bool save = true;
+  CHECK_EQ(resolveIdentity(manual, false, manual, out, save), IDENTITY_INCOMPLETE);
+  CHECK(!save);
+}
+
+// Temuan peninjau: setelan lama tanda hidup = ukur dinaikkan saat dimuat,
+// supaya unduhan pembaruan (yang hanya memakai siklus kosong) tidak macet.
+inline void testLegacyHeartbeatRaised() {
+  DeviceSettings s = baseSettings();
+  s.sampleIntervalMs = 300000;
+  s.heartbeatIntervalMs = 300000;
+  CHECK(raiseHeartbeatForFreeCycles(s));
+  CHECK_EQ(s.heartbeatIntervalMs, 600000u);
+  CHECK(settingsAreValid(s));
+  CHECK(!raiseHeartbeatForFreeCycles(s));
+  DeviceSettings fine = baseSettings();
+  CHECK(!raiseHeartbeatForFreeCycles(fine));
+  CHECK_EQ(fine.heartbeatIntervalMs, 120000u);
+}
+
 inline void runAll() {
   testSettingsFileSurvivesDamage();
   testUpdateNoteFile();
   testIdentityRules();
   testIdentityFile();
   testBootSequence();
+  testStoredIdentityAlwaysReadable();
+  testLegacyHeartbeatRaised();
 }
 
 }  // namespace identitytests

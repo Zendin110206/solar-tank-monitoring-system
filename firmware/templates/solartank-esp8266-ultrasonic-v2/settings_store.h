@@ -276,4 +276,14 @@ inline StoredTextStatus parseSettingsFile(char *text, DeviceSettings &settings) 
   return parseSettingsText(body, settings) ? status : STORED_CORRUPT;
 }
 
+// Setelan tersimpan dari versi lama boleh berisi tanda hidup < 2 x ukur. Saat
+// dimuat, tanda hidup dinaikkan ke 2 x ukur (selalu masih di batas, karena
+// ukur paling lama 300 s dan tanda hidup boleh sampai 600 s), supaya check-in
+// dan unduhan pembaruan selalu mendapat siklus kosong. true = diubah.
+inline bool raiseHeartbeatForFreeCycles(DeviceSettings &settings) {
+  if (heartbeatLeavesFreeCycles(settings.sampleIntervalMs, settings.heartbeatIntervalMs)) return false;
+  settings.heartbeatIntervalMs = 2 * settings.sampleIntervalMs;
+  return true;
+}
+
 }  // namespace ftm

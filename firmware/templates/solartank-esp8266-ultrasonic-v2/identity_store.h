@@ -68,6 +68,50 @@ inline bool copyIdentityField(char *out, size_t outSize, const char *value) {
   return true;
 }
 
+/* ---------------- Aturan isi kolom (SAMA untuk simpan dan baca) ---------------- */
+
+// Nama dan sandi Wi-Fi: boleh spasi, tanda "=", dan huruf non-ASCII (UTF-8);
+// tidak boleh karakter kontrol (berkas berbasis baris).
+inline bool wifiTextAcceptable(const char *value) {
+  for (const char *p = value; *p; p++) {
+    unsigned char c = (unsigned char)*p;
+    if (c < 0x20 || c == 0x7F) return false;
+  }
+  return true;
+}
+
+// Kunci alat: karakter ASCII terlihat tanpa spasi.
+inline bool keyTextAcceptable(const char *value) {
+  if (value[0] == '\0') return false;
+  for (const char *p = value; *p; p++) {
+    unsigned char c = (unsigned char)*p;
+    if (c < 0x21 || c > 0x7E) return false;
+  }
+  return true;
+}
+
+// ID alat: huruf, angka, titik, garis bawah, atau tanda minus.
+inline bool deviceIdAcceptable(const char *value) {
+  size_t length = strlen(value);
+  if (length == 0 || length >= IDENTITY_ID_MAX) return false;
+  for (size_t i = 0; i < length; i++) {
+    char c = value[i];
+    bool ok = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' ||
+              c == '-' || c == '.';
+    if (!ok) return false;
+  }
+  return true;
+}
+
+// true bila setiap kolom yang TERISI lolos aturan berkas, jadi identitas yang
+// disimpan pasti terbaca lagi (parseIdentityFile memakai aturan yang sama).
+inline bool identityFieldsStorable(const DeviceIdentity &id) {
+  return wifiTextAcceptable(id.wifiSsid) && wifiTextAcceptable(id.wifiPass) &&
+         (id.deviceId[0] == '\0' || deviceIdAcceptable(id.deviceId)) &&
+         (id.deviceKey[0] == '\0' || keyTextAcceptable(id.deviceKey)) &&
+         (id.apiUrl[0] == '\0' || isAcceptableApiUrl(id.apiUrl));
+}
+
 // Identitas dari nilai kompilasi. Alamat server dibangun seperti v1
 // (buildIngestUrl) hanya bila alamat dasarnya terisi.
 inline bool identityFromCompiled(const char *ssid, const char *pass, const char *deviceId,
@@ -83,15 +127,19 @@ inline bool identityFromCompiled(const char *ssid, const char *pass, const char 
     if (!buildIngestUrl(apiBaseUrl, out.apiUrl, sizeof(out.apiUrl)) || !isAcceptableApiUrl(out.apiUrl))
       return false;
   }
-  return true;
+  return identityFieldsStorable(out);
 }
 
 inline bool identityHasAnyField(const DeviceIdentity &id) {
   return id.wifiSsid[0] || id.wifiPass[0] || id.deviceId[0] || id.deviceKey[0] || id.apiUrl[0];
 }
 
+// Lengkap DAN bisa disimpan lalu dibaca lagi. Identitas yang tidak memenuhi
+// aturan berkas tidak pernah disimpan (supaya image pembaruan berikutnya tidak
+// mendapati berkas yang tidak terbaca).
 inline bool identityComplete(const DeviceIdentity &id) {
-  return id.wifiSsid[0] && id.deviceId[0] && id.deviceKey[0] && isAcceptableApiUrl(id.apiUrl);
+  return id.wifiSsid[0] && id.deviceId[0] && id.deviceKey[0] && isAcceptableApiUrl(id.apiUrl) &&
+         identityFieldsStorable(id);
 }
 
 // Sidik nilai kompilasi (FNV-1a 32 bit). Bukan pengaman, hanya penanda
@@ -112,27 +160,6 @@ inline uint32_t identityBuildHash(const DeviceIdentity &compiled) {
 }
 
 /* ---------------- Berkas identitas ---------------- */
-
-inline bool printableField(const char *value, bool allowSpace) {
-  for (const char *p = value; *p; p++) {
-    unsigned char c = (unsigned char)*p;
-    if (c < 0x20 || c > 0x7E) return false;
-    if (!allowSpace && c == ' ') return false;
-  }
-  return true;
-}
-
-inline bool deviceIdAcceptable(const char *value) {
-  size_t length = strlen(value);
-  if (length == 0 || length >= IDENTITY_ID_MAX) return false;
-  for (size_t i = 0; i < length; i++) {
-    char c = value[i];
-    bool ok = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' ||
-              c == '-' || c == '.';
-    if (!ok) return false;
-  }
-  return true;
-}
 
 // Isi berkas: v=2, kunci=nilai, crc. Nilai Wi-Fi boleh berisi spasi dan "=".
 inline bool formatIdentityFile(const DeviceIdentity &id, char *out, size_t outSize) {
@@ -177,17 +204,16 @@ inline IdentityLoad parseIdentityFile(char *text, DeviceIdentity &out) {
     const char *value = equals + 1;
     bool ok = true;
     if (strcmp(key, "wifi_ssid") == 0) {
-      ok = printableField(value, true) && copyIdentityField(next.wifiSsid, sizeof(next.wifiSsid), value);
+      ok = wifiTextAcceptable(value) && copyIdentityField(next.wifiSsid, sizeof(next.wifiSsid), value);
       seen |= 1;
     } else if (strcmp(key, "wifi_pass") == 0) {
-      ok = printableField(value, true) && copyIdentityField(next.wifiPass, sizeof(next.wifiPass), value);
+      ok = wifiTextAcceptable(value) && copyIdentityField(next.wifiPass, sizeof(next.wifiPass), value);
       seen |= 2;
     } else if (strcmp(key, "device_id") == 0) {
       ok = deviceIdAcceptable(value) && copyIdentityField(next.deviceId, sizeof(next.deviceId), value);
       seen |= 4;
     } else if (strcmp(key, "device_key") == 0) {
-      ok = value[0] != '\0' && printableField(value, false) &&
-           copyIdentityField(next.deviceKey, sizeof(next.deviceKey), value);
+      ok = keyTextAcceptable(value) && copyIdentityField(next.deviceKey, sizeof(next.deviceKey), value);
       seen |= 8;
     } else if (strcmp(key, "api_url") == 0) {
       ok = isAcceptableApiUrl(value) && copyIdentityField(next.apiUrl, sizeof(next.apiUrl), value);
