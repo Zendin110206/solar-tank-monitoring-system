@@ -10,6 +10,7 @@ import {
   listDeviceFirmwareTemplates,
   listDeviceRequestsForAdmin,
   listDeviceHardwareProfiles,
+  listRemoteMaintenanceStatus,
 } from "@web/backend/devices";
 import { getMonitoringStorageDriver } from "@web/backend/storage";
 import type {
@@ -119,6 +120,11 @@ export default async function AdminDeviceRequestsPage({
           listDeviceFirmwareStatus(),
         ])
       : [[], [], [], []];
+  // Dimuat terpisah: bila gagal (misalnya migrasi 011 belum dijalankan),
+  // halaman pengajuan tetap bisa dipakai dan kartunya memberi tahu.
+  const remoteMaintenance = isMysqlEnabled
+    ? await listRemoteMaintenanceStatus().catch(() => null)
+    : null;
   const pendingCount = requests.filter(
     (request) => request.status === "pending_admin_review",
   ).length;
@@ -256,6 +262,7 @@ export default async function AdminDeviceRequestsPage({
           firmwareTemplates={firmwareTemplates}
           hardwareProfiles={hardwareProfiles}
           isMysqlEnabled={isMysqlEnabled}
+          remoteMaintenance={remoteMaintenance}
           totalRequestCount={requests.length}
         />
       </div>

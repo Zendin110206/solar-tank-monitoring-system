@@ -704,6 +704,10 @@ describe("pembaruan program jarak jauh (integrasi)", () => {
       );
       expect(result.status).toBe(200);
       expect(result.values.has("update_id")).toBe(false);
+      expect(await listRemoteMaintenanceStatus()).toMatchObject({
+        remoteOtaServerReady: false,
+        remoteOtaKeyStatus: "invalid",
+      });
     } finally {
       vi.stubEnv("FTM_FIRMWARE_SIGNING_PUBLIC_KEY", signing.publicPem);
     }
@@ -739,9 +743,10 @@ describe("pembaruan program jarak jauh (integrasi)", () => {
           { release: "2.8.0" },
         ),
       ).rejects.toThrow(/kunci publik/);
-      expect((await listRemoteMaintenanceStatus()).remoteOtaServerReady).toBe(
-        false,
-      );
+      expect(await listRemoteMaintenanceStatus()).toMatchObject({
+        remoteOtaServerReady: false,
+        remoteOtaKeyStatus: "missing",
+      });
     } finally {
       vi.stubEnv("FTM_FIRMWARE_SIGNING_PUBLIC_KEY", signing.publicPem);
     }

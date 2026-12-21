@@ -26,6 +26,7 @@ import {
   renderFirmwareV2Manifest,
   renderFirmwareV2Readme,
 } from "./firmware-package-v2";
+import { getFirmwareSigningPublicKeyPem } from "./firmware-signing-key";
 
 const DEFAULT_PACKAGE_PREFIX = "solartank";
 const DEFAULT_DEVICE_SEGMENT = "device";
@@ -639,6 +640,9 @@ async function createFirmwareV2Files({
     resolveFirmwareTemplatePath(firmwareTemplate.sourcePath),
   );
   const inFolder = (name: string) => `${FIRMWARE_V2_SKETCH_FOLDER}/${name}`;
+  // Kunci PUBLIK saja; tanpa kunci ini pembaruan program lewat internet mati.
+  const publicKeyPem = getFirmwareSigningPublicKeyPem();
+  const remoteUpdateEnabled = publicKeyPem !== null;
   const deviceConfig =
     renderDeviceConfigHeader({ appBaseUrl, deviceKey, request }) +
     renderFirmwareV2ConfigAppendix(createOtaPassword());
@@ -659,10 +663,23 @@ async function createFirmwareV2Files({
         "utf8",
       ),
     },
+    ...(publicKeyPem
+      ? [
+          {
+            path: inFolder("public.key"),
+            content: Buffer.from(publicKeyPem, "utf8"),
+          },
+        ]
+      : []),
     {
       path: inFolder("README_LANGKAH_UPLOAD.md"),
       content: Buffer.from(
-        renderFirmwareV2Readme({ hardwareProfile, packagePurpose, request }),
+        renderFirmwareV2Readme({
+          hardwareProfile,
+          packagePurpose,
+          remoteUpdateEnabled,
+          request,
+        }),
         "utf8",
       ),
     },
@@ -678,6 +695,7 @@ async function createFirmwareV2Files({
           }),
           firmwareTemplate,
           packagePurpose,
+          remoteUpdateEnabled,
           sourceNames: sources.map((source) => source.name),
         }),
         "utf8",

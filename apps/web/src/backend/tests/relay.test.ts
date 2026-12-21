@@ -28,6 +28,44 @@ describe("frontend API relay", () => {
     }
     expect(fetchMock).not.toHaveBeenCalled();
   });
+  it("keeps device maintenance routes off the frontend", async () => {
+    for (const path of [
+      "/api/device-maintenance/check-in",
+      "/api/device-maintenance/firmware",
+    ]) {
+      expect(
+        (await relayApi(new NextRequest(`https://web.example.test${path}`)))
+          .status,
+      ).toBe(404);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it("allows a larger body only on the admin firmware image upload route", async () => {
+    fetchMock.mockResolvedValue(new Response('{"ok":true}'));
+    const post = (path: string, bytes: number) =>
+      relayApi(
+        new NextRequest(`https://web.example.test${path}`, {
+          method: "POST",
+          headers: { origin: "https://web.example.test" },
+          body: new Uint8Array(bytes),
+        }),
+      );
+    expect((await post("/api/auth/logout", 70_000)).status).toBe(413);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect((await post("/api/device-maintenance/images", 600_000)).status).toBe(
+      200,
+    );
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(
+      (
+        await post(
+          "/api/device-maintenance/images",
+          1024 * 1024 + 64 * 1024 + 1,
+        )
+      ).status,
+    ).toBe(413);
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
   it("rejects cross-origin browser mutations before connecting to the PC", async () => {
     const response = await relayApi(
       new NextRequest("https://web.example.test/api/auth/logout", {

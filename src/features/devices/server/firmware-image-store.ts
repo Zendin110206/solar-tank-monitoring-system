@@ -3,7 +3,6 @@ import "server-only";
 import {
   constants,
   createHash,
-  createPublicKey,
   randomBytes,
   verify,
   type KeyObject,
@@ -16,6 +15,10 @@ import {
   decryptFirmwarePackage,
   encryptFirmwarePackage,
 } from "./firmware-package";
+export {
+  getFirmwareSigningPublicKey,
+  getFirmwareSigningPublicKeyPem,
+} from "./firmware-signing-key";
 
 // Penyimpanan image firmware untuk pembaruan jarak jauh.
 //
@@ -28,7 +31,9 @@ import {
 
 const DEFAULT_MAX_BYTES = 1024 * 1024;
 const MIN_MAX_BYTES = 64 * 1024;
-const LIMIT_MAX_BYTES = 4 * 1024 * 1024;
+// Paling besar 1 MiB: sama dengan batas rute unggah di relay web
+// (apps/web/src/backend/relay.ts). Program v2 sekitar 525 KB.
+const LIMIT_MAX_BYTES = 1024 * 1024;
 const SIGNATURE_LENGTH_BYTES = 4;
 // Byte pertama image aplikasi ESP8266 (format esptool).
 const ESP_IMAGE_MAGIC = 0xe9;
@@ -54,36 +59,10 @@ export function getFirmwareImageMaxBytes(): number {
     value > LIMIT_MAX_BYTES
   ) {
     throw new FirmwareImageError(
-      "FTM_FIRMWARE_IMAGE_MAX_BYTES harus 65536 sampai 4194304.",
+      "FTM_FIRMWARE_IMAGE_MAX_BYTES harus 65536 sampai 1048576.",
     );
   }
   return value;
-}
-
-// null = kunci publik belum diatur: pembaruan program jarak jauh mati.
-export function getFirmwareSigningPublicKey(): KeyObject | null {
-  const configured = serverEnv.FTM_FIRMWARE_SIGNING_PUBLIC_KEY?.trim();
-  if (!configured) return null;
-  let key: KeyObject;
-  try {
-    key = createPublicKey(configured.replaceAll("\\n", "\n"));
-  } catch {
-    throw new FirmwareImageError(
-      "FTM_FIRMWARE_SIGNING_PUBLIC_KEY bukan kunci publik PEM yang valid.",
-    );
-  }
-  if (key.asymmetricKeyType !== "rsa") {
-    throw new FirmwareImageError(
-      "FTM_FIRMWARE_SIGNING_PUBLIC_KEY harus kunci RSA.",
-    );
-  }
-  return key;
-}
-
-// Teks PEM kunci publik untuk paket firmware (berkas public.key di sketsa).
-export function getFirmwareSigningPublicKeyPem(): string | null {
-  const key = getFirmwareSigningPublicKey();
-  return key ? String(key.export({ type: "spki", format: "pem" })) : null;
 }
 
 function getImageDirectory(): string {

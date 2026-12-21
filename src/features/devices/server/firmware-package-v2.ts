@@ -19,8 +19,12 @@ import type {
 //   semuanya ikut, di dalam folder solar_tank_firmware/ supaya Arduino IDE
 //   langsung bisa membuka dan mengompilasinya;
 // - device_config.h memuat isi yang sama dengan v1, ditambah tempat Wi-Fi yang
-//   diisi teknisi dan sandi OTA acak khusus paket ini;
-// - tidak ada public.key: OTA lewat jaringan mati, pembaruan lewat kabel USB.
+//   diisi teknisi, sandi OTA acak khusus paket ini, dan OTA LOKAL dimatikan
+//   (SOLARTANK_LOCAL_OTA_ENABLED 0): tidak ada port pembaruan di Wi-Fi lokasi;
+// - public.key ikut HANYA bila server punya kunci publik tanda tangan
+//   (FTM_FIRMWARE_SIGNING_PUBLIC_KEY). Dengan itu alat bisa menerima pembaruan
+//   program bertanda tangan lewat internet (pemeliharaan jarak jauh). Tanpa
+//   itu, pembaruan program tetap lewat kabel USB; setelan jarak jauh tetap jalan.
 
 export const FIRMWARE_V2_SKETCH_FOLDER = "solar_tank_firmware";
 const MAIN_SKETCH_FILE = "solar_tank_firmware.ino";
@@ -65,10 +69,10 @@ export async function readFirmwareV2SourceFiles(
   );
 }
 
-// Sandi OTA acak per paket. Firmware v2 menolak kompilasi tanpa sandi OTA,
-// tetapi paket ini dibuat tanpa public.key sehingga OTA tetap mati. Sandi ini
-// hanya ada di device_config.h (yang memang sudah rahasia karena berisi kunci
-// perangkat) dan tidak pernah ditulis ke manifest, event, atau log.
+// Sandi OTA acak per paket. OTA lokal mati di paket ini, tetapi sandinya tetap
+// diisi supaya konfigurasi sama dengan kompilasi manual. Sandi ini hanya ada di
+// device_config.h (yang memang sudah rahasia karena berisi kunci perangkat) dan
+// tidak pernah ditulis ke manifest, event, atau log.
 export function createOtaPassword(): string {
   return randomBytes(18).toString("base64url");
 }
@@ -87,8 +91,11 @@ export function renderFirmwareV2ConfigAppendix(otaPassword: string): string {
 #define SOLARTANK_WIFI_SSID ""
 #define SOLARTANK_WIFI_PASSWORD ""
 
-// Sandi OTA acak khusus paket ini. OTA lewat jaringan tetap MATI karena paket
-// dibuat tanpa public.key; sandi ini hanya syarat kompilasi firmware v2.
+// OTA lokal (lewat Wi-Fi lokasi) MATI di paket dari dashboard. Pembaruan program
+// lewat internet diatur terpisah: hanya bila paket ini membawa public.key.
+#define SOLARTANK_LOCAL_OTA_ENABLED 0
+
+// Sandi OTA acak khusus paket ini (syarat konfigurasi; OTA lokal tetap mati).
 #define SOLARTANK_OTA_PASSWORD "${otaPassword}"
 `;
 }
@@ -96,12 +103,25 @@ export function renderFirmwareV2ConfigAppendix(otaPassword: string): string {
 export function renderFirmwareV2Readme({
   hardwareProfile,
   packagePurpose,
+  remoteUpdateEnabled,
   request,
 }: {
   hardwareProfile: MonitoringHardwareProfile;
   packagePurpose: FirmwarePackagePurpose;
+  remoteUpdateEnabled: boolean;
   request: MonitoringDeviceRequest;
 }): string {
+  const updateNote = remoteUpdateEnabled
+    ? `- Alat check-in ke server tiap 60 menit. Admin bisa mengubah interval ukur, interval
+  tanda hidup, dan ambang perubahan dari dashboard, dan bisa mengirim pembaruan program
+  yang ditandatangani untuk alat ini saja (berkas \`public.key\` di folder ini; jangan
+  dihapus). Alamat server dan Wi-Fi tetap hanya bisa diubah lewat kabel USB.
+- Pembaruan lewat Wi-Fi lokasi (OTA lokal) mati di paket ini.`
+    : `- Alat check-in ke server tiap 60 menit. Admin bisa mengubah interval ukur, interval
+  tanda hidup, dan ambang perubahan dari dashboard.
+- Pembaruan program lewat internet MATI di paket ini (server belum punya kunci publik
+  tanda tangan). Pembaruan program berikutnya lewat kabel USB dengan paket baru dari
+  dashboard. OTA lokal juga mati.`;
   const changeNote =
     packagePurpose === "firmware_change"
       ? `
@@ -150,19 +170,22 @@ ${changeNote}
   tangki berubah, beberapa menit setelah perubahan, dan tanda hidup tiap 2 menit.
 - Firmware v2 memeriksa sertifikat server. Jam alat harus sudah disetel lewat
   internet sebelum kiriman pertama, jadi kiriman pertama bisa butuh beberapa detik.
-- Pembaruan lewat Wi-Fi (OTA) mati di paket ini. Pembaruan berikutnya lewat kabel
-  USB dengan paket baru dari dashboard.
+${updateNote}
 - Jangan membagikan \`device_config.h\`: berkas itu berisi kunci perangkat. Bila
   paket salah kirim atau hilang, hubungi admin agar akses dicabut dan paket baru
   dibuat.
 `;
 }
 
-export function getFirmwareV2PackagePaths(sourceNames: string[]): string[] {
+export function getFirmwareV2PackagePaths(
+  sourceNames: string[],
+  { remoteUpdateEnabled = false }: { remoteUpdateEnabled?: boolean } = {},
+): string[] {
   return [
     ...sourceNames,
     "device_config.h",
     "hardware_profile.h",
+    ...(remoteUpdateEnabled ? ["public.key"] : []),
     "README_LANGKAH_UPLOAD.md",
     "manifest.json",
   ].map((name) => `${FIRMWARE_V2_SKETCH_FOLDER}/${name}`);
@@ -172,11 +195,13 @@ export function renderFirmwareV2Manifest({
   baseManifest,
   firmwareTemplate,
   packagePurpose,
+  remoteUpdateEnabled,
   sourceNames,
 }: {
   baseManifest: string;
   firmwareTemplate: MonitoringFirmwareTemplate;
   packagePurpose: FirmwarePackagePurpose;
+  remoteUpdateEnabled: boolean;
   sourceNames: string[];
 }): string {
   const manifest = JSON.parse(baseManifest) as Record<string, unknown>;
@@ -186,9 +211,11 @@ export function renderFirmwareV2Manifest({
       ...manifest,
       expectedReportIntervalSec:
         firmwareTemplate.expectedReportIntervalSec ?? null,
-      files: getFirmwareV2PackagePaths(sourceNames),
+      files: getFirmwareV2PackagePaths(sourceNames, { remoteUpdateEnabled }),
+      // otaEnabled = OTA lokal (Wi-Fi lokasi), selalu mati di paket dashboard.
       otaEnabled: false,
       packagePurpose,
+      remoteUpdateEnabled,
     },
     null,
     2,

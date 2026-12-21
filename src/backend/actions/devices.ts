@@ -43,6 +43,14 @@ export type DeviceRequestAdminActionState = {
 };
 
 function getActionError(error: unknown): DeviceRequestAdminActionState {
+  // Kunci publik tanda tangan salah format: pesan yang jelas untuk admin,
+  // bukan galat umum (paket v2 tidak bisa dibuat sampai env diperbaiki).
+  if (error instanceof Error && error.name === "FirmwareSigningKeyError") {
+    return {
+      status: "error",
+      message: `${error.message} Perbaiki pengaturan server lalu coba lagi.`,
+    };
+  }
   if (isDeviceRequestSchemaError(error)) {
     return {
       status: "error",

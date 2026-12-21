@@ -439,6 +439,7 @@ membuka dan mengompilasinya):
 | Semua berkas `.h` templat v2             | Salinan apa adanya (tanpa folder `contoh-konfigurasi`)                                            |
 | `device_config.h`                        | Dibuat server: isi sama dengan paket v1 (alamat, ID, kunci perangkat, tangki), ditambah bagian v2 |
 | `hardware_profile.h`                     | Dibuat server, sama dengan paket v1                                                               |
+| `public.key`                             | Hanya bila server punya kunci publik tanda tangan (`FTM_FIRMWARE_SIGNING_PUBLIC_KEY`)             |
 | `README_LANGKAH_UPLOAD.md`               | Catatan pemasangan singkat                                                                        |
 | `manifest.json`                          | Ringkasan paket (tanpa kunci perangkat dan tanpa sandi OTA)                                       |
 
@@ -446,13 +447,17 @@ Bagian v2 di `device_config.h`:
 
 - `SOLARTANK_WIFI_SSID` dan `SOLARTANK_WIFI_PASSWORD` **kosong**. Teknisi mengisinya di
   komputernya sendiri sebelum upload; server tidak pernah menyimpan nama atau sandi Wi-Fi lokasi.
-- `SOLARTANK_OTA_PASSWORD` berisi **sandi acak 24 karakter khusus paket itu**. Firmware v2
-  menolak kompilasi tanpa sandi OTA, sedangkan paket dibuat **tanpa `public.key`**, jadi OTA
-  lewat jaringan tetap mati dan pembaruan berikutnya lewat kabel USB. Sandi ini hanya ada di
-  `device_config.h` (yang memang rahasia karena berisi kunci perangkat), tidak di manifest,
-  catatan audit, atau log.
-- Server tidak pernah membuat, menyimpan, atau mengirim kunci tanda tangan OTA. Menyalakan OTA
-  untuk alat lapangan adalah keputusan terpisah.
+- `SOLARTANK_LOCAL_OTA_ENABLED 0`: OTA **lokal** (lewat Wi-Fi lokasi) selalu mati di paket dari
+  dashboard, jadi tidak ada port pembaruan di jaringan STO.
+- `SOLARTANK_OTA_PASSWORD` berisi **sandi acak 24 karakter khusus paket itu** (syarat konfigurasi;
+  OTA lokal tetap mati). Sandi ini hanya ada di `device_config.h` (yang memang rahasia karena berisi
+  kunci perangkat), tidak di manifest, catatan audit, atau log.
+- Bila server punya kunci publik tanda tangan, paket membawa `public.key` (kunci **publik** saja)
+  dan alat bisa menerima pembaruan program bertanda tangan lewat internet
+  ([Pemeliharaan jarak jauh](#pemeliharaan-jarak-jauh)). Tanpa kunci itu, pembaruan program tetap
+  lewat kabel USB; setelan jarak jauh tetap jalan. `manifest.json` mencatatnya sebagai
+  `remoteUpdateEnabled`.
+- Server tidak pernah membuat, menyimpan, atau mengirim kunci tanda tangan **privat**.
 
 Paket v1 tetap sama persis byte demi byte (tes snapshot paket v1).
 
@@ -652,6 +657,53 @@ Unduhan yang terputus karena listrik padam dilaporkan sebagai `restart`.
 
 **Server** membatasi 3 percobaan per pembaruan, dengan jeda 1 jam × jumlah percobaan. Jadi tidak
 pernah ada pembaruan yang diulang tanpa akhir.
+
+### Untuk admin: halaman pengajuan perangkat
+
+Buka **Admin → Pengajuan perangkat**, lalu **Tinjau** pada perangkat berstatus **Perangkat aktif**.
+Kartu **Pemeliharaan jarak jauh** menampilkan:
+
+| Baris                            | Arti                                                                                                                                                    |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Versi program, Check-in terakhir | Dari laporan check-in terakhir alat ("Belum pernah check-in" untuk firmware lama)                                                                       |
+| Setelan berjalan                 | Yang **sedang dipakai** alat, menurut alat itu sendiri                                                                                                  |
+| Interval status online           | Dasar status online/terlambat/offline di server; berubah hanya saat setelan baru terbukti terpasang                                                     |
+| Setelan terakhir diminta         | Menunggu alat / Terpasang (dilaporkan alat) / Ditolak alat (dengan alasan) / Diganti setelan baru                                                       |
+| Pembaruan program                | Versi lama → versi target, ukuran, percobaan, dan Menunggu alat / Sedang diunduh alat / Berhasil (dilaporkan alat) / Gagal (dengan alasan) / Dibatalkan |
+
+Ubah setelan: isi tiga angka, klik **Simpan setelan untuk alat ini**. Alat mengambilnya saat
+check-in berikutnya (paling lama sekitar 1 jam).
+
+Kirim pembaruan program:
+
+1. Pengembang membuat program untuk alat itu: folder sketsa dari paket alat itu, naikkan
+   `SOLARTANK_FIRMWARE_RELEASE`, kompilasi dengan `public.key`, lalu
+   `node scripts/firmware-sign.mjs tandatangani --kunci-privat <private.key> <program.bin>`.
+   Pengembang memberi admin berkas `.bin.signed`, versinya, dan SHA-256-nya
+   (`certutil -hashfile <berkas> SHA256` di Windows).
+2. Admin memilih berkas, mengisi versi dan SHA-256, lalu klik **Unggah dan jadikan target**.
+3. Server menolak program yang tanda tangannya tidak cocok dengan kunci publik server, yang capnya
+   untuk alat/hardware/versi lain, yang SHA-256-nya beda, yang bukan program ESP8266, yang lebih
+   besar dari batas, atau yang versinya sama dengan versi yang sedang berjalan.
+4. Target lama yang belum selesai otomatis dibatalkan. **Batalkan pembaruan** menghentikan target
+   yang sedang menunggu atau berjalan; alat tetap memakai program yang sedang berjalan.
+
+Unggahan memakai rute admin khusus `/api/device-maintenance/images` dengan batas ukurannya sendiri
+(1 MiB + 64 KB). Semua rute lain lewat web tetap dibatasi 64 KB, dan rute perangkat
+pemeliharaan tidak tersedia lewat web (perangkat bicara langsung ke backend).
+
+### Untuk pengelola server
+
+1. Jalankan migrasi `011_add_device_remote_maintenance_mysql.sql` (`pnpm db:migrate:remote-maintenance`)
+   setelah 010, dengan backup lebih dulu.
+2. Opsional, untuk pembaruan program lewat internet: buat pasangan kunci di komputer pengembang
+   (`node scripts/firmware-sign.mjs buat-kunci <folder-di-luar-repositori>`), isi
+   `FTM_FIRMWARE_SIGNING_PUBLIC_KEY` dengan isi `public.key` (boleh satu baris dengan `\n`), dan
+   `FTM_FIRMWARE_IMAGE_DIR` dengan folder di luar repositori. `FTM_FIRMWARE_IMAGE_MAX_BYTES`
+   bawaannya 1 MiB. Kunci **privat** tidak pernah ditaruh di server.
+3. Paket yang dibuat **setelah** kunci publik diisi membawa `public.key`. Alat yang dipasang dengan
+   paket lama tidak bisa menerima pembaruan program lewat internet sampai dipasang ulang lewat
+   kabel USB, tetapi setelan jarak jauh tetap jalan bila firmware-nya 2.1.0 atau lebih baru.
 
 ### Saklar kompilasi
 

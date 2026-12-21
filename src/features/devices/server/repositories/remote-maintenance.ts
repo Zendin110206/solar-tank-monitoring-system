@@ -15,7 +15,12 @@ import {
   validateRemoteSettings,
   type CheckInReport,
   type CheckInReply,
+  type RemoteMaintenanceOverview,
   type RemoteSettings,
+} from "../../domain/remote-maintenance";
+export type {
+  RemoteMaintenanceDeviceStatus,
+  RemoteMaintenanceOverview,
 } from "../../domain/remote-maintenance";
 import { verifyDeviceKeyHash } from "../device-key";
 import {
@@ -1028,49 +1033,6 @@ export async function cancelFirmwareUpdateInMysql({
 
 /* ---------------- Status untuk halaman admin ---------------- */
 
-export type RemoteMaintenanceDeviceStatus = {
-  requestId: string;
-  deviceCode: string;
-  expectedReportIntervalSec: number;
-  reported: {
-    release: string;
-    hardwareProfileCode: string;
-    remoteOtaEnabled: boolean;
-    settings: RemoteSettings;
-    changeThresholdLiter: number;
-    lastCheckInAt: string;
-  } | null;
-  latestConfig: {
-    id: string;
-    status: string;
-    settings: RemoteSettings;
-    deviceReason: string | null;
-    createdAt: string;
-    deliveredAt: string | null;
-    resolvedAt: string | null;
-  } | null;
-  latestUpdate: {
-    id: string;
-    status: string;
-    fromRelease: string | null;
-    targetRelease: string;
-    sizeBytes: number;
-    sha256: string;
-    attemptCount: number;
-    maxAttempts: number;
-    lastError: string | null;
-    createdAt: string;
-    startedAt: string | null;
-    lastProgressAt: string | null;
-    finishedAt: string | null;
-  } | null;
-};
-
-export type RemoteMaintenanceOverview = {
-  remoteOtaServerReady: boolean;
-  devices: RemoteMaintenanceDeviceStatus[];
-};
-
 type StatusRow = RowDataPacket & {
   request_id: string;
   device_id: string;
@@ -1106,7 +1068,7 @@ export async function listRemoteMaintenanceStatusFromMysql(): Promise<RemoteMain
     `,
   );
   if (devices.length === 0) {
-    return { remoteOtaServerReady: serverOtaReady(), devices: [] };
+    return { ...serverOtaStatus(), devices: [] };
   }
   const deviceIds = devices.map((row) => row.device_id);
   const [configs] = await pool.query<RowDataPacket[]>(
@@ -1129,7 +1091,7 @@ export async function listRemoteMaintenanceStatusFromMysql(): Promise<RemoteMain
   );
 
   return {
-    remoteOtaServerReady: serverOtaReady(),
+    ...serverOtaStatus(),
     devices: devices.map((row) => {
       const config = configs.find((item) => item.device_id === row.device_id);
       const update = updates.find((item) => item.device_id === row.device_id);
@@ -1186,9 +1148,20 @@ export async function listRemoteMaintenanceStatusFromMysql(): Promise<RemoteMain
 }
 
 function serverOtaReady(): boolean {
+  return serverOtaStatus().remoteOtaServerReady;
+}
+
+function serverOtaStatus(): Pick<
+  RemoteMaintenanceOverview,
+  "remoteOtaServerReady" | "remoteOtaKeyStatus"
+> {
   try {
-    return getFirmwareSigningPublicKey() !== null;
+    const ready = getFirmwareSigningPublicKey() !== null;
+    return {
+      remoteOtaServerReady: ready,
+      remoteOtaKeyStatus: ready ? "ready" : "missing",
+    };
   } catch {
-    return false;
+    return { remoteOtaServerReady: false, remoteOtaKeyStatus: "invalid" };
   }
 }
