@@ -154,6 +154,10 @@ dirilis ke `main`.
 
 ### Diperbaiki
 
+- Tes MySQL tentang ganti firmware tidak lagi kadang gagal sendiri. Tes itu mengirim waktu tetap di masa depan, jadi
+  server memakai jamnya sendiri, dan dua kiriman bersamaan bisa dihitung satu kali. Sekarang waktunya dekat dengan saat
+  tes berjalan. Kode aplikasi tidak berubah.
+
 - Pemeliharaan jarak jauh firmware v2 (versi program 2.2.0):
   - **Identitas tersimpan.** Wi-Fi, ID alat, kunci alat, dan alamat server disimpan di alat, sehingga pembaruan
     program lewat internet tidak lagi bisa menghapusnya. Program pembaruan dibuat sebagai "image pembaruan" tanpa
