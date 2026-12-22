@@ -1,143 +1,142 @@
 # Batasan dan Keselamatan
 
-> **Status dokumen:** daftar kemampuan dicocokkan dengan kode pada 31 Oktober 2026. Ringkasan
-> kondisi operasional terkini ada di `docs/current-operational-truth.md`.
+[English](../safety-and-limitations.md) | **Bahasa Indonesia**
 
-Dokumen ini menjelaskan batas sistem dan hal keselamatan yang harus diperhatikan.
+> **Status:** daftar kemampuan dicocokkan dengan kode di branch `dev` pada 22 Desember 2026. Keadaan
+> pilot terkini ada di [current-operational-truth.md](../current-operational-truth.md).
 
-## Status Keamanan Saat Ini
+Dokumen ini menjelaskan apa yang belum bisa dilakukan FTM dan aturan keselamatan yang harus diperhatikan.
+
+## Keadaan keamanan
 
 Repositori ini menopang pilot operasional internal yang sudah menerima data dari
-perangkat nyata. Status tersebut tidak sama dengan production-hardened.
+perangkat sungguhan. Itu tidak sama dengan sudah dikeraskan untuk produksi.
 
-Belum boleh dianggap:
+FTM belum boleh dianggap:
 
-- production-ready;
-- aman untuk perluasan perangkat tanpa review keamanan dan keselamatan;
-- hasil sensor terkalibrasi untuk seluruh tangki;
-- satu-satunya sumber keputusan operasional;
-- persetujuan resmi deployment nasional.
+- siap untuk produksi penuh;
+- aman untuk menambah perangkat tanpa peninjauan keamanan dan keselamatan;
+- sumber nilai sensor yang terkalibrasi untuk setiap tangki;
+- satu-satunya dasar keputusan operasional;
+- disetujui resmi untuk dipakai secara nasional.
 
-## Batas Software
+## Batas perangkat lunak
 
 Yang sudah ada:
 
-- data contoh dan simulator khusus development;
-- API ingest lokal dan deployment;
-- validasi hash key per device;
-- memory store development;
-- snapshot live dan history rollup pada MySQL;
-- registry MySQL yang telah dipakai pilot;
-- auth user/admin berbasis MySQL;
-- session, OTP admin, email verification, reset password, dan audit auth;
-- rate limit untuk auth dan endpoint ingest saat storage MySQL aktif;
-- pengajuan perangkat, review admin, pembuatan device key, dan paket firmware ZIP;
-- first valid ping activation agar device baru tidak langsung aktif sebelum key cocok;
-- cleanup data device/uji dari admin tanpa menghapus akun atau template firmware;
-- validasi registry pilot dari file lokal yang tidak di-commit;
-- smoke test payload real-format;
-- simulator;
-- test domain.
+- data contoh dan simulator, khusus untuk pengembangan;
+- alamat penerima data perangkat (`/api/ingest`), secara lokal maupun di server;
+- pemeriksaan hash kunci setiap perangkat;
+- penyimpanan di memori untuk pengembangan;
+- snapshot terbaru dan ringkasan riwayat di MySQL;
+- daftar lokasi, tangki, dan perangkat di MySQL (registry), yang dipakai pilot;
+- akun pengguna dan admin di MySQL;
+- sesi, kode sekali pakai admin, konfirmasi email, reset kata sandi, dan catatan keamanan akun;
+- batas jumlah permintaan untuk halaman akun dan penerimaan data perangkat, bila penyimpanannya MySQL;
+- pengajuan perangkat, peninjauan admin, pembuatan kunci perangkat, dan paket firmware berupa berkas ZIP;
+- aktivasi pada kiriman pertama dengan kunci yang benar, supaya perangkat baru tidak aktif sebelum itu;
+- pembersihan perangkat dan data uji oleh admin, tanpa menghapus akun atau templat firmware;
+- pemeriksaan registry pilot dari berkas lokal yang tidak di-commit;
+- skrip uji yang mengirim satu bacaan dengan format perangkat sungguhan;
+- tes untuk rumus dan aturan;
+- di branch `dev`, belum ada di rilis 0.4.0: pengaturan dan pembaruan program bertanda tangan untuk satu perangkat lewat internet. Keduanya belum terbukti di alat sungguhan.
 
 Yang belum ada:
 
-- backup terenkripsi dan restore drill yang teruji;
-- role operasional rinci di luar `admin` dan `user`;
-- backup dan restore yang diuji rutin;
-- monitoring server;
-- alert operasional level kritis/offline;
-- kalibrasi serta persetujuan keselamatan hardware untuk setiap lokasi;
-- halaman admin untuk mengelola registry device, hardware profile, dan firmware template secara penuh;
-- keputusan deployment production final dan proteksi perimeter environment final;
-- approval/reject device lewat Telegram (bot Telegram saat ini hanya menerima perintah akun
-  `/start`, `/help`, `/status`, dan `/dashboard`, perintah helpdesk `/reply` dan `/close`, serta
-  mengirim notifikasi ke admin).
+- backup terenkripsi, dan pemulihan yang diuji rutin;
+- peran selain `admin` dan `user`, dan akses yang dibatasi ke lokasi tertentu;
+- pemantauan server itu sendiri;
+- alarm saat tangki kritis atau perangkat offline;
+- kalibrasi dan persetujuan keselamatan perangkat fisik untuk setiap lokasi;
+- halaman admin yang lengkap untuk mengelola registry, profil perangkat keras, dan templat firmware;
+- keputusan akhir tentang tempat produksi berjalan, dan perlindungan di sekeliling lingkungan akhir itu;
+- persetujuan atau penolakan perangkat lewat Telegram. Bot hanya menerima perintah akun `/start`, `/help`, `/status`, dan `/dashboard`, perintah helpdesk `/reply` dan `/close`, serta `/topicid` untuk menyiapkan grup. Selain itu bot mengirim pemberitahuan ke admin;
+- dashboard utama yang memperbarui dirinya sendiri: muat ulang halamannya untuk melihat angka terbaru;
+- grafik 24 jam yang terukur di halaman **Analisis Teknis**: batang di bawah **Pergerakan stok 24 jam** dihitung hanya dari bacaan terbaru. Grafik di halaman satu tangki memang memakai bacaan yang tersimpan.
 
-## Batas Data
+## Batas data
 
-Data di repo harus public-safe.
+Semua isi repositori ini harus aman untuk umum.
 
 Jangan masukkan:
 
-- data telemetry real;
+- bacaan sungguhan dari lapangan;
 - koordinat sensitif;
-- domain internal;
-- IP internal;
-- credential;
-- screenshot dashboard internal;
-- konfigurasi jaringan;
-- API key production.
+- nama domain internal;
+- alamat IP internal;
+- kredensial;
+- tangkapan layar dashboard internal;
+- pengaturan jaringan;
+- kunci API produksi.
 
-Untuk pilot, data real boleh dipakai hanya lewat:
+Data sungguhan milik pilot hanya boleh dipakai lewat:
 
-- environment variable lokal/Vercel;
-- database cloud/server yang memang dituju;
-- `config/pilot-registry.local.json` yang di-ignore Git.
+- pengaturan lingkungan di komputer sendiri atau di server;
+- database yang memang ditujukan untuk itu;
+- `config/pilot-registry.local.json`, yang diabaikan Git.
 
-File contoh `config/pilot-registry.example.json` tidak boleh dianggap data final
+Berkas contoh `config/pilot-registry.example.json` bukan data final
 lapangan.
 
-## Batas Hardware
+## Batas perangkat fisik
 
-Pemasangan perangkat di sekitar bahan bakar harus mengikuti prosedur resmi.
+Pemasangan perangkat di dekat bahan bakar harus mengikuti prosedur resmi.
 
 Jangan:
 
 - memasang sensor sendiri tanpa izin;
 - membuka atau mengebor tangki;
-- menaruh rangkaian terbuka dekat bahan bakar;
-- menguji perangkat di area berisiko tanpa pendamping;
-- mengklaim sensor aman sebelum validasi.
+- membiarkan rangkaian terbuka di dekat bahan bakar;
+- menguji perangkat di area berbahaya tanpa pendamping;
+- mengklaim sensor aman sebelum diperiksa.
 
 Pengujian awal sebaiknya memakai:
 
-- simulator software;
-- wadah air;
-- lingkungan aman;
-- perangkat low voltage;
-- pendamping yang memahami prosedur.
+- simulator perangkat lunak;
+- wadah berisi air;
+- tempat yang aman;
+- perangkat tegangan rendah;
+- pendamping yang memahami prosedurnya.
 
-## Batas Rumus
+## Batas rumus
 
-Rumus tabung horizontal sudah disiapkan, tetapi hasil nyata tetap perlu kalibrasi.
+Rumus silinder tidur sudah ada, tetapi hasil nyata tetap perlu kalibrasi.
 
-Yang harus divalidasi:
+Yang harus diperiksa:
 
 - diameter tangki;
 - panjang tangki;
-- kapasitas real;
+- kapasitas sebenarnya;
 - posisi sensor;
-- blind spot sensor;
-- bentuk tangki tidak ideal;
-- toleransi error;
-- efek permukaan cairan.
+- titik buta sensor (jarak pendek yang tidak bisa diukur sensor);
+- bentuk tangki yang tidak ideal;
+- seberapa besar kesalahan yang bisa diterima;
+- pengaruh permukaan solar yang bergerak.
 
-## Batas Keputusan Operasional
+## Batas untuk keputusan
 
-Dashboard membantu membaca kondisi.
+Dashboard membantu membaca keadaan. Dashboard tidak menggantikan:
 
-Dashboard tidak menggantikan:
-
-- inspeksi lapangan;
-- SOP operasional;
+- pemeriksaan di lokasi;
+- prosedur operasional standar (SOP);
 - keputusan teknisi;
 - prosedur keselamatan;
-- validasi penanggung jawab operasional.
+- konfirmasi penanggung jawab operasional.
 
-## Sebelum Production-Hardened
+## Sebelum FTM dianggap siap untuk produksi penuh
 
-Checklist minimum:
+Daftar minimumnya:
 
-- data model disetujui;
-- payload device disepakati (sudah: kontrak perangkat v1 dibekukan);
-- security review;
-- database dan backup;
+- model data disetujui;
+- format data perangkat disepakati (sudah: kontrak perangkat v1 dibekukan);
+- peninjauan keamanan;
+- database dan backup-nya;
 - HTTPS;
-- proteksi perimeter pada environment final;
-- proteksi request di proxy atau jaringan (batas jumlah permintaan di aplikasi sudah ada);
-- role user;
-- audit log;
-- rotasi key device;
-- dokumentasi operasional;
-- uji perangkat di lingkungan aman;
-- validasi akurasi volume.
+- perlindungan di sekeliling lingkungan akhir;
+- batas permintaan di proxy atau jaringan (batas di dalam aplikasi sudah ada);
+- peran pengguna;
+- log audit;
+- penggantian kunci perangkat secara berkala;
+- dokumen operasional;
+- uji perangkat di tempat yang aman;
+- pemeriksaan seberapa akurat volumenya.

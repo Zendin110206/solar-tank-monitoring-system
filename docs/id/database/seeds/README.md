@@ -1,56 +1,58 @@
 # Data contoh MySQL
 
-`001_seed_demo_monitoring_reference_mysql.sql` mengisi empat lokasi fiktif beserta
+[English](../../../../database/seeds/README.md) | **Bahasa Indonesia**
+
+Berkas `001_seed_demo_monitoring_reference_mysql.sql` mengisi empat lokasi karangan beserta
 tangki dan perangkatnya. Berkas ini hanya untuk pengembangan dengan database
 lokal, bukan untuk mengisi atau memperbarui data pilot.
 
 Kode lokasi `CONTOH-A` sampai `CONTOH-D`, nama `STO Contoh A` sampai
-`STO Contoh D`, dan area `Area Contoh` tidak mewakili lokasi operasional.
-Koordinat lokasi dikosongkan (`NULL`) agar data contoh tidak menunjuk ke tempat
-nyata pada peta. Pilihan Regional dan Wilayah tetap mengikuti nilai yang diterima
+`STO Contoh D`, dan area `Area Contoh` tidak mewakili lokasi sungguhan.
+Koordinatnya dikosongkan (`NULL`) agar data contoh tidak menunjuk ke tempat
+nyata pada peta. Pilihan **Regional** dan **Wilayah** memakai nilai yang diterima
 aplikasi.
 
-ID internal, kode perangkat contoh, kunci contoh, serta hubungan lokasi, tangki,
-dan perangkat tetap memakai identitas yang sudah dikenal simulator. Kapasitas,
-dimensi, konsumsi, ambang status, dan interval kiriman juga tetap sama.
+Nama internal, nama perangkat contoh, kunci contoh, serta hubungan lokasi, tangki,
+dan perangkat memakai identitas yang dikenal simulator. Kapasitas,
+ukuran, konsumsi, ambang status, dan jeda kirim juga tetap sama.
 
 ## Menjalankan
 
-Ikuti [panduan menjalankan secara lokal](../../README.id.md#menjalankan-secara-lokal)
-untuk menyiapkan database dan konfigurasi. Sebelum menjalankan perintah database,
-pastikan host, port, dan nama database menunjuk ke lingkungan lokal.
+Siapkan dulu database dan pengaturannya seperti di [Menjalankan secara lokal](../../../../README.id.md#menjalankan-secara-lokal).
+Sebelum menjalankan perintah database,
+pastikan host, port, dan nama database menunjuk ke komputer sendiri.
 
 Untuk database lokal kosong:
 
-```powershell
+```sh
 pnpm db:setup:mysql
 ```
 
-Untuk menerapkan ulang data contoh setelah migrasi tersedia:
+Untuk menulis ulang data contoh setelah migrasi diterapkan:
 
-```powershell
+```sh
 pnpm db:seed:mysql
 ```
 
-Seed memakai `INSERT ... ON DUPLICATE KEY UPDATE`: jika ID sudah ada, nilainya
+Berkasnya memakai `INSERT ... ON DUPLICATE KEY UPDATE`: jika namanya sudah ada, nilainya
 diperbarui. Menjalankannya dua kali tidak menambah lokasi, tangki, atau perangkat
-yang sama. Perintah ini tetap dapat menimpa konfigurasi contoh yang telah diubah
-secara manual, sehingga hanya digunakan pada database pengembangan.
+yang sama. Tetapi perintah ini dapat menimpa pengaturan contoh yang telah diubah
+secara manual, jadi pakailah hanya pada database pengembangan.
 
-Perubahan seed tidak mengubah database yang sudah berjalan sampai perintahnya
-dijalankan secara eksplisit. Alamat dan cara memakai simulator tetap mengikuti
-panduan di README utama.
+Perubahan berkas ini tidak mengubah database yang sudah berjalan sampai perintahnya
+dijalankan. Cara memakai simulator beserta alamatnya dijelaskan di
+[Mencoba tanpa perangkat](../../../../README.id.md#mencoba-tanpa-perangkat) di README.
 
 ## Data contoh dalam memori
 
 Mode `SOLAR_TANK_STORAGE_DRIVER="memory"` memakai lima lokasi contoh dari
-`src/features/monitoring/data/mock-sites.ts`, bukan empat lokasi dari seed MySQL.
-Nama, kode tampilan, dan area memakai `STO Contoh A` sampai `STO Contoh E`,
+`src/features/monitoring/data/mock-sites.ts`, bukan empat lokasi dari folder ini.
+Nama, kode tampilan, dan areanya `STO Contoh A` sampai `STO Contoh E`,
 `CONTOH-A` sampai `CONTOH-E`, serta `Area Contoh`. Koordinat tidak diisi.
-Empat lokasi yang berbagi ID dengan seed MySQL memakai nama dan kode fiktif yang
-sama; satu lokasi tambahan hanya ada di contoh memori.
+Empat lokasi yang nama internalnya sama dengan data MySQL juga memakai nama dan kode karangan yang
+sama; satu lokasi tambahan hanya ada di memori.
 
-ID internal serta kode perangkat contoh tetap dipertahankan untuk simulator dan
-hubungan data. Nilai tangki, pembacaan, konsumsi, ambang, interval, dan kunci contoh
-juga tetap. Identitas teknis lama tersebut bukan daftar lokasi pilot. Perubahan
-berkas contoh memori tidak memperbarui registry atau data di MySQL.
+Nama internal dan nama perangkat contoh dipertahankan untuk simulator dan
+hubungan antar data. Nilai tangki, bacaan, konsumsi, ambang, jeda kirim, dan kunci contoh
+juga tetap. Nama teknis lama itu bukan daftar lokasi pilot. Perubahan
+berkas contoh untuk memori tidak mengubah registry atau data di MySQL.

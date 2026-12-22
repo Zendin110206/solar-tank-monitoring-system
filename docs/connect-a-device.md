@@ -11,7 +11,7 @@ This page explains how to connect a real device to FTM: an ESP8266 with an ultra
 - Never place open electronics near fuel.
 - Test with a container of water first, in a safe place.
 
-FTM helps people to read the level. It does not prove that a sensor is safe to install. Read [limits and safety](safety-and-limitations.md) (in Indonesian) before you go near a real tank.
+FTM helps people to read the level. It does not prove that a sensor is safe to install. Read [limits and safety](safety-and-limitations.md) before you go near a real tank.
 
 ## What you need
 

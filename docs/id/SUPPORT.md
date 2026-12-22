@@ -44,7 +44,7 @@ Kotak pertama menyatakan bahwa pekerjaan itu tidak menambah fitur dan tidak meng
 
 ## Pertanyaan pengembangan
 
-Baca dulu [README](../../README.id.md), [CONTRIBUTING.md](CONTRIBUTING.md), dan [indeks semua dokumen](../README.md). Belum ada formulir khusus untuk pertanyaan. Bila pertanyaannya masih belum terjawab, pakai **Tugas teknis** dan tulis di baris pertama bahwa itu pertanyaan.
+Baca dulu [README](../../README.id.md), [CONTRIBUTING.md](CONTRIBUTING.md), dan [indeks semua dokumen](README.md). Belum ada formulir khusus untuk pertanyaan. Bila pertanyaannya masih belum terjawab, pakai **Tugas teknis** dan tulis di baris pertama bahwa itu pertanyaan.
 
 Pertanyaan yang menyangkut akses, alamat layanan, perangkat lapangan, atau data operasional tidak boleh ada di issue publik. Tim membahasnya di kanal internalnya sendiri.
 

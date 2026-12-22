@@ -11,7 +11,7 @@ Halaman ini menjelaskan cara menyambungkan perangkat sungguhan ke FTM: ESP8266 d
 - Jangan menaruh rangkaian terbuka di dekat bahan bakar.
 - Uji dulu dengan wadah berisi air, di tempat yang aman.
 
-FTM membantu membaca isi tangki. FTM tidak membuktikan bahwa sebuah sensor aman dipasang. Baca [batasan dan keselamatan](../safety-and-limitations.md) sebelum mendekati tangki sungguhan.
+FTM membantu membaca isi tangki. FTM tidak membuktikan bahwa sebuah sensor aman dipasang. Baca [batasan dan keselamatan](safety-and-limitations.md) sebelum mendekati tangki sungguhan.
 
 ## Yang dibutuhkan
 

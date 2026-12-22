@@ -299,7 +299,7 @@ Three things are good to know:
 - **Every reading is stored in two ways**, in one transaction (a group of changes that succeed or fail together): as the latest snapshot, with one row per device, and in the 5-minute summary, with the average, the minimum, the maximum, and the number of readings per device.
 - **An account has to be approved.** A person registers, confirms the email address, waits for an admin to approve, and signs in. Admins also need a one-time code, sent by email. Passwords are stored as an Argon2id hash, a scrambled form that cannot be turned back into the password.
 
-The same story without programming terms is in [how FTM works](docs/cara-kerja-ftm.md), and the technical details are in [architecture](docs/architecture.md) (both in Indonesian). To run the web application on Vercel and the backend on your own PC, follow [this guide](docs/deploy-pc-vercel.md) (in Indonesian) and set the Root Directory of the Vercel project to `apps/web`.
+The same story without programming terms is in [how FTM works](docs/how-ftm-works.md), and the technical details are in [architecture](docs/architecture.md) (in Indonesian). To run the web application on Vercel and the backend on your own PC, follow [this guide](docs/deploy-pc-vercel.md) (in Indonesian) and set the Root Directory of the Vercel project to `apps/web`.
 
 ## Useful commands
 
@@ -318,20 +318,21 @@ The tests check the logic. They do not check the calibration of a sensor or the 
 
 The documentation is moving to English, with a complete Indonesian version of every document. On 22 December 2026 these pages are finished:
 
+- [Index of all documents](docs/README.md), with the date of the last check and the Indonesian words you will meet
+- [How FTM works](docs/how-ftm-works.md), without programming terms
 - [Connect a device](docs/connect-a-device.md), step by step
 - [Commands and folders](docs/commands.md)
+- [Check FTM on your own computer](docs/reviewer-quickstart.md): pages, access, simulator, and tests
+- [Limits and safety](docs/safety-and-limitations.md)
 - For contributors: [CONTRIBUTING](CONTRIBUTING.md), [SUPPORT](SUPPORT.md), [SECURITY](SECURITY.md), the [code of conduct](CODE_OF_CONDUCT.md), and the technical rules in short ([AGENTS.md](AGENTS.md))
 
 These documents are still only in Indonesian:
 
-- [Index of all documents](docs/README.md), with the date of the last check
-- [How FTM works](docs/cara-kerja-ftm.md), without programming terms
 - [Architecture](docs/architecture.md)
 - [API contract](docs/api-contract.md) and [how readings arrive](docs/device-ingestion.md)
 - [Data model](docs/data-model.md), and [domain model and calculations](docs/domain-model.md)
 - [Firmware v2](docs/firmware-v2.md)
 - [Decision records](docs/decisions/README.md)
-- [Limits and safety](docs/safety-and-limitations.md)
 - [User manual (PDF)](docs/panduan-user-manual-ftm.pdf), which stays in Indonesian only
 
 ## Contributing

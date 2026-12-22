@@ -2,7 +2,7 @@
 
 Status: **terkini**, diperiksa terhadap kode pada 31 Oktober 2026.
 Arah jangka panjang dicatat di [catatan keputusan](decisions/README.md). Versi tanpa
-istilah pemrograman: [cara kerja FTM](cara-kerja-ftm.md).
+istilah pemrograman: [cara kerja FTM](id/cara-kerja-ftm.md).
 
 ## Ringkasan
 

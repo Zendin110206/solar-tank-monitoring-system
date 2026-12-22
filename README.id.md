@@ -299,7 +299,7 @@ Tiga hal yang perlu diketahui:
 - **Setiap bacaan disimpan dengan dua cara**, dalam satu transaksi (sekelompok perubahan yang berhasil atau gagal bersama-sama): sebagai snapshot terbaru, satu baris per perangkat, dan di ringkasan 5 menit, berisi rata-rata, minimum, maksimum, dan jumlah bacaan per perangkat.
 - **Akun harus disetujui.** Seseorang mendaftar, mengonfirmasi alamat email, menunggu persetujuan admin, lalu masuk. Admin juga membutuhkan kode sekali pakai yang dikirim lewat email. Kata sandi disimpan sebagai hash Argon2id, bentuk acak yang tidak bisa dikembalikan menjadi kata sandinya.
 
-Cerita yang sama tanpa istilah pemrograman ada di [cara kerja FTM](docs/cara-kerja-ftm.md), dan rincian teknisnya ada di [arsitektur](docs/architecture.md). Untuk menjalankan aplikasi web di Vercel dan backend di PC sendiri, ikuti [panduan ini](docs/deploy-pc-vercel.md) dan isi Root Directory proyek Vercel dengan `apps/web`.
+Cerita yang sama tanpa istilah pemrograman ada di [cara kerja FTM](docs/id/cara-kerja-ftm.md), dan rincian teknisnya ada di [arsitektur](docs/architecture.md). Untuk menjalankan aplikasi web di Vercel dan backend di PC sendiri, ikuti [panduan ini](docs/deploy-pc-vercel.md) dan isi Root Directory proyek Vercel dengan `apps/web`.
 
 ## Perintah yang sering dipakai
 
@@ -318,20 +318,21 @@ Tes memeriksa logika. Tes tidak memeriksa kalibrasi sensor atau keamanan pemasan
 
 Dokumentasi sedang dipindahkan ke bahasa Inggris, dengan versi Indonesia yang lengkap untuk setiap dokumen. Per 22 Desember 2026 halaman berikut sudah selesai:
 
+- [Indeks semua dokumen](docs/id/README.md), beserta tanggal terakhir diperiksa dan arti kata yang akan sering ditemui
+- [Cara kerja FTM](docs/id/cara-kerja-ftm.md), tanpa istilah pemrograman
 - [Menyambungkan perangkat](docs/id/connect-a-device.md), langkah demi langkah
 - [Perintah dan folder](docs/id/commands.md)
+- [Memeriksa FTM di komputer sendiri](docs/id/reviewer-quickstart.md): halaman, akses, simulator, dan tes
+- [Batasan dan keselamatan](docs/id/safety-and-limitations.md)
 - Untuk kontributor: [CONTRIBUTING](docs/id/CONTRIBUTING.md), [SUPPORT](docs/id/SUPPORT.md), [SECURITY](docs/id/SECURITY.md), [kode etik](docs/id/CODE_OF_CONDUCT.md), dan aturan teknis singkat ([AGENTS.md](docs/id/AGENTS.md))
 
 Dokumen berikut masih berbahasa Indonesia saja:
 
-- [Indeks semua dokumen](docs/README.md), beserta tanggal terakhir diperiksa
-- [Cara kerja FTM](docs/cara-kerja-ftm.md), tanpa istilah pemrograman
 - [Arsitektur](docs/architecture.md)
 - [Kontrak API](docs/api-contract.md) dan [cara bacaan diterima](docs/device-ingestion.md)
 - [Model data](docs/data-model.md), serta [model domain dan perhitungan](docs/domain-model.md)
 - [Firmware v2](docs/firmware-v2.md)
 - [Catatan keputusan](docs/decisions/README.md)
-- [Batasan dan keselamatan](docs/safety-and-limitations.md)
 - [Panduan pengguna (PDF)](docs/panduan-user-manual-ftm.pdf), yang tetap berbahasa Indonesia saja
 
 ## Kontribusi
