@@ -18,13 +18,24 @@ import {
   normalizeWilayahLabel,
 } from "@/features/monitoring/domain/location-taxonomy";
 import { roundTo } from "@/features/monitoring/domain/number";
+import { formatDateCodeJakarta } from "@/lib/format";
 import { checkSensorReference } from "./sensor-reference";
+import {
+  calculateDeviceRequestCapacityLiter,
+  calculateOperationalConsumptionLiterPerHour,
+  calculateOperationalLoadKw,
+} from "./tank-calculation";
+
+export {
+  calculateDeviceRequestCapacityLiter,
+  calculateOperationalConsumptionLiterPerHour,
+  calculateOperationalLoadKw,
+};
 
 // Ambang awal tangki baru (persen isi), dipakai pengajuan perangkat dan pembuatan perangkat otomatis.
 export const DEFAULT_LOW_LEVEL_PERCENT = 30;
 export const DEFAULT_CRITICAL_LEVEL_PERCENT = 15;
 const DEFAULT_DEVICE_SENSOR_TYPE: DeviceSensorType = "fuel";
-const GENSET_LOAD_LITER_PER_KWH = 0.21;
 const DEFAULT_CAPACITY_TOLERANCE_PERCENT = 5;
 const DEFAULT_CAPACITY_TOLERANCE_LITER = 5;
 const REQUEST_CODE_RANDOM_BYTES = 3;
@@ -143,50 +154,6 @@ function isValidCoordinate(
   return typeof value === "undefined" || (value >= min && value <= max);
 }
 
-function calculateRectangularCapacityLiter({
-  heightCm,
-  lengthCm,
-  widthCm,
-}: {
-  heightCm?: number;
-  lengthCm?: number;
-  widthCm?: number;
-}): number | null {
-  if (!heightCm || !lengthCm || !widthCm) {
-    return null;
-  }
-
-  return roundTo((heightCm * lengthCm * widthCm) / 1000, 2);
-}
-
-function calculateHorizontalCylinderCapacityLiter({
-  diameterCm,
-  lengthCm,
-}: {
-  diameterCm?: number;
-  lengthCm?: number;
-}): number | null {
-  if (!diameterCm || !lengthCm) {
-    return null;
-  }
-
-  const radiusCm = diameterCm / 2;
-  return roundTo((Math.PI * radiusCm * radiusCm * lengthCm) / 1000, 2);
-}
-
-export function calculateDeviceRequestCapacityLiter(
-  draft: Pick<
-    NormalizedDeviceRequestDraft,
-    "diameterCm" | "heightCm" | "lengthCm" | "tankShape" | "widthCm"
-  >,
-): number | null {
-  if (draft.tankShape === "rectangular") {
-    return calculateRectangularCapacityLiter(draft);
-  }
-
-  return calculateHorizontalCylinderCapacityLiter(draft);
-}
-
 export function evaluateDeviceRequestCapacity({
   calculatedCapacityLiter,
   capacityToleranceLiter = DEFAULT_CAPACITY_TOLERANCE_LITER,
@@ -276,47 +243,6 @@ function createGeneratedDeviceCode({ siteCode }: { siteCode: string }): string {
   return normalizeDeviceCode(`device-${safeSiteCode}-${randomPart}`);
 }
 
-export function calculateOperationalLoadKw({
-  cosPhi,
-  loadUnit,
-  loadValue,
-}: {
-  cosPhi: number;
-  loadUnit: LoadPowerUnit;
-  loadValue: number;
-}): number {
-  return roundTo(loadUnit === "kva" ? loadValue * cosPhi : loadValue, 2);
-}
-
-export function calculateOperationalConsumptionLiterPerHour({
-  cosPhi,
-  dieselEngineCapacityKva,
-  loadUnit,
-  loadValue,
-}: {
-  cosPhi: number;
-  dieselEngineCapacityKva: number;
-  loadUnit: LoadPowerUnit;
-  loadValue: number;
-}): number {
-  const effectiveLoadKw = calculateOperationalLoadKw({
-    cosPhi,
-    loadUnit,
-    loadValue,
-  });
-  const engineCapacityKw = dieselEngineCapacityKva * cosPhi;
-
-  if (engineCapacityKw <= 0) {
-    return 0;
-  }
-
-  const loadRatio = effectiveLoadKw / engineCapacityKw;
-  const loadConsumption =
-    dieselEngineCapacityKva * loadRatio * GENSET_LOAD_LITER_PER_KWH;
-
-  return roundTo(Math.max(0, loadConsumption), 2);
-}
-
 function createDeviceRequestCode({
   now = new Date(),
   siteCode,
@@ -325,7 +251,7 @@ function createDeviceRequestCode({
   siteCode: string;
 }): string {
   const safeSiteCode = normalizeSiteCode(siteCode) || "STO";
-  const datePart = now.toISOString().slice(0, 10).replaceAll("-", "");
+  const datePart = formatDateCodeJakarta(now);
   const randomPart = randomBytes(REQUEST_CODE_RANDOM_BYTES)
     .toString("hex")
     .toUpperCase();

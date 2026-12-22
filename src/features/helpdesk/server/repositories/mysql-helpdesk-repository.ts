@@ -3,6 +3,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import type { ResultSetHeader, RowDataPacket } from "mysql2/promise";
 
+import { formatDateCodeJakarta } from "@/lib/format";
 import type { AuthSessionUser } from "@/features/auth/types/auth";
 import {
   createAuthId,
@@ -155,10 +156,9 @@ function buildRequester(user: AuthSessionUser | null): {
 }
 
 function buildSessionCode(now = new Date()): string {
-  const yyyymmdd = now.toISOString().slice(0, 10).replaceAll("-", "");
   const suffix = randomBytes(3).toString("hex").toUpperCase();
 
-  return `HD-${yyyymmdd}-${suffix}`;
+  return `HD-${formatDateCodeJakarta(now)}-${suffix}`;
 }
 
 // Obrolan yang dibuka orang yang sudah masuk hanya terbuka untuk orang itu. Token

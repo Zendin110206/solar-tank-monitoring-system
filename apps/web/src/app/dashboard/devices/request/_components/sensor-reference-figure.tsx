@@ -74,14 +74,22 @@ export function SensorReferenceFigure({
       </text>
 
       <path
-        className="fill-none stroke-blue-600"
+        className="fill-none stroke-brand-crimson"
         d="M87 44 V70 M83 49 L87 43 L91 49 M83 65 L87 71 L91 65"
         strokeWidth="2"
       />
-      <text className="fill-blue-700 text-[13px] font-semibold" x="166" y="52">
+      <text
+        className="fill-brand-crimson text-[13px] font-semibold"
+        x="166"
+        y="52"
+      >
         {referenceLabel}
       </text>
-      <path className="stroke-blue-300" d="M95 57 L162 49" strokeWidth="1" />
+      <path
+        className="stroke-brand-crimson/40"
+        d="M95 57 L162 49"
+        strokeWidth="1"
+      />
 
       <path
         className="fill-none stroke-zinc-400"

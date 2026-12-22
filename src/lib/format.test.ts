@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { formatClockTime, formatDateTimeJakarta, formatNumber } from "./format";
+import {
+  formatClockTime,
+  formatDateCodeJakarta,
+  formatDateTimeJakarta,
+  formatNumber,
+} from "./format";
 
 // Cara lama yang disatukan ke src/lib/format.ts; hasilnya harus sama persis.
 const legacyNumber = (value: number, maximumFractionDigits?: number) =>
@@ -72,6 +77,21 @@ describe("jam Jakarta", () => {
     expect(formatClockTime(new Date("2026-12-22T19:05:59.000Z"))).toBe("02.05");
     expect(formatClockTime(Date.parse("2026-12-23T10:30:00.000Z"))).toBe(
       "17.30",
+    );
+  });
+});
+
+describe("tanggal untuk kode", () => {
+  it("memakai tanggal Jakarta, juga sebelum pukul 07.00", () => {
+    // Pukul 03.22 tanggal 23 di Jakarta masih tanggal 22 menurut UTC.
+    expect(formatDateCodeJakarta(new Date("2026-12-22T20:22:00Z"))).toBe(
+      "20261223",
+    );
+    expect(formatDateCodeJakarta(new Date("2026-12-23T16:59:59Z"))).toBe(
+      "20261223",
+    );
+    expect(formatDateCodeJakarta(new Date("2026-12-31T17:00:00Z"))).toBe(
+      "20270101",
     );
   });
 });

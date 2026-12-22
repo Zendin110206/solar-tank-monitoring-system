@@ -11,6 +11,7 @@ import { InfoList } from "@/components/ui/info-list";
 import { getDeviceRequestStatusClass } from "@/features/devices/components/device-request-status";
 import { getDeviceRequestStatusLabel } from "@/features/devices/domain/device-request";
 import { getRequestSteps } from "@/features/devices/domain/request-progress";
+import { LOAD_UNIT_LABELS } from "@/features/devices/domain/tank-calculation";
 import { checkSensorReference } from "@/features/devices/domain/sensor-reference";
 import type {
   MonitoringDeviceRequest,
@@ -223,7 +224,7 @@ export default async function DeviceRequestPage({
                   label: "Beban lokasi",
                   value: withUnit(
                     request.loadValue,
-                    request.loadUnit.toUpperCase(),
+                    LOAD_UNIT_LABELS[request.loadUnit],
                   ),
                 },
                 {

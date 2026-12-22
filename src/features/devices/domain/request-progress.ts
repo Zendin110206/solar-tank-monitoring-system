@@ -78,3 +78,25 @@ export function getRequestSteps(status: DeviceRequestStatus): RequestStep[] {
     state: index < done ? "done" : index === done ? "current" : "todo",
   }));
 }
+
+// Kalimat untuk pengaju: apa yang sedang terjadi dan apa yang perlu dilakukannya.
+const REQUESTER_NEXT_STEP: Record<DeviceRequestStatus, string> = {
+  active: "Alatnya sudah mengirim data.",
+  approved_package_ready:
+    "Disetujui. Unduh paketnya lewat tautan di emailmu, lalu pasang di alat.",
+  approved_waiting_package: "Disetujui. Paket programnya sedang dibuat.",
+  expired: "Tautan paketnya sudah tidak berlaku. Minta admin mengirim ulang.",
+  package_generation_failed:
+    "Paket programnya gagal dibuat. Admin perlu mengulanginya.",
+  pending_admin_review: "Admin belum memeriksanya.",
+  rejected: "Perbaiki isiannya, lalu ajukan lagi.",
+  revoked: "Admin mencabut akses alat ini.",
+  waiting_firmware_download:
+    "Disetujui. Unduh paketnya lewat tautan di emailmu, lalu pasang di alat.",
+  waiting_first_valid_ping:
+    "Paketnya sudah diunduh. Pasang di alat, lalu sambungkan alatnya ke Wi-Fi.",
+};
+
+export function getRequesterNextStep(status: DeviceRequestStatus): string {
+  return REQUESTER_NEXT_STEP[status];
+}
