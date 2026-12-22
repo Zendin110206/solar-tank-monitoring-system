@@ -1,7 +1,7 @@
 "use client";
 
 import { MoreHorizontal } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 
 import { useDashboardPopover } from "@/components/dashboard/use-dashboard-popover";
 
@@ -12,8 +12,14 @@ export type ActionMenuItem = {
   onSelect: () => void;
 };
 
+// Tinggi satu baris menu dan jarak atas bawahnya, untuk memperkirakan apakah menu
+// muat di bawah tombolnya.
+const ITEM_HEIGHT = 40;
+const MENU_SPACE = 24;
+
 // Tombol titik tiga untuk aksi yang jarang dipakai atau berisiko, supaya tidak
-// memenuhi halaman. Klik di luar menu atau Escape menutupnya.
+// memenuhi halaman. Klik di luar menu atau Escape menutupnya. Di dekat tepi bawah
+// layar menunya membuka ke atas.
 export function ActionMenu({
   className = "",
   items,
@@ -26,6 +32,19 @@ export function ActionMenu({
   size?: "md" | "sm";
 }) {
   const { close, isOpen, rootRef, toggle, triggerRef } = useDashboardPopover();
+  const [opensUp, setOpensUp] = useState(false);
+
+  function handleToggle() {
+    const button = triggerRef.current?.getBoundingClientRect();
+    const height = items.length * ITEM_HEIGHT + MENU_SPACE;
+
+    setOpensUp(
+      button !== undefined &&
+        window.innerHeight - button.bottom < height &&
+        button.top > height,
+    );
+    toggle();
+  }
 
   return (
     <div className={`relative ${className}`} ref={rootRef}>
@@ -38,7 +57,7 @@ export function ActionMenu({
             ? "size-11 rounded-lg border border-zinc-300 bg-white shadow-xs"
             : "size-8 rounded-md"
         }`}
-        onClick={toggle}
+        onClick={handleToggle}
         ref={triggerRef}
         title={label}
         type="button"
@@ -47,7 +66,9 @@ export function ActionMenu({
       </button>
       {isOpen ? (
         <div
-          className="dashboard-pop absolute right-0 top-full z-30 mt-1.5 w-max min-w-52 max-w-[calc(100vw-2rem)] rounded-lg border border-zinc-200 bg-white p-1.5 shadow-lg shadow-zinc-950/10"
+          className={`dashboard-pop absolute right-0 z-30 w-max min-w-52 max-w-[calc(100vw-2rem)] rounded-lg border border-zinc-200 bg-white p-1.5 shadow-lg shadow-zinc-950/10 ${
+            opensUp ? "bottom-full mb-1.5" : "top-full mt-1.5"
+          }`}
           role="menu"
         >
           {items.map((item) => (

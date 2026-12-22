@@ -44,7 +44,6 @@ function getContent(request: MaintenanceRequest): AdminConfirmationContent {
     return {
       confirmLabel: "Ya, hapus STO ini",
       description: `Riwayat bacaan, perangkat, tangki, dan catatan kejadian ${request.site.name} (${request.site.code}) akan dihapus dan tidak bisa dikembalikan. Akun, template firmware, dan profil hardware tetap ada.`,
-      eyebrow: "Hapus data",
       title: `Hapus ${request.site.name}?`,
       tone: "danger",
     };
@@ -54,7 +53,6 @@ function getContent(request: MaintenanceRequest): AdminConfirmationContent {
     return {
       confirmLabel: "Kosongkan riwayat",
       description: `Semua bacaan ${request.site.name} (${request.site.code}) akan dihapus dan tidak bisa dikembalikan. STO, tangki, perangkat, dan paket firmware tetap ada.`,
-      eyebrow: "Kosongkan riwayat",
       title: `Kosongkan riwayat ${request.site.name}?`,
       tone: "warning",
     };
@@ -64,7 +62,6 @@ function getContent(request: MaintenanceRequest): AdminConfirmationContent {
     confirmLabel: "Kosongkan semua",
     description:
       "Riwayat bacaan SEMUA STO akan dihapus dan tidak bisa dikembalikan. STO, tangki, perangkat, pengajuan, dan paket firmware tetap ada.",
-    eyebrow: "Kosongkan riwayat",
     title: "Kosongkan riwayat semua STO?",
     tone: "warning",
   };

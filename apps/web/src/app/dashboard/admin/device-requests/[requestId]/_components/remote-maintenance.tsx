@@ -7,7 +7,7 @@ import {
   SECONDARY_BUTTON_CLASS,
 } from "@/components/ui/button-class";
 import { Card, CardTitle } from "@/components/ui/card";
-import { FIELD_CLASS } from "@/components/ui/field-class";
+import { NumberField } from "@/components/ui/form-fields";
 import { InfoList } from "@/components/ui/info-list";
 import { STATUS_BADGE_CLASS } from "@/components/ui/status-tone";
 import {
@@ -79,42 +79,6 @@ function formatSettings(settings: RemoteSettings): string {
   return `Ukur tiap ${settings.sampleIntervalSec} detik, tanda hidup tiap ${settings.heartbeatIntervalSec} detik, ambang ${formatPercentTenths(settings.changePercentTenths).replace(".", ",")}%`;
 }
 
-function NumberField({
-  defaultValue,
-  hint,
-  label,
-  max,
-  min,
-  name,
-  step,
-}: {
-  defaultValue: number | string;
-  hint: string;
-  label: string;
-  max: number;
-  min: number;
-  name: string;
-  step: number;
-}) {
-  return (
-    <label className="grid gap-1.5 text-sm font-medium text-zinc-900">
-      {label}
-      <input
-        className={FIELD_CLASS}
-        defaultValue={defaultValue}
-        inputMode={step === 1 ? "numeric" : "decimal"}
-        max={max}
-        min={min}
-        name={name}
-        required
-        step={step}
-        type="number"
-      />
-      <span className="text-xs font-normal text-zinc-500">{hint}</span>
-    </label>
-  );
-}
-
 function SettingsForm({
   csrfToken,
   requestId,
@@ -134,33 +98,39 @@ function SettingsForm({
     <form action={action} className="grid content-start gap-4">
       <input name="csrfToken" type="hidden" value={csrfToken} />
       <input name="requestId" type="hidden" value={requestId} />
-      <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1 2xl:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
         <NumberField
           defaultValue={settings.sampleIntervalSec}
-          hint={`${limits.sampleIntervalSec.min} sampai ${limits.sampleIntervalSec.max} detik`}
+          hint={`${limits.sampleIntervalSec.min} sampai ${limits.sampleIntervalSec.max}`}
           label="Ukur tiap"
           max={limits.sampleIntervalSec.max}
           min={limits.sampleIntervalSec.min}
           name="sampleIntervalSec"
+          required
           step={1}
+          unit="detik"
         />
         <NumberField
           defaultValue={settings.heartbeatIntervalSec}
-          hint={`${limits.heartbeatIntervalSec.min} sampai ${limits.heartbeatIntervalSec.max} detik, minimal 2 kali jarak ukur`}
+          hint={`${limits.heartbeatIntervalSec.min} sampai ${limits.heartbeatIntervalSec.max}, paling sedikit 2 kali jarak ukur`}
           label="Tanda hidup tiap"
           max={limits.heartbeatIntervalSec.max}
           min={limits.heartbeatIntervalSec.min}
           name="heartbeatIntervalSec"
+          required
           step={1}
+          unit="detik"
         />
         <NumberField
           defaultValue={formatPercentTenths(settings.changePercentTenths)}
-          hint={`${limits.changePercentTenths.min / 10} sampai ${limits.changePercentTenths.max / 10}% kapasitas`}
+          hint={`${limits.changePercentTenths.min / 10} sampai ${limits.changePercentTenths.max / 10}% dari kapasitas`}
           label="Kirim bila berubah"
           max={limits.changePercentTenths.max / 10}
           min={limits.changePercentTenths.min / 10}
           name="changePercent"
+          required
           step={0.1}
+          unit="%"
         />
       </div>
       <button
@@ -281,94 +251,98 @@ export function RemoteMaintenance({
       <CardTitle description="Untuk alat ini saja. Alat mengambil perintah saat melapor, biasanya dalam satu jam. Alamat server dan Wi-Fi hanya bisa diubah lewat kabel.">
         Perawatan jarak jauh
       </CardTitle>
-      <div className="mt-4">
-        <InfoList
-          items={[
-            {
-              label: "Versi program",
-              value: reported ? reported.release : "Belum pernah melapor",
-            },
-            {
-              label: "Terakhir melapor",
-              value: reported
-                ? formatDateTimeOrDash(reported.lastCheckInAt)
-                : "-",
-            },
-            {
-              label: "Setelan yang dipakai alat",
-              value: reported ? (
-                <>
-                  {formatSettings(reported.settings)}
-                  {reported.changeThresholdLiter > 0 ? (
-                    <span className="block text-xs font-normal text-amber-700">
-                      Ambang {reported.changeThresholdLiter} liter diatur lewat
-                      kabel.
-                    </span>
-                  ) : null}
-                </>
-              ) : (
-                "-"
-              ),
-            },
-            {
-              label: "Kiriman yang diharapkan",
-              value: `paling lama tiap ${status.expectedReportIntervalSec} detik`,
-            },
-            ...(latestConfig
-              ? [
-                  {
-                    label: "Setelan yang diminta",
-                    value: (
-                      <WithReason reason={latestConfig.deviceReason}>
-                        <span>{formatSettings(latestConfig.settings)}</span>
-                        <Badge
-                          label={
-                            CONFIG_STATUS_LABELS[latestConfig.status] ??
-                            latestConfig.status
-                          }
-                          status={latestConfig.status}
-                        />
-                      </WithReason>
-                    ),
-                  },
-                ]
-              : []),
-            ...(latestUpdate
-              ? [
-                  {
-                    label: "Pembaruan program",
-                    value: (
-                      <WithReason reason={latestUpdate.lastError}>
-                        <span>
-                          {latestUpdate.fromRelease ?? "?"} ke{" "}
-                          {latestUpdate.targetRelease}, percobaan{" "}
-                          {latestUpdate.attemptCount} dari{" "}
-                          {latestUpdate.maxAttempts}
+      <div className="mt-5 grid gap-6 lg:grid-cols-2 xl:grid-cols-3 xl:gap-8">
+        <section className="lg:col-span-2 xl:col-span-1">
+          <h3 className="font-semibold text-zinc-950">Keadaan alat</h3>
+          <div className="mt-3">
+            <InfoList
+              items={[
+                {
+                  label: "Versi program",
+                  value: reported ? reported.release : "Belum pernah melapor",
+                },
+                {
+                  label: "Terakhir melapor",
+                  value: reported
+                    ? formatDateTimeOrDash(reported.lastCheckInAt)
+                    : "-",
+                },
+                {
+                  label: "Setelan yang dipakai alat",
+                  value: reported ? (
+                    <>
+                      {formatSettings(reported.settings)}
+                      {reported.changeThresholdLiter > 0 ? (
+                        <span className="block text-xs font-normal text-amber-700">
+                          Ambang {reported.changeThresholdLiter} liter diatur
+                          lewat kabel.
                         </span>
-                        <Badge
-                          label={
-                            UPDATE_STATUS_LABELS[latestUpdate.status] ??
-                            latestUpdate.status
-                          }
-                          status={latestUpdate.status}
-                        />
-                        {latestUpdate.lastProgressAt ? (
-                          <span className="text-xs font-normal text-zinc-500">
-                            Potongan terakhir{" "}
-                            {formatDateTimeOrDash(latestUpdate.lastProgressAt)}
-                          </span>
-                        ) : null}
-                      </WithReason>
-                    ),
-                  },
-                ]
-              : []),
-          ]}
-        />
-      </div>
-
-      <div className="mt-5 grid gap-6 border-t border-zinc-200 pt-5 lg:grid-cols-2">
-        <section>
+                      ) : null}
+                    </>
+                  ) : (
+                    "-"
+                  ),
+                },
+                {
+                  label: "Kiriman yang diharapkan",
+                  value: `paling lama tiap ${status.expectedReportIntervalSec} detik`,
+                },
+                ...(latestConfig
+                  ? [
+                      {
+                        label: "Setelan yang diminta",
+                        value: (
+                          <WithReason reason={latestConfig.deviceReason}>
+                            <span>{formatSettings(latestConfig.settings)}</span>
+                            <Badge
+                              label={
+                                CONFIG_STATUS_LABELS[latestConfig.status] ??
+                                latestConfig.status
+                              }
+                              status={latestConfig.status}
+                            />
+                          </WithReason>
+                        ),
+                      },
+                    ]
+                  : []),
+                ...(latestUpdate
+                  ? [
+                      {
+                        label: "Pembaruan program",
+                        value: (
+                          <WithReason reason={latestUpdate.lastError}>
+                            <span>
+                              {latestUpdate.fromRelease ?? "?"} ke{" "}
+                              {latestUpdate.targetRelease}, percobaan{" "}
+                              {latestUpdate.attemptCount} dari{" "}
+                              {latestUpdate.maxAttempts}
+                            </span>
+                            <Badge
+                              label={
+                                UPDATE_STATUS_LABELS[latestUpdate.status] ??
+                                latestUpdate.status
+                              }
+                              status={latestUpdate.status}
+                            />
+                            {latestUpdate.lastProgressAt ? (
+                              <span className="text-xs font-normal text-zinc-500">
+                                Potongan terakhir{" "}
+                                {formatDateTimeOrDash(
+                                  latestUpdate.lastProgressAt,
+                                )}
+                              </span>
+                            ) : null}
+                          </WithReason>
+                        ),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+          </div>
+        </section>
+        <section className="border-zinc-200 max-lg:border-t max-lg:pt-6 xl:border-l xl:pl-8">
           <h3 className="font-semibold text-zinc-950">Ubah setelan</h3>
           <div className="mt-3">
             <SettingsForm
@@ -378,7 +352,7 @@ export function RemoteMaintenance({
             />
           </div>
         </section>
-        <section>
+        <section className="border-zinc-200 max-lg:border-t max-lg:pt-6 lg:border-l lg:pl-6 xl:pl-8">
           <h3 className="font-semibold text-zinc-950">Perbarui program</h3>
           <div className="mt-3 grid gap-4">
             <FirmwareImageForm

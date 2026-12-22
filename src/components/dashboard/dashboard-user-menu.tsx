@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { ChevronDown, KeyRound, LogOut, UserRound } from "lucide-react";
 import { useId, useState } from "react";
 
+import { UserAvatar } from "@/features/auth/components/user-avatar";
+import { getRoleLabel } from "@/features/auth/domain/role-label";
 import type { AuthSafeUser } from "@/features/auth/types/auth";
 import { forgetHelpdesk } from "@/features/helpdesk/components/helpdesk-events";
 import { DASHBOARD_SHELL_CONTENT } from "./dashboard-shell-content";
@@ -19,21 +21,6 @@ type DashboardUserMenuProps = {
   >;
 };
 
-function getAvatarLabel(user: DashboardUserMenuProps["user"]) {
-  const nameParts = user.fullName
-    .split(" ")
-    .map((part) => part.trim())
-    .filter(Boolean);
-
-  if (nameParts.length >= 2) {
-    return `${nameParts[0][0] ?? ""}${nameParts[1][0] ?? ""}`.toUpperCase();
-  }
-
-  return (nameParts[0]?.slice(0, 2) || user.username.slice(0, 2) || "ST")
-    .toUpperCase()
-    .slice(0, 2);
-}
-
 // Tombol akun di header: lingkaran inisial, nama, dan panah. Panelnya berisi
 // identitas, tautan profil dan keamanan akun, serta tombol keluar.
 export function DashboardUserMenu({ user }: DashboardUserMenuProps) {
@@ -42,7 +29,6 @@ export function DashboardUserMenu({ user }: DashboardUserMenuProps) {
   const { close, isOpen, rootRef, toggle, triggerRef } = useDashboardPopover();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoutFailed, setLogoutFailed] = useState(false);
-  const avatarLabel = getAvatarLabel(user);
   const needsTelegramBinding = !user.telegramVerifiedAt;
 
   async function handleLogout() {
@@ -89,9 +75,10 @@ export function DashboardUserMenu({ user }: DashboardUserMenuProps) {
         ref={triggerRef}
         type="button"
       >
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-navy-deep text-sm sm:size-11 font-semibold text-white ring-2 ring-white shadow-[0_0_0_3px_rgb(12_28_55/0.15)]">
-          {avatarLabel}
-        </span>
+        <UserAvatar
+          className="ring-2 ring-white shadow-[0_0_0_3px_rgb(12_28_55/0.15)]"
+          name={user.fullName || user.username}
+        />
         <span className="hidden max-w-[12.5rem] truncate text-[0.95rem] font-bold lg:block">
           {user.fullName}
         </span>
@@ -107,9 +94,7 @@ export function DashboardUserMenu({ user }: DashboardUserMenuProps) {
           id={panelId}
         >
           <div className="flex items-center gap-3 px-2 pb-3 pt-2">
-            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-navy-deep text-sm font-semibold text-white">
-              {avatarLabel}
-            </span>
+            <UserAvatar name={user.fullName || user.username} />
             <span className="min-w-0">
               <span className="block truncate text-sm font-semibold text-brand-ink">
                 {user.fullName}
@@ -118,7 +103,7 @@ export function DashboardUserMenu({ user }: DashboardUserMenuProps) {
                 {user.email}
               </span>
               <span className="mt-1 inline-block rounded-full bg-zinc-100 px-2 py-0.5 text-[0.68rem] font-semibold uppercase tracking-[0.08em] text-zinc-600">
-                {user.role === "admin" ? copy.roleAdmin : copy.roleUser}
+                {getRoleLabel(user.role)}
               </span>
             </span>
           </div>

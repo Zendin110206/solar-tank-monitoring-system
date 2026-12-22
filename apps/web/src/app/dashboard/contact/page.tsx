@@ -1,23 +1,42 @@
 import type { Metadata } from "next";
-import { Mail, MapPin, Send, ShieldCheck } from "lucide-react";
+import {
+  ArrowUpRight,
+  type LucideIcon,
+  Mail,
+  MapPin,
+  MessagesSquare,
+  Send,
+} from "lucide-react";
 
+import { BrandPanel } from "@/components/dashboard/brand-panel";
+import {
+  DashboardPage,
+  PageHeader,
+} from "@/components/dashboard/dashboard-page";
+import { Card, CardTitle } from "@/components/ui/card";
+import { getRoleLabel } from "@/features/auth/domain/role-label";
 import { requirePageUser } from "@web/backend/guards";
-import { ContactMessageTemplate } from "./contact-message-template";
+import { CopyMessageButton } from "./copy-message-button";
+import { OpenChatButton } from "./open-chat-button";
 
 export const metadata: Metadata = {
-  title: "Kontak Operasional | FTM",
-  description:
-    "Kontak operasional FTM untuk koordinasi bantuan manajemen tangki bahan bakar.",
+  title: "Kontak | FTM",
+  description: "Cara meminta bantuan tentang FTM.",
 };
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-const contactItems = [
+const CONTACTS: {
+  href?: string;
+  icon: LucideIcon;
+  label: string;
+  value: string;
+}[] = [
   {
     href: "https://t.me/Astraata",
     icon: Send,
-    label: "ID Telegram",
+    label: "Telegram",
     value: "@Astraata",
   },
   {
@@ -26,140 +45,103 @@ const contactItems = [
     label: "Email",
     value: "cmesurolajang@gmail.com",
   },
-  {
-    icon: MapPin,
-    label: "Alamat",
-    value: "STO Pasuruan",
-  },
+  { icon: MapPin, label: "Alamat", value: "STO Pasuruan" },
 ];
 
-function formatRole(role: string) {
-  return role === "admin" ? "Admin" : "User";
+function ContactRow({
+  href,
+  icon: Icon,
+  label,
+  value,
+}: (typeof CONTACTS)[number]) {
+  const content = (
+    <>
+      <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand-crimson/[0.08] text-brand-crimson">
+        <Icon aria-hidden="true" className="size-5" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-xs text-zinc-500">{label}</span>
+        <span className="block break-words text-sm font-semibold text-zinc-950">
+          {value}
+        </span>
+      </span>
+    </>
+  );
+
+  return href ? (
+    <a
+      className="group -mx-2 flex items-center gap-3 rounded-lg px-2 py-2 transition hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy-deep/40"
+      href={href}
+      rel="noreferrer"
+      target="_blank"
+    >
+      {content}
+      <ArrowUpRight
+        aria-hidden="true"
+        className="size-4 shrink-0 text-zinc-400 transition group-hover:text-brand-crimson"
+      />
+    </a>
+  ) : (
+    <div className="flex items-center gap-3 py-2">{content}</div>
+  );
 }
 
-function buildContactMessage({
-  email,
-  fullName,
-  role,
-  username,
-}: {
-  email: string;
-  fullName: string;
-  role: string;
-  username: string;
-}) {
-  return [
-    "Halo Pak Astra, saya butuh bantuan terkait FTM.",
-    "",
-    `Nama: ${fullName}`,
-    `Username: ${username}`,
-    `Email: ${email}`,
-    `Role akun: ${formatRole(role)}`,
-    "Halaman terkait: /dashboard/contact",
-    "",
-    "Kebutuhan/kendala:",
-    "- ",
-    "",
-    "STO/tangki/perangkat terkait:",
-    "- ",
-    "",
-    "Langkah yang sudah dicoba:",
-    "- ",
-    "",
-    "Waktu kejadian:",
-    "- ",
-  ].join("\n");
-}
-
-export default async function DashboardContactPage() {
+export default async function ContactPage() {
   const user = await requirePageUser();
-  const contactMessage = buildContactMessage({
-    email: user.email,
-    fullName: user.fullName || user.email,
-    role: user.role,
-    username: user.username,
-  });
+  const message = [
+    "Halo Pak Astra, saya butuh bantuan tentang FTM.",
+    "",
+    `Nama: ${user.fullName || user.username}`,
+    `Akun: ${user.username} (${user.email}), ${getRoleLabel(user.role)}`,
+    "",
+    "Masalahnya: ",
+    "STO atau alat: ",
+    "Mulai terjadi pukul: ",
+    "Yang sudah dicoba: ",
+  ].join("\n");
 
   return (
-    <div className="overflow-hidden bg-[#f5faf8] text-zinc-950">
-      <section className="relative flex min-h-[calc(100dvh-var(--dashboard-header-height))] items-center justify-center overflow-hidden px-4 py-4 sm:px-6 lg:px-8">
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 opacity-70"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle, #dce3ea 1px, transparent 1.35px)",
-            backgroundSize: "14px 14px",
-          }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-br from-white via-[#f5faf8]/95 to-blue-50/70" />
-
-        {/* Contact card */}
-        <div className="login-shell-enter relative mx-auto w-full max-w-4xl rounded-3xl border border-zinc-200 bg-white p-5 text-center shadow-[0_28px_90px_rgba(24,24,27,0.12)] sm:p-7 lg:p-8">
-          <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-blue-50 text-blue-700 ring-1 ring-blue-100">
-            <ShieldCheck className="size-6" aria-hidden="true" />
-          </div>
-
-          <p className="mt-5 text-sm font-semibold uppercase tracking-[0.18em] text-red-600">
-            Kontak operasional
+    <DashboardPage width="narrow">
+      <PageHeader
+        description="Pilih cara yang paling mudah untukmu."
+        title="Kontak"
+      />
+      <div className="grid min-w-0 gap-5 lg:grid-cols-2">
+        <BrandPanel className="flex flex-col">
+          <span className="grid size-11 place-items-center rounded-lg bg-white/10">
+            <MessagesSquare aria-hidden="true" className="size-5.5" />
+          </span>
+          <h2 className="mt-4 text-lg font-semibold">Chat dengan admin</h2>
+          <p className="mb-6 mt-1 max-w-sm text-sm leading-6 text-white/75">
+            Tulis pertanyaanmu langsung di FTM. Balasan admin muncul di jendela
+            yang sama.
           </p>
-          <h1 className="mx-auto mt-2 max-w-2xl text-2xl font-semibold tracking-tight text-zinc-950 sm:text-3xl lg:text-4xl">
-            Informasi bantuan FTM
-          </h1>
-          <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-zinc-500 sm:text-base">
-            Kanal singkat untuk koordinasi akses, klarifikasi data operasional,
-            dan tindak lanjut perangkat IoT area STO.
-          </p>
-
-          <div className="mt-6 grid gap-3 text-left sm:grid-cols-3">
-            {contactItems.map(({ href, icon: Icon, label, value }) => {
-              const content = (
-                <>
-                  <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-blue-50 text-blue-700 ring-1 ring-blue-100">
-                    <Icon className="size-5" aria-hidden="true" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-sm font-semibold text-zinc-500">
-                      {label}
-                    </span>
-                    <span className="mt-1 block truncate text-base font-semibold text-zinc-950">
-                      {value}
-                    </span>
-                  </span>
-                </>
-              );
-
-              if (href) {
-                return (
-                  <a
-                    className="flex items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm transition hover:border-blue-200 hover:bg-blue-50/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-600/15 sm:flex-col sm:items-start"
-                    href={href}
-                    key={label}
-                    rel="noreferrer"
-                    target={href.startsWith("http") ? "_blank" : undefined}
-                  >
-                    {content}
-                  </a>
-                );
-              }
-
-              return (
-                <div
-                  className="flex items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm sm:flex-col sm:items-start"
-                  key={label}
-                >
-                  {content}
-                </div>
-              );
-            })}
+          <div className="mt-auto">
+            <OpenChatButton />
           </div>
-
-          <ContactMessageTemplate
-            message={contactMessage}
-            telegramHref="https://t.me/Astraata"
-          />
+        </BrandPanel>
+        <Card className="min-w-0">
+          <CardTitle>Kontak langsung</CardTitle>
+          <div className="mt-3 grid gap-1">
+            {CONTACTS.map((contact) => (
+              <ContactRow key={contact.label} {...contact} />
+            ))}
+          </div>
+        </Card>
+      </div>
+      <Card className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:gap-8">
+        <div className="flex flex-col items-start">
+          <CardTitle description="Lewat Telegram atau email, pakai isian ini supaya masalahnya langsung jelas. Lengkapi empat baris terakhirnya.">
+            Contoh pesan
+          </CardTitle>
+          <div className="mt-4">
+            <CopyMessageButton message={message} />
+          </div>
         </div>
-      </section>
-    </div>
+        <pre className="whitespace-pre-wrap break-words rounded-lg border border-dashed border-zinc-300 bg-zinc-50 px-4 py-3 font-sans text-sm leading-6 text-zinc-800">
+          {message}
+        </pre>
+      </Card>
+    </DashboardPage>
   );
 }

@@ -1,7 +1,7 @@
 import type { AuthSafeUser } from "../types/auth";
 
-// Label peran untuk tampilan profil.
+// Nama peran untuk semua halaman.
 
 export function getRoleLabel(role: AuthSafeUser["role"]) {
-  return role === "admin" ? "Admin" : "User";
+  return role === "admin" ? "Admin" : "Petugas";
 }

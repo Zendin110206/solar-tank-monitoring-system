@@ -1,116 +1,89 @@
 import type { Metadata } from "next";
-import { MapPin, Pencil, UserRound } from "lucide-react";
+import { KeyRound } from "lucide-react";
+import Link from "next/link";
 
-import { requirePageUser } from "@web/backend/guards";
-import type { AuthSafeUser } from "@/features/auth/types/auth";
-import { ProfileForm } from "./profile-form";
+import { BrandPanel } from "@/components/dashboard/brand-panel";
+import {
+  DashboardPage,
+  PageHeader,
+} from "@/components/dashboard/dashboard-page";
+import { SECONDARY_BUTTON_CLASS } from "@/components/ui/button-class";
+import { Card, CardTitle } from "@/components/ui/card";
+import { InfoList } from "@/components/ui/info-list";
+import { UserAvatar } from "@/features/auth/components/user-avatar";
 import { getRoleLabel } from "@/features/auth/domain/role-label";
+import { requirePageUser } from "@web/backend/guards";
+import { ProfileForm } from "./profile-form";
 
 export const metadata: Metadata = {
-  title: "Profile | FTM",
-  description:
-    "Halaman profile akun FTM untuk melihat dan memperbarui data pengguna.",
+  title: "Profil | FTM",
+  description: "Nama, nomor HP, dan data akun FTM-mu.",
 };
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-const PROFILE_LOCATION = {
-  country: "Indonesia",
-  cityState: "Pasuruan, Jawa Timur",
-  label: "Telkom Pasuruan, Jawa Timur",
-};
-
-function getAvatarLabel(user: Pick<AuthSafeUser, "fullName" | "username">) {
-  const nameParts = user.fullName
-    .split(" ")
-    .map((part) => part.trim())
-    .filter(Boolean);
-
-  if (nameParts.length >= 2) {
-    return `${nameParts[0][0] ?? ""}${nameParts[1][0] ?? ""}`.toUpperCase();
-  }
-
-  return (nameParts[0]?.slice(0, 2) || user.username.slice(0, 2) || "ST")
-    .toUpperCase()
-    .slice(0, 2);
-}
-
-function EditAnchor({ href = "#personal-information" }: { href?: string }) {
-  return (
-    <a
-      className="inline-flex h-9 items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 text-sm font-semibold text-zinc-500 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-600/15"
-      href={href}
-    >
-      Edit
-      <Pencil className="size-4" aria-hidden="true" />
-    </a>
-  );
-}
-
-function InfoValue({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-sm font-semibold text-zinc-400">{label}</dt>
-      <dd className="mt-1 text-sm font-semibold text-zinc-950 sm:text-base">
-        {value}
-      </dd>
-    </div>
-  );
-}
-
 export default async function ProfilePage() {
   const user = await requirePageUser();
-  const avatarLabel = getAvatarLabel(user);
 
   return (
-    <div className="bg-[#f5faf8] text-zinc-950">
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-5 sm:px-6 lg:px-8">
-        {/* Profile summary card */}
-        <section className="rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-6">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex min-w-0 items-center gap-5">
-              <div className="relative grid size-24 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-blue-500 to-blue-700 text-3xl font-semibold text-white shadow-sm ring-1 ring-zinc-200">
-                {avatarLabel}
-                <span className="absolute bottom-1 right-1 grid size-7 place-items-center rounded-full bg-white text-blue-700 shadow-sm ring-1 ring-blue-100">
-                  <UserRound className="size-3.5" aria-hidden="true" />
-                </span>
-              </div>
-              <div className="min-w-0">
-                <h1 className="truncate text-2xl font-semibold tracking-tight text-zinc-950 sm:text-3xl">
-                  {user.fullName}
-                </h1>
-                <p className="mt-1 text-base font-semibold text-zinc-700">
-                  {getRoleLabel(user.role)}
-                </p>
-                <p className="mt-1 flex min-w-0 items-center gap-1.5 text-sm font-medium text-zinc-400">
-                  <MapPin className="size-4 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{PROFILE_LOCATION.label}</span>
-                </p>
-              </div>
-            </div>
-            <div className="self-start sm:self-center">
-              <EditAnchor />
-            </div>
+    <DashboardPage width="narrow">
+      <PageHeader
+        description="Nama dan nomor yang dilihat admin dan rekan kerjamu di FTM."
+        title="Profil"
+      />
+      <BrandPanel>
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+          <UserAvatar
+            className="ring-4 ring-white/20"
+            name={user.fullName}
+            size="lg"
+            tone="light"
+          />
+          <div className="min-w-0 flex-1">
+            <p className="break-words text-xl font-semibold sm:text-2xl">
+              {user.fullName}
+            </p>
+            <p className="mt-1 break-words text-sm text-white/75">
+              {getRoleLabel(user.role)}, {user.email}
+            </p>
           </div>
-        </section>
-
-        <ProfileForm user={user} />
-
-        {/* Work location card */}
-        <section className="rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-6">
-          <div className="flex items-start justify-between gap-4">
-            <h2 className="text-2xl font-semibold tracking-tight text-zinc-950">
-              Lokasi Kerja
-            </h2>
-            <EditAnchor />
+        </div>
+      </BrandPanel>
+      <div className="grid min-w-0 gap-5 lg:grid-cols-2">
+        <Card className="flex min-w-0 flex-col">
+          <CardTitle>Data diri</CardTitle>
+          <ProfileForm fullName={user.fullName} phone={user.phone ?? ""} />
+        </Card>
+        <Card className="flex min-w-0 flex-col">
+          <CardTitle>Akun</CardTitle>
+          <div className="mt-4">
+            <InfoList
+              items={[
+                { label: "Email", value: user.email },
+                { label: "Nama pengguna", value: user.username },
+                { label: "Peran", value: getRoleLabel(user.role) },
+                {
+                  label: "Telegram",
+                  value: user.telegramVerifiedAt
+                    ? "Terhubung"
+                    : "Belum terhubung",
+                },
+              ]}
+            />
           </div>
-          <dl className="mt-7 grid gap-x-12 gap-y-7 sm:grid-cols-2">
-            <InfoValue label="Negara" value={PROFILE_LOCATION.country} />
-            <InfoValue label="Kota/Area" value={PROFILE_LOCATION.cityState} />
-          </dl>
-        </section>
+          <p className="mb-5 mt-3 text-sm leading-6 text-zinc-500">
+            Email atau nama pengguna dipakai untuk masuk. Perannya diatur admin.
+          </p>
+          <Link
+            className={`${SECONDARY_BUTTON_CLASS} mt-auto`}
+            href="/dashboard/account/security"
+          >
+            <KeyRound aria-hidden="true" className="size-4" />
+            Atur keamanan akun
+          </Link>
+        </Card>
       </div>
-    </div>
+    </DashboardPage>
   );
 }

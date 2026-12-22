@@ -205,20 +205,24 @@ Route handlers answer through `src/lib/http/json-response.ts`: `jsonOk` (`{ ok: 
 
 The shared parts are in `src/components/ui/`:
 
-| File                    | Content                                                                                                                    |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `card.tsx`              | `Card`: the standard white card (`as` for `section`, `article`, or `div`)                                                  |
-| `status-pill.tsx`       | `StatusPill`: a status label in the shape of a pill, with a colored dot                                                    |
-| `section-header.tsx`    | `SectionHeader`: the title of a part (red label, title, explanation); `limitDescriptionWidth` limits the width of the text |
-| `message.tsx`           | `FormErrorMessage` (error box of a form), `ActionMessage` (result of an action in a dialog)                                |
-| `button-class.ts`       | `BRAND_BLOCK_BUTTON_CLASS` (red button of the account pages), `SECONDARY_BUTTON_CLASS` for `<button>` and `<Link>`         |
-| `select-field.tsx`      | `SelectField`: the standard choice list with one arrow in a fixed place                                                    |
-| `segmented-control.tsx` | `SegmentedControl`: a row of choice buttons with a blue marker that moves                                                  |
-| `status-tone.ts`        | The map of status colors                                                                                                   |
+| File                    | Content                                                                                                                                                                                                                                         |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `card.tsx`              | `Card`: the standard white card (`as` for `section`, `article`, or `div`)                                                                                                                                                                       |
+| `form-fields.tsx`       | `TextField` and `NumberField` (unit inside the box, message of the server under the box), `Field` for any other control                                                                                                                         |
+| `password-field.tsx`    | `PasswordField`: a password with a button to show it                                                                                                                                                                                            |
+| `action-menu.tsx`       | `ActionMenu`: rare or dangerous actions behind three dots; opens upward near the bottom of the screen                                                                                                                                           |
+| `info-list.tsx`         | `InfoList`: names on the left, values on the right                                                                                                                                                                                              |
+| `message.tsx`           | `ActionMessage` (result of an action in a dialog)                                                                                                                                                                                               |
+| `button-class.ts`       | Classes for `<button>` and `<Link>`: `PRIMARY_BUTTON_CLASS` (the most important action), `SECONDARY_BUTTON_CLASS`, `LIGHT_BUTTON_CLASS` (on navy), `APPROVE_BUTTON_CLASS` and `REJECT_BUTTON_CLASS`, `BRAND_BLOCK_BUTTON_CLASS` (account pages) |
+| `select-field.tsx`      | `SelectField`: the standard choice list with one arrow in a fixed place                                                                                                                                                                         |
+| `segmented-control.tsx` | `SegmentedControl`: a row of choice buttons with a marker that moves                                                                                                                                                                            |
+| `status-tone.ts`        | The map of status colors                                                                                                                                                                                                                        |
 
 The test `ui-kit.test.tsx` makes sure that every part gives exactly the same HTML as the older markup.
 
-Every new choice list (dropdown) uses `SelectField` instead of a plain `<select>`. The arrow of the browser is hidden (`appearance-none`) and replaced by one arrow, 16 px from the right edge and in the middle, so that it is in the same place in every browser. On 22 December 2026 four older places still have a plain one: the device request form, the filter of the device requests, and the filters and the role choice of the user management.
+Every new choice list (dropdown) uses `SelectField` instead of a plain `<select>`. The arrow of the browser is hidden (`appearance-none`) and replaced by one arrow, 16 px from the right edge and in the middle, so that it is in the same place in every browser. One older place still has a plain one: the device request form.
+
+Every page under `/dashboard` uses `DashboardPage` and `PageHeader` (`src/components/dashboard/dashboard-page.tsx`). The title of a page is the name of its menu item. Cards that stand side by side end at the same line: let the grid stretch them, and do not use `items-start`. A page may have one `BrandPanel` (navy with the red ribbon) for its most important part. A part that waits for someone is yellow, and a long list has a gray row with the names of its columns.
 
 Status colors (labels and dots) come from one map, `src/components/ui/status-tone.ts`: `success` green, `warning` yellow, `danger` red, `neutral` gray, `info` blue. The colors inside charts and decorations are not part of it.
 
@@ -293,7 +297,7 @@ These points were checked again on 22 December 2026. All of them wait for a deci
 
 - The limits for the remaining hours are written in two places with different classes: `status.ts`, and `runtime-levels.ts` for the pages of a tank.
 - The device request form uses examples for a site name, a town, and coordinates near the pilot. They are texts that users see (FTM-028).
-- Other places also refer to real locations: an office name on the profile page, and the middle of the map when no site has coordinates. The technical names of the example data (`site-tph`, `tank-tph-main`, `demo-tph-01`) are used by the seed, the storage in memory, and tests; changing them also changes example addresses (FTM-028).
+- The technical names of the example data (`site-tph`, `tank-tph-main`, `demo-tph-01`) refer to a real location. They are used by the seed, the storage in memory, and tests; changing them also changes example addresses (FTM-028).
 - `pnpm pilot:smoke` uses a device name with a pilot site code when `--device` and `PILOT_DEVICE_ID` are empty.
 - The `--help` text of `pnpm pilot:smoke` and `pnpm pilot:registry` still shows `pnpm <script> -- --option`. The scripts refuse that form (`Argumen tidak dikenal: --`, unknown argument), because pnpm 9 passes the `--` on. The right form is `pnpm <script> --option`.
 - The admin forms **Bersihkan semua data perangkat** (clean up all device data) and **Bersihkan pengajuan terpilih** (clean up the selected requests) were taken off the page in July 2026. The action `resetMonitoringDeviceDataAction`, its service, and the SQL behind it still exist, but nothing uses them.
