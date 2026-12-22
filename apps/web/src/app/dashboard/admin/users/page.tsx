@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { PageLink } from "@/components/ui/page-link";
 
 import {
   DashboardPage,
@@ -83,7 +83,7 @@ export default async function AdminUsersPage({
                 const isActive = status === state.status;
 
                 return (
-                  <Link
+                  <PageLink
                     aria-current={isActive ? "page" : undefined}
                     className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy-deep/40 ${
                       isActive
@@ -100,7 +100,7 @@ export default async function AdminUsersPage({
                     >
                       {counts[status]}
                     </span>
-                  </Link>
+                  </PageLink>
                 );
               })}
             </nav>
@@ -130,13 +130,13 @@ export default async function AdminUsersPage({
                   },
                 ].map((target) =>
                   target.isAvailable ? (
-                    <Link
+                    <PageLink
                       className={SECONDARY_BUTTON_CLASS}
                       href={getUsersHref(state, { page: target.page })}
                       key={target.label}
                     >
                       {target.label}
-                    </Link>
+                    </PageLink>
                   ) : null,
                 )}
               </div>

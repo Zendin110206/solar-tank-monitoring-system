@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { KeyRound } from "lucide-react";
-import Link from "next/link";
+import { PageLink } from "@/components/ui/page-link";
 
 import { BrandPanel } from "@/components/dashboard/brand-panel";
 import {
@@ -65,13 +65,13 @@ export default async function ProfilePage() {
           <p className="mb-5 mt-3 text-sm leading-6 text-zinc-500">
             Email atau nama pengguna dipakai untuk masuk. Perannya diatur admin.
           </p>
-          <Link
+          <PageLink
             className={`${SECONDARY_BUTTON_CLASS} mt-auto`}
             href="/dashboard/account/security"
           >
             <KeyRound aria-hidden="true" className="size-4" />
             Atur keamanan akun
-          </Link>
+          </PageLink>
         </Card>
       </div>
     </DashboardPage>

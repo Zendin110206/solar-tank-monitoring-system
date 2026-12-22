@@ -1,7 +1,9 @@
 import { Card, CardTitle } from "@/components/ui/card";
 import { getDeviceRequestStatusClass } from "@/features/devices/components/device-request-status";
-import { getDeviceRequestStatusLabel } from "@/features/devices/domain/device-request";
-import { getRequesterNextStep } from "@/features/devices/domain/request-progress";
+import {
+  getDeviceRequestStatusLabel,
+  getRequesterNextStep,
+} from "@/features/devices/domain/request-progress";
 import type { MonitoringDeviceRequest } from "@/features/monitoring/types/monitoring";
 import { formatDateTimeJakarta, formatNumber } from "@/lib/format";
 

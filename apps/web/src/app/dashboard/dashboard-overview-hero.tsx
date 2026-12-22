@@ -1,6 +1,6 @@
 import { ClipboardCheck, Plus } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
+import { PageLink } from "@/components/ui/page-link";
 
 const HERO_CONTENT = {
   title: "Ringkasan Operasional",
@@ -45,21 +45,21 @@ export function DashboardOverviewHero({ isAdmin }: { isAdmin: boolean }) {
           </p>
 
           <div className="mt-4 flex flex-wrap gap-2.5">
-            <Link
+            <PageLink
               className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-brand-crimson px-4 text-sm font-semibold text-white shadow-lg shadow-brand-crimson/25 transition-colors duration-150 hover:bg-brand-crimson-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-crimson focus-visible:ring-offset-2"
               href="/dashboard/devices/request"
             >
               <Plus aria-hidden="true" className="size-4" />
               {HERO_CONTENT.addDevice}
-            </Link>
+            </PageLink>
             {isAdmin ? (
-              <Link
+              <PageLink
                 className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-4 text-sm font-semibold text-brand-ink shadow-md shadow-zinc-950/5 transition-colors duration-150 hover:border-zinc-300 hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy-deep/40 focus-visible:ring-offset-2"
                 href="/dashboard/admin/device-requests"
               >
                 <ClipboardCheck aria-hidden="true" className="size-4" />
                 {HERO_CONTENT.reviewRequests}
-              </Link>
+              </PageLink>
             ) : null}
           </div>
         </div>

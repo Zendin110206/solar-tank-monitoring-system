@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { PageLink } from "@/components/ui/page-link";
 
 import {
   DashboardPage,
@@ -52,7 +52,7 @@ export default async function AuditPage({
           className="flex gap-1 overflow-x-auto p-4 [scrollbar-width:none]"
         >
           {GROUPS.map((value) => (
-            <Link
+            <PageLink
               aria-current={value === group ? "page" : undefined}
               className={`inline-flex h-10 shrink-0 items-center rounded-lg px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy-deep/40 ${
                 value === group
@@ -68,7 +68,7 @@ export default async function AuditPage({
               scroll={false}
             >
               {value ? AUDIT_EVENT_GROUP_LABELS[value] : "Semua"}
-            </Link>
+            </PageLink>
           ))}
         </nav>
         {events.length === 0 ? (

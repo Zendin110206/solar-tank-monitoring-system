@@ -1,5 +1,26 @@
 import type { DeviceRequestStatus } from "@/features/monitoring/types/monitoring";
 
+// Modul ini juga dipakai di browser, jadi tidak boleh memakai modul Node.js.
+
+const STATUS_LABELS: Record<DeviceRequestStatus, string> = {
+  active: "Perangkat aktif",
+  approved_package_ready: "Paket firmware siap",
+  approved_waiting_package: "Disetujui, menunggu paket firmware",
+  expired: "Kedaluwarsa",
+  package_generation_failed: "Pembuatan paket gagal",
+  pending_admin_review: "Menunggu admin",
+  rejected: "Ditolak",
+  revoked: "Dicabut",
+  waiting_firmware_download: "Menunggu download firmware",
+  waiting_first_valid_ping: "Menunggu perangkat online",
+};
+
+export function getDeviceRequestStatusLabel(
+  status: DeviceRequestStatus,
+): string {
+  return STATUS_LABELS[status];
+}
+
 // Pengelompokan status pengajuan untuk halaman admin, menurut siapa yang harus
 // bertindak: admin, teknisi di lokasi, tidak ada (alat sudah berjalan), atau
 // pengajuannya sudah selesai.

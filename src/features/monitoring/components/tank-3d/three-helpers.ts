@@ -8,7 +8,8 @@ export function createSafeWebGlRenderer(canvas: HTMLCanvasElement) {
     antialias: true,
     depth: true,
     failIfMajorPerformanceCaveat: false,
-    powerPreference: "high-performance",
+    // Gambarnya sederhana; kartu grafis utama tidak perlu dinyalakan.
+    powerPreference: "low-power",
     preserveDrawingBuffer: false,
     stencil: false,
   };
@@ -87,6 +88,83 @@ export function frameTank(
   camera.position.copy(target).addScaledVector(toCamera, distance);
   camera.lookAt(target);
   camera.updateProjectionMatrix();
+}
+
+const TURN_PER_PIXEL = 0.008;
+const TURN_EASING = 0.08;
+const SETTLED_ANGLE = 0.0005;
+
+// Memutar tangki dengan menyeretnya. Gambarnya dibuat ulang hanya selama ada yang
+// berubah: halaman ini bisa terbuka seharian di layar pemantau. `requestDraw`
+// dipanggil setelah ukuran kotaknya berubah.
+export function createTurntable({
+  canvas,
+  render,
+  root,
+  startAngle,
+}: {
+  canvas: HTMLCanvasElement;
+  render: () => void;
+  root: THREE.Object3D;
+  startAngle: number;
+}) {
+  let angle = startAngle;
+  let targetAngle = startAngle;
+  let frameId: number | null = null;
+  let lastX: number | null = null;
+
+  function drawFrame() {
+    const remaining = targetAngle - angle;
+    const isSettled = Math.abs(remaining) < SETTLED_ANGLE;
+
+    angle = isSettled ? targetAngle : angle + remaining * TURN_EASING;
+    root.rotation.y = angle;
+    render();
+    frameId = isSettled ? null : window.requestAnimationFrame(drawFrame);
+  }
+
+  function requestDraw() {
+    frameId ??= window.requestAnimationFrame(drawFrame);
+  }
+
+  function handlePointerDown(event: PointerEvent) {
+    lastX = event.clientX;
+    canvas.setPointerCapture(event.pointerId);
+  }
+
+  function handlePointerMove(event: PointerEvent) {
+    if (lastX === null) {
+      return;
+    }
+
+    targetAngle += (event.clientX - lastX) * TURN_PER_PIXEL;
+    lastX = event.clientX;
+    requestDraw();
+  }
+
+  // Penangkapan jarinya dilepas browser sendiri.
+  function handlePointerEnd() {
+    lastX = null;
+  }
+
+  canvas.addEventListener("pointerdown", handlePointerDown);
+  canvas.addEventListener("pointermove", handlePointerMove);
+  canvas.addEventListener("pointerup", handlePointerEnd);
+  canvas.addEventListener("pointercancel", handlePointerEnd);
+
+  return {
+    requestDraw,
+    stop() {
+      if (frameId !== null) {
+        window.cancelAnimationFrame(frameId);
+      }
+
+      canvas.removeEventListener("pointerdown", handlePointerDown);
+      canvas.removeEventListener("pointermove", handlePointerMove);
+      canvas.removeEventListener("pointerup", handlePointerEnd);
+      canvas.removeEventListener("pointercancel", handlePointerEnd);
+    },
+  };
 }
 
 export function disposeObject(object: THREE.Object3D) {

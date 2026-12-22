@@ -2,7 +2,7 @@
 
 import { ChevronRight, Clock3, RotateCcw, Trash2 } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
+import { PageLink } from "@/components/ui/page-link";
 
 import { ActionMenu } from "@/components/ui/action-menu";
 import { formatNumber } from "@/lib/format";
@@ -100,7 +100,7 @@ export function SimpleDashboardCards({
           className="group relative flex min-w-0 flex-col rounded-xl border border-zinc-200 bg-white p-5 shadow-sm transition duration-200 focus-within:border-brand-navy-deep/40 focus-within:ring-4 focus-within:ring-brand-navy-deep/10 hover:border-zinc-300 hover:shadow-md"
           key={site.tankId}
         >
-          <Link
+          <PageLink
             aria-label={`Buka detail tangki ${site.name}`}
             className="absolute inset-0 z-10 rounded-xl focus-visible:outline-none"
             href={`/dashboard/ringkas/tanks/${site.tankId}`}

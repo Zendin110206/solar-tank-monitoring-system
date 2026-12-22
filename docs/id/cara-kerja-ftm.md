@@ -41,7 +41,7 @@ flowchart TB
 5. **Menyimpan.** Database menyimpan dua hal: angka terbaru, dan ringkasan setiap
    5 menit (rata-rata, terendah, tertinggi) untuk grafik riwayat.
 6. **Menampilkan.** Dashboard menampilkan angka itu dengan status. Semua halaman yang memuat bacaan
-   memperbarui dirinya sendiri selama tab browsernya terlihat: dashboard utama setiap satu menit, halaman satu tangki dan halaman **Analisis Teknis** biasanya setiap 20 detik.
+   memperbarui dirinya sendiri selama tab browsernya terlihat: setiap satu menit, dan halaman teknis tangki biasanya setiap 20 detik, karena di situ orang sering menunggu kiriman alat berikutnya.
 
 ### Arti status
 

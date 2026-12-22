@@ -1,5 +1,11 @@
 import { publicEnv } from "@/lib/config/public-env";
 
+// Halaman pemantau sering dibiarkan terbuka seharian. Isi tangki berubah beberapa
+// liter per jam, dan status baru berubah setelah beberapa kiriman terlewat, jadi
+// semenit sekali cukup. Tab yang tersembunyi tidak meminta apa pun.
+export const WATCHING_REFRESH_INTERVAL_MS = 60_000;
+
+// Halaman teknis dipakai saat memasang alat, ketika kiriman berikutnya ditunggu.
 export const DEFAULT_MONITORING_REFRESH_INTERVAL_MS = 20_000;
 export const MIN_MONITORING_REFRESH_INTERVAL_MS = 5_000;
 

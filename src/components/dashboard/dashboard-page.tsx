@@ -1,6 +1,6 @@
 import { ArrowLeft } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
+import { PageLink } from "@/components/ui/page-link";
 import type { ReactNode } from "react";
 
 // Lebar, jarak, dan latar yang sama untuk semua halaman dashboard. Simbol Telkom
@@ -56,13 +56,13 @@ export function PageHeader({
     <header className="flex min-w-0 flex-wrap items-end justify-between gap-x-6 gap-y-4">
       <div className="min-w-0 flex-1 basis-72">
         {back ? (
-          <Link
+          <PageLink
             className="mb-2 inline-flex items-center gap-1.5 rounded text-sm font-medium text-zinc-600 transition hover:text-brand-navy-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy-deep/40"
             href={back.href}
           >
             <ArrowLeft aria-hidden="true" className="size-4" />
             {back.label}
-          </Link>
+          </PageLink>
         ) : null}
         <h1 className="break-words text-2xl font-bold leading-tight tracking-[-0.01em] text-brand-navy-deep sm:text-[1.75rem]">
           {title}

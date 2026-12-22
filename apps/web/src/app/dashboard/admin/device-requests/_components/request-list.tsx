@@ -1,14 +1,14 @@
 "use client";
 
 import { ChevronRight, Search } from "lucide-react";
-import Link from "next/link";
+import { PageLink } from "@/components/ui/page-link";
 import { useState } from "react";
 
 import { Card } from "@/components/ui/card";
 import { FIELD_CLASS } from "@/components/ui/field-class";
 import { getDeviceRequestStatusClass } from "@/features/devices/components/device-request-status";
-import { getDeviceRequestStatusLabel } from "@/features/devices/domain/device-request";
 import {
+  getDeviceRequestStatusLabel,
   getRequestGroup,
   REQUEST_GROUP_LABELS,
   type RequestGroup,
@@ -152,7 +152,7 @@ export function RequestList({
         <ul className="divide-y divide-zinc-100 border-t border-zinc-200">
           {visible.map((item) => (
             <li key={item.id}>
-              <Link
+              <PageLink
                 className="grid gap-x-6 gap-y-2 px-5 py-4 transition hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-navy-deep/40 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-center"
                 href={`/dashboard/admin/device-requests/${encodeURIComponent(item.id)}`}
               >
@@ -187,7 +187,7 @@ export function RequestList({
                   aria-hidden="true"
                   className="hidden size-5 text-zinc-400 md:block"
                 />
-              </Link>
+              </PageLink>
             </li>
           ))}
         </ul>

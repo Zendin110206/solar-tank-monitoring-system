@@ -28,17 +28,13 @@ import {
   type SimpleDashboardStatusFilter,
 } from "../domain/simple-dashboard-model";
 import { LiveRefreshControl } from "./live-refresh-control";
+import { WATCHING_REFRESH_INTERVAL_MS } from "./refresh-interval";
 import { SimpleDashboardCards } from "./simple-dashboard-cards";
 import {
   type MaintenanceRequest,
   SimpleDashboardMaintenanceDialog,
 } from "./simple-dashboard-maintenance";
 import { SimpleDashboardMap } from "./simple-dashboard-map";
-
-// Dashboard utama biasanya dibiarkan terbuka seharian. Satu menit cukup: alat
-// mengirim tiap 20 detik sampai 2 menit, dan status baru berubah setelah 2 menit.
-// Satu tab yang terlihat = 60 permintaan per jam; tab tersembunyi = 0.
-const REFRESH_INTERVAL_MS = 60_000;
 
 type DashboardViewMode = "cards" | "map";
 
@@ -272,7 +268,7 @@ export function SimpleDashboardView({
         <div className="flex min-w-0 basis-full items-center justify-end gap-2.5 @5xl:ml-auto @5xl:basis-auto">
           <LiveRefreshControl
             className="mr-auto flex"
-            intervalMs={REFRESH_INTERVAL_MS}
+            intervalMs={WATCHING_REFRESH_INTERVAL_MS}
             lastSyncedLabel={lastSyncedLabel}
           />
           <SegmentedControl
