@@ -27,4 +27,4 @@ Semua keputusan ini berasal dari 25 Oktober 2026. Keputusan yang sudah diambil t
 
 Setiap catatan ada dalam bahasa Inggris dan Indonesia dengan nomor yang sama. Nama berkasnya berbeda, karena masing-masing ditulis dalam bahasa halamannya.
 
-Catatan keputusan sebelum Oktober 2026 tersimpan sebagai riwayat di [decision-log.md](../../decision-log.md).
+Catatan keputusan sebelum Oktober 2026 tersimpan sebagai riwayat di [decision-log.md](../decision-log.md).

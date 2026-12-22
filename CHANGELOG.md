@@ -69,6 +69,10 @@ dirilis ke `main`.
 
 ### Diubah
 
+- Catatan keputusan lama, catatan pengembangan, dan roadmap Juli 2026 kini tersedia lengkap dalam bahasa Inggris dan
+  Indonesia. Ketiganya diberi tanda "catatan riwayat": isinya menggambarkan masa lalu dan tidak disesuaikan dengan
+  keadaan sekarang.
+
 - Semua catatan keputusan arsitektur (ADR) kini tersedia lengkap dalam bahasa Inggris (`docs/decisions/`) dan Indonesia
   (`docs/id/decisions/`). Keputusan, tanggal, dan alasannya tidak diubah. Catatan yang keadaannya sudah berubah mendapat
   pembaruan bertanggal 22 Desember 2026, misalnya tentang dua program, server pilot, dan beda "kontrak v2" dengan
