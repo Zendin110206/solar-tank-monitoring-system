@@ -159,14 +159,14 @@ Firmware v2 **belum boleh dipasang di alat lapangan** sampai tiga syarat ini ter
 2. **Uji meja dengan alat sungguhan lulus**: sensor, Wi-Fi, listrik padam, penyimpanan LittleFS, TLS, dan pembaruan program. Program bertanda tangan harus diterima; program tanpa tanda tangan atau dengan kunci lain harus ditolak.
 3. **Interval tersimpan di daftar perangkat sudah 120 detik** untuk alat itu (lihat di bawah). Untuk perangkat baru yang disetujui dengan firmware v2, dan untuk perangkat aktif yang pindah ke v2 lewat paket ganti firmware, server mengisinya otomatis.
 
-Dashboard menentukan status alat dari `expected_report_interval_sec` yang **tersimpan di daftar perangkat** (tabel `monitoring_devices`), bukan dari isi kiriman. Nilai itu diisi saat pengajuan perangkat disetujui: 120 detik dari templat firmware v2, atau 20 detik dari profil perangkat keras untuk v1. Aturannya ada di `src/features/monitoring/domain/status.ts`: online sampai 2 × interval, terlambat sampai 4 × interval, lalu offline.
+Dashboard menentukan status alat dari `expected_report_interval_sec` yang **tersimpan di daftar perangkat** (tabel `monitoring_devices`), bukan dari isi kiriman. Nilai itu diisi saat pengajuan perangkat disetujui: 120 detik dari templat firmware v2, atau 20 detik dari profil perangkat keras untuk v1. Aturannya ada di `src/features/monitoring/domain/status.ts`: online sampai 2 × interval (paling sedikit 2 menit), terlambat sampai 4 × interval (paling sedikit 5 menit), lalu offline.
 
-| Interval tersimpan   | Online      | Terlambat   | Offline     |
-| -------------------- | ----------- | ----------- | ----------- |
-| 20 detik (untuk v1)  | ≤ 40 detik  | ≤ 80 detik  | > 80 detik  |
-| 120 detik (untuk v2) | ≤ 240 detik | ≤ 480 detik | > 480 detik |
+| Interval tersimpan   | Online    | Terlambat | Offline   |
+| -------------------- | --------- | --------- | --------- |
+| 20 detik (untuk v1)  | ≤ 2 menit | ≤ 5 menit | > 5 menit |
+| 120 detik (untuk v2) | ≤ 4 menit | ≤ 8 menit | > 8 menit |
 
-Dengan nilai 20 detik, alat v2 yang sehat akan tampil offline di antara dua tanda hidup. Perangkat baru yang disetujui dengan firmware v2 langsung disimpan dengan 120 detik. Perangkat aktif yang pindah ke v2 mendapat 120 detik pada kiriman pertama firmware barunya ([aturan interval](firmware-v2-packages.md#aturan-interval-lapor)).
+Dengan nilai 20 detik, alat v2 yang sehat akan sering tampil terlambat, karena satu tanda hidup yang terlewat sudah lebih lama dari 2 menit. Perangkat baru yang disetujui dengan firmware v2 langsung disimpan dengan 120 detik. Perangkat aktif yang pindah ke v2 mendapat 120 detik pada kiriman pertama firmware barunya ([aturan interval](firmware-v2-packages.md#aturan-interval-lapor)).
 
 ## Batas yang diketahui
 

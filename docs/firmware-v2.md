@@ -142,14 +142,14 @@ Firmware v2 **must not be installed on a device in the field** before these thre
 2. **A test on a table with a real device has passed**: the sensor, the Wi-Fi, a power failure, the LittleFS storage, TLS, and program updates. A signed program must be accepted; a program without a signature or with another key must be refused.
 3. **The interval stored in the list of devices is 120 seconds** for this device (see below). For a new device that is approved with firmware v2, and for an active device that moves to v2 with a package for changing the firmware, the server fills it in automatically.
 
-The dashboard decides the status of a device from the `expected_report_interval_sec` that is **stored in the list of devices** (table `monitoring_devices`), and not from the content of a message. The value is filled in when the device request is approved: 120 seconds from the template of firmware v2, or 20 seconds from the hardware profile for v1. The rule is in `src/features/monitoring/domain/status.ts`: online up to 2 × the interval, late up to 4 × the interval, and then offline.
+The dashboard decides the status of a device from the `expected_report_interval_sec` that is **stored in the list of devices** (table `monitoring_devices`), and not from the content of a message. The value is filled in when the device request is approved: 120 seconds from the template of firmware v2, or 20 seconds from the hardware profile for v1. The rule is in `src/features/monitoring/domain/status.ts`: online up to 2 × the interval (at least 2 minutes), late up to 4 × the interval (at least 5 minutes), and then offline.
 
-| Stored interval      | Online        | Late          | Offline       |
-| -------------------- | ------------- | ------------- | ------------- |
-| 20 seconds (for v1)  | ≤ 40 seconds  | ≤ 80 seconds  | > 80 seconds  |
-| 120 seconds (for v2) | ≤ 240 seconds | ≤ 480 seconds | > 480 seconds |
+| Stored interval      | Online      | Late        | Offline     |
+| -------------------- | ----------- | ----------- | ----------- |
+| 20 seconds (for v1)  | ≤ 2 minutes | ≤ 5 minutes | > 5 minutes |
+| 120 seconds (for v2) | ≤ 4 minutes | ≤ 8 minutes | > 8 minutes |
 
-With 20 seconds, a healthy v2 device would appear offline between two heartbeats. A new device that is approved with firmware v2 is stored with 120 seconds right away. An active device that moves to v2 gets 120 seconds with the first message of its new firmware ([rule for the interval](firmware-v2-packages.md#rules-for-the-interval)).
+With 20 seconds, a healthy v2 device would often appear late, because one missed heartbeat already takes longer than 2 minutes. A new device that is approved with firmware v2 is stored with 120 seconds right away. An active device that moves to v2 gets 120 seconds with the first message of its new firmware ([rule for the interval](firmware-v2-packages.md#rules-for-the-interval)).
 
 ## Known limits
 

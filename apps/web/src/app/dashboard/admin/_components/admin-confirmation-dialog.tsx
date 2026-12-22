@@ -20,6 +20,8 @@ export type AdminConfirmationContent = {
 type AdminConfirmationDialogBaseProps = {
   children?: ReactNode;
   confirmation: AdminConfirmationContent;
+  // Tombol konfirmasi tetap mati, misalnya sampai frasa pengaman diketik.
+  confirmDisabled?: boolean;
   confirmIcon?: ReactNode;
   onClose: () => void;
   pending: boolean;
@@ -63,7 +65,14 @@ const toneClasses: Record<
 };
 
 export function AdminConfirmationDialog(props: AdminConfirmationDialogProps) {
-  const { children, confirmation, confirmIcon, onClose, pending } = props;
+  const {
+    children,
+    confirmation,
+    confirmDisabled = false,
+    confirmIcon,
+    onClose,
+    pending,
+  } = props;
   const titleId = useId();
   const descriptionId = useId();
   const dialogRef = useRef<HTMLElement>(null);
@@ -134,8 +143,8 @@ export function AdminConfirmationDialog(props: AdminConfirmationDialogProps) {
           Batal
         </button>
         <button
-          className={`inline-flex h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold shadow-lg transition focus-visible:outline-none focus-visible:ring-4 disabled:cursor-wait ${classes.button}`}
-          disabled={pending}
+          className={`inline-flex h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold shadow-lg transition focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed ${classes.button}`}
+          disabled={pending || confirmDisabled}
           onClick={"onConfirm" in props ? props.onConfirm : undefined}
           type={"formAction" in props ? "submit" : "button"}
         >

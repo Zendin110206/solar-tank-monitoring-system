@@ -60,17 +60,19 @@ export default async function SimpleDashboardPage() {
     dashboardOverview.rows,
     capacityByTankId,
     shapeByTankId,
+    now,
   );
 
   return (
     <div className="w-full min-w-0 overflow-x-hidden bg-[#f5faf8] text-zinc-950">
       <DashboardOverviewHero isAdmin={isAdmin} />
-      <div className="mx-auto flex w-full max-w-[1540px] min-w-0 flex-col px-4 pb-5 pt-2 sm:px-6 lg:px-8">
+      <div className="mx-auto flex w-full max-w-[1540px] min-w-0 flex-col px-4 pb-8 pt-3 sm:px-6 lg:px-8">
         {simpleSites.length === 0 ? (
           <EmptyMonitoringState />
         ) : (
           <SimpleDashboardView
             adminCleanupToken={adminCleanupToken}
+            lastSyncedLabel={dashboardOverview.summary.syncLabel}
             sites={simpleSites}
           />
         )}

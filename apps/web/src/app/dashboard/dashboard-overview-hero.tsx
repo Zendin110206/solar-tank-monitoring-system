@@ -18,7 +18,7 @@ const HERO_CONTENT = {
 export function DashboardOverviewHero({ isAdmin }: { isAdmin: boolean }) {
   return (
     <section className="relative isolate overflow-hidden bg-gradient-to-r from-white via-slate-50 to-slate-100">
-      <div className="absolute inset-y-0 right-0 -z-10 hidden w-[48%] sm:block md:w-[52%] [mask-composite:intersect] [mask-image:linear-gradient(to_right,transparent_0%,#000_45%),linear-gradient(to_bottom,transparent_0%,#000_22%)]">
+      <div className="absolute inset-y-0 right-0 -z-10 hidden w-[48%] sm:block md:w-[52%] [mask-composite:intersect] [mask-image:linear-gradient(to_right,transparent_2px,#000_45%),linear-gradient(to_bottom,transparent_2px,#000_22%)]">
         <Image
           alt=""
           className="object-cover object-[62%_58%]"

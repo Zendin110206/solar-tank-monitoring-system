@@ -6,6 +6,7 @@ import {
   getSimpleDashboardRegionals,
   getSimpleDashboardSummary,
   getSimpleDashboardWilayahs,
+  isLevelLow,
   SIMPLE_DASHBOARD_ALL_AREAS,
   SIMPLE_DASHBOARD_ALL_REGIONALS,
   SIMPLE_DASHBOARD_ALL_WILAYAHS,
@@ -23,12 +24,16 @@ const sites: SimpleDashboardSite[] = [
     wilayahLabel: "TIF 3",
     tankId: "tank-tph",
     tankShape: "horizontal-cylinder",
+    connection: "online",
+    hasReading: true,
+    fillPercent: 78,
+    levelStatus: "safe",
+    runtimeHour: 156,
     volumeLiter: 3900,
     capacityLiter: 5000,
     updateLabel: "2 menit lalu",
     lastReceivedAt: "2026-07-01T10:02:00.000Z",
     deviceId: "demo-tph-01",
-    isOnline: true,
   },
   {
     code: "CONTOH-N",
@@ -38,12 +43,16 @@ const sites: SimpleDashboardSite[] = [
     wilayahLabel: "TIF 3",
     tankId: "tank-nja",
     tankShape: "horizontal-cylinder",
+    connection: "delayed",
+    hasReading: true,
+    fillPercent: 7,
+    levelStatus: "critical",
+    runtimeHour: 14,
     volumeLiter: 350,
     capacityLiter: 5000,
     updateLabel: "4 menit lalu",
     lastReceivedAt: "2026-07-01T10:00:00.000Z",
     deviceId: "demo-nja-01",
-    isOnline: true,
   },
   {
     code: "CONTOH-S",
@@ -53,12 +62,16 @@ const sites: SimpleDashboardSite[] = [
     wilayahLabel: "TIF 3",
     tankId: "tank-skp",
     tankShape: "rectangular",
+    connection: "offline",
+    hasReading: true,
+    fillPercent: 64,
+    levelStatus: "safe",
+    runtimeHour: 128,
     volumeLiter: 3200,
     capacityLiter: 5000,
     updateLabel: "2 jam lalu",
     lastReceivedAt: "2026-07-01T08:00:00.000Z",
     deviceId: "demo-skp-01",
-    isOnline: false,
   },
 ];
 
@@ -102,9 +115,15 @@ describe("simple dashboard model", () => {
         rows,
         new Map([["tank-tph", 540]]),
         new Map([["tank-tph", "rectangular"]]),
+        new Date("2026-07-01T10:02:10.000Z"),
       )[0],
     ).toMatchObject({
       capacityLiter: 540,
+      connection: "online",
+      fillPercent: 59,
+      hasReading: true,
+      levelStatus: "safe",
+      updateLabel: "baru saja",
       tankShape: "rectangular",
       latitude: -0.65,
       longitude: 100.9,
@@ -113,11 +132,71 @@ describe("simple dashboard model", () => {
     });
   });
 
-  it("menghitung summary online dan offline", () => {
+  it("membedakan terlambat, offline, dan belum pernah mengirim", () => {
+    const base: DashboardMonitoringSite = {
+      id: "site-a-tank-a",
+      code: "CONTOH-A",
+      name: "STO Contoh A",
+      areaLabel: "Area demo",
+      tankId: "tank-a",
+      tank: "Tangki utama",
+      status: "warning",
+      deviceStatus: "delayed",
+      runtimeStatus: "safe",
+      operationalStatus: "warning",
+      fillPercent: 59,
+      volumeLiter: 317,
+      runtimeHour: 13,
+      lastReceivedAt: "2026-07-01T10:00:00.000Z",
+      updateLabel: "",
+      deviceId: "demo-a-01",
+      signal: "-",
+      left: "50%",
+      top: "50%",
+      note: "",
+      consumptionLiterPerHour: 24,
+      configStatus: "normal",
+      configNeedsReview: false,
+      configSummary: "",
+    };
+    const result = createSimpleDashboardSites(
+      [
+        base,
+        { ...base, deviceStatus: "offline" },
+        {
+          ...base,
+          deviceStatus: "offline",
+          fillPercent: 0,
+          lastReceivedAt: "",
+          volumeLiter: 0,
+        },
+      ],
+      new Map(),
+      new Map(),
+      new Date("2026-07-01T10:03:30.000Z"),
+    );
+
+    expect(result.map((site) => site.connection)).toEqual([
+      "delayed",
+      "offline",
+      "offline",
+    ]);
+    expect(result[0]?.updateLabel).toBe("3 mnt lalu");
+    // Tanpa bacaan, 0% bukan hasil ukur: tidak dihitung sebagai isi rendah.
+    expect(result[2]).toMatchObject({
+      hasReading: false,
+      updateLabel: "belum ada data",
+    });
+    expect(result.map(isLevelLow)).toEqual([false, false, false]);
+  });
+
+  it("menghitung semua, online, terlambat, offline, dan isi rendah", () => {
     expect(getSimpleDashboardSummary(sites)).toEqual({
-      total: 3,
-      online: 2,
+      all: 3,
+      online: 1,
+      delayed: 1,
       offline: 1,
+      low: 1,
     });
   });
 
@@ -165,7 +244,7 @@ describe("simple dashboard model", () => {
     ).toEqual(["CONTOH-S"]);
   });
 
-  it("memfilter status online dan offline saja", () => {
+  it("memfilter status online, terlambat, offline, dan isi rendah", () => {
     expect(
       filterSimpleDashboardSites(sites, {
         query: "",
@@ -174,7 +253,19 @@ describe("simple dashboard model", () => {
         regional: SIMPLE_DASHBOARD_ALL_REGIONALS,
         wilayah: SIMPLE_DASHBOARD_ALL_WILAYAHS,
       }).map((site) => site.code),
-    ).toEqual(["CONTOH-T", "CONTOH-N"]);
+    ).toEqual(["CONTOH-T"]);
+
+    for (const status of ["delayed", "low"] as const) {
+      expect(
+        filterSimpleDashboardSites(sites, {
+          query: "",
+          status,
+          area: SIMPLE_DASHBOARD_ALL_AREAS,
+          regional: SIMPLE_DASHBOARD_ALL_REGIONALS,
+          wilayah: SIMPLE_DASHBOARD_ALL_WILAYAHS,
+        }).map((site) => site.code),
+      ).toEqual(["CONTOH-N"]);
+    }
 
     expect(
       filterSimpleDashboardSites(sites, {
@@ -221,11 +312,28 @@ describe("simple dashboard model", () => {
     ).toEqual(["CONTOH-T", "CONTOH-N", "CONTOH-S"]);
   });
 
-  it("mengurutkan offline lebih dulu, lalu reading terbaru", () => {
+  it("mengurutkan isi rendah, lalu offline, lalu sisanya menurut nama", () => {
     expect(sortSimpleDashboardSites(sites).map((site) => site.code)).toEqual([
+      "CONTOH-N",
       "CONTOH-S",
       "CONTOH-T",
-      "CONTOH-N",
+    ]);
+  });
+
+  it("tidak memindahkan kartu hanya karena ada kiriman baru", () => {
+    const names = ["STO Contoh B", "STO Contoh A", "STO Contoh C"];
+    const online = names.map((name, index) => ({
+      ...sites[0]!,
+      code: `CONTOH-${index}`,
+      name,
+      tankId: `tank-${index}`,
+      lastReceivedAt: `2026-07-01T10:0${index}:00.000Z`,
+    }));
+
+    expect(sortSimpleDashboardSites(online).map((site) => site.name)).toEqual([
+      "STO Contoh A",
+      "STO Contoh B",
+      "STO Contoh C",
     ]);
   });
 });

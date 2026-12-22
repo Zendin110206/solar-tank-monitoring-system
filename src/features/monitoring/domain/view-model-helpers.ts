@@ -38,6 +38,11 @@ export function formatAgeLabel(receivedAt: string, now: Date): string {
   }
 
   const ageHour = Math.floor(ageMin / 60);
+
+  if (ageHour >= 48) {
+    return `${Math.floor(ageHour / 24)} hari lalu`;
+  }
+
   const restMin = ageMin % 60;
 
   return restMin > 0

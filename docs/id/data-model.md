@@ -261,14 +261,14 @@ Database hanya menerima nilai ini di isian status yang lain:
 
 ## Yang bisa dihapus admin
 
-Penghapusan dimaksudkan untuk data uji, misalnya untuk memulai ulang pengujian sebuah perangkat dari nol. Admin harus mengetik sebuah kalimat tetap sebelum apa pun dihapus. Akun (dengan sesi, kode, dan log auditnya), templat firmware, dan profil perangkat keras selalu tetap ada.
+Penghapusan dimaksudkan untuk data uji, misalnya untuk memulai ulang pengujian sebuah perangkat dari nol. Server hanya menghapus bila permintaannya membawa sebuah kalimat tetap. Untuk aksi pada banyak lokasi sekaligus, admin harus mengetiknya; untuk satu STO, dialog konfirmasinya yang mengirimnya. Akun (dengan sesi, kode, dan log auditnya), templat firmware, dan profil perangkat keras selalu tetap ada.
 
-| Aksi                                     | Kalimat                 | Yang dihapus                                                                                                                              |
-| ---------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Membersihkan satu pengajuan perangkat    | `BERSIHKAN ITEM DEVICE` | Pengajuan itu dengan paket dan peristiwanya, dan perangkatnya dengan semua bacaan. Tangki dan lokasinya hanya bila tidak dipakai hal lain |
-| Menghapus data satu STO, di dashboard    | `HAPUS DATA STO`        | Tangkinya dengan perangkat, bacaan, pengajuan, paket, dan peristiwanya. Lokasinya hanya bila tidak dipakai hal lain                       |
-| **Reset reading** satu STO, di dashboard | `RESET READING STO`     | Snapshot dan seluruh riwayat tangki itu. Tangki dan perangkatnya tetap ada                                                                |
-| **Reset semua reading**, di dashboard    | `RESET SEMUA READING`   | Semua snapshot dan seluruh riwayat semua tangki. Lokasi, tangki, dan perangkat tetap ada                                                  |
+| Aksi                                                      | Kalimat                 | Yang dihapus                                                                                                                              |
+| --------------------------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Membersihkan satu pengajuan perangkat                     | `BERSIHKAN ITEM DEVICE` | Pengajuan itu dengan paket dan peristiwanya, dan perangkatnya dengan semua bacaan. Tangki dan lokasinya hanya bila tidak dipakai hal lain |
+| Menghapus data satu STO, di dashboard (**Hapus STO ini**) | `HAPUS DATA STO`        | Tangkinya dengan perangkat, bacaan, pengajuan, paket, dan peristiwanya. Lokasinya hanya bila tidak dipakai hal lain                       |
+| **Kosongkan riwayat bacaan** satu STO, di dashboard       | `RESET READING STO`     | Snapshot dan seluruh riwayat tangki itu. Tangki dan perangkatnya tetap ada                                                                |
+| **Kosongkan riwayat semua STO**, di dashboard             | `RESET SEMUA READING`   | Semua snapshot dan seluruh riwayat semua tangki. Lokasi, tangki, dan perangkat tetap ada                                                  |
 
 Yang sudah dihapus hilang selamanya; hanya [backup](database-backup.md) yang bisa mengembalikannya. Aksi ini tidak dicatat di log audit.
 

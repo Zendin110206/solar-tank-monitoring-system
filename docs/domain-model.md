@@ -192,16 +192,16 @@ These limits are the same for every tank. The registry also stores a low and a c
 
 A device is judged by the age of its last data, compared with the interval in which it should send (`expectedReportIntervalSec` in the registry):
 
-| Age of the last data             | Status    |
-| -------------------------------- | --------- |
-| `≤ 2 × interval`                 | `online`  |
-| `> 2 × interval` and `≤ 4 ×`     | `delayed` |
-| `> 4 × interval`                 | `offline` |
-| no data, or an interval of `≤ 0` | `unknown` |
+| Age of the last data                                | Status    |
+| --------------------------------------------------- | --------- |
+| `≤ 2 × interval`, but at least 2 minutes            | `online`  |
+| later, up to `4 × interval`, but at least 5 minutes | `delayed` |
+| later than that                                     | `offline` |
+| no data, or an interval of `≤ 0`                    | `unknown` |
 
-Example: a device with an interval of 20 seconds is online while its last data is at most 40 seconds old, late up to 80 seconds, and offline after that. Firmware v2 has an interval of 120 seconds.
+Example: a device with an interval of 20 seconds is online while its last data is at most 2 minutes old, late up to 5 minutes, and offline after that. Without these two minimums, one or two delayed messages would already look like a broken connection. Firmware v2 has an interval of 120 seconds: online up to 4 minutes, late up to 8 minutes.
 
-The main dashboard only distinguishes **Online** (`online`) and **Offline** (everything else).
+The main dashboard shows **Online** (`online`), **Terlambat** (`delayed`), and **Offline** (`offline`, and also a device that has never sent anything).
 
 ## Overall status
 

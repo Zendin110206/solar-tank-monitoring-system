@@ -192,16 +192,16 @@ Ambang ini sama untuk setiap tangki. Registry juga menyimpan batas rendah dan ba
 
 Perangkat dinilai dari umur data terakhirnya, dibandingkan dengan jeda kirim yang diharapkan (`expectedReportIntervalSec` di registry):
 
-| Umur data terakhir                  | Status    |
-| ----------------------------------- | --------- |
-| `≤ 2 × interval`                    | `online`  |
-| `> 2 × interval` dan `≤ 4 ×`        | `delayed` |
-| `> 4 × interval`                    | `offline` |
-| tidak ada data, atau interval `≤ 0` | `unknown` |
+| Umur data terakhir                                               | Status    |
+| ---------------------------------------------------------------- | --------- |
+| `≤ 2 × interval`, tetapi paling sedikit 2 menit                  | `online`  |
+| sesudah itu sampai `4 × interval`, tetapi paling sedikit 5 menit | `delayed` |
+| lebih lama dari itu                                              | `offline` |
+| tidak ada data, atau interval `≤ 0`                              | `unknown` |
 
-Contoh: perangkat dengan jeda 20 detik dianggap online selama data terakhirnya berumur paling lama 40 detik, terlambat sampai 80 detik, dan offline sesudah itu. Jeda firmware v2 adalah 120 detik.
+Contoh: perangkat dengan jeda 20 detik dianggap online selama data terakhirnya berumur paling lama 2 menit, terlambat sampai 5 menit, dan offline sesudah itu. Tanpa dua batas terpendek ini, satu atau dua kiriman yang tertunda sudah terlihat seperti sambungan putus. Jeda firmware v2 adalah 120 detik: online sampai 4 menit, terlambat sampai 8 menit.
 
-Dashboard utama hanya membedakan **Online** (`online`) dan **Offline** (semua yang lain).
+Dashboard utama menampilkan **Online** (`online`), **Terlambat** (`delayed`), dan **Offline** (`offline`, dan juga perangkat yang belum pernah mengirim apa pun).
 
 ## Status keseluruhan
 

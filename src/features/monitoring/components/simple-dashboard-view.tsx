@@ -1,7 +1,19 @@
 "use client";
 
-import { LayoutGrid, MapPinned, Search } from "lucide-react";
+import {
+  Droplet,
+  LayoutGrid,
+  MapPinned,
+  RotateCcw,
+  Search,
+} from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
+
+import { ActionMenu } from "@/components/ui/action-menu";
+import { FIELD_CLASS } from "@/components/ui/field-class";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SelectField } from "@/components/ui/select-field";
+import { STATUS_DOT_CLASS } from "@/components/ui/status-tone";
 import {
   filterSimpleDashboardSites,
   getSimpleDashboardAreas,
@@ -15,30 +27,50 @@ import {
   type SimpleDashboardSite,
   type SimpleDashboardStatusFilter,
 } from "../domain/simple-dashboard-model";
+import { LiveRefreshControl } from "./live-refresh-control";
 import { SimpleDashboardCards } from "./simple-dashboard-cards";
+import {
+  type MaintenanceRequest,
+  SimpleDashboardMaintenanceDialog,
+} from "./simple-dashboard-maintenance";
 import { SimpleDashboardMap } from "./simple-dashboard-map";
-import { SegmentedControl } from "@/components/ui/segmented-control";
-import { SelectField } from "@/components/ui/select-field";
-import { STATUS_DOT_CLASS } from "@/components/ui/status-tone";
 
-type SimpleDashboardViewProps = {
-  adminCleanupToken?: string;
-  sites: SimpleDashboardSite[];
-};
-
-type StatusFilterOption = {
-  value: SimpleDashboardStatusFilter;
-  label: string;
-};
+// Dashboard utama biasanya dibiarkan terbuka seharian. Satu menit cukup: alat
+// mengirim tiap 20 detik sampai 2 menit, dan status baru berubah setelah 2 menit.
+// Satu tab yang terlihat = 60 permintaan per jam; tab tersembunyi = 0.
+const REFRESH_INTERVAL_MS = 60_000;
 
 type DashboardViewMode = "cards" | "map";
 
-const SIMPLE_DASHBOARD_ALL_STOS = "all";
+function StatusDot({ tone }: { tone: keyof typeof STATUS_DOT_CLASS }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`size-2 rounded-full ${STATUS_DOT_CLASS[tone]}`}
+    />
+  );
+}
 
-const STATUS_FILTERS: StatusFilterOption[] = [
-  { value: "all", label: "Semua" },
-  { value: "online", label: "Online" },
-  { value: "offline", label: "Offline" },
+const STATUS_TILES: readonly {
+  label: string;
+  marker?: ReactNode;
+  value: SimpleDashboardStatusFilter;
+}[] = [
+  { label: "Semua STO", value: "all" },
+  { label: "Online", marker: <StatusDot tone="success" />, value: "online" },
+  {
+    label: "Terlambat",
+    marker: <StatusDot tone="warning" />,
+    value: "delayed",
+  },
+  { label: "Offline", marker: <StatusDot tone="danger" />, value: "offline" },
+  {
+    label: "Isi rendah",
+    marker: (
+      <Droplet aria-hidden="true" className="-ml-0.5 size-4 text-red-600" />
+    ),
+    value: "low",
+  },
 ];
 
 const VIEW_MODES = [
@@ -58,262 +90,260 @@ const VIEW_MODES = [
   value: DashboardViewMode;
 }[];
 
-type SummaryTone = "blue" | "emerald" | "red";
-
-const SUMMARY_TONES: Record<
-  SummaryTone,
-  { border: string; line: string; text: string }
-> = {
-  blue: {
-    border: "border-blue-100",
-    line: "bg-blue-500",
-    text: "text-blue-700",
-  },
-  emerald: {
-    border: "border-emerald-100",
-    line: STATUS_DOT_CLASS.success,
-    text: "text-emerald-700",
-  },
-  red: {
-    border: "border-red-100",
-    line: STATUS_DOT_CLASS.danger,
-    text: "text-red-700",
-  },
-};
-
-function SummaryValue({
-  label,
+// Kotak angka yang sekaligus menjadi tombol saring.
+function StatusTiles({
+  counts,
+  onChange,
   value,
-  tone,
 }: {
-  label: string;
-  value: number;
-  tone: SummaryTone;
+  counts: Record<SimpleDashboardStatusFilter, number>;
+  onChange: (value: SimpleDashboardStatusFilter) => void;
+  value: SimpleDashboardStatusFilter;
 }) {
-  const toneClass = SUMMARY_TONES[tone];
-
   return (
     <div
-      className={`relative min-w-0 overflow-hidden rounded-lg border bg-white px-4 py-3 shadow-sm ${toneClass.border}`}
+      aria-label="Saring STO menurut status"
+      className="grid min-w-0 grid-cols-2 gap-px overflow-hidden rounded-xl border border-zinc-200 bg-zinc-200 shadow-sm @2xl:grid-cols-5"
+      role="group"
     >
-      <span className={`absolute inset-x-0 top-0 h-1 ${toneClass.line}`} />
-      <p className="text-xs font-semibold uppercase text-zinc-500">{label}</p>
-      <p className={`mt-1 text-2xl font-semibold ${toneClass.text}`}>{value}</p>
+      {STATUS_TILES.map((tile) => {
+        const isActive = tile.value === value;
+
+        return (
+          <button
+            aria-pressed={isActive}
+            className="relative flex min-w-0 items-center justify-between gap-2 bg-white px-4 py-2 text-left transition-colors first:col-span-2 hover:bg-zinc-50 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-navy-deep/50 @2xl:flex-col @2xl:items-start @2xl:gap-0.5 @2xl:py-3 @2xl:first:col-span-1"
+            key={tile.value}
+            onClick={() => onChange(isActive ? "all" : tile.value)}
+            type="button"
+          >
+            <span className="flex items-center gap-2 text-sm text-zinc-600">
+              {tile.marker}
+              {tile.label}
+            </span>
+            <span className="text-xl font-semibold leading-8 tabular-nums text-brand-navy-deep @2xl:text-[1.75rem] @2xl:leading-9">
+              {counts[tile.value]}
+            </span>
+            <span
+              aria-hidden="true"
+              className={`absolute inset-x-0 bottom-0 h-[3px] transition-colors ${
+                isActive ? "bg-brand-crimson" : "bg-transparent"
+              }`}
+            />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function FilterSelect({
+  allLabel,
+  allValue,
+  label,
+  onChange,
+  options,
+  value,
+}: {
+  allLabel: string;
+  allValue: string;
+  label: string;
+  onChange: (value: string) => void;
+  options: string[];
+  value: string;
+}) {
+  // Satu pilihan saja tidak menyaring apa pun, jadi kolomnya tidak ditampilkan.
+  if (options.length < 2) {
+    return null;
+  }
+
+  return (
+    <div className="min-w-0 flex-1 basis-40 @3xl:max-w-52">
+      <SelectField
+        aria-label={label}
+        className={FIELD_CLASS}
+        onChange={(event) => onChange(event.target.value)}
+        value={value}
+      >
+        <option value={allValue}>{allLabel}</option>
+        {options.map((option) => (
+          <option key={option} value={option}>
+            {option}
+          </option>
+        ))}
+      </SelectField>
     </div>
   );
 }
 
 export function SimpleDashboardView({
   adminCleanupToken,
+  lastSyncedLabel,
   sites,
-}: SimpleDashboardViewProps) {
+}: {
+  adminCleanupToken?: string;
+  lastSyncedLabel: string;
+  sites: SimpleDashboardSite[];
+}) {
   const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] =
-    useState<SimpleDashboardStatusFilter>("all");
-  const [areaFilter, setAreaFilter] = useState(SIMPLE_DASHBOARD_ALL_AREAS);
-  const [regionalFilter, setRegionalFilter] = useState(
-    SIMPLE_DASHBOARD_ALL_REGIONALS,
-  );
-  const [wilayahFilter, setWilayahFilter] = useState(
-    SIMPLE_DASHBOARD_ALL_WILAYAHS,
-  );
-  const [selectedSto, setSelectedSto] = useState(SIMPLE_DASHBOARD_ALL_STOS);
+  const [status, setStatus] = useState<SimpleDashboardStatusFilter>("all");
+  const [area, setArea] = useState(SIMPLE_DASHBOARD_ALL_AREAS);
+  const [regional, setRegional] = useState(SIMPLE_DASHBOARD_ALL_REGIONALS);
+  const [wilayah, setWilayah] = useState(SIMPLE_DASHBOARD_ALL_WILAYAHS);
   const [viewMode, setViewMode] = useState<DashboardViewMode>("cards");
+  const [maintenance, setMaintenance] = useState<MaintenanceRequest | null>(
+    null,
+  );
 
-  const summary = useMemo(() => getSimpleDashboardSummary(sites), [sites]);
+  const counts = useMemo(() => getSimpleDashboardSummary(sites), [sites]);
   const areas = useMemo(() => getSimpleDashboardAreas(sites), [sites]);
   const regionals = useMemo(() => getSimpleDashboardRegionals(sites), [sites]);
   const wilayahs = useMemo(() => getSimpleDashboardWilayahs(sites), [sites]);
-  const stoOptions = useMemo(
-    () =>
-      [...sites].sort(
-        (first, second) =>
-          first.name.localeCompare(second.name, "id-ID") ||
-          first.code.localeCompare(second.code, "id-ID"),
-      ),
-    [sites],
-  );
   const visibleSites = useMemo(
     () =>
-      selectedSto === SIMPLE_DASHBOARD_ALL_STOS
-        ? sortSimpleDashboardSites(
-            filterSimpleDashboardSites(sites, {
-              query,
-              status: statusFilter,
-              area: areaFilter,
-              regional: regionalFilter,
-              wilayah: wilayahFilter,
-            }),
-          )
-        : sortSimpleDashboardSites(
-            sites.filter((site) => site.tankId === selectedSto),
-          ),
-    [
-      areaFilter,
-      query,
-      regionalFilter,
-      selectedSto,
-      sites,
-      statusFilter,
-      wilayahFilter,
-    ],
+      sortSimpleDashboardSites(
+        filterSimpleDashboardSites(sites, {
+          area,
+          query,
+          regional,
+          status,
+          wilayah,
+        }),
+      ),
+    [area, query, regional, sites, status, wilayah],
   );
-  const mapViewKey = useMemo(
-    () => visibleSites.map((site) => site.tankId).join("|"),
-    [visibleSites],
-  );
+  const isFiltered = visibleSites.length !== sites.length;
+
+  function clearFilters() {
+    setQuery("");
+    setStatus("all");
+    setArea(SIMPLE_DASHBOARD_ALL_AREAS);
+    setRegional(SIMPLE_DASHBOARD_ALL_REGIONALS);
+    setWilayah(SIMPLE_DASHBOARD_ALL_WILAYAHS);
+  }
 
   return (
-    <section className="flex min-h-0 w-[calc(100vw-2rem)] max-w-full min-w-0 flex-1 flex-col gap-4 sm:w-full">
-      <div className="grid min-w-0 gap-3 sm:grid-cols-3">
-        <SummaryValue label="Total STO" tone="blue" value={summary.total} />
-        <SummaryValue label="Online" tone="emerald" value={summary.online} />
-        <SummaryValue label="Offline" tone="red" value={summary.offline} />
-      </div>
+    <section
+      aria-label="Daftar tangki"
+      className="@container flex min-w-0 flex-1 flex-col gap-4"
+    >
+      <StatusTiles counts={counts} onChange={setStatus} value={status} />
 
-      {/* Bar filter. Susunannya mengikuti lebar kotak ini sendiri (container
-          query), jadi tetap lega saat sidebar dibuka maupun diciutkan. */}
-      <div className="@container rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
-        <div className="grid min-w-0 gap-4 @xl:grid-cols-[minmax(0,1fr)_auto] @min-[88rem]:grid-cols-[minmax(14rem,1fr)_auto_minmax(0,2.6fr)] @min-[88rem]:items-end">
-          <label className="block min-w-0">
-            <span className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.04em] text-zinc-500">
-              Cari STO
-            </span>
-            <span className="relative block">
-              <Search
-                aria-hidden="true"
-                className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-zinc-400"
-              />
-              <input
-                className="h-11 w-full rounded-lg border border-zinc-300 bg-white pl-10 pr-3 text-sm font-medium text-zinc-950 shadow-xs outline-none transition placeholder:text-zinc-400 hover:border-zinc-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-600/10"
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Cari kode, nama, area, regional, wilayah, atau perangkat"
-                type="search"
-                value={query}
-              />
-            </span>
-          </label>
+      <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+        <label className="relative block min-w-0 flex-1 basis-full @2xl:basis-64 @3xl:max-w-sm">
+          <span className="sr-only">Cari STO</span>
+          <Search
+            aria-hidden="true"
+            className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-zinc-400"
+          />
+          <input
+            className={`${FIELD_CLASS} !pl-10`}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Cari nama STO, kode, atau perangkat"
+            type="search"
+            value={query}
+          />
+        </label>
+        <FilterSelect
+          allLabel="Semua regional"
+          allValue={SIMPLE_DASHBOARD_ALL_REGIONALS}
+          label="Regional"
+          onChange={setRegional}
+          options={regionals}
+          value={regional}
+        />
+        <FilterSelect
+          allLabel="Semua wilayah"
+          allValue={SIMPLE_DASHBOARD_ALL_WILAYAHS}
+          label="Wilayah"
+          onChange={setWilayah}
+          options={wilayahs}
+          value={wilayah}
+        />
+        <FilterSelect
+          allLabel="Semua area"
+          allValue={SIMPLE_DASHBOARD_ALL_AREAS}
+          label="Area"
+          onChange={setArea}
+          options={areas}
+          value={area}
+        />
 
-          <div className="min-w-0">
-            <p className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.04em] text-zinc-500">
-              Status
-            </p>
-            <SegmentedControl
-              className="@xl:w-[16.5rem]"
-              label="Filter status STO"
-              onChange={setStatusFilter}
-              options={STATUS_FILTERS}
-              value={statusFilter}
+        <div className="flex min-w-0 basis-full items-center justify-end gap-2.5 @5xl:ml-auto @5xl:basis-auto">
+          <LiveRefreshControl
+            className="mr-auto flex"
+            intervalMs={REFRESH_INTERVAL_MS}
+            lastSyncedLabel={lastSyncedLabel}
+          />
+          <SegmentedControl
+            className="w-44 @2xl:w-48"
+            label="Pilih tampilan dashboard"
+            onChange={setViewMode}
+            options={VIEW_MODES}
+            value={viewMode}
+          />
+          {adminCleanupToken ? (
+            <ActionMenu
+              items={[
+                {
+                  icon: <RotateCcw aria-hidden="true" className="size-4" />,
+                  isDangerous: true,
+                  label: "Kosongkan riwayat semua STO",
+                  onSelect: () => setMaintenance({ kind: "reset-all" }),
+                },
+              ]}
+              label="Pilihan admin untuk semua STO"
             />
-          </div>
-
-          <div className="grid min-w-0 gap-4 @xl:col-span-2 @xl:grid-cols-2 @4xl:grid-cols-4 @min-[88rem]:col-span-1">
-            <label className="block min-w-0">
-              <span className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.04em] text-zinc-500">
-                Regional
-              </span>
-              <SelectField
-                className="h-11 w-full rounded-lg border border-zinc-300 bg-white pl-3 text-sm font-semibold text-zinc-800 shadow-xs outline-none transition hover:border-zinc-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-600/10"
-                onChange={(event) => setRegionalFilter(event.target.value)}
-                value={regionalFilter}
-              >
-                <option value={SIMPLE_DASHBOARD_ALL_REGIONALS}>
-                  Semua regional
-                </option>
-                {regionals.map((regional) => (
-                  <option key={regional} value={regional}>
-                    {regional}
-                  </option>
-                ))}
-              </SelectField>
-            </label>
-
-            <label className="block min-w-0">
-              <span className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.04em] text-zinc-500">
-                Wilayah
-              </span>
-              <SelectField
-                className="h-11 w-full rounded-lg border border-zinc-300 bg-white pl-3 text-sm font-semibold text-zinc-800 shadow-xs outline-none transition hover:border-zinc-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-600/10"
-                onChange={(event) => setWilayahFilter(event.target.value)}
-                value={wilayahFilter}
-              >
-                <option value={SIMPLE_DASHBOARD_ALL_WILAYAHS}>
-                  Semua wilayah
-                </option>
-                {wilayahs.map((wilayah) => (
-                  <option key={wilayah} value={wilayah}>
-                    {wilayah}
-                  </option>
-                ))}
-              </SelectField>
-            </label>
-
-            <label className="block min-w-0">
-              <span className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.04em] text-zinc-500">
-                Area
-              </span>
-              <SelectField
-                className="h-11 w-full rounded-lg border border-zinc-300 bg-white pl-3 text-sm font-semibold text-zinc-800 shadow-xs outline-none transition hover:border-zinc-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-600/10"
-                onChange={(event) => setAreaFilter(event.target.value)}
-                value={areaFilter}
-              >
-                <option value={SIMPLE_DASHBOARD_ALL_AREAS}>Semua area</option>
-                {areas.map((area) => (
-                  <option key={area} value={area}>
-                    {area}
-                  </option>
-                ))}
-              </SelectField>
-            </label>
-
-            <label className="block min-w-0">
-              <span className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.04em] text-zinc-500">
-                Pilih STO
-              </span>
-              <SelectField
-                className="h-11 w-full rounded-lg border border-zinc-300 bg-white pl-3 text-sm font-semibold text-zinc-800 shadow-xs outline-none transition hover:border-zinc-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-600/10 truncate"
-                onChange={(event) => setSelectedSto(event.target.value)}
-                value={selectedSto}
-              >
-                <option value={SIMPLE_DASHBOARD_ALL_STOS}>Semua STO</option>
-                {stoOptions.map((site) => (
-                  <option key={site.tankId} value={site.tankId}>
-                    {site.name} ({site.code})
-                  </option>
-                ))}
-              </SelectField>
-            </label>
-          </div>
+          ) : null}
         </div>
       </div>
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h2 className="text-xl font-semibold tracking-normal text-zinc-950">
-            Monitoring Tangki STO
-          </h2>
-          <p className="mt-1 text-sm text-zinc-500">
-            {visibleSites.length} dari {sites.length} STO ditampilkan
+      <div className="flex min-h-6 flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm text-zinc-500">
+        <p aria-live="polite">
+          {isFiltered
+            ? `${visibleSites.length} dari ${sites.length} STO`
+            : `${sites.length} STO, yang perlu perhatian lebih dulu`}
+        </p>
+        {isFiltered ? (
+          <button
+            className="font-semibold text-brand-crimson underline-offset-4 hover:underline focus-visible:outline-none focus-visible:underline"
+            onClick={clearFilters}
+            type="button"
+          >
+            Tampilkan semua
+          </button>
+        ) : null}
+      </div>
+
+      {visibleSites.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-zinc-300 bg-white px-5 py-12 text-center">
+          <p className="text-base font-semibold text-zinc-950">
+            Tidak ada STO yang cocok
+          </p>
+          <p className="mt-1.5 text-sm text-zinc-500">
+            Ubah kata pencarian atau pilih Tampilkan semua.
           </p>
         </div>
-
-        <SegmentedControl
-          className="w-full sm:w-[13rem]"
-          label="Pilih tampilan dashboard"
-          onChange={setViewMode}
-          options={VIEW_MODES}
-          value={viewMode}
-        />
-      </div>
-
-      {viewMode === "cards" ? (
+      ) : viewMode === "cards" ? (
         <SimpleDashboardCards
-          adminCleanupToken={adminCleanupToken}
+          canMaintain={Boolean(adminCleanupToken)}
+          onMaintain={setMaintenance}
           sites={visibleSites}
         />
       ) : (
-        <SimpleDashboardMap key={mapViewKey} sites={visibleSites} />
+        <SimpleDashboardMap
+          key={visibleSites.map((site) => site.tankId).join("|")}
+          sites={visibleSites}
+        />
       )}
+
+      {adminCleanupToken && maintenance ? (
+        <SimpleDashboardMaintenanceDialog
+          csrfToken={adminCleanupToken}
+          onClose={() => setMaintenance(null)}
+          request={maintenance}
+        />
+      ) : null}
     </section>
   );
 }

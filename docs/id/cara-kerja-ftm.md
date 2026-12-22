@@ -40,17 +40,17 @@ flowchart TB
    selalu dihitung FTM: liter dibagi konsumsi genset (liter per jam).
 5. **Menyimpan.** Database menyimpan dua hal: angka terbaru, dan ringkasan setiap
    5 menit (rata-rata, terendah, tertinggi) untuk grafik riwayat.
-6. **Menampilkan.** Dashboard menampilkan angka itu dengan status. Halaman satu tangki dan halaman **Analisis Teknis**
-   memuat data baru dengan sendirinya (biasanya setiap 20 detik). Dashboard utama tidak: muat ulang halamannya untuk melihat angka terbaru.
+6. **Menampilkan.** Dashboard menampilkan angka itu dengan status. Semua halaman yang memuat bacaan
+   memperbarui dirinya sendiri selama tab browsernya terlihat: dashboard utama setiap satu menit, halaman satu tangki dan halaman **Analisis Teknis** biasanya setiap 20 detik.
 
 ### Arti status
 
-| Yang dinilai       | Aturan                                                                                                                                                                                                                                     |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Perangkat          | **Online** bila data terakhir tidak lebih tua dari 2× jeda kirim, **Terlambat** sampai 4×, dan **Offline** sesudah itu. Dashboard utama hanya mengenal **Online** dan **Offline**, jadi perangkat yang terlambat sudah **Offline** di sana |
-| Isi tangki         | Di bawah 15% kritis, di bawah 30% rendah, di bawah 50% perlu perhatian, selebihnya aman                                                                                                                                                    |
-| Sisa jam genset    | Di bawah 13 jam kritis, di bawah 16 jam peringatan, sampai 24 jam terbatas, lebih dari 24 jam aman                                                                                                                                         |
-| Status keseluruhan | Di halaman **Analisis Teknis**, yang hanya bisa dibuka admin: **Offline** bila perangkatnya offline, **Kritis** bila isi tangki atau sisa jam kritis, **Waspada** bila ada hal lain yang belum aman, dan selebihnya **Online**             |
+| Yang dinilai       | Aturan                                                                                                                                                                                                                         |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Perangkat          | **Online** bila data terakhir tidak lebih tua dari 2× jeda kirim (paling sedikit 2 menit), **Terlambat** sampai 4× (paling sedikit 5 menit), dan **Offline** sesudah itu. Semua halaman memakai aturan yang sama               |
+| Isi tangki         | Di bawah 15% kritis, di bawah 30% rendah, di bawah 50% perlu perhatian, selebihnya aman                                                                                                                                        |
+| Sisa jam genset    | Di bawah 13 jam kritis, di bawah 16 jam peringatan, sampai 24 jam terbatas, lebih dari 24 jam aman                                                                                                                             |
+| Status keseluruhan | Di halaman **Analisis Teknis**, yang hanya bisa dibuka admin: **Offline** bila perangkatnya offline, **Kritis** bila isi tangki atau sisa jam kritis, **Waspada** bila ada hal lain yang belum aman, dan selebihnya **Online** |
 
 Satu grafik belum menampilkan data terukur: batang di bawah **Pergerakan stok 24 jam** pada halaman **Analisis Teknis** dihitung hanya dari bacaan terbaru. Grafik riwayat di halaman satu tangki memakai bacaan yang tersimpan.
 

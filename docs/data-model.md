@@ -261,14 +261,14 @@ The database only accepts these values in the other status fields:
 
 ## What an admin can delete
 
-Deleting is meant for test data, for example to start the tests of a device again from zero. An admin has to type a fixed sentence before anything is deleted. Accounts (with their sessions, codes, and audit log), firmware templates, and hardware profiles always stay.
+Deleting is meant for test data, for example to start the tests of a device again from zero. The server only deletes when the request carries a fixed sentence. For the actions on many sites at once, an admin has to type it; for one STO, the confirmation dialog sends it. Accounts (with their sessions, codes, and audit log), firmware templates, and hardware profiles always stay.
 
-| Action                                          | Sentence                | What is deleted                                                                                                                  |
-| ----------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Clean up one device request                     | `BERSIHKAN ITEM DEVICE` | The request with its packages and events, and its device with all readings. The tank and the site only if nothing else uses them |
-| Delete the data of one STO, on the dashboard    | `HAPUS DATA STO`        | The tank with its devices, readings, requests, packages, and events. The site only if nothing else uses it                       |
-| **Reset reading** of one STO, on the dashboard  | `RESET READING STO`     | The snapshot and the whole history of the tank. The tank and the device stay                                                     |
-| **Reset semua reading** (all), on the dashboard | `RESET SEMUA READING`   | All snapshots and the whole history of all tanks. Sites, tanks, and devices stay                                                 |
+| Action                                                           | Sentence                | What is deleted                                                                                                                  |
+| ---------------------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Clean up one device request                                      | `BERSIHKAN ITEM DEVICE` | The request with its packages and events, and its device with all readings. The tank and the site only if nothing else uses them |
+| Delete the data of one STO, on the dashboard (**Hapus STO ini**) | `HAPUS DATA STO`        | The tank with its devices, readings, requests, packages, and events. The site only if nothing else uses it                       |
+| **Kosongkan riwayat bacaan** of one STO, on the dashboard        | `RESET READING STO`     | The snapshot and the whole history of the tank. The tank and the device stay                                                     |
+| **Kosongkan riwayat semua STO** (all), on the dashboard          | `RESET SEMUA READING`   | All snapshots and the whole history of all tanks. Sites, tanks, and devices stay                                                 |
 
 What is deleted is gone for good; only a [backup](database-backup.md) can bring it back. These actions are not written to the audit log.
 

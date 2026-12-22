@@ -20,13 +20,13 @@ export function DashboardFooter() {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium text-zinc-500">
           <span>&copy; 2026 FTM</span>
           <Link
-            className="transition hover:text-blue-700"
+            className="transition hover:text-brand-navy-deep"
             href="/dashboard/contact"
           >
             Kontak
           </Link>
           <Link
-            className="transition hover:text-blue-700"
+            className="transition hover:text-brand-navy-deep"
             href="/dashboard/account/security"
           >
             Keamanan akun
