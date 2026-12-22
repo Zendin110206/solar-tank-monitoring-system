@@ -404,6 +404,9 @@ export async function listLatestMonitoringReadingsByTankFromMysql(): Promise<
   Reading[]
 > {
   const pool = getMysqlPool();
+  // Kolom tank_id di ORDER BY subkueri tidak mengubah hasil, tetapi tanpanya MySQL
+  // mengurutkan seluruh riwayat tangki, bukan membaca ujung indeksnya. Kueri ini
+  // jalan setiap kali dashboard menyegarkan diri.
   const [rows] = await pool.query<ReadingRow[]>(
     `
       SELECT
@@ -445,7 +448,10 @@ export async function listLatestMonitoringReadingsByTankFromMysql(): Promise<
          SELECT newest_history.id
          FROM monitoring_readings newest_history
          WHERE newest_history.tank_id = tank.id
-         ORDER BY newest_history.received_at DESC, newest_history.id DESC
+         ORDER BY
+           newest_history.tank_id DESC,
+           newest_history.received_at DESC,
+           newest_history.id DESC
          LIMIT 1
        )
     `,
