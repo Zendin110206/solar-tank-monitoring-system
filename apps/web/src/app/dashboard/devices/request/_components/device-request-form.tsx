@@ -1,11 +1,8 @@
 "use client";
 
 import { CircleCheck, LoaderCircle, Plus, Send } from "lucide-react";
-import { unstable_rethrow } from "next/navigation";
 import {
-  type FormEvent,
   type ReactNode,
-  startTransition,
   useActionState,
   useEffect,
   useRef,
@@ -24,6 +21,7 @@ import {
   NumberField,
   TextField,
 } from "@/components/ui/form-fields";
+import { answerAlways, keepInputs } from "@/components/ui/form-action";
 import { SelectField } from "@/components/ui/select-field";
 import {
   checkSensorReference,
@@ -53,23 +51,8 @@ import { TankShapeChoice } from "./tank-shape-choice";
 
 const IDLE: DeviceRequestFormState = { message: "", status: "idle" };
 
-// Server yang tidak menjawab menjadi pesan di formulir, bukan halaman galat,
-// supaya isiannya tidak hilang.
-async function sendRequest(
-  state: DeviceRequestFormState,
-  formData: FormData,
-): Promise<DeviceRequestFormState> {
-  try {
-    return await createDeviceRequestAction(state, formData);
-  } catch (cause) {
-    unstable_rethrow(cause);
-    return {
-      message:
-        "Server belum menjawab. Isianmu masih ada di sini. Lihat dulu daftar pengajuan di bawah; bila belum tercatat, kirim lagi.",
-      status: "error",
-    };
-  }
-}
+const NO_ANSWER =
+  "Server belum menjawab. Isianmu masih ada di sini. Lihat dulu daftar pengajuan di bawah; bila belum tercatat, kirim lagi.";
 
 function toPositiveNumber(value: string): number | undefined {
   const parsed = Number(value.replace(",", "."));
@@ -209,7 +192,10 @@ function RequestFields({
   onRestart: () => void;
   requesterEmail: string;
 }) {
-  const [result, submit, isPending] = useActionState(sendRequest, IDLE);
+  const [result, submit, isPending] = useActionState(
+    answerAlways(createDeviceRequestAction, NO_ANSWER),
+    IDLE,
+  );
   const formRef = useRef<HTMLFormElement>(null);
   const [tankShape, setTankShape] = useState<TankShape>("rectangular");
   const [length, setLength] = useState("");
@@ -281,16 +267,12 @@ function RequestFields({
     );
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    // Dikirim lewat onSubmit, bukan action, karena React mengosongkan isian
-    // formulir setelah action selesai, juga saat server menolaknya.
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    startTransition(() => submit(formData));
-  }
-
   return (
-    <form className="grid min-w-0 gap-5" onSubmit={handleSubmit} ref={formRef}>
+    <form
+      className="grid min-w-0 gap-5"
+      onSubmit={keepInputs(submit)}
+      ref={formRef}
+    >
       <Step
         description="Tempat tangkinya berada. Kode STO dan kode alat dibuat otomatis."
         number={1}

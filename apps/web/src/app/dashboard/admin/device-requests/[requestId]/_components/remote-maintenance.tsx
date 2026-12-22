@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/button-class";
 import { Card, CardTitle } from "@/components/ui/card";
 import { NumberField } from "@/components/ui/form-fields";
+import { answerAlways, keepInputs } from "@/components/ui/form-action";
 import { InfoList } from "@/components/ui/info-list";
 import { STATUS_BADGE_CLASS } from "@/components/ui/status-tone";
 import {
@@ -89,13 +90,13 @@ function SettingsForm({
   settings: RemoteSettings;
 }) {
   const [state, action, isPending] = useActionState(
-    saveRemoteConfigAction,
+    answerAlways(saveRemoteConfigAction),
     IDLE,
   );
   const limits = REMOTE_SETTINGS_LIMITS;
 
   return (
-    <form action={action} className="grid content-start gap-4">
+    <form className="grid content-start gap-4" onSubmit={keepInputs(action)}>
       <input name="csrfToken" type="hidden" value={csrfToken} />
       <input name="requestId" type="hidden" value={requestId} />
       <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
@@ -153,7 +154,7 @@ function CancelUpdateForm({
   requestId: string;
 }) {
   const [state, action, isPending] = useActionState(
-    cancelFirmwareUpdateAction,
+    answerAlways(cancelFirmwareUpdateAction),
     IDLE,
   );
 

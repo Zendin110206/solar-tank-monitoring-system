@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/button-class";
 import { Card, CardTitle } from "@/components/ui/card";
 import { FIELD_CLASS } from "@/components/ui/field-class";
+import { keepInputs } from "@/components/ui/form-action";
 import { SelectField } from "@/components/ui/select-field";
 import { CLEANUP_SINGLE_CONFIRMATION } from "@/features/devices/domain/device-request-constants";
 import type {
@@ -152,7 +153,7 @@ function DecisionCard({
   return (
     <Card className="min-w-0">
       <CardTitle action={children}>Keputusan</CardTitle>
-      <form action={approve} className="mt-4 grid gap-4">
+      <form className="mt-4 grid gap-4" onSubmit={keepInputs(approve)}>
         <HiddenFields csrfToken={csrfToken} requestId={request.id} />
         {firmwareChoices.length > 1 ? (
           <FirmwareSelect
@@ -185,7 +186,7 @@ function DecisionCard({
         <summary className="cursor-pointer rounded text-sm font-semibold text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700/30">
           Tolak pengajuan
         </summary>
-        <form action={reject} className="mt-3 grid gap-3">
+        <form className="mt-3 grid gap-3" onSubmit={keepInputs(reject)}>
           <HiddenFields csrfToken={csrfToken} requestId={request.id} />
           <label className="grid gap-1.5 text-sm font-medium text-zinc-900">
             Alasan untuk pengaju

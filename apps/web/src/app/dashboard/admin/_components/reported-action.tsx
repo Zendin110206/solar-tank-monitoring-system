@@ -1,38 +1,24 @@
 "use client";
 
-import { unstable_rethrow } from "next/navigation";
 import { X } from "lucide-react";
 import { type ReactNode, useActionState, useEffect } from "react";
 
-export type ActionResult = {
-  message: string;
-  status: "error" | "idle" | "success";
-};
+import { type ActionAnswer, answerAlways } from "@/components/ui/form-action";
+
+export type ActionResult = ActionAnswer;
 
 export type Report<T extends ActionResult = ActionResult> = (result: T) => void;
 
 export const IDLE_RESULT: ActionResult = { message: "", status: "idle" };
 
 // Baris atau formulirnya bisa hilang begitu datanya berubah (misalnya setelah
-// disetujui), jadi hasilnya dititipkan ke induk yang tetap ada. Server yang tidak
-// menjawab menjadi pesan biasa, bukan halaman galat.
+// disetujui), jadi hasilnya dititipkan ke induk yang tetap ada.
 export function useReportedAction<T extends ActionResult>(
   action: (state: Awaited<T>, formData: FormData) => Promise<T>,
   report: Report<T>,
 ) {
   return useActionState(async (state: Awaited<T>, formData: FormData) => {
-    let next: T;
-
-    try {
-      next = await action(state, formData);
-    } catch (cause) {
-      unstable_rethrow(cause);
-      next = {
-        message:
-          "Server belum menjawab. Muat ulang halaman ini untuk melihat apakah aksinya sudah tersimpan.",
-        status: "error",
-      } as T;
-    }
+    const next = await answerAlways(action)(state, formData);
 
     report(next);
     return next;
