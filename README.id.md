@@ -22,8 +22,6 @@
 
 FTM menunjukkan sisa solar di tangki genset (generator listrik cadangan). FTM dibuat untuk gedung STO (Sentral Telepon Otomat, gedung perangkat telekomunikasi). Saat listrik padam, genset menjaga gedung seperti itu tetap menyala. Dengan FTM, tim catu daya melihat isi tangki setiap gedung lewat situs web, tanpa harus datang hanya untuk mengukur tangki.
 
-**FTM sedang menjalani uji coba lapangan (pilot) yang sungguhan.** Pilotnya dimulai pada Juli 2026 di gedung STO di sekitar Pasuruan, Jawa Timur, Indonesia, bersama tim lapangan PT Telkom Infrastruktur Indonesia (Infranexia), perusahaan di grup Telkom Indonesia. Target sekarang adalah menyelesaikan pengujian program perangkat yang baru di alat sungguhan, lalu membawa FTM ke lebih banyak lokasi secara bertahap. Paragraf ini menjelaskan tempat FTM diuji coba; artinya bukan dukungan resmi dari perusahaan. [Keadaan proyek sekarang](#keadaan-proyek-sekarang) menunjukkan kondisi terbarunya.
-
 Cara kerjanya:
 
 1. Sensor ultrasonik di atas tangki mengukur jarak ke permukaan solar.
@@ -32,6 +30,14 @@ Cara kerjanya:
 4. Pengguna masuk ke situs web. Di sana terlihat semua lokasi dalam bentuk daftar dan peta, rincian setiap tangki, grafik, perkiraan berapa jam lagi genset bisa menyala, dan perangkat mana yang sedang online.
 
 Situs webnya berbahasa Indonesia. Bila halaman ini menyebut tombol atau label, teks aslinya ditulis **tebal**, misalnya **Kritis**.
+
+## Kenapa FTM dibuat
+
+Genset hanya berguna bila ada solarnya, jadi tim catu daya harus tahu berapa sisanya. Sebelum ada FTM, seseorang harus datang ke tangki, mengukurnya, lalu melaporkan angkanya secara terpisah. Sebagian gedung ini jauh dan tidak punya petugas tetap, jadi ada orang yang datang ke sana hanya untuk memeriksa tangki.
+
+Angkanya sering berupa perkiraan, datangnya terlambat, dan tidak ada riwayat yang bisa dilihat kembali. FTM berawal dari masalah ini. Perangkat kecil yang murah mengukur tangki, lalu situs web menampilkan angka terbaru dan menyimpan riwayatnya. FTM juga dirancang supaya bisa berjalan tanpa layanan pemantauan berbayar bulanan.
+
+**FTM sedang menjalani uji coba lapangan (pilot) yang sungguhan.** Pilotnya dimulai pada Juli 2026 di gedung STO di sekitar Pasuruan, Jawa Timur, Indonesia, bersama tim lapangan PT Telkom Infrastruktur Indonesia (Infranexia), perusahaan di grup Telkom Indonesia. Target sekarang adalah menyelesaikan pengujian program perangkat yang baru di alat sungguhan, lalu membawa FTM ke lebih banyak lokasi secara bertahap. Paragraf ini menjelaskan tempat FTM diuji coba; artinya bukan dukungan resmi dari perusahaan. [Keadaan proyek sekarang](#keadaan-proyek-sekarang) menunjukkan kondisi terbarunya.
 
 ## Yang bisa dan tidak bisa dilakukan
 

@@ -22,8 +22,6 @@
 
 FTM shows how much diesel is left in the tanks of backup generators. It is made for telephone exchange buildings, called STO in Indonesia (_Sentral Telepon Otomat_). When the power fails, a generator keeps such a building running. With FTM, the power team sees the fuel of every building on a website, instead of going there only to measure a tank.
 
-**FTM is in a real field pilot.** The pilot started in July 2026 in telephone exchange buildings around Pasuruan, East Java, Indonesia, together with the field team of PT Telkom Infrastruktur Indonesia (Infranexia), a company of the Telkom Indonesia group. The goal now is to finish the tests of the new device program on real hardware, and then to bring FTM to more sites step by step. This paragraph says where FTM is being tried; it does not mean that the company officially endorses it. [Where the project stands](#where-the-project-stands) shows the current state.
-
 How it works:
 
 1. An ultrasonic sensor on top of the tank measures the distance down to the fuel.
@@ -32,6 +30,14 @@ How it works:
 4. People sign in to the website. They see all sites in a list and on a map, the details of each tank, charts, an estimate of how many hours the generator can still run, and which devices are online.
 
 The website itself is in Indonesian. When this page mentions a button or a label, it shows the real text in **bold** with the meaning behind it, for example **Kritis** (critical).
+
+## Why FTM exists
+
+A generator only helps when it has fuel, so the power team has to know how much is left. Before FTM, someone had to go to the tank, measure it, and report the number separately. Some of these buildings are far away and have no permanent staff, so a person travelled there only to check the tank.
+
+The number was often an estimate, it arrived late, and there was no history to look back on. FTM started from this problem. A small, low-cost device measures the tank, and the website shows the latest number and keeps the history. FTM is also meant to work without a paid monthly monitoring service.
+
+**FTM is in a real field pilot.** The pilot started in July 2026 in telephone exchange buildings around Pasuruan, East Java, Indonesia, together with the field team of PT Telkom Infrastruktur Indonesia (Infranexia), a company of the Telkom Indonesia group. The goal now is to finish the tests of the new device program on real hardware, and then to bring FTM to more sites step by step. This paragraph says where FTM is being tried; it does not mean that the company officially endorses it. [Where the project stands](#where-the-project-stands) shows the current state.
 
 ## What it can and cannot do
 
