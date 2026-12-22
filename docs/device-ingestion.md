@@ -105,7 +105,7 @@ A real device sends much more. The most important fields:
   "length_cm": 150,
   "width_cm": 60,
   "height_cm": 60,
-  "sensor_mount_height_cm": 60,
+  "sensor_mount_height_cm": 10,
   "low_level_percent": 30,
   "critical_level_percent": 15,
   "consumption_liter_per_hour": 25,
@@ -122,7 +122,7 @@ A real device sends much more. The most important fields:
 }
 ```
 
-In this example, `sensor_mount_height_cm` is the height of the tank, as in the example data. A real device sends the distance from its sensor to the line of a full tank there ([the sensor reference](domain-model.md#the-sensor-reference)).
+`sensor_mount_height_cm` is the distance from the sensor to the line of a full tank ([the sensor reference](domain-model.md#the-sensor-reference)). The device has already taken it off from `distance_cm`.
 
 **The registry decides who and where a device is.** The registry is FTM's own list of sites, tanks, and devices. The tank settings in a message are only compared with it. If they differ a lot, the answer contains `needsReview: true`, and the pages for admins show that someone should look at it.
 
@@ -182,22 +182,22 @@ pnpm simulate:device --base-url http://127.0.0.1:3001 --device demo-nja-01 --onc
 
 All options (`--help` also lists them):
 
-| Option               | Without it              | Meaning                                                          |
-| -------------------- | ----------------------- | ---------------------------------------------------------------- |
-| `--base-url`         | `http://localhost:3000` | Address of the backend; always set it to `http://127.0.0.1:3001` |
-| `--endpoint`         | `/api/ingest`           | Path of the address                                              |
-| `--device`           | `demo-tph-01`           | Name of the device                                               |
-| `--key`              | the example key         | Key of the device; also read from `SOLAR_TANK_DEVICE_KEY`        |
-| `--interval-ms`      | `5000`                  | Milliseconds between two readings                                |
-| `--start-percent`    | `84`                    | Fill level at the start                                          |
-| `--step-percent`     | `1.5`                   | How much the level falls with every reading                      |
-| `--min-percent`      | `5`                     | The level does not fall below this                               |
-| `--capacity-liter`   | `5000`                  | Capacity of the tank                                             |
-| `--sensor-height-cm` | `150`                   | Height of the tank that the simulator calculates with            |
-| `--battery`          | `3.86`                  | Voltage                                                          |
-| `--rssi`             | `-55`                   | Strength of the Wi-Fi signal                                     |
-| `--once`             | sends again and again   | Sends one reading and stops                                      |
-| `--critical`         |                         | Starts at 9% and stays there                                     |
+| Option             | Without it              | Meaning                                                                                                            |
+| ------------------ | ----------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `--base-url`       | `http://localhost:3000` | Address of the backend; always set it to `http://127.0.0.1:3001`                                                   |
+| `--endpoint`       | `/api/ingest`           | Path of the address                                                                                                |
+| `--device`         | `demo-tph-01`           | Name of the device                                                                                                 |
+| `--key`            | the example key         | Key of the device; also read from `SOLAR_TANK_DEVICE_KEY`                                                          |
+| `--interval-ms`    | `5000`                  | Milliseconds between two readings                                                                                  |
+| `--start-percent`  | `84`                    | Fill level at the start                                                                                            |
+| `--step-percent`   | `1.5`                   | How much the level falls with every reading                                                                        |
+| `--min-percent`    | `5`                     | The level does not fall below this                                                                                 |
+| `--capacity-liter` | `5000`                  | Capacity of the tank                                                                                               |
+| `--tank-height-cm` | `150`                   | Height (or diameter) of the tank that the simulator calculates with. The old name `--sensor-height-cm` still works |
+| `--battery`        | `3.86`                  | Voltage                                                                                                            |
+| `--rssi`           | `-55`                   | Strength of the Wi-Fi signal                                                                                       |
+| `--once`           | sends again and again   | Sends one reading and stops                                                                                        |
+| `--critical`       |                         | Starts at 9% and stays there                                                                                       |
 
 ## Try the format of a real device
 

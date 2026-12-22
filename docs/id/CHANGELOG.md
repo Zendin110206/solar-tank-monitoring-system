@@ -187,6 +187,14 @@ dirilis ke `main`.
 
 ### Diperbaiki
 
+- Jarak sensor ke garis penuh tidak bisa lagi salah isi tanpa ketahuan. Dulu formulir memberi contoh `60`, dan isian
+  kosong diam-diam menjadi tinggi tangki; akibatnya tangki kosong bisa tampil 92%. Sekarang kolomnya menyebutkan apa yang
+  harus diukur, dengan gambar kecil, dan situs web serta server menolak isian kosong, 0, kurang dari 2 cm, dan angka yang
+  tidak lebih kecil dari tinggi tangki. Angka setengah tinggi tangki atau lebih diterima dengan peringatan untuk admin,
+  yang juga muncul untuk pengajuan dan perangkat lama. Pengajuan lama dengan angka yang tidak mungkin benar tidak bisa
+  lagi disetujui. Contoh registry, skrip uji, dan simulator sekarang memakai arti yang sama. Kiriman perangkat tidak
+  berubah.
+
 - Alat dengan firmware v2 (sekarang versi program 2.3.0) tidak lagi diam bila satu alamat server macet. Alat menanyakan
   semua alamat server ke server DNS dan pindah ke alamat berikutnya setelah dua percobaan gagal berturut-turut.
   Sertifikat diperiksa persis seperti sebelumnya: yang berganti hanya alamat IP, bukan namanya. Dalam simulasi, gangguan

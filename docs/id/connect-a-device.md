@@ -35,7 +35,7 @@ Isi alamat itu di pengaturan backend `DEVICE_INGEST_BASE_URL`, misalnya `https:/
 ## Buat program untuk perangkat
 
 1. Masuk dan buka **Pengajuan Perangkat**.
-2. Isi lokasi, bentuk dan ukuran tangki, serta gensetnya. Daftar **Regional** dan **Wilayah** berisi kode organisasi yang menjalankan pilot; untuk percobaan boleh pilih yang mana saja. Kolom **Acuan sensor cm** dijelaskan di bagian berikutnya. Klik **Ajukan perangkat**.
+2. Isi lokasi, bentuk dan ukuran tangki, serta gensetnya. Daftar **Regional** dan **Wilayah** berisi kode organisasi yang menjalankan pilot; untuk percobaan boleh pilih yang mana saja. Kolom **Jarak sensor ke garis penuh (cm)** dijelaskan di bagian berikutnya. Klik **Ajukan perangkat**.
 3. Sebagai admin, buka **Tinjau Pengajuan** dan klik **Tinjau**.
 4. Pilih firmware, yaitu program untuk perangkat. Firmware v1 sudah terpilih. Klik **Setujui**.
 5. Server membuat lokasi, tangki, dan perangkat, yang belum aktif. Server juga membuat kunci rahasia untuk perangkat itu dan berkas ZIP berisi programnya, yaitu paket firmware.
@@ -45,9 +45,9 @@ Berkas `device_config.h` di dalam paket berisi kunci rahasia perangkat. Jangan m
 
 ## Angka yang harus diukur sendiri
 
-Formulirnya meminta **Acuan sensor cm**. Isi jarak dari sensor ke **batas solar tertinggi**, yaitu permukaan saat tangki penuh.
+Formulirnya meminta **Jarak sensor ke garis penuh (cm)**, yang juga disebut acuan sensor. Isi jarak dari sensor ke **batas solar tertinggi**, yaitu permukaan saat tangki penuh. Gambar kecil di formulir menunjukkan jarak yang dimaksud.
 
-**Jangan** menyalin contoh `60` dari formulir, dan jangan mengisi tinggi tangki. Bila angka ini terlalu besar, tangki terlihat lebih penuh daripada sebenarnya. Beginilah yang terjadi pada tangki setinggi 60 cm, bila sensornya 5 cm di atas batas tertinggi:
+Jangan mengisi tinggi tangki. Bila angka ini terlalu besar, tangki terlihat lebih penuh daripada sebenarnya. Beginilah yang terjadi pada tangki setinggi 60 cm, bila sensornya 5 cm di atas batas tertinggi:
 
 | Isi sebenarnya | Terbaca bila diisi `5` (benar) | Terbaca bila diisi `60` (salah) |
 | -------------- | ------------------------------ | ------------------------------- |
@@ -55,7 +55,7 @@ Formulirnya meminta **Acuan sensor cm**. Isi jarak dari sensor ke **batas solar 
 | Setengah       | 50%                            | 100%                            |
 | Kosong         | 0%                             | 92%                             |
 
-Jangan pula mengisi `0`. FTM menganggapnya "belum diisi" dan memakai tinggi tangki sebagai gantinya, dengan hasil salah yang sama. Sisakan beberapa sentimeter antara sensor dan batas tertinggi: programnya mengabaikan semua yang lebih dekat dari 2 cm.
+Formulir menolak isian kosong, `0`, dan angka yang tidak lebih kecil dari tinggi tangki. Angka setengah tinggi tangki atau lebih diterima, tetapi admin diminta memeriksanya. Sisakan beberapa sentimeter antara sensor dan batas tertinggi: programnya mengabaikan semua yang lebih dekat dari 2 cm.
 
 ## Unggah programnya
 

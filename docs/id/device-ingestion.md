@@ -105,7 +105,7 @@ Perangkat sungguhan mengirim jauh lebih banyak. Isian terpentingnya:
   "length_cm": 150,
   "width_cm": 60,
   "height_cm": 60,
-  "sensor_mount_height_cm": 60,
+  "sensor_mount_height_cm": 10,
   "low_level_percent": 30,
   "critical_level_percent": 15,
   "consumption_liter_per_hour": 25,
@@ -122,7 +122,7 @@ Perangkat sungguhan mengirim jauh lebih banyak. Isian terpentingnya:
 }
 ```
 
-Di contoh ini `sensor_mount_height_cm` adalah tinggi tangki, seperti di data contoh. Perangkat sungguhan mengirim jarak dari sensornya ke garis tangki penuh di sana ([acuan sensor](domain-model.md#acuan-sensor)).
+`sensor_mount_height_cm` adalah jarak dari sensor ke garis tangki penuh ([acuan sensor](domain-model.md#acuan-sensor)). Perangkat sudah mengurangkannya dari `distance_cm`.
 
 **Registry yang menentukan siapa dan di mana sebuah perangkat.** Registry adalah daftar lokasi, tangki, dan perangkat milik FTM sendiri. Pengaturan tangki di kiriman hanya dibandingkan dengannya. Bila jauh berbeda, jawabannya memuat `needsReview: true`, dan halaman untuk admin menunjukkan bahwa ada yang perlu dilihat.
 
@@ -182,22 +182,22 @@ pnpm simulate:device --base-url http://127.0.0.1:3001 --device demo-nja-01 --onc
 
 Semua pilihannya (juga tampil dengan `--help`):
 
-| Pilihan              | Bila tidak diisi        | Arti                                                      |
-| -------------------- | ----------------------- | --------------------------------------------------------- |
-| `--base-url`         | `http://localhost:3000` | Alamat backend; selalu isi dengan `http://127.0.0.1:3001` |
-| `--endpoint`         | `/api/ingest`           | Path alamatnya                                            |
-| `--device`           | `demo-tph-01`           | Nama perangkat                                            |
-| `--key`              | kunci contohnya         | Kunci perangkat; juga dibaca dari `SOLAR_TANK_DEVICE_KEY` |
-| `--interval-ms`      | `5000`                  | Milidetik di antara dua bacaan                            |
-| `--start-percent`    | `84`                    | Isi tangki di awal                                        |
-| `--step-percent`     | `1.5`                   | Berapa isinya turun setiap bacaan                         |
-| `--min-percent`      | `5`                     | Isinya tidak turun di bawah ini                           |
-| `--capacity-liter`   | `5000`                  | Kapasitas tangki                                          |
-| `--sensor-height-cm` | `150`                   | Tinggi tangki yang dipakai simulator untuk menghitung     |
-| `--battery`          | `3.86`                  | Tegangan                                                  |
-| `--rssi`             | `-55`                   | Kekuatan sinyal Wi-Fi                                     |
-| `--once`             | mengirim terus          | Mengirim satu bacaan lalu berhenti                        |
-| `--critical`         |                         | Mulai dari 9% dan tetap di sana                           |
+| Pilihan            | Bila tidak diisi        | Arti                                                                                                                          |
+| ------------------ | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `--base-url`       | `http://localhost:3000` | Alamat backend; selalu isi dengan `http://127.0.0.1:3001`                                                                     |
+| `--endpoint`       | `/api/ingest`           | Path alamatnya                                                                                                                |
+| `--device`         | `demo-tph-01`           | Nama perangkat                                                                                                                |
+| `--key`            | kunci contohnya         | Kunci perangkat; juga dibaca dari `SOLAR_TANK_DEVICE_KEY`                                                                     |
+| `--interval-ms`    | `5000`                  | Milidetik di antara dua bacaan                                                                                                |
+| `--start-percent`  | `84`                    | Isi tangki di awal                                                                                                            |
+| `--step-percent`   | `1.5`                   | Berapa isinya turun setiap bacaan                                                                                             |
+| `--min-percent`    | `5`                     | Isinya tidak turun di bawah ini                                                                                               |
+| `--capacity-liter` | `5000`                  | Kapasitas tangki                                                                                                              |
+| `--tank-height-cm` | `150`                   | Tinggi (atau diameter) tangki yang dipakai simulator untuk menghitung. Nama lamanya, `--sensor-height-cm`, tetap bisa dipakai |
+| `--battery`        | `3.86`                  | Tegangan                                                                                                                      |
+| `--rssi`           | `-55`                   | Kekuatan sinyal Wi-Fi                                                                                                         |
+| `--once`           | mengirim terus          | Mengirim satu bacaan lalu berhenti                                                                                            |
+| `--critical`       |                         | Mulai dari 9% dan tetap di sana                                                                                               |
 
 ## Mencoba format perangkat sungguhan
 

@@ -91,7 +91,7 @@ describe("normalizeCatPayload", () => {
         length_cm: 150,
         width_cm: 60,
         height_cm: 60,
-        sensor_mount_height_cm: 60,
+        sensor_mount_height_cm: 10,
         low_level_percent: 30,
         critical_level_percent: 15,
         consumption_liter_per_hour: 25,
@@ -111,7 +111,7 @@ describe("normalizeCatPayload", () => {
           length_cm: 150,
           width_cm: 60,
           height_cm: 60,
-          sensor_mount_height_cm: 60,
+          sensor_mount_height_cm: 10,
         },
         raw: {
           local_H_cm: 49.8,

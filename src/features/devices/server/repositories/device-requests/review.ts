@@ -2,6 +2,7 @@ import "server-only";
 
 import { getMysqlPool } from "@/lib/database/mysql-connection";
 import type { MonitoringDeviceRequest } from "@/features/monitoring/types/monitoring";
+import { checkSensorReference } from "../../../domain/sensor-reference";
 import { findFirmwareTemplateById } from "./catalog";
 import { insertProvisioningEvent } from "./events";
 import { createPackageForRequest } from "./package-generation";
@@ -78,6 +79,16 @@ export async function approveDeviceRequestInMysql({
 
     if (request.status !== "pending_admin_review") {
       throw new Error("Pengajuan device ini sudah diproses sebelumnya.");
+    }
+
+    // Pengajuan lama bisa membawa acuan sensor yang tidak mungkin benar, karena
+    // dulu diterima. Paket dari angka itu membuat tangki kosong tampil penuh.
+    const sensorReference = checkSensorReference(request);
+
+    if (sensorReference.status === "invalid") {
+      throw new Error(
+        `${sensorReference.message} Tolak pengajuan ini dan minta pemohon mengajukannya lagi.`,
+      );
     }
 
     const requestWithFirmware = await applyChosenFirmwareTemplate({

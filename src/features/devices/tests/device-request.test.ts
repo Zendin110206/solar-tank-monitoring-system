@@ -49,7 +49,7 @@ const baseDraft: DeviceRequestDraft = {
   lengthCm: 150,
   widthCm: 60,
   heightCm: 60,
-  sensorMountHeightCm: 60,
+  sensorMountHeightCm: 10,
   loadValue: 20,
   loadUnit: "kw",
   dieselEngineCapacityKva: 40,
@@ -84,7 +84,7 @@ describe("device request foundation", () => {
       regionalLabel: "TREG 5",
       wilayahLabel: "TIF 3",
       deviceSensorType: "fuel",
-      sensorMountHeightCm: 60,
+      sensorMountHeightCm: 10,
       loadValue: 20,
       loadUnit: "kw",
       dieselEngineCapacityKva: 40,
@@ -164,6 +164,46 @@ describe("device request foundation", () => {
       latitude: -0.7201234,
       longitude: 100.8809876,
     });
+  });
+
+  it.each([
+    ["kosong", null],
+    ["nol", 0],
+    ["sama dengan tinggi tangki", 60],
+    ["lebih besar dari tinggi tangki", 70],
+  ])("menolak jarak sensor ke garis penuh yang %s", (_name, value) => {
+    const validation = validateDeviceRequestDraft(
+      { ...baseDraft, sensorMountHeightCm: value },
+      {
+        firmwareTemplates: [firmwareTemplate],
+        hardwareProfiles: [rectangularProfile],
+      },
+    );
+
+    expect(validation.ok).toBe(false);
+    expect(validation.normalized).toBeNull();
+    expect(validation.errors).toEqual([
+      expect.objectContaining({ field: "sensorMountHeightCm" }),
+    ]);
+  });
+
+  it("memberi catatan untuk admin bila jarak sensornya mendekati tinggi tangki", () => {
+    const validation = validateDeviceRequestDraft(
+      { ...baseDraft, sensorMountHeightCm: 55 },
+      {
+        firmwareTemplates: [firmwareTemplate],
+        hardwareProfiles: [rectangularProfile],
+      },
+    );
+
+    expect(validation.ok).toBe(true);
+    expect(validation.normalized?.sensorMountHeightCm).toBe(55);
+    expect(validation.warnings).toEqual([
+      expect.objectContaining({
+        field: "sensorMountHeightCm",
+        severity: "warning",
+      }),
+    ]);
   });
 
   it("calculates hourly diesel consumption from load, engine capacity, and cos phi", () => {

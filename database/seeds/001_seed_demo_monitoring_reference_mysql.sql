@@ -31,10 +31,10 @@ INSERT INTO monitoring_tanks
     is_active
   )
 VALUES
-  ('tank-tph-main', 'site-tph', 'Tangki utama', 'horizontal-cylinder', 5000, 150, 283, 150, 30, 15, 25, TRUE),
-  ('tank-nja-main', 'site-nja', 'Tangki utama', 'horizontal-cylinder', 5000, 150, 283, 150, 30, 15, 25, TRUE),
-  ('tank-jto-main', 'site-jto', 'Tangki utama', 'horizontal-cylinder', 5000, 150, 283, 150, 30, 15, 25, TRUE),
-  ('tank-skp-main', 'site-skp', 'Tangki utama', 'horizontal-cylinder', 5000, 150, 283, 150, 30, 15, 25, TRUE)
+  ('tank-tph-main', 'site-tph', 'Tangki utama', 'horizontal-cylinder', 5000, 150, 283, 10, 30, 15, 25, TRUE),
+  ('tank-nja-main', 'site-nja', 'Tangki utama', 'horizontal-cylinder', 5000, 150, 283, 10, 30, 15, 25, TRUE),
+  ('tank-jto-main', 'site-jto', 'Tangki utama', 'horizontal-cylinder', 5000, 150, 283, 10, 30, 15, 25, TRUE),
+  ('tank-skp-main', 'site-skp', 'Tangki utama', 'horizontal-cylinder', 5000, 150, 283, 10, 30, 15, 25, TRUE)
 ON DUPLICATE KEY UPDATE
   site_id = VALUES(site_id),
   name = VALUES(name),

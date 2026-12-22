@@ -51,9 +51,9 @@ export function TankVisual({ tank }: { tank: TankDetail }) {
       icon: Fuel,
     },
     {
-      label: "Tinggi sensor",
+      label: "Jarak sensor ke garis penuh",
       value: formatMeasurement(tank.sensorMountHeightCm, "cm"),
-      note: "sensor_mount_height_cm",
+      note: "dikurangkan alat dari jarak yang diukurnya",
       icon: Radio,
     },
     {

@@ -47,7 +47,7 @@ Sensor sungguhan tergantung di atas garis tangki penuh. Firmware mengurangkan ba
 jarak yang dikirim = jarak terukur - sensorMountHeightCm
 ```
 
-Jadi `sensorMountHeightCm` di pengajuan perangkat (isian **Acuan sensor cm** di situs web) adalah **jarak dari sensor ke garis tangki penuh**, bukan tinggi tangkinya. Bila nilainya terlalu besar, tangkinya terlihat lebih penuh dari yang sebenarnya. Bila isiannya kosong atau 0, FTM memakai tinggi atau diameter tangki, dan tangkinya lalu selalu terlihat hampir penuh. [Menyambungkan perangkat](connect-a-device.md) menunjukkan cara mengukurnya.
+Jadi `sensorMountHeightCm` di pengajuan perangkat (isian **Jarak sensor ke garis penuh (cm)** di situs web) adalah **jarak dari sensor ke garis tangki penuh**, bukan tinggi tangkinya. Bila nilainya terlalu besar, tangkinya terlihat lebih penuh dari yang sebenarnya. Karena itu FTM menolak angka yang kosong, 0, di bawah 2 cm, atau tidak lebih kecil dari tinggi (atau diameter) tangki. Mulai setengah tinggi tangki, FTM menerima angkanya tetapi meminta admin memeriksanya. Sampai 22 Desember 2026 isian kosong disimpan sebagai tinggi tangki; halaman perangkat seperti itu sekarang menampilkan peringatan. [Menyambungkan perangkat](connect-a-device.md) menunjukkan cara mengukurnya.
 
 ## Volume silinder tidur
 

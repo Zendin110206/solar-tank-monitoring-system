@@ -12,7 +12,7 @@ const DEFAULT_OPTIONS = {
   lengthCm: process.env.PILOT_LENGTH_CM || 150,
   widthCm: process.env.PILOT_WIDTH_CM || 60,
   heightCm: process.env.PILOT_HEIGHT_CM || 60,
-  sensorMountHeightCm: process.env.PILOT_SENSOR_MOUNT_HEIGHT_CM || 60,
+  sensorMountHeightCm: process.env.PILOT_SENSOR_MOUNT_HEIGHT_CM || 10,
   distanceCm: process.env.PILOT_DISTANCE_CM || 10.2,
   lowLevelPercent: process.env.PILOT_LOW_LEVEL_PERCENT || 30,
   criticalLevelPercent: process.env.PILOT_CRITICAL_LEVEL_PERCENT || 15,
@@ -61,12 +61,12 @@ Opsi penting:
   --base-url <url>                    Default: PILOT_API_BASE_URL atau http://localhost:3000
   --device <id>                       Default: PILOT_DEVICE_ID atau pilot-tph-01
   --key <key>                         Default: PILOT_DEVICE_KEY
-  --distance-cm <angka>               Default: 10.2
+  --distance-cm <angka>               Default: 10.2 (dari garis penuh ke permukaan solar)
   --capacity-liter <angka>            Default: 540
   --length-cm <angka>                 Default: 150
   --width-cm <angka>                  Default: 60
   --height-cm <angka>                 Default: 60
-  --sensor-mount-height-cm <angka>    Default: 60
+  --sensor-mount-height-cm <angka>    Default: 10 (dari sensor ke garis penuh)
   --lat <angka> --lng <angka>         Opsional, hanya jika koordinat sudah boleh dikirim
   --device-ip <ip>                    Opsional, jangan pakai IP internal kalau tidak boleh dibagikan
   --dry-run                           Tampilkan payload tanpa mengirim
@@ -186,7 +186,7 @@ function normalizeOptions(options) {
     sensorMountHeightCm: toNumber(
       options.sensorMountHeightCm,
       "sensorMountHeightCm",
-      { min: 1 },
+      { min: 2 },
     ),
     distanceCm: toNumber(options.distanceCm, "distanceCm", { min: 0 }),
     lowLevelPercent: toNumber(options.lowLevelPercent, "lowLevelPercent", {
@@ -231,17 +231,22 @@ function normalizeOptions(options) {
     );
   }
 
-  if (normalized.distanceCm > normalized.sensorMountHeightCm) {
+  if (normalized.sensorMountHeightCm >= normalized.heightCm) {
     throw new Error(
-      "distanceCm tidak boleh lebih besar dari sensorMountHeightCm.",
+      "sensorMountHeightCm adalah jarak dari sensor ke garis penuh, jadi harus lebih kecil dari heightCm.",
     );
+  }
+
+  if (normalized.distanceCm > normalized.heightCm) {
+    throw new Error("distanceCm tidak boleh lebih besar dari heightCm.");
   }
 
   return normalized;
 }
 
 function createPayload(options) {
-  const fuelHeightCm = round(options.sensorMountHeightCm - options.distanceCm);
+  // Sama dengan alat: distanceCm sudah dikurangi jarak sensor ke garis penuh.
+  const fuelHeightCm = round(options.heightCm - options.distanceCm);
   const volumeLiter = round(
     (options.lengthCm * options.widthCm * fuelHeightCm) / 1000,
   );

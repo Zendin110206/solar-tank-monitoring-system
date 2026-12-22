@@ -75,7 +75,7 @@ The possible values for `regionalLabel` and `wilayahLabel` are fixed in the code
 | `criticalLevelPercent`    | Critical limit; shown and compared, but not used for the status                |
 | `isActive`                | Whether the tank is active                                                     |
 
-[Domain model and calculations](domain-model.md#the-sensor-reference) explains why a wrong `sensorMountHeightCm` makes a tank look too full. The example data is older than this meaning: there the value is the height of the tank, and the simulator already sends the empty space.
+[Domain model and calculations](domain-model.md#the-sensor-reference) explains why a wrong `sensorMountHeightCm` makes a tank look too full. The website and the server refuse a value that is empty, 0, or not smaller than the height of the tank.
 
 ## Device
 
@@ -104,23 +104,23 @@ The installed devices send about every 20 seconds. The interval decides when a d
 
 A device request holds the data before a device is really active. Thanks to it, nobody in the field has to invent a device name or a key.
 
-| Field                                                        | Meaning                                                                             |
-| ------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| `requestCode`                                                | Code of the request, easy to find for an admin                                      |
-| `requesterEmail`                                             | Email address of the person who asks                                                |
-| `status`                                                     | State of the review and the installation                                            |
-| `siteName`                                                   | Name of the STO on the dashboard                                                    |
-| `regionalLabel` / `wilayahLabel` / `areaLabel`               | Region, from the largest group to the one closest to the STO                        |
-| `latitude` / `longitude`                                     | Coordinates for the map, typed in by hand                                           |
-| `deviceCode`                                                 | Name of the device, created by FTM                                                  |
-| `deviceSensorType`                                           | Type of sensor; at present only for fuel                                            |
-| `tankShape`                                                  | Shape of the tank                                                                   |
-| `capacityLiter`                                              | Capacity that FTM calculates from the size; nobody types it in                      |
-| `lengthCm`, `widthCm`, `heightCm`, `diameterCm`              | Size of the tank, depending on its shape                                            |
-| `sensorMountHeightCm`                                        | Distance from the sensor to the line of a full tank (the field **Acuan sensor cm**) |
-| `loadValue`, `loadUnit`, `dieselEngineCapacityKva`, `cosPhi` | Load of the generator, from which the consumption is estimated                      |
-| `hardwareProfileId`                                          | ESP8266 model, sensor, and pins that the firmware uses                              |
-| `firmwareTemplateId`                                         | Firmware template for the package                                                   |
+| Field                                                        | Meaning                                                                                              |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `requestCode`                                                | Code of the request, easy to find for an admin                                                       |
+| `requesterEmail`                                             | Email address of the person who asks                                                                 |
+| `status`                                                     | State of the review and the installation                                                             |
+| `siteName`                                                   | Name of the STO on the dashboard                                                                     |
+| `regionalLabel` / `wilayahLabel` / `areaLabel`               | Region, from the largest group to the one closest to the STO                                         |
+| `latitude` / `longitude`                                     | Coordinates for the map, typed in by hand                                                            |
+| `deviceCode`                                                 | Name of the device, created by FTM                                                                   |
+| `deviceSensorType`                                           | Type of sensor; at present only for fuel                                                             |
+| `tankShape`                                                  | Shape of the tank                                                                                    |
+| `capacityLiter`                                              | Capacity that FTM calculates from the size; nobody types it in                                       |
+| `lengthCm`, `widthCm`, `heightCm`, `diameterCm`              | Size of the tank, depending on its shape                                                             |
+| `sensorMountHeightCm`                                        | Distance from the sensor to the line of a full tank (the field **Jarak sensor ke garis penuh (cm)**) |
+| `loadValue`, `loadUnit`, `dieselEngineCapacityKva`, `cosPhi` | Load of the generator, from which the consumption is estimated                                       |
+| `hardwareProfileId`                                          | ESP8266 model, sensor, and pins that the firmware uses                                               |
+| `firmwareTemplateId`                                         | Firmware template for the package                                                                    |
 
 Important:
 

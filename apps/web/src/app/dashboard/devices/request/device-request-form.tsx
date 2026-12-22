@@ -9,7 +9,7 @@ import {
   Send,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 
@@ -23,9 +23,14 @@ import {
   FTM_WILAYAH_OPTIONS,
 } from "@/features/monitoring/domain/location-taxonomy";
 import {
+  checkSensorReference,
+  MIN_SENSOR_REFERENCE_CM,
+} from "@/features/devices/domain/sensor-reference";
+import {
   createDeviceRequestAction,
   type DeviceRequestFormState,
 } from "./actions";
+import { SensorReferenceFigure } from "./sensor-reference-figure";
 import { formatNumber } from "@/lib/format";
 
 const INITIAL_STATE: DeviceRequestFormState = {
@@ -194,7 +199,11 @@ function ComputedMetric({
   );
 }
 
+// invalidMessage: selama terisi, browser menolak pengiriman dan menampilkan
+// pesan ini di kolomnya, jadi isian lain tidak hilang.
 function NumberInput({
+  describedBy,
+  invalidMessage = "",
   max,
   min = "0",
   name,
@@ -204,6 +213,8 @@ function NumberInput({
   step = "0.01",
   value,
 }: {
+  describedBy?: string;
+  invalidMessage?: string;
   max?: string;
   min?: string;
   name: string;
@@ -213,8 +224,16 @@ function NumberInput({
   step?: string;
   value?: string;
 }) {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    inputRef.current?.setCustomValidity(invalidMessage);
+  }, [invalidMessage]);
+
   return (
     <input
+      aria-describedby={describedBy}
+      aria-invalid={invalidMessage ? true : undefined}
       className={inputClassName()}
       inputMode="decimal"
       max={max}
@@ -222,6 +241,7 @@ function NumberInput({
       name={name}
       onChange={(event) => onValueChange?.(event.target.value)}
       placeholder={placeholder}
+      ref={inputRef}
       required={required}
       step={step}
       type="number"
@@ -296,6 +316,7 @@ export function DeviceRequestForm({
   const [widthCm, setWidthCm] = useState("");
   const [heightCm, setHeightCm] = useState("");
   const [diameterCm, setDiameterCm] = useState("");
+  const [sensorReferenceCm, setSensorReferenceCm] = useState("");
   const [loadValue, setLoadValue] = useState("");
   const [loadUnit, setLoadUnit] = useState<LoadPowerUnit>("kw");
   const [dieselEngineCapacityKva, setDieselEngineCapacityKva] = useState("");
@@ -310,6 +331,18 @@ export function DeviceRequestForm({
     [hardwareProfiles, tankShape],
   );
   const canSubmit = matchingProfiles.length > 0;
+  // Pesan baru muncul setelah kolomnya diisi; kolom kosong ditolak browser.
+  const sensorReference = sensorReferenceCm
+    ? checkSensorReference({
+        diameterCm: parsePositiveFormNumber(diameterCm),
+        heightCm: parsePositiveFormNumber(heightCm),
+        sensorMountHeightCm: parsePositiveFormNumber(sensorReferenceCm),
+        tankShape,
+      })
+    : null;
+  const tankHeightCm = parsePositiveFormNumber(
+    tankShape === "rectangular" ? heightCm : diameterCm,
+  );
   const calculatedCapacityLiter = useMemo(
     () =>
       calculateCapacityPreview({
@@ -456,7 +489,7 @@ export function DeviceRequestForm({
               Tangki balok
             </span>
             <span className="mt-1 block text-xs leading-5 text-zinc-500">
-              Panjang, lebar, tinggi, dan tinggi sensor.
+              Panjang, lebar, tinggi, dan jarak sensor.
             </span>
           </button>
           <button
@@ -472,7 +505,7 @@ export function DeviceRequestForm({
               Tangki silinder horizontal
             </span>
             <span className="mt-1 block text-xs leading-5 text-zinc-500">
-              Panjang tabung, diameter, dan tinggi sensor.
+              Panjang tabung, diameter, dan jarak sensor.
             </span>
           </button>
           <input name="tankShape" type="hidden" value={tankShape} />
@@ -525,7 +558,7 @@ export function DeviceRequestForm({
             unit="L"
             value={calculatedCapacityLiter}
           />
-          <FormField label="Panjang cm">
+          <FormField label="Panjang (cm)">
             <NumberInput
               name="lengthCm"
               onValueChange={setLengthCm}
@@ -536,7 +569,7 @@ export function DeviceRequestForm({
           </FormField>
           {tankShape === "rectangular" ? (
             <>
-              <FormField label="Lebar cm">
+              <FormField label="Lebar (cm)">
                 <NumberInput
                   name="widthCm"
                   onValueChange={setWidthCm}
@@ -545,7 +578,7 @@ export function DeviceRequestForm({
                   value={widthCm}
                 />
               </FormField>
-              <FormField label="Tinggi cm">
+              <FormField label="Tinggi (cm)">
                 <NumberInput
                   name="heightCm"
                   onValueChange={setHeightCm}
@@ -556,7 +589,7 @@ export function DeviceRequestForm({
               </FormField>
             </>
           ) : (
-            <FormField label="Diameter cm">
+            <FormField label="Diameter (cm)">
               <NumberInput
                 name="diameterCm"
                 onValueChange={setDiameterCm}
@@ -567,11 +600,61 @@ export function DeviceRequestForm({
             </FormField>
           )}
           <FormField
-            label="Acuan sensor cm"
-            help="Tinggi sensor dari atas tangki."
+            label="Jarak sensor ke garis penuh (cm)"
+            help="Lihat gambar. Bukan tinggi tangki."
           >
-            <NumberInput name="sensorMountHeightCm" placeholder="60" required />
+            <NumberInput
+              describedBy="sensor-reference-hint"
+              invalidMessage={
+                sensorReference?.status === "invalid"
+                  ? sensorReference.message
+                  : ""
+              }
+              min={String(MIN_SENSOR_REFERENCE_CM)}
+              name="sensorMountHeightCm"
+              onValueChange={setSensorReferenceCm}
+              placeholder="10"
+              required
+              value={sensorReferenceCm}
+            />
           </FormField>
+        </div>
+
+        <div className="grid w-full min-w-0 max-w-3xl items-center gap-4 rounded-lg border border-zinc-200 bg-zinc-50 p-4 sm:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+          <SensorReferenceFigure
+            referenceLabel={
+              sensorReferenceCm
+                ? `isi jarak ini: ${sensorReferenceCm.replace(".", ",")} cm`
+                : "isi jarak ini"
+            }
+            tankHeightLabel={
+              tankHeightCm ? `${formatNumber(tankHeightCm, 2)} cm` : ""
+            }
+            tankShape={tankShape}
+          />
+          <div
+            aria-live="polite"
+            className="min-w-0 text-sm leading-6 text-zinc-600"
+            id="sensor-reference-hint"
+          >
+            {sensorReference && sensorReference.status !== "ok" ? (
+              <p
+                className={
+                  sensorReference.status === "invalid"
+                    ? "font-semibold text-red-700"
+                    : "font-semibold text-amber-800"
+                }
+              >
+                {sensorReference.message}
+              </p>
+            ) : (
+              <p>
+                Ukur dari sensor ke permukaan solar saat tangki penuh. Bila
+                angkanya terlalu besar, isi tangki tampil lebih banyak dari yang
+                sebenarnya.
+              </p>
+            )}
+          </div>
         </div>
       </section>
 
