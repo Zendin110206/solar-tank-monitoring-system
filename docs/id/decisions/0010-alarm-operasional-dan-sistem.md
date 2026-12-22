@@ -1,5 +1,7 @@
 # ADR 0010 — Alarm operasional dipisah dari alarm sistem
 
+[English](../../decisions/0010-operational-and-system-alarms.md) | **Bahasa Indonesia**
+
 - **Status:** Diusulkan — belum disetujui
 - **Tanggal:** 2026-10-25 (diusulkan)
 - **Pemilik keputusan:** pemelihara repositori bersama pemilik layanan

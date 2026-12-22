@@ -1,5 +1,9 @@
 # ADR 0007 — Tetap HTTPS; MQTT hanya bila terbukti perlu
 
+[English](../../decisions/0007-keep-https.md) | **Bahasa Indonesia**
+
+> Keadaannya sudah berubah sejak usulan ini. Baca [pembaruan 22 Desember 2026](#pembaruan-22-desember-2026) di bagian akhir.
+
 - **Status:** Diusulkan — belum disetujui
 - **Tanggal:** 2026-10-25 (diusulkan)
 - **Pemilik keputusan:** pemelihara repositori bersama pemilik layanan
@@ -40,3 +44,11 @@ Tetap HTTPS. Pengiriman berkelompok dan adaptif ditambahkan lewat kontrak v2. MQ
 ## Cara meninjau ulang
 
 Bila pengukuran energi menunjukkan MQTT jauh lebih hemat dan ada host broker yang sah.
+
+## Pembaruan 22 Desember 2026
+
+Usulan di atas tidak diubah dan belum disetujui. Yang sekarang berbeda:
+
+- Firmware v2 di branch `dev` sudah mengirim hanya bila perlu, lewat HTTPS dan dengan kontrak v1: saat isi tangki berubah, dan selain itu setiap 2 menit. Dalam simulasi hari yang tenang jumlahnya 720 kiriman, bukan 4.320.
+- Admin bisa mengubah jeda ukur, tanda hidup, dan ambang perubahannya lewat internet.
+- Kiriman berkelompok belum ada. Perangkat terpasang masih memakai firmware v1 dan mengirim kira-kira setiap 20 detik.

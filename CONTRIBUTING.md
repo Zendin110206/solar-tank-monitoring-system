@@ -238,7 +238,7 @@ Remove an entry when `pnpm audit` stays clean without it.
 
 ## Architecture and layers
 
-FTM has one code base, divided into modules in `src/features/`. It runs as two Next.js programs: the backend API in the main folder, and the web application in `apps/web`. The reasons are in [architecture](docs/architecture.md) and in [ADR 0002](docs/decisions/0002-satu-repositori-modular-monolith.md) (in Indonesian).
+FTM has one code base, divided into modules in `src/features/`. It runs as two Next.js programs: the backend API in the main folder, and the web application in `apps/web`. The reasons are in [architecture](docs/architecture.md) and in [ADR 0002](docs/decisions/0002-one-repository-modular-monolith.md).
 
 - Pages are in `apps/web/src/app`. They get and change data through the adapters in `apps/web/src/backend`, which call the backend over HTTP. ESLint refuses an import of backend code there; only its types may be imported. `pnpm build:web` also fails when `mysql2`, `argon2`, or `nodemailer` gets into the web application.
 - Route handlers in `src/app`, and the queries and actions for the web application in `src/backend`, are kept thin and call the services of the modules. ESLint refuses an import of a repository, a database connection, or `mysql2` from `src/app` (ADR 0011).
@@ -259,7 +259,7 @@ FTM has one code base, divided into modules in `src/features/`. It runs as two N
 
 - **English is the main version**, and it decides if the two versions ever differ by mistake. Every document also has an Indonesian version that is just as complete. Neither one is a summary of the other.
 - **Change both languages in the same pull request.** The sections, tables, steps, commands, examples, and warnings are the same. The sentences may differ, as long as they read naturally in their own language.
-- The English version keeps the existing file name, for example `docs/architecture.md`. The Indonesian version is in `docs/id/` with the same name. Two pages are different: the Indonesian version of the README is `README.id.md`, and the one of `docs/how-ftm-works.md` is `docs/id/cara-kerja-ftm.md`. The first line under the title links the two.
+- The English version keeps the existing file name, for example `docs/architecture.md`. The Indonesian version is in `docs/id/` with the same name. Some names differ: the Indonesian version of the README is `README.id.md`, the one of `docs/how-ftm-works.md` is `docs/id/cara-kerja-ftm.md`, and the decision records keep their number but have a name in the language of the page. The first line under the title links the two.
 - On 22 December 2026 this move is still in progress. A document without an English version stays in Indonesian at its present place.
 - Sentences are short and easy, and technical terms are explained where they appear.
 - Every statement about the pilot has a date.

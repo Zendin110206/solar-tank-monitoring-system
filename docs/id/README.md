@@ -57,7 +57,7 @@ Istilah teknis seperti API, branch, dan firmware dijelaskan di [cara kerja FTM](
 | [data-model.md](data-model.md)               | Semua 26 tabel, isian pentingnya, dan apa yang bisa dihapus admin                  | Terkini | 22 Des 2026 |
 | [domain-model.md](domain-model.md)           | Rumus volume dan sisa jam, ambang setiap status, merapikan kiriman                 | Terkini | 22 Des 2026 |
 | [system-boundaries.md](system-boundaries.md) | Yang masuk dan tidak masuk repositori                                              | Terkini | 22 Des 2026 |
-| [decisions/](../decisions/README.md)         | Catatan keputusan arsitektur (ADR)                                                 | Terkini | 31 Okt 2026 |
+| [decisions/](decisions/README.md)            | Catatan keputusan arsitektur (ADR): alasan di balik pilihan-pilihan besar          | Terkini | 22 Des 2026 |
 
 ## Untuk yang mengoperasikan FTM
 
@@ -90,13 +90,13 @@ ditulis di HTML lalu PDF-nya dicetak ulang. Panduan belum memuat tangkapan layar
 
 ## Riwayat
 
-| Dokumen                                                     | Isi                                                                           | Status  | Tanggal     |
-| ----------------------------------------------------------- | ----------------------------------------------------------------------------- | ------- | ----------- |
-| [decision-log.md](../decision-log.md)                       | Keputusan teknis Juni–Juli 2026 (penggantinya: [ADR](../decisions/README.md)) | Riwayat | 14 Jul 2026 |
-| [development-log.md](../development-log.md)                 | Catatan perkembangan aplikasi                                                 | Riwayat | 14 Jul 2026 |
-| [roadmap.md](../roadmap.md)                                 | Rencana versi Juli beserta fasenya                                            | Riwayat | 14 Jul 2026 |
-| [pilot-readiness.md](../pilot-readiness.md)                 | Rencana perluasan pilot menuju 5 STO                                          | Riwayat | 14 Jul 2026 |
-| [field-pilot-5-sto-guide.md](../field-pilot-5-sto-guide.md) | Panduan lapangan perluasan itu                                                | Riwayat | 14 Jul 2026 |
+| Dokumen                                                     | Isi                                                                        | Status  | Tanggal     |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------- | ------- | ----------- |
+| [decision-log.md](../decision-log.md)                       | Keputusan teknis Juni–Juli 2026 (penggantinya: [ADR](decisions/README.md)) | Riwayat | 14 Jul 2026 |
+| [development-log.md](../development-log.md)                 | Catatan perkembangan aplikasi                                              | Riwayat | 14 Jul 2026 |
+| [roadmap.md](../roadmap.md)                                 | Rencana versi Juli beserta fasenya                                         | Riwayat | 14 Jul 2026 |
+| [pilot-readiness.md](../pilot-readiness.md)                 | Rencana perluasan pilot menuju 5 STO                                       | Riwayat | 14 Jul 2026 |
+| [field-pilot-5-sto-guide.md](../field-pilot-5-sto-guide.md) | Panduan lapangan perluasan itu                                             | Riwayat | 14 Jul 2026 |
 
 ## Aturan dokumentasi
 

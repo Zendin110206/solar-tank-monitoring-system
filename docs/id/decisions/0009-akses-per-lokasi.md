@@ -1,5 +1,7 @@
 # ADR 0009 — Akses data dibatasi per lokasi
 
+[English](../../decisions/0009-access-per-site.md) | **Bahasa Indonesia**
+
 - **Status:** Diusulkan — belum disetujui
 - **Tanggal:** 2026-10-25 (diusulkan)
 - **Pemilik keputusan:** pemelihara repositori bersama pemilik layanan

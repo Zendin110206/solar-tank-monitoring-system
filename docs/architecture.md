@@ -2,7 +2,7 @@
 
 **English** | [Bahasa Indonesia](id/architecture.md)
 
-Status: **current**, compared with the code on the branch `dev` on 22 December 2026. The long-term direction is in the [decision records](decisions/README.md) (in Indonesian). A version without programming terms is [how FTM works](how-ftm-works.md).
+Status: **current**, compared with the code on the branch `dev` on 22 December 2026. The long-term direction is in the [decision records](decisions/README.md). A version without programming terms is [how FTM works](how-ftm-works.md).
 
 ## In short
 
@@ -153,7 +153,7 @@ A screen part that only one page uses is in the folder `_components/` next to it
 
 ## Layers and their direction
 
-The direction is laid down in ADR [0002](decisions/0002-satu-repositori-modular-monolith.md) and in detail in ADR [0011](decisions/0011-struktur-modul-dan-aturan-lapisan.md) (both in Indonesian):
+The direction is laid down in ADR [0002](decisions/0002-one-repository-modular-monolith.md) and in detail in ADR [0011](decisions/0011-module-structure-and-layer-rules.md):
 
 ```text
 apps/web/src/app (pages, server actions: thin)
@@ -352,7 +352,7 @@ sequenceDiagram
 - **5-minute summary** (`monitoring_readings`): one row for each device and each 5 minutes, with the running average, the lowest and highest value, and the number of readings. The time **when the server received** a message decides its 5 minutes. The charts and the export use it.
 - The tank settings in a message are compared with the registry. When they differ too much, the numbers of the device are ignored, and the server calculates them again with the registry.
 
-This format is **device contract v1**. It is frozen (see the [API contract](api-contract.md) and [ADR 0006](decisions/0006-kontrak-perangkat-berversi.md), in Indonesian).
+This format is **device contract v1**. It is frozen (see the [API contract](api-contract.md) and [ADR 0006](decisions/0006-versioned-device-contract.md)).
 
 ## How a new device is installed
 
@@ -374,7 +374,7 @@ These two flows are on `dev` and only work with firmware v2. On 22 December 2026
 
 - Pages under `/dashboard` need a signed-in session. `apps/web/src/proxy.ts` sends a visitor without a session cookie to `/login`. Each page then checks the session and the role with the backend.
 - The role `admin` opens the technical analysis, the technical tank page, the review of device requests, the user management, and the audit log. The role `user` opens the dashboard, the simple tank page, device requests, the profile, and the account security.
-- All active accounts see all sites. There is no limit per site yet ([ADR 0009](decisions/0009-akses-per-lokasi.md), in Indonesian).
+- All active accounts see all sites. There is no limit per site yet ([ADR 0009](decisions/0009-access-per-site.md)).
 
 ## Storage in memory for development
 

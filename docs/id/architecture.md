@@ -2,7 +2,7 @@
 
 [English](../architecture.md) | **Bahasa Indonesia**
 
-Status: **terkini**, dicocokkan dengan kode di branch `dev` pada 22 Desember 2026. Arah jangka panjang dicatat di [catatan keputusan](../decisions/README.md). Versi tanpa istilah pemrograman: [cara kerja FTM](cara-kerja-ftm.md).
+Status: **terkini**, dicocokkan dengan kode di branch `dev` pada 22 Desember 2026. Arah jangka panjang dicatat di [catatan keputusan](decisions/README.md). Versi tanpa istilah pemrograman: [cara kerja FTM](cara-kerja-ftm.md).
 
 ## Ringkasan
 
@@ -153,7 +153,7 @@ Komponen yang hanya dipakai satu halaman ada di folder `_components/` di samping
 
 ## Lapisan dan arahnya
 
-Arahnya ditetapkan di ADR [0002](../decisions/0002-satu-repositori-modular-monolith.md) dan rinciannya di ADR [0011](../decisions/0011-struktur-modul-dan-aturan-lapisan.md):
+Arahnya ditetapkan di ADR [0002](decisions/0002-satu-repositori-modular-monolith.md) dan rinciannya di ADR [0011](decisions/0011-struktur-modul-dan-aturan-lapisan.md):
 
 ```text
 apps/web/src/app (halaman, server action: tipis)
@@ -352,7 +352,7 @@ sequenceDiagram
 - **Ringkasan 5 menit** (`monitoring_readings`): satu baris per perangkat per 5 menit, dengan rata-rata berjalan, nilai terendah dan tertinggi, dan jumlah bacaan. Waktu **saat server menerima** kiriman menentukan 5 menitnya. Grafik dan ekspor memakainya.
 - Pengaturan tangki di kiriman dibandingkan dengan registry. Bila terlalu berbeda, angka dari perangkat diabaikan, dan server menghitungnya lagi dengan registry.
 
-Format ini adalah **kontrak perangkat v1**. Formatnya dibekukan (lihat [kontrak API](api-contract.md) dan [ADR 0006](../decisions/0006-kontrak-perangkat-berversi.md)).
+Format ini adalah **kontrak perangkat v1**. Formatnya dibekukan (lihat [kontrak API](api-contract.md) dan [ADR 0006](decisions/0006-kontrak-perangkat-berversi.md)).
 
 ## Cara perangkat baru dipasang
 
@@ -374,7 +374,7 @@ Dua alur ini ada di `dev` dan hanya bekerja dengan firmware v2. Pada 22 Desember
 
 - Halaman di bawah `/dashboard` membutuhkan sesi yang sudah masuk. `apps/web/src/proxy.ts` mengalihkan pengunjung tanpa cookie sesi ke `/login`. Setiap halaman lalu memeriksa sesi dan perannya ke backend.
 - Peran `admin` membuka analisis teknis, halaman teknis tangki, peninjauan pengajuan perangkat, manajemen pengguna, dan log audit. Peran `user` membuka dashboard, halaman tangki sederhana, pengajuan perangkat, profil, dan keamanan akun.
-- Semua akun aktif melihat semua lokasi. Belum ada batas per lokasi ([ADR 0009](../decisions/0009-akses-per-lokasi.md)).
+- Semua akun aktif melihat semua lokasi. Belum ada batas per lokasi ([ADR 0009](decisions/0009-akses-per-lokasi.md)).
 
 ## Penyimpanan di memori untuk pengembangan
 

@@ -1,10 +1,12 @@
 # ADR 0011 — Struktur modul dan aturan lapisan
 
+[English](../../decisions/0011-module-structure-and-layer-rules.md) | **Bahasa Indonesia**
+
 - **Status:** Diterima
-- **Tanggal:** 2026-10-25 (diterima; pembaruan terakhir 2026-10-31)
+- **Tanggal:** 2026-10-25 (diterima; pembaruan terakhir 2026-12-22)
 - **Pemilik keputusan:** pemelihara repositori
 - **Terkait:** [ADR 0002](0002-satu-repositori-modular-monolith.md),
-  [arsitektur](../id/architecture.md), [indeks keputusan](README.md)
+  [arsitektur](../architecture.md), [indeks keputusan](README.md)
 
 ## Konteks
 
@@ -243,3 +245,14 @@ Kini ditolak juga: `import()` dinamis dan `require()` ke repositori atau koneksi
 koneksi database; layanan yang mengimpor subfolder repositori modul lain; `globalThis.process` di luar
 katalog pengaturan; serta `fetch`, `XMLHttpRequest`, `WebSocket`, `node:http`, `node:https`, dan
 `node:net` di `domain/`. `node:crypto` tetap boleh di `domain/` karena membuat angka acak bukan I/O.
+
+### 22 Desember 2026 — halaman ada di program tersendiri
+
+Sejak 20 Desember 2026 FTM berjalan sebagai dua program (#132, di branch `dev`; lihat
+[ADR 0002](0002-satu-repositori-modular-monolith.md#pembaruan-22-desember-2026)). Artinya untuk lapisan:
+
+- Halaman dan server action ada di `apps/web/src/app`. Keduanya mengambil dan mengubah data lewat adaptor di
+  `apps/web/src/backend`, yang memanggil backend lewat HTTP. ESLint hanya mengizinkan aplikasi web mengimpor tipe
+  dari kode backend, dan build-nya gagal bila `mysql2`, `argon2`, atau `nodemailer` ikut masuk.
+- `src/app` hanya berisi route handler backend API. Kueri dan aksi untuk aplikasi web ada di `src/backend`.
+- Kelima aturan di atas tetap berlaku untuk backend, dan modul di `src/features/` tetap memakai bentuk foldernya.

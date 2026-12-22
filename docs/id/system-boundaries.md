@@ -3,7 +3,7 @@
 [English](../system-boundaries.md) | **Bahasa Indonesia**
 
 > **Dicocokkan dengan kode di branch `dev` pada 22 Desember 2026.** Arah pengembangan ada di
-> [catatan keputusan](../decisions/README.md).
+> [catatan keputusan](decisions/README.md).
 
 Dokumen ini menjelaskan apa yang masuk ke repositori ini, apa yang tidak, dan pernyataan apa tentang FTM yang boleh dibuat.
 

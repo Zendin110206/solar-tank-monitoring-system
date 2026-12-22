@@ -1,5 +1,9 @@
 # ADR 0008 — Backup berbeda dari arsip
 
+[English](../../decisions/0008-backup-is-not-archive.md) | **Bahasa Indonesia**
+
+> Keadaannya sudah berubah sejak usulan ini. Baca [pembaruan 22 Desember 2026](#pembaruan-22-desember-2026) di bagian akhir.
+
 - **Status:** Diusulkan — belum disetujui
 - **Tanggal:** 2026-10-25 (diusulkan)
 - **Pemilik keputusan:** pemelihara repositori bersama pemilik layanan
@@ -40,3 +44,13 @@ Backup = salinan penuh untuk pemulihan: harian, terenkripsi, dengan uji pulih bu
 ## Cara meninjau ulang
 
 Bila pemilik layanan menyediakan backup terkelola yang terbukti bisa dipulihkan.
+
+## Pembaruan 22 Desember 2026
+
+Usulan di atas tidak diubah dan belum disetujui. Yang sekarang berbeda:
+
+- Sejak 19 Desember 2026 server pilot punya jadwal backup harian.
+- Backup pilot sudah dipulihkan ke database uji terpisah pada 7 dan 19 Desember 2026. Uji pulih bulanan belum berjalan.
+- Skrip backup FTM tidak mengenkripsi berkasnya. Arsip belum ada.
+
+[Backup database](../database-backup.md) menjelaskan langkahnya.

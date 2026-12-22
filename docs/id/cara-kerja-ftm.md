@@ -7,7 +7,7 @@ Status: **terkini**, dicocokkan dengan kode di branch `dev` pada 22 Desember 202
 Dokumen ini untuk pembaca yang tidak menulis kode: pengelola, peninjau, atau anggota
 tim baru. Isinya menjelaskan apa yang dikerjakan FTM, bagian-bagiannya, dan pagar
 pengaman yang menjaga kode tetap rapi. Rincian teknis ada di
-[arsitektur](architecture.md) dan [catatan keputusan](../decisions/README.md).
+[arsitektur](architecture.md) dan [catatan keputusan](decisions/README.md).
 
 ## FTM dalam satu paragraf
 
@@ -94,7 +94,7 @@ flowchart TB
 | `auth`       | Akun, masuk, kode sekali pakai admin, sesi, catatan keamanan, Telegram                                                |
 | `helpdesk`   | Tombol bantuan di web, dan penerusan pesan ke admin di Telegram                                                       |
 
-Pembagian modul ini ditetapkan di [ADR 0011](../decisions/0011-struktur-modul-dan-aturan-lapisan.md).
+Pembagian modul ini ditetapkan di [ADR 0011](decisions/0011-struktur-modul-dan-aturan-lapisan.md).
 
 ### Contoh: perangkat baru dipasang
 

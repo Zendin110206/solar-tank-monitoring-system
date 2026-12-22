@@ -71,7 +71,7 @@ State on 22 December 2026:
 | Latest release       | 0.4.0, on the branch `main`. Only approved releases go there.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Not released yet     | On the branch `dev`: the split into a web application and a backend API, and firmware v2 with remote settings and remote updates. On 22 December 2026 the first real ESP8266 with firmware v2 connected to a test server. Its readings were accepted, it took over new settings that were sent over the internet, and it installed one signed program update in the same way. That update took more than three hours, because the connection was silent for long periods. Not yet proven on real hardware: memory use, updates over a weak connection, and long-term stability. |
 
-[Operational status](docs/current-operational-truth.md) has more details, with the date of every fact. The reasons behind the big choices are in the [decision records](docs/decisions/README.md) (in Indonesian).
+[Operational status](docs/current-operational-truth.md) has more details, with the date of every fact. The reasons behind the big choices are in the [decision records](docs/decisions/README.md).
 
 ## What you need
 
@@ -327,13 +327,13 @@ The documentation is moving to English, with a complete Indonesian version of ev
 - [Architecture](docs/architecture.md), and [what belongs in FTM and what does not](docs/system-boundaries.md)
 - [API contract](docs/api-contract.md), and [how readings arrive](docs/device-ingestion.md)
 - [Data model](docs/data-model.md), and [domain model and calculations](docs/domain-model.md)
+- [Decision records](docs/decisions/README.md): why the big choices were made
 - For the people who run FTM: [put FTM online](docs/deployment.md), [Vercel and your own PC](docs/deploy-pc-vercel.md), and [back up the database](docs/database-backup.md)
 - For contributors: [CONTRIBUTING](CONTRIBUTING.md), [SUPPORT](SUPPORT.md), [SECURITY](SECURITY.md), the [code of conduct](CODE_OF_CONDUCT.md), and the technical rules in short ([AGENTS.md](AGENTS.md))
 
 These documents are still only in Indonesian:
 
 - [Firmware v2](docs/firmware-v2.md)
-- [Decision records](docs/decisions/README.md)
 - [CHANGELOG](CHANGELOG.md), and the older notes in the part [History](docs/README.md#history) of the index
 - [User manual (PDF)](docs/panduan-user-manual-ftm.pdf), which stays in Indonesian only
 
