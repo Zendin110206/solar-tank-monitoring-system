@@ -21,6 +21,7 @@ import { isFirmwareV2Template } from "../domain/firmware-catalog";
 import {
   FIRMWARE_V2_SKETCH_FOLDER,
   createOtaPassword,
+  readFirmwareV2Release,
   readFirmwareV2SourceFiles,
   renderFirmwareV2ConfigAppendix,
   renderFirmwareV2Manifest,
@@ -639,6 +640,7 @@ async function createFirmwareV2Files({
   const sources = await readFirmwareV2SourceFiles(
     resolveFirmwareTemplatePath(firmwareTemplate.sourcePath),
   );
+  const programRelease = readFirmwareV2Release(sources);
   const inFolder = (name: string) => `${FIRMWARE_V2_SKETCH_FOLDER}/${name}`;
   // Kunci PUBLIK saja; tanpa kunci ini pembaruan program lewat internet mati.
   const publicKeyPem = getFirmwareSigningPublicKeyPem();
@@ -677,6 +679,7 @@ async function createFirmwareV2Files({
         renderFirmwareV2Readme({
           hardwareProfile,
           packagePurpose,
+          programRelease,
           remoteUpdateEnabled,
           request,
         }),
@@ -695,6 +698,7 @@ async function createFirmwareV2Files({
           }),
           firmwareTemplate,
           packagePurpose,
+          programRelease,
           remoteUpdateEnabled,
           sourceNames: sources.map((source) => source.name),
         }),

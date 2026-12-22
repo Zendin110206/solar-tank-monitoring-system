@@ -69,6 +69,19 @@ export async function readFirmwareV2SourceFiles(
   );
 }
 
+// Versi program di dalam paket, dibaca dari berkas yang ikut di paket itu
+// (SOLARTANK_FIRMWARE_RELEASE), jadi selalu sama dengan yang dilaporkan alat.
+export function readFirmwareV2Release(sources: FirmwareV2SourceFile[]): string {
+  for (const source of sources) {
+    const match =
+      /^\s*#define SOLARTANK_FIRMWARE_RELEASE "(\d{1,3}\.\d{1,3}\.\d{1,3})"/m.exec(
+        source.content,
+      );
+    if (match) return match[1];
+  }
+  throw new Error("Templat firmware v2 tidak memuat versi programnya.");
+}
+
 // Sandi OTA acak per paket. OTA lokal mati di paket ini, tetapi sandinya tetap
 // diisi supaya konfigurasi sama dengan kompilasi manual. Sandi ini hanya ada di
 // device_config.h (yang memang sudah rahasia karena berisi kunci perangkat) dan
@@ -103,11 +116,13 @@ export function renderFirmwareV2ConfigAppendix(otaPassword: string): string {
 export function renderFirmwareV2Readme({
   hardwareProfile,
   packagePurpose,
+  programRelease,
   remoteUpdateEnabled,
   request,
 }: {
   hardwareProfile: MonitoringHardwareProfile;
   packagePurpose: FirmwarePackagePurpose;
+  programRelease: string;
   remoteUpdateEnabled: boolean;
   request: MonitoringDeviceRequest;
 }): string {
@@ -151,6 +166,7 @@ Paket ini dibuat untuk:
 - Hardware: ${hardwareProfile.name}
 - Tangki: ${request.tankShape === "rectangular" ? "balok" : "silinder horizontal"}
 - Kapasitas: ${request.capacityLiter} liter
+- Versi program: ${programRelease}
 ${changeNote}
 ## Cara upload (kabel USB)
 
@@ -160,9 +176,14 @@ ${changeNote}
    ESP8266 3.1.2).
 3. Di \`device_config.h\`, isi \`SOLARTANK_WIFI_SSID\` dan \`SOLARTANK_WIFI_PASSWORD\` dengan
    Wi-Fi lokasi. Bagian lain di berkas itu sudah diisi server; jangan diubah.
-4. Pilih board ${hardwareProfile.boardLabel} dan port USB, lalu klik Upload.
-5. Buka Serial Monitor 115200 baud. Harus terlihat \`Ukur OK\` tiap 20 detik, lalu
-   \`Kirim BOOT\` dan \`Kirim OK\`.
+4. Pilih board ${hardwareProfile.boardLabel} dan port USB. Pilihan lain di menu Tools
+   dibiarkan pada nilai bawaannya: Flash Size **4MB (FS:2MB OTA:~1019KB)**, CPU
+   Frequency 80 MHz, dan SSL Support All SSL ciphers. Lalu klik Upload.
+5. Buka Serial Monitor 115200 baud dan tekan tombol RST di papan. Harus terlihat
+   \`Ukur OK\` tiap 20 detik, lalu \`Kirim BOOT\` dan \`Kirim OK\`.
+6. Ketik \`SHOW\` di Serial Monitor. Baris \`Identitas terbaca ulang dari penyimpanan\`
+   harus berisi \`ya\`, dan tidak boleh ada tulisan \`PERINGATAN\`. Baru setelah itu
+   alat boleh ditinggal.
 
 ## Yang perlu diketahui
 
@@ -195,12 +216,14 @@ export function renderFirmwareV2Manifest({
   baseManifest,
   firmwareTemplate,
   packagePurpose,
+  programRelease,
   remoteUpdateEnabled,
   sourceNames,
 }: {
   baseManifest: string;
   firmwareTemplate: MonitoringFirmwareTemplate;
   packagePurpose: FirmwarePackagePurpose;
+  programRelease: string;
   remoteUpdateEnabled: boolean;
   sourceNames: string[];
 }): string {
@@ -215,6 +238,7 @@ export function renderFirmwareV2Manifest({
       // otaEnabled = OTA lokal (Wi-Fi lokasi), selalu mati di paket dashboard.
       otaEnabled: false,
       packagePurpose,
+      programRelease,
       remoteUpdateEnabled,
     },
     null,

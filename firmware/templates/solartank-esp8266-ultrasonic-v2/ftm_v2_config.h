@@ -6,7 +6,7 @@
   Setiap nilai di bawah boleh ditimpa sebelum kompilasi (misalnya dengan
   #define di device_config.h). Interval ukur, interval tanda hidup, dan ambang
   perubahan juga bisa diubah lewat kabel serial lalu disimpan dengan SAVE
-  (lihat docs/firmware-v2.md). Nilai di sini hanya dipakai bila belum ada
+  (lihat docs/id/firmware-v2.md). Nilai di sini hanya dipakai bila belum ada
   pengaturan tersimpan.
 */
 
@@ -76,12 +76,12 @@ static_assert(SOLARTANK_CHANGE_PERCENT_OF_CAPACITY >= 0.1f && SOLARTANK_CHANGE_P
   #define SOLARTANK_DNS_TIMEOUT_MS 2000UL
 #endif
 
-// Batas waktu setiap langkah HTTP/TLS: sambung, jabat tangan TLS, kirim,
-// tunggu jawaban, baca jawaban. v1 memakai 15 detik. Dengan 5 detik, satu
-// percobaan paling lama 2 + 5 x 5 = 27 detik walau server menahan setiap
-// langkah, dan server yang berhenti menjawab menahan alat sekitar 5 detik saja.
-// Jabat tangan TLS dengan pemeriksaan sertifikat harus selesai dalam batas ini:
-// ukur lamanya di uji meja sebelum mengubah nilai ini.
+// Batas waktu langkah HTTP: sambung TCP, kirim, tunggu jawaban, baca jawaban.
+// v1 memakai 15 detik. Jabat tangan TLS punya batas tetap 15 detik di core
+// ESP8266 (network_schedule.h). Jadi satu percobaan paling lama
+// 2 + 4 x 5 + 15 = 37 detik walau server menahan setiap langkah, dan
+// pengukuran berikutnya paling lama terlambat 17,3 detik, tidak pernah
+// terlewat pada jadwal 20 detik.
 #ifndef SOLARTANK_HTTP_STEP_TIMEOUT_MS
   #define SOLARTANK_HTTP_STEP_TIMEOUT_MS 5000UL
 #endif

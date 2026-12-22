@@ -187,6 +187,14 @@ dirilis ke `main`.
 
 ### Diperbaiki
 
+- Alat dengan firmware v2 (sekarang versi program 2.3.0) tidak lagi diam bila satu alamat server macet. Alat menanyakan
+  semua alamat server ke server DNS dan pindah ke alamat berikutnya setelah dua percobaan gagal berturut-turut.
+  Sertifikat diperiksa persis seperti sebelumnya: yang berganti hanya alamat IP, bukan namanya. Dalam simulasi, gangguan
+  94 menit pada satu dari dua alamat kini hanya berarti 2,7 menit tanpa bacaan, bukan 96,7. Batas waktu di dokumentasi
+  sekarang batas yang sebenarnya: sambungan TCP dibatasi 5 detik, jabat tangan TLS 15 detik, dan pengukuran paling lama
+  terlambat 17,3 detik. Catatan di dalam paket menyebut versi program dan pilihan yang benar di menu Arduino IDE.
+  Dibuktikan dengan tes, simulasi, dan kompilasi; belum dicoba di alat.
+
 - Alat dengan firmware v2 tidak bisa lagi kehilangan Wi-Fi dan kuncinya karena pembaruan lewat internet. Sebelum
   mengunduh dan sekali lagi sebelum memasang, alat membaca ulang identitas yang tersimpan dan membandingkannya dengan
   yang dipakai, dan hanya menerima program yang dibuat dengan Flash Size yang sama. Setiap program sekarang membawa

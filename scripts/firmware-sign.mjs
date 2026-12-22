@@ -16,7 +16,7 @@
 // sama dengan panjang kunci, lalu tanda tangan harus cocok dengan isi program.
 //
 // private.key adalah rahasia. Jangan pernah disimpan di repositori, dikirim
-// lewat chat, atau ditinggal di laptop teknisi. Lihat docs/firmware-v2.md bagian
+// lewat chat, atau ditinggal di laptop teknisi. Lihat docs/id/firmware-v2-signing.md bagian
 // "Pemegang kunci".
 
 import {

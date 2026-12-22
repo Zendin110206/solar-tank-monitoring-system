@@ -85,9 +85,14 @@ inline SampleStart startSample(SampleSchedule &schedule, uint32_t nowMs, uint32_
 
   Satu percobaan kirim:
     1. mencari alamat IP server (DNS), dibatasi dnsTimeoutMs oleh sketsa;
-    2. sambung TCP, 3. jabat tangan TLS (khusus https), 4. mengirim permintaan,
-    5. menunggu jawaban, 6. membaca isi jawaban. Langkah 2-6 masing-masing
-    dibatasi httpStepTimeoutMs (pustaka HTTP dan TLS memakai satu nilai).
+    2. sambung TCP, dibatasi httpStepTimeoutMs (ServerTlsClient);
+    3. jabat tangan TLS (khusus https), dibatasi 15 detik. Angka ini tetap di
+       core: setTimeout() dari luar tidak sampai ke klien TLS di dalamnya.
+       Batas yang longgar ini memang dibutuhkan: di alat sungguhan satu operasi
+       (langkah 1-6) biasanya butuh 5 sampai 10 detik;
+    4. mengirim permintaan, paling sedikit 5 detik (tetap di core setelah
+       jabat tangan), 5. menunggu jawaban, 6. membaca isi jawaban, dibatasi
+       httpStepTimeoutMs.
     Untuk http:// lab tidak ada langkah 3, tetapi rumus yang sama dipakai
     sebagai batas atas.
 
@@ -100,7 +105,8 @@ inline SampleStart startSample(SampleSchedule &schedule, uint32_t nowMs, uint32_
   batasnya, lalu percobaan berakhir. Angka terburuk di bawah berlaku untuk
   server yang menahan SETIAP langkah hampir sampai batasnya.
 */
-const uint8_t HTTP_LIMITED_STEPS = 5;
+const uint32_t TLS_HANDSHAKE_CORE_LIMIT_MS = 15000;
+const uint32_t TLS_WRITE_CORE_LIMIT_MS = 5000;
 const uint32_t TLS_PROBE_CORE_LIMIT_MS = 10000;
 
 struct NetworkLimits {
@@ -108,8 +114,16 @@ struct NetworkLimits {
   uint32_t httpStepTimeoutMs;
 };
 
+// Batas langkah mengirim: core memakai 5 detik setelah jabat tangan TLS, dan
+// pustaka HTTP memakai httpStepTimeoutMs. Yang dihitung yang lebih lama.
+inline uint32_t sendStepLimitMs(const NetworkLimits &limits) {
+  return limits.httpStepTimeoutMs > TLS_WRITE_CORE_LIMIT_MS ? limits.httpStepTimeoutMs : TLS_WRITE_CORE_LIMIT_MS;
+}
+
 inline uint32_t sendWorstCaseMs(const NetworkLimits &limits) {
-  return limits.dnsTimeoutMs + HTTP_LIMITED_STEPS * limits.httpStepTimeoutMs;
+  const uint32_t connect = limits.httpStepTimeoutMs;
+  const uint32_t waitAndRead = 2 * limits.httpStepTimeoutMs;
+  return limits.dnsTimeoutMs + connect + TLS_HANDSHAKE_CORE_LIMIT_MS + sendStepLimitMs(limits) + waitAndRead;
 }
 
 inline uint32_t probeWorstCaseMs(const NetworkLimits &limits) {

@@ -1,7 +1,7 @@
 // Membuat IMAGE PEMBARUAN firmware v2 untuk dikirim lewat internet
-// (pemeliharaan jarak jauh, docs/firmware-v2.md).
+// (pemeliharaan jarak jauh, docs/id/firmware-v2-maintenance.md).
 //
-//   node scripts/firmware-update-image.mjs <folder-sketsa-paket> --versi 2.2.1 \
+//   node scripts/firmware-update-image.mjs <folder-sketsa-paket> --versi 2.3.1 \
 //     --kunci-privat <private.key> --keluaran <folder-di-luar-repositori>
 //
 // <folder-sketsa-paket> = folder solar_tank_firmware dari paket dashboard alat
@@ -115,7 +115,7 @@ function releaseAtLeast(release, minimum) {
 
 export function toUpdateImageConfig(config, release) {
   if (!RELEASE_PATTERN.test(release)) {
-    throw new Error("Versi harus angka.angka.angka, misalnya 2.2.1.");
+    throw new Error("Versi harus angka.angka.angka, misalnya 2.3.1.");
   }
   if (!releaseAtLeast(release, FIRST_RELEASE_WITH_STORED_IDENTITY)) {
     throw new Error(
@@ -266,7 +266,7 @@ function main(args) {
   const outputFolder = option(args, "--keluaran");
   if (!sketchFolder || !release || !outputFolder) {
     console.error(
-      "Pakai: node scripts/firmware-update-image.mjs <folder-sketsa-paket> --versi 2.2.1 " +
+      "Pakai: node scripts/firmware-update-image.mjs <folder-sketsa-paket> --versi 2.3.1 " +
         "--keluaran <folder-di-luar-repositori> [--kunci-privat <private.key>]",
     );
     return 1;

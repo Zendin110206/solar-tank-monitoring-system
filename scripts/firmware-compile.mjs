@@ -376,7 +376,7 @@ function checkUpdateImage() {
   prepareSketch({ withOtaPassword: true });
   const configPath = path.join(sketchDir, "device_config.h");
   const original = readFileSync(configPath, "utf8");
-  const converted = toUpdateImageConfig(original, "2.2.1");
+  const converted = toUpdateImageConfig(original, "2.3.1");
   writeFileSync(configPath, converted.config);
   const ok = compile();
   if (ok.status !== 0) {
@@ -386,7 +386,7 @@ function checkUpdateImage() {
   }
   console.log(sizeLines(ok.output).join("\n"));
   const stamp = `FTM-TARGET|${converted.deviceCode}|`;
-  if (!binaryContains(stamp) || !binaryContains("|2.2.1|update|")) {
+  if (!binaryContains(stamp) || !binaryContains("|2.3.1|update|")) {
     console.error("Image pembaruan tidak memuat cap jenis update.");
     return false;
   }

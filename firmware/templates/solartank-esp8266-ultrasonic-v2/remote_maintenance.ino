@@ -215,7 +215,7 @@ bool checkInFailed() {
 bool checkInOnce(ftm::ConnectionMode mode, uint32_t epochNow) {
   char url[ftm::API_URL_MAX_LENGTH + 32];
   if (!ftm::buildMaintenanceUrl(activeSettings.apiUrl, CHECK_IN_PATH, url, sizeof(url))) return checkInFailed();
-  if (!resolveServerHost()) return checkInFailed();
+  if (!resolveServerHost(mode)) return checkInFailed();
   char report[512];
   buildCheckInReport(report, sizeof(report));
   if (report[0] == '\0') return checkInFailed();
@@ -234,7 +234,7 @@ bool checkInOnce(ftm::ConnectionMode mode, uint32_t epochNow) {
     http.end();
   } else {
     if (mode == ftm::CONNECTION_HTTPS_INSECURE_LAB) printLabConnectionWarning(mode);
-    BearSSL::WiFiClientSecure client;
+    ftm::ServerTlsClient client;
     if (!httpsConnection.prepare(client, url, mode == ftm::CONNECTION_HTTPS_VERIFIED, epochNow,
                                  SOLARTANK_HTTP_STEP_TIMEOUT_MS)) {
       free(body);
@@ -243,10 +243,11 @@ bool checkInOnce(ftm::ConnectionMode mode, uint32_t epochNow) {
     code = maintenanceRequest(client, url, report, http);
     // Jawaban paling besar 1 KB dan harus selesai dalam satu batas langkah.
     if (code == 200) bodyLength = readBody(http, body, CHECK_IN_REPLY_MAX_BYTES, SOLARTANK_HTTP_STEP_TIMEOUT_MS);
-    if (code <= 0 || bodyLength < 0) noteTransportFailure(client);
+    const bool cutOff = code <= 0 || (code == 200 && bodyLength < 0);
+    if (cutOff) noteTransportFailure(client);
     http.end();
-    // Hanya galat sambungan yang membuat ukuran rekaman TLS ditanyakan lagi.
-    httpsConnection.finish(code > 0);
+    // Hanya galat sambungan yang dihitung sebagai kegagalan alamat server.
+    httpsConnection.finish(!cutOff);
   }
 
   Serial.print(F("Check-in -> "));
@@ -456,7 +457,7 @@ bool downloadChunkToBuffer(ftm::ConnectionMode mode, uint32_t epochNow) {
   char url[ftm::API_URL_MAX_LENGTH + 160];
   snprintf(url, sizeof(url), "%s?update=%s&offset=%lu&length=%lu", base, download.updateId,
            (unsigned long)download.offset, (unsigned long)length);
-  if (!resolveServerHost()) return false;
+  if (!resolveServerHost(mode)) return false;
 
   bool ok = false;
   int code = -1;
@@ -466,14 +467,15 @@ bool downloadChunkToBuffer(ftm::ConnectionMode mode, uint32_t epochNow) {
     ok = fetchChunkWithClient(client, url, length, code);
   } else {
     if (mode == ftm::CONNECTION_HTTPS_INSECURE_LAB) printLabConnectionWarning(mode);
-    BearSSL::WiFiClientSecure client;
+    ftm::ServerTlsClient client;
     if (!httpsConnection.prepare(client, url, mode == ftm::CONNECTION_HTTPS_VERIFIED, epochNow,
                                  SOLARTANK_HTTP_STEP_TIMEOUT_MS)) {
       return false;
     }
     ok = fetchChunkWithClient(client, url, length, code);
-    // Hanya galat sambungan yang membuat ukuran rekaman TLS ditanyakan lagi.
-    httpsConnection.finish(code > 0);
+    // Potongan yang terputus di tengah juga kegagalan alamat ini. Jawaban galat
+    // dari server (404, 409, 429, ...) bukan.
+    httpsConnection.finish(ok || (code > 0 && code != 200));
   }
   if (!ok) return false;
 

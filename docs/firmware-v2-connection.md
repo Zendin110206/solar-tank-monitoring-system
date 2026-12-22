@@ -2,7 +2,7 @@
 
 **English** | [Bahasa Indonesia](id/firmware-v2-connection.md)
 
-> **Compared with the code of firmware v2 (program version 2.2.0, branch `dev`) on 22 December 2026.** [Firmware v2](firmware-v2.md) is the main page. It also says what has been proven on a real device.
+> **Compared with the code of firmware v2 (program version 2.3.0, branch `dev`) on 23 December 2026.** [Firmware v2](firmware-v2.md) is the main page. It also says what has been proven on a real device.
 
 This page explains how the device makes sure that it talks to the real FTM server, how much memory that needs, and what it does when the network has problems.
 
@@ -97,39 +97,80 @@ In v1, and in the first v2, one message could hold up the device for quite long:
 5. **The next attempt moves to a later cycle**, with a growing distance: 1, 2, 4, and then at most 6 cycles (the same as the heartbeat of 2 minutes). A successful message brings the distance back to every cycle.
 6. **It never waits for the Wi-Fi** after the start. If the Wi-Fi is lost, the device starts to connect again without waiting, at most every 30 seconds, and keeps measuring.
 7. **It asks for the size of the TLS records at the start**, before the first measurement. If it has to ask again (after a failed message), the question uses one cycle, and the reading is sent in the next one.
+8. **It tries another address of the server** when the present one fails twice in a row ([Several addresses for one server](#several-addresses-for-one-server)).
 
-| Step                                                | Limit                               | Where it comes from                                               |
-| --------------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------- |
-| Finding the IP address of the server (DNS)          | 2 s                                 | `SOLARTANK_DNS_TIMEOUT_MS`; done separately before the connection |
-| TCP connection                                      | 5 s                                 | `SOLARTANK_HTTP_STEP_TIMEOUT_MS`                                  |
-| TLS handshake (checks the certificate)              | 5 s                                 | the same                                                          |
-| Sending the request                                 | 5 s                                 | the same                                                          |
-| Waiting for the answer (time without data)          | 5 s                                 | the same                                                          |
-| Reading the content of the answer                   | 5 s                                 | the same                                                          |
-| Asking for the size of the TLS records              | 5 s to connect + 5 s for the answer | fixed limits of the function in the ESP8266 core 3.1.2            |
-| Connecting to the Wi-Fi again                       | is not waited for                   | `SOLARTANK_WIFI_RETRY_INTERVAL_MS`                                |
-| Start (Wi-Fi and NTP, before the first measurement) | 15 s + 5 s                          | fixed limits in the program                                       |
+| Step                                                | Limit                               | Where it comes from                                                                       |
+| --------------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------- |
+| Finding the IP addresses of the server (DNS)        | 2 s                                 | `SOLARTANK_DNS_TIMEOUT_MS`; at the start, every hour, and after all addresses have failed |
+| TCP connection                                      | 5 s                                 | `SOLARTANK_HTTP_STEP_TIMEOUT_MS`                                                          |
+| TLS handshake (checks the certificate)              | 15 s                                | fixed limit of the ESP8266 core 3.1.2                                                     |
+| Sending the request                                 | 5 s                                 | `SOLARTANK_HTTP_STEP_TIMEOUT_MS`, but at least 5 s (fixed in the core)                    |
+| Waiting for the answer (time without data)          | 5 s                                 | `SOLARTANK_HTTP_STEP_TIMEOUT_MS`                                                          |
+| Reading the content of the answer                   | 5 s                                 | the same                                                                                  |
+| Asking for the size of the TLS records              | 5 s to connect + 5 s for the answer | fixed limits of the function in the ESP8266 core 3.1.2                                    |
+| Connecting to the Wi-Fi again                       | is not waited for                   | `SOLARTANK_WIFI_RETRY_INTERVAL_MS`                                                        |
+| Start (Wi-Fi and NTP, before the first measurement) | 15 s + 5 s                          | fixed limits in the program                                                               |
 
 With the usual values:
 
-- One attempt to send takes at most **27 seconds** (2 + 5 × 5), and only if the server delays **every** step almost to its limit. A server that stops answering only holds up one step, so the attempt ends about 5 seconds later.
+- One attempt to send takes at most **37 seconds** (2 + 5 + 15 + 5 + 5 + 5), and only if the server delays **every** step almost to its limit. A server that stops answering only holds up one step: 5 seconds if it does not accept the connection, and 15 seconds if it goes silent during the TLS handshake.
 - Asking for the size of the TLS records takes at most **12 seconds**.
-- So a measurement is **at most 7.3 seconds late** (27 seconds minus the 19.7 seconds that remain in the cycle), and never missed. `SHOW` prints this number.
-- While an operation runs, OTA, the local page, and the serial commands wait (at most 27 seconds, usually about 2 seconds).
+- So a measurement is **at most 17.3 seconds late** (37 seconds minus the 19.7 seconds that remain in the cycle), and with a measurement every 20 seconds none is missed. `SHOW` prints this number. With a shorter measuring interval, a very slow server can make the device skip measurements.
+- While an operation runs, OTA, the local page, and the serial commands wait (at most 37 seconds, usually about 5 to 10 seconds).
 
-The price: a server that needs **more than 5 seconds** to answer counts as failed, although v1 would still wait for up to 15 seconds. The TLS handshake with the check of the certificate also has to finish within 5 seconds. How long the handshake takes on a real ESP8266 has not been measured yet; the serial output prints `Operasi jaringan selesai dalam ... ms` (network operation finished in …) for each operation, so that it can be measured in a test on a table. If necessary, the limit can be raised (for example to 8 seconds), and then the worst delay grows, too.
+**Why the handshake has a longer limit.** Up to version 2.2.0 this page said that every step was limited to 5 seconds. That was wrong for two steps: the ESP8266 core uses its own limit of 15 seconds for the TCP connection and for the handshake, and our setting did not reach it. The device in the test needed about 5 to 10 seconds for one complete operation (read from the times at which its requests arrived), so a real limit of 5 seconds would have been too short. Now the TCP connection is really limited to 5 seconds, and the 15 seconds for the handshake are part of the calculation.
+
+The price: a server that needs **more than 5 seconds** for its answer after the handshake counts as failed, although v1 would still wait for up to 15 seconds. If the server has another address, the device then tries that one. The serial output prints `Jabat tangan TLS: ... ms` (TLS handshake) and `Operasi jaringan selesai dalam ... ms` (network operation finished in …) for each operation, so that both can be measured in a test on a table.
+
+**Why the answer keeps the limit of 5 seconds.** On 22 December 2026 the answers of the test server were measured from a computer every minute for more than six hours. On the slower of its two addresses, half of the answers came within 1.7 seconds and 13% needed more than 5 seconds; the slowest needed 18 seconds. The simulation uses these numbers:
+
+| Limit for each HTTP step | Messages per day with such slow answers | Longest time without a reading | Worst delay of a measurement | Measurements missed in one hour with a server that delays every step |
+| ------------------------ | --------------------------------------: | -----------------------------: | ---------------------------: | -------------------------------------------------------------------: |
+| 5 seconds (now)          |                                     677 |                    2.7 minutes |                 17.3 seconds |                                                                    0 |
+| 8 seconds                |                                     718 |                    2.7 minutes |                 29.3 seconds |                                                                   34 |
+
+A longer limit saves a few heartbeats when the server is slow, but it can cost measurements. A message that fails is repeated in a later cycle, so the longest time without a reading stays the same. With a measurement every 20 seconds, 5.6 seconds is the highest limit that never misses one.
+
+**CPU frequency.** The usual 80 MHz is right; nobody has to choose anything. With a program that was compiled for 160 MHz, an operation of the device in the test still took more than 5 seconds, so most of the time is spent waiting for the network. The program never switches the frequency while it runs: the ESP8266 core calculates the length of an echo with the frequency that was chosen when compiling, so a switch at the wrong moment would make every distance wrong. Still to be measured on a device with 80 MHz: the handshake has to stay well below 15 seconds.
+
+### Several addresses for one server
+
+The name of a server can lead to several IP addresses. This is common for HTTPS tunnels. The library of the ESP8266 only gives one of them, and many routers always answer in the same order. On 22 December 2026 one of the two addresses of the test server accepted connections but did not answer for 94 minutes. The device kept calling exactly this address and was silent for all that time, although the other address worked.
+
+Since version 2.3.0 the device asks the DNS server itself and stores **all** addresses of the answer (at most 4):
+
+- It uses one address as long as it works.
+- After 2 failed attempts in a row it moves to the next address. A server that answers with an error code is reachable, so this does not count as a failure of the address. A TLS record that is too large, or not enough memory, does not count either.
+- After all addresses have failed, it asks the DNS server again. If the DNS server does not answer, the device keeps the addresses that it has.
+- If its own question is not answered, it uses the way of the library, which gives one address.
+
+**The check of the certificate stays exactly the same.** Only the IP address of the connection changes. The name of the server is still sent to the server (SNI) and compared with its certificate, and the certificate still has to lead to one of the root certificates. The device calls the same function of the library as before; a test makes sure that nobody removes the name by mistake.
+
+| Case in the simulation of 24 hours                    | Messages per day, one address → all addresses | Longest time without a reading |
+| ----------------------------------------------------- | --------------------------------------------: | -----------------------------: |
+| One of two addresses goes silent for 94 minutes       |                                     673 → 720 |             96.7 → 2.7 minutes |
+| One of two addresses cannot be reached for 94 minutes |                                     673 → 720 |             96.7 → 2.7 minutes |
+| The first address is silent from the start            |                                       0 → 720 |    the whole day → 2.0 minutes |
+| Both addresses go silent for 94 minutes               |                                     673 → 673 |            96.7 → 96.7 minutes |
+| There is only one address, silent for 94 minutes      |                                     673 → 673 |            96.7 → 96.7 minutes |
+
+A stable tank sends a heartbeat every 2 minutes, so 2 minutes without a reading is normal.
 
 Serial messages about it:
 
-| Message                                                      | Meaning                                                                             |
-| ------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| `Operasi jaringan selesai dalam ... ms`                      | How long one attempt to send or one question about the size of the TLS records took |
-| `Kirim ditunda: menunggu giliran percobaan ulang (...)`      | The server has just failed; the next attempt follows after some measurements        |
-| `Kirim ditunda: pengukuran ini terlambat ...`                | The operation before took long; the network is used again at the next measurement   |
-| `Kirim dilewati: WiFi belum tersambung ...`                  | The Wi-Fi is lost; the device connects again by itself                              |
-| `WiFi belum tersambung. Mulai sambung ulang tanpa menunggu.` | The device starts to connect again (at most every 30 seconds)                       |
-| `Bacaan dikirim pada pengukuran berikutnya.`                 | This cycle was used to ask for the size of the TLS records                          |
-| `Pengukuran terlambat ... ms dari jadwal ...`                | The measurement started more than 1 second after its time                           |
+| Message                                                           | Meaning                                                                             |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `Operasi jaringan selesai dalam ... ms`                           | How long one attempt to send or one question about the size of the TLS records took |
+| `Jabat tangan TLS: ... ms`                                        | How long the TLS handshake took                                                     |
+| `Alamat server: ..., ... (dipakai)`                               | All addresses of the server; the one in use is marked                               |
+| `Alamat server ini gagal berturut-turut ...`                      | The address failed twice in a row; the next attempt uses another one                |
+| `DNS tidak menjawab: alamat server yang tersimpan tetap dipakai.` | The DNS server does not answer; the device goes on with the addresses it has        |
+| `Kirim ditunda: menunggu giliran percobaan ulang (...)`           | The server has just failed; the next attempt follows after some measurements        |
+| `Kirim ditunda: pengukuran ini terlambat ...`                     | The operation before took long; the network is used again at the next measurement   |
+| `Kirim dilewati: WiFi belum tersambung ...`                       | The Wi-Fi is lost; the device connects again by itself                              |
+| `WiFi belum tersambung. Mulai sambung ulang tanpa menunggu.`      | The device starts to connect again (at most every 30 seconds)                       |
+| `Bacaan dikirim pada pengukuran berikutnya.`                      | This cycle was used to ask for the size of the TLS records                          |
+| `Pengukuran terlambat ... ms dari jadwal ...`                     | The measurement started more than 1 second after its time                           |
 
 ## Why there is no queue for messages yet
 

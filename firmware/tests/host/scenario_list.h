@@ -2,7 +2,9 @@
 
 // Daftar keadaan buatan untuk scenario_simulator.cpp. (a)-(h) sama dengan
 // sebelumnya; (i)-(n) menguji jaringan yang bermasalah; (o)-(p) menguji
-// pembaruan program lewat internet (FW-REMOTE).
+// pembaruan program lewat internet (FW-REMOTE); (q)-(u) menguji server yang
+// punya beberapa alamat IP (server_addresses.h); (v) memakai lama jawaban yang
+// pernah diukur.
 
 #include <cstdint>
 #include <functional>
@@ -21,6 +23,9 @@ struct Scenario {
   float echoDropRate = 0.0f;                        // peluang satu pantulan hilang
   TimeFlag sensorBlind;                             // semua pantulan gagal
   std::function<ServerCondition(uint32_t)> server;  // kosong = server selalu normal
+  uint8_t addressCount = 1;                         // alamat IP di jawaban DNS
+  // Keadaan server per alamat (0 = alamat pertama di jawaban DNS); mengalahkan server.
+  std::function<ServerCondition(uint8_t, uint32_t)> addressServer;
   std::vector<uint32_t> rebootsAtMs;
   TimeFlag clockNotSet;      // jam belum disetel NTP: kiriman https ditahan
   TimeFlag accessPointDown;  // titik akses Wi-Fi mati
@@ -61,11 +66,26 @@ inline std::function<ServerCondition(uint32_t)> serverDuring(uint32_t startMs, u
   };
 }
 
+// Lama jawaban dua alamat server lewat tunnel HTTPS, diukur dari komputer tiap
+// menit pada 22 Desember 2026 (sambung, jabat tangan, dan jawaban dijumlah, jadi
+// lebih lama daripada langkah menunggu jawaban saja). Dua puluh nilai dari yang
+// tercepat sampai yang terlama; yang gagal tidak ikut.
+const uint32_t MEASURED_ANSWER_MS[2][20] = {
+  {780, 900, 970, 1100, 1170, 1250, 1290, 1390, 1470, 1620, 1780, 1960, 2100, 2330, 2540, 3030, 3500, 5120, 7220, 18480},
+  {670, 710, 730, 750, 770, 790, 820, 840, 860, 890, 910, 950, 980, 1020, 1070, 1130, 1200, 1280, 1420, 7690},
+};
+
+// Nilai acak tetap: selalu sama untuk siklus ukur yang sama.
+inline uint32_t measuredAnswerMs(uint8_t address, uint32_t t) {
+  const uint32_t mixed = (t / 20000UL + 1UL) * 2654435761UL;
+  return MEASURED_ANSWER_MS[address % 2][(mixed >> 16) % 20];
+}
+
 inline std::vector<Scenario> buildScenarios(const ftm::TankGeometry &tank) {
   const float cap = tank.capacityLiter;
   const float base = cap * 0.60f;
   std::vector<Scenario> list;
-  list.reserve(20);  // referensi hasil add() dipakai sebelum add() berikutnya
+  list.reserve(24);  // referensi hasil add() dipakai sebelum add() berikutnya
   auto add = [&](const char *code, const char *name, std::function<float(uint32_t)> liter) -> Scenario & {
     Scenario scenario;
     scenario.code = code;
@@ -167,6 +187,42 @@ inline std::vector<Scenario> buildScenarios(const ftm::TankGeometry &tank) {
   q.updateBytes = 529156;
   q.server = serverDuring(hours(2.0f) + 6 * MINUTE_MS, 10 * MINUTE_MS, SERVER_UNREACHABLE);
   q.networkTrouble = true;
+
+  // Kejadian nyata 22 Desember 2026: satu dari dua alamat menerima sambungan
+  // lalu diam selama 94 menit, alamat lainnya selalu lancar.
+  const uint32_t outageStart = hours(6.0f), outage = 94 * MINUTE_MS;
+  auto twoAddresses = [&](const char *code, const char *name, ServerState state, bool both) {
+    Scenario &s = add(code, name, [=](uint32_t) { return base; });
+    s.addressCount = 2;
+    s.networkTrouble = true;
+    s.addressServer = [=](uint8_t address, uint32_t t) {
+      const bool bad = within(t, outageStart, outage) && (both || address == 0);
+      return ServerCondition{bad ? state : SERVER_UP, 0};
+    };
+  };
+  twoAddresses("q", "satu dari dua alamat macet 94 menit (menerima sambungan lalu diam)", SERVER_HUNG, false);
+  twoAddresses("r", "satu dari dua alamat tidak bisa disambung 94 menit", SERVER_UNREACHABLE, false);
+  twoAddresses("s", "kedua alamat macet 94 menit", SERVER_HUNG, true);
+
+  Scenario &single = add("t", "hanya ada satu alamat, macet 94 menit", [=](uint32_t) { return base; });
+  single.server = serverDuring(outageStart, outage, SERVER_HUNG);
+  single.networkTrouble = true;
+
+  Scenario &first = add("u", "alamat pertama sudah macet sejak alat menyala", [=](uint32_t) { return base; });
+  first.addressCount = 2;
+  first.networkTrouble = true;
+  first.addressServer = [](uint8_t address, uint32_t) {
+    return ServerCondition{address == 0 ? SERVER_HUNG : SERVER_UP, 0};
+  };
+
+  // Batas langkah menunggu jawaban: dengan jawaban selambat yang pernah diukur,
+  // sebagian kiriman gagal, tetapi alat tidak boleh lama diam.
+  Scenario &slow = add("v", "jawaban selambat hasil ukur 22 Desember, sepanjang hari", [=](uint32_t) { return base; });
+  slow.addressCount = 2;
+  slow.networkTrouble = true;
+  slow.addressServer = [](uint8_t address, uint32_t t) {
+    return ServerCondition{SERVER_SLOW, measuredAnswerMs(address, t)};
+  };
   return list;
 }
 

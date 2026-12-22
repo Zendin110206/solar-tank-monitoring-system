@@ -2,7 +2,7 @@
 
 **English** | [Bahasa Indonesia](id/firmware-v2.md)
 
-> **State on 22 December 2026, program version 2.2.0, on the branch `dev` (not released).** Compared with the code in `firmware/templates/solartank-esp8266-ultrasonic-v2/`; the tests and the 24-hour simulation were run again on that day. One real device works with firmware v2 on a **test** server. The devices in the field still run firmware v1.
+> **State on 23 December 2026, program version 2.3.0, on the branch `dev` (not released).** Compared with the code in `firmware/templates/solartank-esp8266-ultrasonic-v2/`; the tests and the 24-hour simulation were run again on that day. One real device works with firmware v2 on a **test** server. The devices in the field still run firmware v1.
 
 Firmware is the program that runs on the device on top of the tank. Firmware v2 is the newer one. This page explains what it does, how it is set up, and what has been proven. The details are on other pages:
 
@@ -70,24 +70,24 @@ Safety rules:
 
 All usual values are in one file, `ftm_v2_config.h`. Each one can be replaced with a `#define` before compiling.
 
-| Setting                                | Usual value   | Reason                                                                                                                      |
-| -------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `SOLARTANK_SAMPLE_INTERVAL_MS`         | 20,000 ms     | The same as v1, so changes are still seen quickly                                                                           |
-| `SOLARTANK_HEARTBEAT_INTERVAL_MS`      | 120,000 ms    | Every 5-minute summary on the server still gets at least two readings                                                       |
-| `SOLARTANK_FAST_MODE_DURATION_MS`      | 300,000 ms    | Enough for a normal refill                                                                                                  |
-| `SOLARTANK_CHANGE_CONFIRM_COUNT`       | 3             | A ripple of the sensor does not count as a change                                                                           |
-| `SOLARTANK_CHANGE_PERCENT_OF_CAPACITY` | 3%            | First part of the rule for the threshold                                                                                    |
-| `SOLARTANK_CHANGE_MIN_HEIGHT_CM`       | 1.5 cm        | Second part of the rule: the ripple of the sensor is about 1 cm, and the temperature can add up to about 1.5 cm             |
-| `SOLARTANK_CHANGE_THRESHOLD_LITER`     | 0 (automatic) | Enter liters to force a certain threshold                                                                                   |
-| `SOLARTANK_ECHO_SAMPLES`               | 5             | Number of echoes for each measurement                                                                                       |
-| `SOLARTANK_ECHO_MIN_VALID`             | 3             | Valid echoes that a valid measurement needs                                                                                 |
-| `SOLARTANK_DNS_TIMEOUT_MS`             | 2,000 ms      | Limit for finding the IP address of the server before each connection                                                       |
-| `SOLARTANK_HTTP_STEP_TIMEOUT_MS`       | 5,000 ms      | Limit for each step: connecting, TLS, sending, and waiting for the answer (v1: 15,000 ms)                                   |
-| `SOLARTANK_WIFI_RETRY_INTERVAL_MS`     | 30,000 ms     | Shortest time between two attempts to connect to the Wi-Fi again                                                            |
-| `SOLARTANK_TLS_INSECURE_LAB`           | 0             | Lab switch: 1 = https without checking the certificate. Never use it for a device in the field                              |
-| `SOLARTANK_CLOCK_MIN_EPOCH`            | 1796083200    | The clock of the device counts as right after 1 December 2026 (this number is in seconds since 1970)                        |
-| `SOLARTANK_TLS_FULL_RECEIVE_BUFFER`    | 6,144 B       | Receive buffer for servers without small TLS records; the device moves to 16 KB by itself if a server sends a larger record |
-| `SOLARTANK_TLS_HEAP_RESERVE_BYTES`     | 4,096 B       | Memory that has to stay free, in addition to what TLS needs, before a connection starts                                     |
+| Setting                                | Usual value   | Reason                                                                                                                                                                 |
+| -------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SOLARTANK_SAMPLE_INTERVAL_MS`         | 20,000 ms     | The same as v1, so changes are still seen quickly                                                                                                                      |
+| `SOLARTANK_HEARTBEAT_INTERVAL_MS`      | 120,000 ms    | Every 5-minute summary on the server still gets at least two readings                                                                                                  |
+| `SOLARTANK_FAST_MODE_DURATION_MS`      | 300,000 ms    | Enough for a normal refill                                                                                                                                             |
+| `SOLARTANK_CHANGE_CONFIRM_COUNT`       | 3             | A ripple of the sensor does not count as a change                                                                                                                      |
+| `SOLARTANK_CHANGE_PERCENT_OF_CAPACITY` | 3%            | First part of the rule for the threshold                                                                                                                               |
+| `SOLARTANK_CHANGE_MIN_HEIGHT_CM`       | 1.5 cm        | Second part of the rule: the ripple of the sensor is about 1 cm, and the temperature can add up to about 1.5 cm                                                        |
+| `SOLARTANK_CHANGE_THRESHOLD_LITER`     | 0 (automatic) | Enter liters to force a certain threshold                                                                                                                              |
+| `SOLARTANK_ECHO_SAMPLES`               | 5             | Number of echoes for each measurement                                                                                                                                  |
+| `SOLARTANK_ECHO_MIN_VALID`             | 3             | Valid echoes that a valid measurement needs                                                                                                                            |
+| `SOLARTANK_DNS_TIMEOUT_MS`             | 2,000 ms      | Limit for finding the IP addresses of the server                                                                                                                       |
+| `SOLARTANK_HTTP_STEP_TIMEOUT_MS`       | 5,000 ms      | Limit for each step: connecting, sending, waiting for the answer, and reading it (v1: 15,000 ms). The TLS handshake has a fixed limit of 15,000 ms in the ESP8266 core |
+| `SOLARTANK_WIFI_RETRY_INTERVAL_MS`     | 30,000 ms     | Shortest time between two attempts to connect to the Wi-Fi again                                                                                                       |
+| `SOLARTANK_TLS_INSECURE_LAB`           | 0             | Lab switch: 1 = https without checking the certificate. Never use it for a device in the field                                                                         |
+| `SOLARTANK_CLOCK_MIN_EPOCH`            | 1796083200    | The clock of the device counts as right after 1 December 2026 (this number is in seconds since 1970)                                                                   |
+| `SOLARTANK_TLS_FULL_RECEIVE_BUFFER`    | 6,144 B       | Receive buffer for servers without small TLS records; the device moves to 16 KB by itself if a server sends a larger record                                            |
+| `SOLARTANK_TLS_HEAP_RESERVE_BYTES`     | 4,096 B       | Memory that has to stay free, in addition to what TLS needs, before a connection starts                                                                                |
 
 The automatic change threshold is the larger one of these two: 3% of the capacity, or the volume of 1.5 cm of fuel at the widest part of the tank. Examples:
 
@@ -154,7 +154,7 @@ With 20 seconds, a healthy v2 device would appear offline between two heartbeats
 ## Known limits
 
 - **A remote update needs more memory than a reading.** If the server does not support small TLS records, one update needs 25,826 bytes of free memory. By calculation this program leaves at most about 34,500 bytes, so the update fits; the real number has to be measured on a device. If the memory is not enough, the update does not start, and the readings go on. Devices that were installed with program 2.2.0 and its usual settings do not have enough memory for an update: read [Memory for updates](firmware-v2-maintenance.md#memory-for-updates) first.
-- **A device that still runs 2.2.0 does not check everything before it installs an update.** The program on this branch refuses an update if the Wi-Fi and the key of the device cannot be read back from its storage, or if the new program was made with another Flash Size. Program 2.2.0 does not check these two things yet. [Read this first](firmware-v2-maintenance.md#check-this-before-you-send-an-update) before you send an update to such a device.
+- **A device that still runs 2.2.0 does not check everything before it installs an update.** Since version 2.3.0 the program refuses an update if the Wi-Fi and the key of the device cannot be read back from its storage, or if the new program was made with another Flash Size. Program 2.2.0 does not check these two things yet. [Read this first](firmware-v2-maintenance.md#check-this-before-you-send-an-update) before you send an update to such a device.
 - **A program that turns out to be broken after it was installed** can only be replaced with a USB cable. The ESP8266 cannot go back to the old program by itself.
 - **Withdrawn certificates are not noticed.** The TLS library of the ESP8266 does not support lists of withdrawn certificates (CRL/OCSP). A server certificate that was withdrawn but has not expired is still accepted until it expires.
 - **The time from NTP is not authenticated.** Someone in the local network can give the device a false time. Then the device refuses to send, or accepts a certificate that has expired. That certificate still has to lead to a trusted root certificate and to match the name of the server.
@@ -163,9 +163,8 @@ With 20 seconds, a healthy v2 device would appear offline between two heartbeats
 - **The free memory has not been measured on a device.** One reading to a server without small records needs about 18 KB of free memory, or about 28 KB if that server sends very large records. If that is not there, the message is held back, and the device does not crash.
 - **Only three settings can be changed from afar**: the measuring interval, the heartbeat, and the change threshold. The server address, the Wi-Fi, the ID, and the key still need the serial cable or a new compilation ([remote maintenance](firmware-v2-maintenance.md)).
 - **Failed messages are not stored in a file**, because the server does not store late readings correctly yet ([why there is no queue for messages yet](firmware-v2-connection.md#why-there-is-no-queue-for-messages-yet)). While the server is down, only the last BOOT or CHANGE is remembered (in the memory, with the newest numbers). A missed heartbeat is not sent again, and all of it is lost if the power fails before it was sent.
-- **The limit of 5 seconds for each network step has not been measured on a device.** If the TLS handshake on an ESP8266 takes longer, https messages keep failing until the limit is raised. A server that needs more than 5 seconds to answer also counts as failed.
-- **The DNS cache is assumed to be filled.** The device finds the server address itself (limit 2 seconds), so that the TLS library does not have to wait up to 10 seconds for DNS. If the DNS cache of the device is empty again between these two steps, one attempt can take longer than [its worst case](firmware-v2-connection.md#when-the-network-has-problems).
-- **It uses only one address of the server.** If the name of the server leads to several addresses, the device uses the one that it got when it looked up the name (DNS). When this address does not answer, the device does not try another one by itself, and its messages wait, even if the other addresses work.
-- **During one network operation, updates over the local Wi-Fi, the local page, and the serial commands wait** (at most 27 seconds with a server that delays every step, usually about 2 seconds).
+- **How long the TLS handshake takes has not been measured on a device.** Its limit is 15 seconds. The device in the test needed about 5 to 10 seconds for a complete message. The serial output shows both numbers. A server that needs more than 5 seconds for its answer after the handshake counts as failed.
+- **Moving to another address of the server has not been proven on a device.** Since version 2.3.0 the device stores all addresses of the server and tries the next one after two failures in a row ([Several addresses for one server](firmware-v2-connection.md#several-addresses-for-one-server)). This is proven with tests and in the simulation. A server with only one address can still be out of reach.
+- **During one network operation, updates over the local Wi-Fi, the local page, and the serial commands wait** (at most 37 seconds with a server that delays every step, usually about 5 to 10 seconds).
 - The battery voltage is always sent as 3.70 V, and the speed of sound is always 29.1 µs per cm, the same as in v1.
 - The RSSI is read once for each message and used for all three RSSI columns. In v1 it is read three times, so the columns can differ a little.

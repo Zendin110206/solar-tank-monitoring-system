@@ -2,7 +2,7 @@
 
 **English** | [Bahasa Indonesia](id/firmware-v2-packages.md)
 
-> **Compared with the code on the branch `dev` (program version 2.2.0) on 22 December 2026.** [Firmware v2](firmware-v2.md) is the main page. First read there the [conditions before a device gets v2](firmware-v2.md#conditions-before-a-device-gets-v2).
+> **Compared with the code on the branch `dev` (program version 2.3.0) on 23 December 2026.** [Firmware v2](firmware-v2.md) is the main page. First read there the [conditions before a device gets v2](firmware-v2.md#conditions-before-a-device-gets-v2).
 
 A firmware package is a ZIP file with the program for one device. This page explains how to get a v2 package for a new device, and how to move a device that is already active to another firmware.
 
@@ -18,17 +18,17 @@ The request form for normal users **does not change**: the hardware profile stil
 
 Content of the v2 package (all inside the folder `solar_tank_firmware/`, so that the Arduino IDE can open and compile it right away):
 
-| File                                          | Where it comes from                                                                                       |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `solar_tank_firmware.ino` and the `.ino` tabs | Unchanged copy from the v2 template                                                                       |
-| All `.h` files of the v2 template             | Unchanged copy (without the folder `contoh-konfigurasi`)                                                  |
-| `device_config.h`                             | Made by the server: the same content as in a v1 package (address, ID, device key, tank), plus the v2 part |
-| `hardware_profile.h`                          | Made by the server, the same as in a v1 package                                                           |
-| `public.key`                                  | Only if the server has a public key for signatures (`FTM_FIRMWARE_SIGNING_PUBLIC_KEY`)                    |
-| `README_LANGKAH_UPLOAD.md`                    | Short notes for the installation, for Indonesian readers                                                  |
-| `manifest.json`                               | Summary of the package (without the device key and without the OTA password)                              |
+| File                                          | Where it comes from                                                                                                                                                       |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `solar_tank_firmware.ino` and the `.ino` tabs | Unchanged copy from the v2 template                                                                                                                                       |
+| All `.h` files of the v2 template             | Unchanged copy (without the folder `contoh-konfigurasi`)                                                                                                                  |
+| `device_config.h`                             | Made by the server: the same content as in a v1 package (address, ID, device key, tank), plus the v2 part                                                                 |
+| `hardware_profile.h`                          | Made by the server, the same as in a v1 package                                                                                                                           |
+| `public.key`                                  | Only if the server has a public key for signatures (`FTM_FIRMWARE_SIGNING_PUBLIC_KEY`)                                                                                    |
+| `README_LANGKAH_UPLOAD.md`                    | Short notes for the installation, for Indonesian readers: the program version, the choices in the menu **Tools** of the Arduino IDE, and what the serial output must show |
+| `manifest.json`                               | Summary of the package with the program version (`programRelease`), without the device key and without the OTA password                                                   |
 
-With `public.key` there are 21 files. The email with the download link only names the five files of a v1 package; that does not mean that the package is wrong.
+With `public.key` there are 22 files. The email with the download link only names the five files of a v1 package; that does not mean that the package is wrong.
 
 The v2 part in `device_config.h`:
 

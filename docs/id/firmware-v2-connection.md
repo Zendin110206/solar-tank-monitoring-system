@@ -2,7 +2,7 @@
 
 [English](../firmware-v2-connection.md) | **Bahasa Indonesia**
 
-> **Dicocokkan dengan kode firmware v2 (versi program 2.2.0, branch `dev`) pada 22 Desember 2026.** [Firmware v2](firmware-v2.md) adalah halaman utamanya. Di sana juga tertulis apa yang sudah terbukti di alat sungguhan.
+> **Dicocokkan dengan kode firmware v2 (versi program 2.3.0, branch `dev`) pada 23 Desember 2026.** [Firmware v2](firmware-v2.md) adalah halaman utamanya. Di sana juga tertulis apa yang sudah terbukti di alat sungguhan.
 
 Halaman ini menjelaskan bagaimana alat memastikan bahwa ia berbicara dengan server FTM yang sebenarnya, berapa memori yang dibutuhkan, dan apa yang dilakukannya saat jaringan bermasalah.
 
@@ -150,48 +150,88 @@ Di v1, dan di v2 yang pertama, satu kiriman bisa menahan alat cukup lama: Wi-Fi 
 7. **Ukuran rekaman TLS ditanyakan saat menyala**, sebelum pengukuran pertama. Bila perlu
    ditanyakan lagi (setelah kiriman gagal), pertanyaan itu memakai satu siklus dan bacaan dikirim
    di siklus berikutnya.
+8. **Alat mencoba alamat server yang lain** bila alamat yang sekarang gagal dua kali berturut-turut
+   ([Beberapa alamat untuk satu server](#beberapa-alamat-untuk-satu-server)).
 
-| Langkah                                       | Batas                   | Dari mana                                                  |
-| --------------------------------------------- | ----------------------- | ---------------------------------------------------------- |
-| Mencari alamat IP server (DNS)                | 2 s                     | `SOLARTANK_DNS_TIMEOUT_MS`, dicari sendiri sebelum koneksi |
-| Sambung TCP                                   | 5 s                     | `SOLARTANK_HTTP_STEP_TIMEOUT_MS`                           |
-| Jabat tangan TLS (memeriksa sertifikat)       | 5 s                     | sama                                                       |
-| Mengirim permintaan                           | 5 s                     | sama                                                       |
-| Menunggu jawaban (jeda tanpa data)            | 5 s                     | sama                                                       |
-| Membaca isi jawaban                           | 5 s                     | sama                                                       |
-| Tanya ukuran rekaman TLS                      | 5 s sambung + 5 s jawab | batas tetap fungsi bawaan core ESP8266 3.1.2               |
-| Sambung ulang Wi-Fi                           | tidak ditunggu          | `SOLARTANK_WIFI_RETRY_INTERVAL_MS`                         |
-| Menyala (Wi-Fi dan NTP, sebelum ukur pertama) | 15 s + 5 s              | batas tetap di program                                     |
+| Langkah                                       | Batas                   | Dari mana                                                                               |
+| --------------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------- |
+| Mencari alamat IP server (DNS)                | 2 s                     | `SOLARTANK_DNS_TIMEOUT_MS`; saat menyala, tiap satu jam, dan setelah semua alamat gagal |
+| Sambung TCP                                   | 5 s                     | `SOLARTANK_HTTP_STEP_TIMEOUT_MS`                                                        |
+| Jabat tangan TLS (memeriksa sertifikat)       | 15 s                    | batas tetap core ESP8266 3.1.2                                                          |
+| Mengirim permintaan                           | 5 s                     | `SOLARTANK_HTTP_STEP_TIMEOUT_MS`, tetapi paling sedikit 5 s (tetap di core)             |
+| Menunggu jawaban (jeda tanpa data)            | 5 s                     | `SOLARTANK_HTTP_STEP_TIMEOUT_MS`                                                        |
+| Membaca isi jawaban                           | 5 s                     | sama                                                                                    |
+| Tanya ukuran rekaman TLS                      | 5 s sambung + 5 s jawab | batas tetap fungsi bawaan core ESP8266 3.1.2                                            |
+| Sambung ulang Wi-Fi                           | tidak ditunggu          | `SOLARTANK_WIFI_RETRY_INTERVAL_MS`                                                      |
+| Menyala (Wi-Fi dan NTP, sebelum ukur pertama) | 15 s + 5 s              | batas tetap di program                                                                  |
 
 Dengan nilai bawaan:
 
-- Satu percobaan kirim paling lama **27 detik** (2 + 5 × 5), dan itu hanya terjadi bila server
-  menahan **setiap** langkah hampir sampai batasnya. Server yang berhenti menjawab hanya menahan
-  satu langkah, jadi percobaan berakhir sekitar 5 detik kemudian.
+- Satu percobaan kirim paling lama **37 detik** (2 + 5 + 15 + 5 + 5 + 5), dan itu hanya terjadi bila
+  server menahan **setiap** langkah hampir sampai batasnya. Server yang berhenti menjawab hanya
+  menahan satu langkah: 5 detik bila tidak menerima sambungan, dan 15 detik bila diam di tengah
+  jabat tangan TLS.
 - Tanya ukuran rekaman TLS paling lama **12 detik**.
-- Karena itu pengukuran paling lama **terlambat 7,3 detik** (27 detik dikurangi sisa waktu siklus
-  19,7 detik), tidak pernah terlewat. Angka ini dicetak oleh `SHOW`.
+- Karena itu pengukuran paling lama **terlambat 17,3 detik** (37 detik dikurangi sisa waktu siklus
+  19,7 detik), dan dengan pengukuran tiap 20 detik tidak ada yang terlewat. Angka ini dicetak oleh
+  `SHOW`. Dengan interval ukur yang lebih pendek, server yang sangat lambat bisa membuat alat
+  melewatkan pengukuran.
 - Selama satu operasi berjalan, OTA, halaman lokal, dan perintah serial menunggu (paling lama
-  27 detik, biasanya sekitar 2 detik).
+  37 detik, biasanya sekitar 5 sampai 10 detik).
 
-Harga yang dibayar: server yang butuh **lebih dari 5 detik** untuk menjawab dianggap gagal,
-padahal v1 masih menunggunya sampai 15 detik. Jabat tangan TLS dengan pemeriksaan sertifikat juga
-harus selesai dalam 5 detik. Lama jabat tangan di ESP8266 sungguhan belum diukur; serial mencetak
-`Operasi jaringan selesai dalam ... ms` untuk setiap operasi supaya angkanya bisa diukur di uji
-meja. Bila perlu, batasnya bisa dinaikkan (misalnya 8 detik), dengan akibat keterlambatan
-terburuk ikut naik.
+**Kenapa batas jabat tangannya lebih panjang.** Sampai versi 2.2.0 halaman ini menulis bahwa setiap langkah dibatasi 5 detik. Itu keliru untuk dua langkah: core ESP8266 memakai batasnya sendiri, 15 detik, untuk sambungan TCP dan untuk jabat tangan, dan pengaturan kita tidak sampai ke sana. Alat di uji butuh sekitar 5 sampai 10 detik untuk satu operasi lengkap (dibaca dari waktu datangnya permintaan), jadi batas 5 detik yang sungguhan akan terlalu pendek. Sekarang sambungan TCP benar-benar dibatasi 5 detik, dan 15 detik untuk jabat tangan ikut dihitung.
+
+Harga yang dibayar: server yang butuh **lebih dari 5 detik** untuk menjawab setelah jabat tangan dianggap gagal, padahal v1 masih menunggunya sampai 15 detik. Bila server punya alamat lain, alat lalu mencoba alamat itu. Serial mencetak `Jabat tangan TLS: ... ms` dan `Operasi jaringan selesai dalam ... ms` untuk setiap operasi, supaya keduanya bisa diukur di uji meja.
+
+**Kenapa batas menunggu jawaban tetap 5 detik.** Pada 22 Desember 2026 jawaban server uji diukur dari komputer tiap menit selama lebih dari enam jam. Pada alamat yang lebih lambat dari dua alamatnya, setengah dari jawabannya datang dalam 1,7 detik dan 13% butuh lebih dari 5 detik; yang paling lambat 18 detik. Simulasi memakai angka itu:
+
+| Batas tiap langkah HTTP | Kiriman per hari dengan jawaban selambat itu | Waktu terlama tanpa bacaan | Pengukuran terlambat paling lama | Pengukuran yang terlewat dalam satu jam bila server menahan setiap langkah |
+| ----------------------- | -------------------------------------------: | -------------------------: | -------------------------------: | -------------------------------------------------------------------------: |
+| 5 detik (sekarang)      |                                          677 |                  2,7 menit |                       17,3 detik |                                                                          0 |
+| 8 detik                 |                                          718 |                  2,7 menit |                       29,3 detik |                                                                         34 |
+
+Batas yang lebih panjang menyelamatkan beberapa tanda hidup saat server lambat, tetapi bisa membuat pengukuran terlewat. Kiriman yang gagal diulang di siklus berikutnya, jadi waktu terlama tanpa bacaan tetap sama. Dengan pengukuran tiap 20 detik, 5,6 detik adalah batas tertinggi yang tidak pernah melewatkan pengukuran.
+
+**Frekuensi CPU.** Pilihan bawaan 80 MHz sudah benar; tidak ada yang perlu dipilih. Dengan program yang dikompilasi untuk 160 MHz, satu operasi alat di uji tetap butuh lebih dari 5 detik, jadi sebagian besar waktunya dipakai menunggu jaringan. Program tidak pernah mengganti frekuensi saat berjalan: core ESP8266 menghitung panjang gema dengan frekuensi yang dipilih saat kompilasi, jadi penggantian di saat yang salah akan membuat setiap jarak salah. Yang masih harus diukur di alat dengan 80 MHz: jabat tangannya harus jauh di bawah 15 detik.
+
+### Beberapa alamat untuk satu server
+
+Satu nama server bisa menuju beberapa alamat IP. Ini biasa pada tunnel HTTPS. Pustaka ESP8266 hanya memberi salah satunya, dan banyak router selalu menjawab dengan urutan yang sama. Pada 22 Desember 2026 satu dari dua alamat server uji menerima sambungan tetapi tidak menjawab selama 94 menit. Alat terus menghubungi alamat itu dan diam selama itu juga, padahal alamat yang lain berfungsi.
+
+Sejak versi 2.3.0 alat bertanya sendiri ke server DNS dan menyimpan **semua** alamat di jawabannya (paling banyak 4):
+
+- Satu alamat dipakai selama ia berfungsi.
+- Setelah 2 percobaan gagal berturut-turut, alat pindah ke alamat berikutnya. Server yang menjawab dengan kode galat bisa dijangkau, jadi itu tidak dihitung sebagai kegagalan alamatnya. Rekaman TLS yang terlalu besar atau memori yang kurang juga tidak dihitung.
+- Setelah semua alamat gagal, alat bertanya lagi ke server DNS. Bila server DNS tidak menjawab, alat tetap memakai alamat yang dimilikinya.
+- Bila pertanyaannya sendiri tidak dijawab, alat memakai cara pustaka, yang memberi satu alamat.
+
+**Pemeriksaan sertifikat tetap sama persis.** Yang berganti hanya alamat IP sambungannya. Nama server tetap dikirim ke server (SNI) dan dicocokkan dengan sertifikatnya, dan sertifikatnya tetap harus berujung di salah satu sertifikat akar. Alat memanggil fungsi pustaka yang sama seperti sebelumnya; sebuah tes memastikan tidak ada yang menghapus namanya tanpa sengaja.
+
+| Keadaan dalam simulasi 24 jam                             | Kiriman per hari, satu alamat → semua alamat | Waktu terlama tanpa bacaan |
+| --------------------------------------------------------- | -------------------------------------------: | -------------------------: |
+| Satu dari dua alamat diam selama 94 menit                 |                                    673 → 720 |           96,7 → 2,7 menit |
+| Satu dari dua alamat tidak bisa dijangkau selama 94 menit |                                    673 → 720 |           96,7 → 2,7 menit |
+| Alamat pertama diam sejak alat menyala                    |                                      0 → 720 | sepanjang hari → 2,0 menit |
+| Kedua alamat diam selama 94 menit                         |                                    673 → 673 |          96,7 → 96,7 menit |
+| Hanya ada satu alamat, diam selama 94 menit               |                                    673 → 673 |          96,7 → 96,7 menit |
+
+Tangki yang stabil mengirim tanda hidup tiap 2 menit, jadi 2 menit tanpa bacaan itu normal.
 
 Pesan serial yang berkaitan:
 
-| Pesan                                                        | Artinya                                                                 |
-| ------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| `Operasi jaringan selesai dalam ... ms`                      | Lama satu percobaan kirim atau satu kali tanya ukuran rekaman TLS       |
-| `Kirim ditunda: menunggu giliran percobaan ulang (...)`      | Server baru saja gagal; dicoba lagi setelah sejumlah pengukuran         |
-| `Kirim ditunda: pengukuran ini terlambat ...`                | Operasi sebelumnya lama; jaringan dipakai lagi di pengukuran berikutnya |
-| `Kirim dilewati: WiFi belum tersambung ...`                  | Wi-Fi putus; sambung ulang berjalan sendiri                             |
-| `WiFi belum tersambung. Mulai sambung ulang tanpa menunggu.` | Alat memulai sambung ulang (paling sering tiap 30 detik)                |
-| `Bacaan dikirim pada pengukuran berikutnya.`                 | Siklus ini dipakai untuk tanya ukuran rekaman TLS                       |
-| `Pengukuran terlambat ... ms dari jadwal ...`                | Pengukuran mulai lebih dari 1 detik setelah jadwalnya                   |
+| Pesan                                                             | Artinya                                                                            |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `Operasi jaringan selesai dalam ... ms`                           | Lama satu percobaan kirim atau satu pertanyaan ukuran rekaman TLS                  |
+| `Jabat tangan TLS: ... ms`                                        | Lama jabat tangan TLS                                                              |
+| `Alamat server: ..., ... (dipakai)`                               | Semua alamat server; yang sedang dipakai diberi tanda                              |
+| `Alamat server ini gagal berturut-turut ...`                      | Alamat itu gagal dua kali berturut-turut; percobaan berikutnya memakai alamat lain |
+| `DNS tidak menjawab: alamat server yang tersimpan tetap dipakai.` | Server DNS tidak menjawab; alat melanjutkan dengan alamat yang dimilikinya         |
+| `Kirim ditunda: menunggu giliran percobaan ulang (...)`           | Server baru saja gagal; dicoba lagi setelah sejumlah pengukuran                    |
+| `Kirim ditunda: pengukuran ini terlambat ...`                     | Operasi sebelumnya lama; jaringan dipakai lagi di pengukuran berikutnya            |
+| `Kirim dilewati: WiFi belum tersambung ...`                       | Wi-Fi putus; sambung ulang berjalan sendiri                                        |
+| `WiFi belum tersambung. Mulai sambung ulang tanpa menunggu.`      | Alat memulai sambung ulang (paling sering tiap 30 detik)                           |
+| `Bacaan dikirim pada pengukuran berikutnya.`                      | Siklus ini dipakai untuk tanya ukuran rekaman TLS                                  |
+| `Pengukuran terlambat ... ms dari jadwal ...`                     | Pengukuran mulai lebih dari 1 detik setelah jadwalnya                              |
 
 ## Kenapa belum ada antrean kiriman
 

@@ -84,11 +84,13 @@ ftm::PayloadInputs collectPayloadInputs() {
 void noteTransportFailure(WiFiClient &) {}
 void noteTransportFailure(BearSSL::WiFiClientSecure &client) { httpsConnection.inspectFailure(client); }
 
+// code = kode HTTP; <= 0 berarti server tidak menjawab.
 template <typename ClientType>
-bool postTelemetryWithClient(ClientType &client, const String &payload) {
+bool postTelemetryWithClient(ClientType &client, const String &payload, int &code) {
+  code = -1;
   HTTPClient http;
-  // Satu nilai untuk sambung, jabat tangan TLS, kirim, dan tunggu jawaban
-  // (pustaka HTTP juga menyetelnya ke klien).
+  // Batas menunggu dan membaca jawaban. Batas sambung dan jabat tangan TLS
+  // disetel klien https sendiri (ServerTlsClient, network_schedule.h).
   http.setTimeout((uint16_t)SOLARTANK_HTTP_STEP_TIMEOUT_MS);
   http.setReuse(false);
 
@@ -102,7 +104,7 @@ bool postTelemetryWithClient(ClientType &client, const String &payload) {
   http.addHeader("X-Api-Key", apiKey);
   http.addHeader("X-Device-Key", apiKey);
 
-  int code = http.POST(payload);
+  code = http.POST(payload);
   Serial.print(F("POST "));
   Serial.print(activeSettings.apiUrl);
   Serial.print(F(" -> "));
@@ -120,7 +122,7 @@ bool postTelemetryWithClient(ClientType &client, const String &payload) {
 }
 
 bool postHttps(const String &payload, bool verifyCertificate, uint32_t epochNow) {
-  BearSSL::WiFiClientSecure client;
+  ftm::ServerTlsClient client;
   bool prepared = httpsConnection.prepare(client, activeSettings.apiUrl, verifyCertificate, epochNow,
                                           SOLARTANK_HTTP_STEP_TIMEOUT_MS);
   // Bacaan selalu didahulukan: bila memori kurang karena sedang mengunduh
@@ -130,8 +132,9 @@ bool postHttps(const String &payload, bool verifyCertificate, uint32_t epochNow)
                                        SOLARTANK_HTTP_STEP_TIMEOUT_MS);
   }
   if (!prepared) return false;
-  bool ok = postTelemetryWithClient(client, payload);
-  httpsConnection.finish(ok);
+  int code = 0;
+  bool ok = postTelemetryWithClient(client, payload, code);
+  httpsConnection.finish(code > 0);
   return ok;
 }
 
@@ -141,10 +144,12 @@ void printLabConnectionWarning(ftm::ConnectionMode mode) {
   Serial.println(F(". Hanya untuk uji lab, jangan dipakai di alat lapangan."));
 }
 
-// Mencari alamat IP server dengan batas waktu sendiri. Pustaka TLS bawaan
-// menunggu DNS sampai 10 detik; setelah langkah ini jawabannya sudah ada di
-// cache DNS alat, jadi pustaka tidak perlu menunggu lagi.
-bool resolveServerHost() {
+// Mencari alamat IP server dengan batas waktu sendiri. Untuk https, semua
+// alamatnya disimpan dan alat memilih satu (server_addresses.h).
+bool resolveServerHost(ftm::ConnectionMode mode) {
+  if (mode != ftm::CONNECTION_HTTP_LAB) {
+    return httpsConnection.resolve(activeSettings.apiUrl, NETWORK_LIMITS.dnsTimeoutMs);
+  }
   char host[ftm::URL_HOST_MAX_LENGTH];
   uint16_t port = 0;
   if (!ftm::parseUrlHostPort(activeSettings.apiUrl, host, sizeof(host), port)) return false;
@@ -157,7 +162,7 @@ bool resolveServerHost() {
 // SATU percobaan kirim, tanpa mengulang sendiri. Percobaan ulang diatur
 // network_schedule.h pada siklus ukur berikutnya.
 bool sendReportOnce(ftm::ConnectionMode mode, uint32_t epochNow) {
-  if (!resolveServerHost()) return false;
+  if (!resolveServerHost(mode)) return false;
 
   String payload = ftm::buildContractV1Payload(collectPayloadInputs());
 
@@ -167,7 +172,8 @@ bool sendReportOnce(ftm::ConnectionMode mode, uint32_t epochNow) {
   if (mode == ftm::CONNECTION_HTTPS_INSECURE_LAB) return postHttps(payload, false, epochNow);
 
   WiFiClient client;
-  return postTelemetryWithClient(client, payload);
+  int code = 0;
+  return postTelemetryWithClient(client, payload, code);
 }
 
 void printNetworkDuration(unsigned long startMs) {

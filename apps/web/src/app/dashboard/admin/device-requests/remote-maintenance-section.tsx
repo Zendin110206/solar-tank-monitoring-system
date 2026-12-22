@@ -25,7 +25,7 @@ import {
 
 // Pemeliharaan jarak jauh untuk SATU perangkat aktif: apa yang dilaporkan alat,
 // setelan yang diminta, dan pembaruan program. Status "terpasang" dan
-// "berhasil" hanya datang dari laporan alat (lihat docs/firmware-v2.md).
+// "berhasil" hanya datang dari laporan alat (lihat docs/id/firmware-v2-maintenance.md).
 
 const INITIAL_STATE: DeviceRequestAdminActionState = {
   status: "idle",

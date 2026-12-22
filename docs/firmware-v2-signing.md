@@ -2,7 +2,7 @@
 
 **English** | [Bahasa Indonesia](id/firmware-v2-signing.md)
 
-> **Compared with the code on the branch `dev` (program version 2.2.0) on 22 December 2026.** [Firmware v2](firmware-v2.md) is the main page. Updates over the **internet** are explained in [remote maintenance](firmware-v2-maintenance.md).
+> **Compared with the code on the branch `dev` (program version 2.3.0) on 23 December 2026.** [Firmware v2](firmware-v2.md) is the main page. Updates over the **internet** are explained in [remote maintenance](firmware-v2-maintenance.md).
 
 A signature proves that a program comes from the holder of the FTM key and was not changed on its way. The device checks it before it installs a new program, no matter whether the program comes over the internet or over the local Wi-Fi. This page explains updates over the local Wi-Fi, how to sign a program, and how to keep the key.
 

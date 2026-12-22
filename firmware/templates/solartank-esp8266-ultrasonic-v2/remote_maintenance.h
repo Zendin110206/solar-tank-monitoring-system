@@ -4,7 +4,7 @@
   Pemeliharaan jarak jauh firmware v2: check-in ke server, setelan jarak jauh,
   dan aturan pembaruan program lewat internet.
 
-  Alur singkat (penjelasan lengkap di docs/firmware-v2.md):
+  Alur singkat (penjelasan lengkap di docs/id/firmware-v2-maintenance.md):
   - Alat check-in ke server (POST /api/device-maintenance/check-in) di slot
     jaringan kosong pertama setelah kiriman BOOT, lalu tiap 60 menit. Isinya
     melapor versi program dan setelan yang SEDANG berjalan.
@@ -39,7 +39,7 @@
 // baru untuk pembaruan jarak jauh (server menolak versi yang sama dengan yang
 // sedang berjalan). Label "v2" di halaman lokal tidak ikut berubah.
 #ifndef SOLARTANK_FIRMWARE_RELEASE
-  #define SOLARTANK_FIRMWARE_RELEASE "2.2.0"
+  #define SOLARTANK_FIRMWARE_RELEASE "2.3.0"
 #endif
 
 // Jarak check-in rutin. 60 menit = 24 check-in per hari, kira-kira 3% dari

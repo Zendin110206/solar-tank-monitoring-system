@@ -18,7 +18,7 @@
   Daftarnya sengaja kecil karena setiap akar memakai RAM alat (kira-kira 0,7 KB
   untuk kunci ECDSA dan 2 KB untuk kunci RSA 4096). Bila alamat server pindah ke
   penerbit sertifikat lain, daftar ini harus ditinjau dan firmware dipasang ulang.
-  Penjelasan lengkap: docs/firmware-v2.md bagian "Pemeriksaan sertifikat".
+  Penjelasan lengkap: docs/id/firmware-v2-connection.md.
 */
 
 #if defined(ARDUINO)
