@@ -346,7 +346,8 @@ describe("ganti firmware perangkat aktif dari v1 ke v2 (integrasi)", () => {
     const reference = await getMonitoringReferenceData();
     const device = reference.devices.find((item) => item.id === deviceId);
     const now = new Date("2026-12-21T03:02:00.000Z");
-    const lastReceivedAt = new Date(now.getTime() - 120_000);
+    // 200 detik: masih wajar untuk jeda 120 detik (terlambat setelah 240 detik).
+    const lastReceivedAt = new Date(now.getTime() - 200_000);
 
     expect(device?.expectedReportIntervalSec).toBe(120);
     expect(
@@ -356,10 +357,11 @@ describe("ganti firmware perangkat aktif dari v1 ke v2 (integrasi)", () => {
         now,
       }),
     ).toBe("online");
-    // Dengan interval lama (20 detik), jeda yang sama sudah offline.
+    // Dengan interval lama (20 detik), jeda yang sama sudah terlambat: batasnya
+    // paling sedikit 2 menit untuk terlambat dan 5 menit untuk offline.
     expect(
       getDeviceStatus({ expectedReportIntervalSec: 20, lastReceivedAt, now }),
-    ).toBe("offline");
+    ).toBe("delayed");
   });
 
   it("bisa disiapkan lagi (jalan kembali) dan hanya paket terakhir yang berlaku", async () => {
