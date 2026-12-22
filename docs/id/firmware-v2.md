@@ -1,28 +1,18 @@
-# Firmware v2: hemat kirim
+# Firmware v2: mengirim hanya bila perlu
 
-Per 21 Desember 2026. Templat firmware v2 ada di
-`firmware/templates/solartank-esp8266-ultrasonic-v2/`, di samping v1 yang tetap dibekukan.
-Admin bisa memilih firmware v2 saat menyetujui perangkat baru, dan server membuat paket v2
-lengkap (lihat [Paket v2 dari dashboard](firmware-v2-packages.md#paket-v2-dari-dashboard)). Pilihan bawaan tetap v1.
-Perangkat yang sudah aktif bisa dipindah ke v2 tanpa didaftarkan ulang (lihat
-[Ganti firmware perangkat yang sudah aktif](firmware-v2-packages.md#ganti-firmware-perangkat-yang-sudah-aktif)).
-v2 sudah dikompilasi dan diuji di komputer. Pada 22 Desember 2026 ESP8266 sungguhan pertama dengan v2
-tersambung ke server uji. Bacaannya diterima, alat itu memakai setelan baru yang dikirim lewat
-internet, dan memasang satu pembaruan program bertanda tangan. Pembaruan itu butuh lebih dari tiga
-jam, karena sambungannya lama terdiam. **Belum terbukti di alat sungguhan:** pemakaian memori,
-pembaruan lewat sambungan yang lemah, dan kestabilan jangka panjang. Kalimat "belum diuji di alat" dan
-"belum terbukti" di bagian lain dokumen ini ditulis sebelum tanggal itu.
+[English](../firmware-v2.md) | **Bahasa Indonesia**
 
-Sejak 20 Desember 2026, v2 juga **memeriksa sertifikat server** sebelum mengirim lewat
-`https://` (lihat [Pemeriksaan sertifikat server](firmware-v2-connection.md#pemeriksaan-sertifikat-server-tls)), dan
-pembaruan program lewat Wi-Fi hanya menerima **program bertanda tangan** (lihat
-[Pembaruan program lewat jaringan](firmware-v2-signing.md#pembaruan-program-lewat-jaringan-ota-bertanda-tangan)).
+> **Keadaan per 22 Desember 2026, versi program 2.2.0, di branch `dev` (belum dirilis).** Dicocokkan dengan kode di `firmware/templates/solartank-esp8266-ultrasonic-v2/`; tes dan simulasi 24 jamnya dijalankan ulang pada hari itu. Satu alat sungguhan bekerja dengan firmware v2 di server **uji**. Perangkat di lapangan masih memakai firmware v1.
 
-Juga sejak 20 Desember 2026, pengukuran **tetap berjalan tiap 20 detik** walau Wi-Fi putus atau
-server lambat, macet, atau mati (lihat [Saat jaringan bermasalah](firmware-v2-connection.md#saat-jaringan-bermasalah)).
-Bacaan yang gagal terkirim **tidak** disimpan untuk dikirim belakangan, karena server sekarang
-belum menyimpan bacaan susulan dengan benar (lihat
-[Kenapa belum ada antrean kiriman](firmware-v2-connection.md#kenapa-belum-ada-antrean-kiriman)).
+Firmware adalah program yang berjalan di alat di atas tangki. Firmware v2 adalah yang lebih baru. Halaman ini menjelaskan apa yang dilakukannya, bagaimana pengaturannya, dan apa yang sudah terbukti. Rinciannya ada di halaman lain:
+
+| Yang ingin diketahui                                                                                                   | Halaman                                                          |
+| ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Bagaimana v2 mengenali server yang benar, berapa memori yang dibutuhkan, dan apa yang terjadi saat jaringan bermasalah | [Sambungan aman dan masalah jaringan](firmware-v2-connection.md) |
+| Cara mendapat paket v2, dan cara mengganti firmware perangkat yang sudah aktif                                         | [Paket dan ganti firmware](firmware-v2-packages.md)              |
+| Cara mengubah setelan dan memperbarui program dari jauh, dan cara memulihkan alat lewat kabel USB                      | [Pemeliharaan jarak jauh](firmware-v2-maintenance.md)            |
+| Cara menandatangani program, dan siapa yang menyimpan kuncinya                                                         | [Program bertanda tangan dan kuncinya](firmware-v2-signing.md)   |
+| Cara menguji dan mengompilasi v2, dan hasil simulasinya                                                                | [Tes, simulasi, dan kompilasi](firmware-v2-tests.md)             |
 
 ## Kenapa ada v2
 
@@ -31,34 +21,40 @@ Padahal hampir semua rentang lima menit tidak menunjukkan perubahan isi tangki y
 Kiriman sebanyak itu menghabiskan kuota layanan hosting.
 
 v2 tetap **mengukur** tangki setiap 20 detik, tetapi hanya **mengirim** bila ada alasan. Server
-tidak perlu diubah, karena isi kirimannya sama persis dengan v1.
+tidak perlu diubah untuk ini, karena isi kirimannya sama persis dengan v1.
+
+Templat v2 berdiri di samping templat v1, yang tetap dibekukan. Admin bisa memilih v2 saat menyetujui perangkat baru; pilihan bawaannya tetap v1. Perangkat yang sudah aktif bisa pindah ke v2 tanpa didaftarkan ulang.
 
 ## Sebelum → sesudah
 
-| Hal                                        | v1                                                 | v2                                                                                                      | Dampak                                                                          |
-| ------------------------------------------ | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Mengukur                                   | Setiap putaran program (kira-kira 0,3 detik)       | Setiap 20 detik                                                                                         | Sama cepat untuk melihat perubahan, lebih ringan untuk alat                     |
-| Mengirim                                   | Setiap 20 detik, 4.320 kali per hari               | Saat menyala, saat volume berubah, 5 menit setelah perubahan, dan tanda hidup tiap 2 menit              | Simulasi kondisi stabil: 720 kiriman per hari (83% lebih sedikit)               |
-| Pengukuran valid                           | Cukup 1 dari 5 pantulan, diambil nilai tengah atas | Minimal 3 dari 5 pantulan, diambil median                                                               | Satu pantulan nyasar tidak bisa dikirim sebagai isi tangki                      |
-| Pengukuran tidak valid                     | Tidak dikirim                                      | Tidak pernah dikirim                                                                                    | Server lama tidak menerima jarak kosong (yang akan dibaca sebagai tangki penuh) |
-| Kiriman gagal                              | Dibuang setelah 3 percobaan                        | Kiriman saat menyala dan kiriman perubahan disimpan di RAM, lalu dicoba lagi pada pengukuran berikutnya | Kejadian penting tidak hilang karena jaringan putus sebentar                    |
-| Jaringan bermasalah                        | Wi-Fi ditunggu sampai 15 s, 3 percobaan beruntun   | Satu operasi jaringan per siklus ukur, tiap langkah dibatasi, percobaan ulang di siklus berikutnya      | Pengukuran tetap tiap 20 detik, server mati tidak dihubungi terus-menerus       |
-| Pengaturan lewat kabel serial              | Hanya sampai alat restart                          | Alamat server, interval ukur, interval tanda hidup, dan ambang perubahan bisa disimpan (`SAVE`)         | Tetap ada setelah listrik padam                                                 |
-| Pembaruan program lewat Wi-Fi lokasi (OTA) | Sandi boleh kosong                                 | Sandi wajib (minimal 8 karakter) dan program harus bertanda tangan; tanpa `public.key` OTA mati         | Hanya program resmi yang bisa dipasang lewat Wi-Fi lokasi                       |
-| Isi kiriman ke `/api/ingest`               | Kontrak v1                                         | Kolom, urutan, dan desimal sama persis                                                                  | Server dan database tidak perlu diubah                                          |
-| TLS (koneksi terenkripsi)                  | Tanpa memeriksa sertifikat server                  | Sertifikat server diperiksa terhadap tiga sertifikat akar; tanpa jam yang benar tidak mengirim          | Server palsu di jaringan lokasi tidak menerima bacaan dan kunci perangkat       |
-| Buffer TLS                                 | 512 B, hanya untuk server yang mendukung MFLN      | 512 B bila server mendukung rekaman kecil, 16 KB bila tidak (ditanyakan sekali per alamat)              | Bisa tersambung juga ke server tanpa rekaman kecil, misalnya tunnel HTTPS       |
+| Hal                                        | v1                                                 | v2                                                                                                                                | Dampak                                                                          |
+| ------------------------------------------ | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Mengukur                                   | Setiap putaran program (kira-kira 0,3 detik)       | Setiap 20 detik                                                                                                                   | Sama cepat untuk melihat perubahan, lebih ringan untuk alat                     |
+| Mengirim                                   | Setiap 20 detik, 4.320 kali per hari               | Saat menyala, saat volume berubah, 5 menit setelah perubahan, dan tanda hidup tiap 2 menit                                        | Simulasi kondisi stabil: 720 kiriman per hari (83% lebih sedikit)               |
+| Pengukuran valid                           | Cukup 1 dari 5 pantulan, diambil nilai tengah atas | Minimal 3 dari 5 pantulan, diambil median                                                                                         | Satu pantulan nyasar tidak bisa dikirim sebagai isi tangki                      |
+| Pengukuran tidak valid                     | Tidak dikirim                                      | Tidak pernah dikirim                                                                                                              | Server lama tidak menerima jarak kosong (yang akan dibaca sebagai tangki penuh) |
+| Kiriman gagal                              | Dibuang setelah 3 percobaan                        | Kiriman saat menyala dan kiriman perubahan disimpan di RAM, lalu dicoba lagi pada pengukuran berikutnya                           | Kejadian penting tidak hilang karena jaringan putus sebentar                    |
+| Jaringan bermasalah                        | Wi-Fi ditunggu sampai 15 s, 3 percobaan beruntun   | Satu operasi jaringan per siklus ukur, tiap langkah dibatasi, percobaan ulang di siklus berikutnya                                | Pengukuran tetap tiap 20 detik, server mati tidak dihubungi terus-menerus       |
+| Pengaturan lewat kabel serial              | Hanya sampai alat restart                          | Tersimpan setelah `SAVE`: Wi-Fi, ID dan kunci perangkat, alamat server, interval ukur, interval tanda hidup, dan ambang perubahan | Tetap ada setelah listrik padam                                                 |
+| Perawatan dari jauh                        | Tidak bisa                                         | Tiga setelan dan pembaruan program bertanda tangan lewat internet, untuk satu alat per perintah                                   | Perubahan kecil tidak butuh kunjungan ke lokasi                                 |
+| Pembaruan program lewat Wi-Fi lokasi (OTA) | Sandi boleh kosong                                 | Sandi wajib (minimal 8 karakter) dan program harus bertanda tangan; tanpa `public.key` OTA mati                                   | Hanya program resmi yang bisa dipasang lewat Wi-Fi lokasi                       |
+| Isi kiriman ke `/api/ingest`               | Kontrak v1                                         | Kolom, urutan, dan desimal sama persis                                                                                            | Server dan database tidak perlu diubah                                          |
+| TLS (koneksi terenkripsi)                  | Tanpa memeriksa sertifikat server                  | Sertifikat server diperiksa terhadap tiga sertifikat akar; tanpa jam yang benar tidak mengirim                                    | Server palsu di jaringan lokasi tidak menerima bacaan dan kunci perangkat       |
+| Buffer TLS                                 | 512 B, hanya untuk server yang mendukung MFLN      | 512 B bila server mendukung rekaman kecil, 16 KB bila tidak (ditanyakan sekali per alamat)                                        | Bisa tersambung juga ke server tanpa rekaman kecil, misalnya tunnel HTTPS       |
 
 ## Kapan v2 mengirim
 
 ```mermaid
 stateDiagram-v2
-  [*] --> MenungguUkurValid: alat menyala
-  MenungguUkurValid --> Pantau: kirim BOOT (gagal = coba lagi)
-  Pantau --> Pantau: tanda hidup tiap 2 menit (HEARTBEAT)
-  Pantau --> ModeCepat: volume lewat ambang 3x berturut-turut, kirim CHANGE
-  ModeCepat --> ModeCepat: kirim tiap pengukuran (FAST)
-  ModeCepat --> Pantau: 5 menit berlalu
+  state "Menunggu pengukuran valid" as WAIT
+  state "Memantau" as WATCH
+  state "Mode cepat" as FAST
+  [*] --> WAIT: alat menyala
+  WAIT --> WATCH: kirim BOOT (gagal = coba lagi)
+  WATCH --> WATCH: tanda hidup tiap 2 menit (HEARTBEAT)
+  WATCH --> FAST: volume lewat ambang 3x berturut-turut, kirim CHANGE
+  FAST --> FAST: kirim setiap pengukuran (FAST)
+  FAST --> WATCH: 5 menit berlalu
 ```
 
 Penjelasan sederhana:
@@ -117,98 +113,74 @@ cairan 1,5 cm di bagian tangki yang paling lebar. Contoh:
 | Harian 97 × 50 × 50 cm (242,5 L, 4,85 L per cm) | 7,3 L        | 7,3 L  | 7,3 L (1,5 cm) |
 | Silinder rebah Ø150 × 283 cm (5.000 L)          | 150 L        | 63,7 L | 150 L          |
 
-Alamat server, interval ukur, interval tanda hidup, dan ambang perubahan juga bisa diubah lewat
-kabel serial, lalu disimpan di LittleFS (penyimpanan berkas kecil di dalam ESP8266) dengan
-`SAVE`. Nilai tersimpan dipakai setelah restart. Bila berkasnya rusak atau nilainya di luar
-batas, v2 kembali ke nilai kompilasi.
+Sebagian nilai juga bisa diubah lewat kabel serial, lalu disimpan di LittleFS (penyimpanan berkas kecil di dalam ESP8266) dengan `SAVE`. Nilai tersimpan dipakai setelah restart. Bila berkasnya rusak atau nilainya di luar batas, v2 kembali ke nilai kompilasi. Tiga nilai juga bisa diubah [dari jauh](firmware-v2-maintenance.md#setelan-jarak-jauh).
 
 ## Perintah serial (115200 baud)
 
-| Perintah            | Fungsi                                                              | Tersimpan setelah restart |
-| ------------------- | ------------------------------------------------------------------- | ------------------------- |
-| `SHOW`              | Tampilkan pengaturan; kata sandi dan kunci perangkat disamarkan     | —                         |
-| `WIFI <ssid>`       | Ganti nama Wi-Fi                                                    | Tidak (sama dengan v1)    |
-| `PASS <password>`   | Ganti kata sandi Wi-Fi                                              | Tidak (sama dengan v1)    |
-| `DEVICE <id>`       | Ganti ID perangkat                                                  | Tidak (sama dengan v1)    |
-| `KEY <device-key>`  | Ganti kunci perangkat                                               | Tidak (sama dengan v1)    |
-| `API <alamat>`      | Ganti alamat server; `/api/ingest` ditambahkan bila belum ada       | Ya, setelah `SAVE`        |
-| `SAMPLE <detik>`    | Interval ukur, 5–300 detik, tidak lebih dari tanda hidup            | Ya, setelah `SAVE`        |
-| `HEARTBEAT <detik>` | Interval tanda hidup, 30–600 detik, tidak kurang dari interval ukur | Ya, setelah `SAVE`        |
-| `CHANGE <liter>`    | Ambang perubahan; 0 = otomatis                                      | Ya, setelah `SAVE`        |
-| `SAVE`              | Simpan empat nilai di atas ke LittleFS                              | —                         |
-| `RESET-CONFIG`      | Hapus simpanan, kembali ke nilai kompilasi                          | —                         |
+| Perintah            | Fungsi                                                                                            | Tersimpan setelah restart |
+| ------------------- | ------------------------------------------------------------------------------------------------- | ------------------------- |
+| `SHOW`              | Tampilkan pengaturan; kata sandi dan kunci perangkat disamarkan                                   | —                         |
+| `WIFI <ssid>`       | Ganti nama Wi-Fi                                                                                  | Ya, setelah `SAVE`        |
+| `PASS <password>`   | Ganti kata sandi Wi-Fi                                                                            | Ya, setelah `SAVE`        |
+| `DEVICE <id>`       | Ganti ID perangkat                                                                                | Ya, setelah `SAVE`        |
+| `KEY <device-key>`  | Ganti kunci perangkat                                                                             | Ya, setelah `SAVE`        |
+| `API <alamat>`      | Ganti alamat server; `/api/ingest` ditambahkan bila belum ada                                     | Ya, setelah `SAVE`        |
+| `SAMPLE <detik>`    | Interval ukur, 5–300 detik, paling besar setengah tanda hidup                                     | Ya, setelah `SAVE`        |
+| `HEARTBEAT <detik>` | Interval tanda hidup, 30–600 detik, minimal 2 × interval ukur                                     | Ya, setelah `SAVE`        |
+| `CHANGE <liter>`    | Ambang perubahan; 0 = otomatis                                                                    | Ya, setelah `SAVE`        |
+| `SAVE`              | Simpan semua nilai di atas di alat                                                                | —                         |
+| `RESET-CONFIG`      | Hapus setelan tersimpan dan kembali ke nilai kompilasi. Wi-Fi, ID, kunci, dan alamat server tetap | —                         |
+
+Sampai versi 2.1.0, Wi-Fi, ID, dan kunci belum bisa disimpan. Sejak 2.2.0 keempatnya (dengan alamat server) disebut [identitas alat](firmware-v2-maintenance.md#identitas-alat-yang-bertahan-setelah-pembaruan).
+
+## Yang sudah terbukti di alat sungguhan
+
+Semua aturan v2 dibuktikan dengan tes dan simulasi di komputer ([hasilnya](firmware-v2-tests.md)). Pada 22 Desember 2026 satu alat sungguhan mulai bekerja dengan v2 di server uji. Satu alat selama satu hari bukan bukti yang cukup untuk lapangan.
+
+| Topik                        | Terbukti dengan satu alat                                                                                                                                                                                                                                                            | Belum terbukti di alat                                                                                 |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| Sambungan aman               | Tersambung ke alamat HTTPS server uji dengan pemeriksaan sertifikat menyala, dan bacaannya diterima                                                                                                                                                                                  | Server dengan sertifikat lain ditolak; kiriman ditahan selama jam belum disetel; lama jabat tangan TLS |
+| Aturan kirim                 | Tanda hidup kira-kira setiap 2 menit. Saat isinya berubah, kiriman kira-kira setiap 20 detik selama sekitar 5 menit                                                                                                                                                                  | Kerja berminggu-minggu di tangki sungguhan                                                             |
+| Setelan jarak jauh           | Setelan baru diambil dari server, disimpan di alat, dan dilaporkan kembali                                                                                                                                                                                                           | —                                                                                                      |
+| Pembaruan lewat internet     | Satu pembaruan bertanda tangan terpasang. Wi-Fi, kunci, setelan, dan riwayatnya tetap ada. Programnya datang dalam 130 potongan; 16 di antaranya harus diminta lagi, dan unduhannya berlanjut dari tempat ia berhenti. Lamanya lebih dari tiga jam, karena sambungannya lama terdiam | Pembaruan lewat sambungan yang lemah; listrik padam saat mengunduh atau menulis berkas                 |
+| Memori                       | Cukup untuk pembaruan itu, dengan potongan yang lebih kecil dari bawaannya (4.096 byte, bukan 8.192)                                                                                                                                                                                 | Angka memori bebas di alat; pembaruan dengan pengaturan bawaan                                         |
+| Pembaruan lewat Wi-Fi lokasi | —                                                                                                                                                                                                                                                                                    | Program bertanda tangan yang dipasang dengan cara ini                                                  |
+| Ganti firmware               | —                                                                                                                                                                                                                                                                                    | Memindahkan alat dari v1 ke v2 dengan paket dari dashboard                                             |
+| Kestabilan                   | Alat tersambung lagi dengan sendirinya setelah sambungannya terputus                                                                                                                                                                                                                 | Kestabilan jangka panjang                                                                              |
+
+Server juga menolak program yang tanda tangannya salah. Itu dicoba di server uji pada hari yang sama.
 
 ## Syarat sebelum alat dipasangi v2
 
 Firmware v2 **belum boleh dipasang di alat lapangan** sampai tiga syarat ini terpenuhi:
 
-1. **Pemeriksaan sertifikat TLS: sudah ada di kode, belum diuji di alat.** Uji meja harus
-   membuktikan koneksi ke alamat server sungguhan berhasil, server dengan sertifikat lain
-   ditolak, kiriman ditahan selama jam belum disetel, dan memori cukup (lihat bagian
-   pemeriksaan sertifikat).
-2. **Uji meja dengan alat sungguhan lulus** (sensor, Wi-Fi, listrik padam, LittleFS, TLS, dan
-   OTA: program bertanda tangan diterima, program tanpa tanda tangan atau dengan kunci lain
-   ditolak).
-3. **Interval tersimpan di daftar perangkat sudah 120 detik** untuk alat itu (lihat di bawah). Untuk
-   perangkat baru yang disetujui dengan firmware v2, dan untuk perangkat aktif yang pindah ke v2
-   lewat paket ganti firmware, server mengisinya otomatis.
+1. **Pemeriksaan sertifikat terbukti di alat.** Sambungan ke alamat server uji sudah berhasil. Yang masih harus dibuktikan di alat: server dengan sertifikat lain ditolak, kiriman ditahan selama jam belum disetel, dan memorinya cukup (lihat [sambungan aman](firmware-v2-connection.md)).
+2. **Uji meja dengan alat sungguhan lulus**: sensor, Wi-Fi, listrik padam, penyimpanan LittleFS, TLS, dan pembaruan program. Program bertanda tangan harus diterima; program tanpa tanda tangan atau dengan kunci lain harus ditolak.
+3. **Interval tersimpan di daftar perangkat sudah 120 detik** untuk alat itu (lihat di bawah). Untuk perangkat baru yang disetujui dengan firmware v2, dan untuk perangkat aktif yang pindah ke v2 lewat paket ganti firmware, server mengisinya otomatis.
 
-Dashboard menentukan status alat dari `expected_report_interval_sec` yang **tersimpan di daftar
-perangkat** (tabel `monitoring_devices`), bukan dari isi kiriman. Nilai itu diisi saat pengajuan
-perangkat disetujui, dari profil perangkat keras (20 detik). Aturan di
-`src/features/monitoring/domain/status.ts`: online sampai 2 × interval, terlambat sampai
-4 × interval, lalu offline.
+Dashboard menentukan status alat dari `expected_report_interval_sec` yang **tersimpan di daftar perangkat** (tabel `monitoring_devices`), bukan dari isi kiriman. Nilai itu diisi saat pengajuan perangkat disetujui: 120 detik dari templat firmware v2, atau 20 detik dari profil perangkat keras untuk v1. Aturannya ada di `src/features/monitoring/domain/status.ts`: online sampai 2 × interval, terlambat sampai 4 × interval, lalu offline.
 
 | Interval tersimpan   | Online      | Terlambat   | Offline     |
 | -------------------- | ----------- | ----------- | ----------- |
-| 20 detik (sekarang)  | ≤ 40 detik  | ≤ 80 detik  | > 80 detik  |
+| 20 detik (untuk v1)  | ≤ 40 detik  | ≤ 80 detik  | > 80 detik  |
 | 120 detik (untuk v2) | ≤ 240 detik | ≤ 480 detik | > 480 detik |
 
-Dengan nilai 20 detik, alat v2 yang sehat akan tampil offline di antara dua tanda hidup.
-Perangkat baru yang disetujui dengan firmware v2 langsung disimpan dengan 120 detik. Perangkat
-aktif yang pindah ke v2 mendapat 120 detik pada kiriman pertama firmware barunya (lihat aturan
-interval di atas).
+Dengan nilai 20 detik, alat v2 yang sehat akan tampil offline di antara dua tanda hidup. Perangkat baru yang disetujui dengan firmware v2 langsung disimpan dengan 120 detik. Perangkat aktif yang pindah ke v2 mendapat 120 detik pada kiriman pertama firmware barunya ([aturan interval](firmware-v2-packages.md#aturan-interval-lapor)).
 
 ## Batas yang diketahui
 
-- **OTA bertanda tangan belum diuji di alat.** Format tanda tangan dan aturan pemeriksaannya
-  dibuktikan di komputer dengan program ESP8266 hasil kompilasi, tetapi pemasangan sungguhan
-  lewat Wi-Fi baru dibuktikan di uji meja.
-- **Pemeriksaan sertifikat belum diuji di alat.** Semua bukti di atas berasal dari kompilasi, tes
-  di komputer, dan bukti cara kerja dengan Node.js.
-- **Pencabutan sertifikat tidak diperiksa.** Pustaka TLS di ESP8266 tidak mendukung daftar
-  pencabutan (CRL/OCSP). Sertifikat server yang dicabut tetapi belum kedaluwarsa masih diterima
-  sampai masa berlakunya habis.
-- **Jam dari NTP tidak terautentikasi.** Orang di jaringan lokasi bisa memberi jam palsu.
-  Akibatnya alat menolak mengirim, atau menerima sertifikat yang sudah kedaluwarsa. Sertifikat
-  itu tetap harus berujung di sertifikat akar yang dipercaya dan cocok dengan nama server.
-- **Tanya ukuran rekaman TLS butuh satu koneksi tambahan** ke setiap alamat server: sekali
-  setelah alat menyala, dan lagi setelah kiriman gagal.
-- **Dukungan rekaman kecil di Vercel hanya disimpulkan**, dari v1 yang sudah berjalan dengan
-  buffer 512 B. Uji meja harus memastikannya.
-- **Memori untuk server tanpa rekaman kecil ketat.** Koneksi seperti itu butuh sekitar 28 KB
-  memori bebas. Bila tidak cukup, kiriman ditahan, bukan alat berhenti. Angka sebenarnya harus
-  diukur di alat.
-- **Konfigurasi jarak jauh hanya tiga setelan.** Interval ukur, interval tanda hidup, dan ambang
-  perubahan bisa diubah dari jauh; alamat server, Wi-Fi, ID, dan kunci tetap lewat kabel serial
-  atau kompilasi ulang (lihat [Pemeliharaan jarak jauh](firmware-v2-maintenance.md#pemeliharaan-jarak-jauh)).
-- **Belum ada penyimpanan kiriman di berkas**, karena server belum menyimpan bacaan susulan dengan
-  benar (lihat [Kenapa belum ada antrean kiriman](firmware-v2-connection.md#kenapa-belum-ada-antrean-kiriman)). Selama
-  server mati, hanya kiriman BOOT atau CHANGE terakhir yang diingat (di RAM, dengan angka terbaru).
-  Tanda hidup yang terlewat tidak dikirim ulang, dan semuanya hilang bila listrik padam sebelum
-  terkirim.
-- **Batas 5 detik per langkah jaringan belum diukur di alat.** Bila jabat tangan TLS di ESP8266
-  ternyata lebih lama, kiriman https gagal terus sampai batasnya dinaikkan. Server yang butuh lebih
-  dari 5 detik untuk menjawab juga dianggap gagal.
-- **Cache DNS dianggap terisi.** Alat mencari alamat server sendiri (batas 2 detik) supaya pustaka
-  TLS tidak perlu menunggu DNS sampai 10 detik. Bila cache DNS alat kosong lagi di antara dua
-  langkah itu, satu percobaan bisa lebih lama dari angka terburuk di atas.
-- **Selama satu operasi jaringan, OTA, halaman lokal, dan serial menunggu** (paling lama 27 detik
-  pada server yang menahan setiap langkah, biasanya sekitar 2 detik).
-- **Pembaruan lewat internet belum diuji di alat.** Program bertanda tangan untuk satu alat bisa
-  dikirim dari jauh (lihat [Pemeliharaan jarak jauh](firmware-v2-maintenance.md#pemeliharaan-jarak-jauh)); program yang
-  rusak setelah terpasang hanya bisa dipulihkan lewat kabel USB.
-- Tegangan baterai tetap dikirim 3,70 V dan kecepatan suara tetap 29,1 µs per cm, sama dengan
-  v1.
-- RSSI dibaca sekali per kiriman dan dipakai untuk ketiga kolom RSSI. Di v1 nilainya dibaca tiga
-  kali, jadi bisa sedikit berbeda antarkolom.
+- **Pembaruan jarak jauh butuh banyak memori.** Bila server tidak mendukung rekaman TLS kecil, pengaturan bawaan membutuhkan 40.162 byte memori bebas. Menurut perhitungan, program ini menyisakan paling banyak sekitar 34.500 byte, jadi pembaruannya tidak muat. Alat di uji memakai potongan yang lebih kecil. Baca [Memori untuk pembaruan](firmware-v2-maintenance.md#memori-untuk-pembaruan) sebelum mengirim pembaruan.
+- **Alat tidak memeriksa semua hal sebelum memasang pembaruan.** Bila identitasnya tidak tersimpan, atau program barunya dikompilasi dengan Flash Size lain, alat kehilangan Wi-Fi dan kuncinya, dan harus dipulihkan lewat kabel USB. [Periksa dulu](firmware-v2-maintenance.md#periksa-sebelum-mengirim-pembaruan) sebelum mengirim pembaruan.
+- **Program yang rusak setelah terpasang** hanya bisa dipulihkan lewat kabel USB. ESP8266 tidak bisa kembali sendiri ke program lama.
+- **Pencabutan sertifikat tidak diperiksa.** Pustaka TLS di ESP8266 tidak mendukung daftar pencabutan (CRL/OCSP). Sertifikat server yang dicabut tetapi belum kedaluwarsa masih diterima sampai masa berlakunya habis.
+- **Jam dari NTP tidak terautentikasi.** Orang di jaringan lokasi bisa memberi jam palsu. Akibatnya alat menolak mengirim, atau menerima sertifikat yang sudah kedaluwarsa. Sertifikat itu tetap harus berujung di sertifikat akar yang dipercaya dan cocok dengan nama server.
+- **Tanya ukuran rekaman TLS butuh satu koneksi tambahan** ke setiap alamat server: sekali setelah alat menyala, dan lagi setelah kiriman gagal.
+- **Dukungan rekaman kecil di Vercel hanya disimpulkan**, dari v1 yang sudah berjalan di sana dengan buffer 512 byte. Uji di alat harus memastikannya.
+- **Memori untuk server tanpa rekaman kecil ketat.** Satu kiriman bacaan ke server seperti itu butuh sekitar 28 KB memori bebas. Bila tidak cukup, kiriman ditahan, dan alat tidak berhenti. Angka sebenarnya harus diukur di alat.
+- **Hanya tiga setelan yang bisa diubah dari jauh**: interval ukur, interval tanda hidup, dan ambang perubahan. Alamat server, Wi-Fi, ID, dan kunci tetap lewat kabel serial atau kompilasi ulang ([pemeliharaan jarak jauh](firmware-v2-maintenance.md)).
+- **Kiriman yang gagal tidak disimpan di berkas**, karena server belum menyimpan bacaan susulan dengan benar ([kenapa belum ada antrean kiriman](firmware-v2-connection.md#kenapa-belum-ada-antrean-kiriman)). Selama server mati, hanya kiriman BOOT atau CHANGE terakhir yang diingat (di RAM, dengan angka terbaru). Tanda hidup yang terlewat tidak dikirim ulang, dan semuanya hilang bila listrik padam sebelum terkirim.
+- **Batas 5 detik per langkah jaringan belum diukur di alat.** Bila jabat tangan TLS di ESP8266 ternyata lebih lama, kiriman https gagal terus sampai batasnya dinaikkan. Server yang butuh lebih dari 5 detik untuk menjawab juga dianggap gagal.
+- **Cache DNS dianggap terisi.** Alat mencari alamat server sendiri (batas 2 detik) supaya pustaka TLS tidak perlu menunggu DNS sampai 10 detik. Bila cache DNS alat kosong lagi di antara dua langkah itu, satu percobaan bisa lebih lama dari [angka terburuknya](firmware-v2-connection.md#saat-jaringan-bermasalah).
+- **Selama satu operasi jaringan, pembaruan lewat Wi-Fi lokasi, halaman lokal, dan perintah serial menunggu** (paling lama 27 detik pada server yang menahan setiap langkah, biasanya sekitar 2 detik).
+- Tegangan baterai tetap dikirim 3,70 V dan kecepatan suara tetap 29,1 µs per cm, sama dengan v1.
+- RSSI dibaca sekali per kiriman dan dipakai untuk ketiga kolom RSSI. Di v1 nilainya dibaca tiga kali, jadi bisa sedikit berbeda antarkolom.

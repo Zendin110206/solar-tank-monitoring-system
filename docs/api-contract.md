@@ -428,7 +428,7 @@ Example:
 
 ## Device maintenance
 
-These addresses are on `dev` and only for firmware v2. They need MySQL; with the storage in memory they answer HTTP `503`. On 22 December 2026 one real ESP8266 used all of them with a test server: it took over new settings, and it downloaded and installed one program update. [Firmware v2](firmware-v2.md) (in Indonesian) describes the whole flow.
+These addresses are on `dev` and only for firmware v2. They need MySQL; with the storage in memory they answer HTTP `503`. On 22 December 2026 one real ESP8266 used all of them with a test server: it took over new settings, and it downloaded and installed one program update. [Firmware v2](firmware-v2.md) describes the whole flow.
 
 Both device addresses use the same headers as `/api/ingest`: `X-Device-Id` and `X-Api-Key` (or `X-Device-Key`).
 

@@ -237,7 +237,7 @@ Sudah tetap (keadaan per 22 Desember 2026):
 
 Belum final:
 
-- satu jeda kirim yang seragam. Perangkat terpasang mengirim kira-kira setiap 20 detik. Firmware v2 mengukur setiap 20 detik, tetapi hanya mengirim saat ada yang berubah dan selebihnya setiap 2 menit ([firmware v2](../firmware-v2.md));
+- satu jeda kirim yang seragam. Perangkat terpasang mengirim kira-kira setiap 20 detik. Firmware v2 mengukur setiap 20 detik, tetapi hanya mengirim saat ada yang berubah dan selebihnya setiap 2 menit ([firmware v2](firmware-v2.md));
 - cara mengalibrasi sensor, dan posisinya di setiap lokasi;
 - cara mengganti kunci perangkat yang masih memakai firmware v1, saat perangkatnya ditukar atau kuncinya bocor.
 
@@ -245,7 +245,7 @@ Belum final:
 
 Jangan pernah menaruh kunci produksi di kode.
 
-Sejak 21 Desember 2026 (di `dev`), perangkat aktif bisa sementara punya dua kunci yang berlaku: kunci yang sekarang, dan kunci baru dari ganti firmware yang disiapkan dan paketnya sudah diunduh. Sesudah kiriman pertama dengan kunci baru tersimpan, kunci baru menggantikan yang lama, dan yang lama ditolak dengan HTTP `401`. Alamat, header, isi, kode status, dan jawaban `/api/ingest` tidak berubah. Rinciannya ada di [firmware v2](../firmware-v2.md#aturan-kunci-perangkat).
+Sejak 21 Desember 2026 (di `dev`), perangkat aktif bisa sementara punya dua kunci yang berlaku: kunci yang sekarang, dan kunci baru dari ganti firmware yang disiapkan dan paketnya sudah diunduh. Sesudah kiriman pertama dengan kunci baru tersimpan, kunci baru menggantikan yang lama, dan yang lama ditolak dengan HTTP `401`. Alamat, header, isi, kode status, dan jawaban `/api/ingest` tidak berubah. Rinciannya ada di [firmware v2](firmware-v2-packages.md#aturan-kunci-perangkat).
 
 Yang sudah berjalan: hash kunci per perangkat di database, HTTPS, dan batas jumlah kiriman.
 

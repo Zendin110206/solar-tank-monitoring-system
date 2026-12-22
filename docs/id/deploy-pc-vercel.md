@@ -70,7 +70,7 @@ Buka `http://localhost:3000`. Penyimpanan di memori hanya untuk latihan dengan d
 
 6. Arahkan tunnel HTTPS (program yang memberi PC alamat di internet) ke `http://127.0.0.1:3001`. Port MySQL tidak pernah perlu dibuka ke internet. Tanpa nama domain sendiri, tunnel dengan alamat HTTPS sudah cukup untuk pilot; periksa seberapa andal dan apa batasannya sebelum dipakai sehari-hari. Jangan menaruh alamat tunnel sementara, yang sering berubah, di perangkat.
 
-Uji tunnelnya dengan perangkat sungguhan sebelum diandalkan. Firmware v1 hanya punya memori 512 byte untuk setiap potongan data terenkripsi. Bila tunnel mengirim potongan yang lebih besar, perangkat tidak bisa tersambung. [Firmware v2](../firmware-v2.md) bertanya dulu ke server dan bisa memakai memori lebih banyak.
+Uji tunnelnya dengan perangkat sungguhan sebelum diandalkan. Firmware v1 hanya punya memori 512 byte untuk setiap potongan data terenkripsi. Bila tunnel mengirim potongan yang lebih besar, perangkat tidak bisa tersambung. [Firmware v2](firmware-v2.md) bertanya dulu ke server dan bisa memakai memori lebih banyak.
 
 Pengaturan backend yang membedakan kedua alamat:
 

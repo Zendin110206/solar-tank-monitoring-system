@@ -1,5 +1,11 @@
 # Firmware v2: sambungan aman dan masalah jaringan
 
+[English](../firmware-v2-connection.md) | **Bahasa Indonesia**
+
+> **Dicocokkan dengan kode firmware v2 (versi program 2.2.0, branch `dev`) pada 22 Desember 2026.** [Firmware v2](firmware-v2.md) adalah halaman utamanya. Di sana juga tertulis apa yang sudah terbukti di alat sungguhan.
+
+Halaman ini menjelaskan bagaimana alat memastikan bahwa ia berbicara dengan server FTM yang sebenarnya, berapa memori yang dibutuhkan, dan apa yang dilakukannya saat jaringan bermasalah.
+
 ## Pemeriksaan sertifikat server (TLS)
 
 TLS adalah lapisan yang mengenkripsi kiriman `https://`. Enkripsi saja belum cukup: alat juga
@@ -52,7 +58,7 @@ Wi-Fi tersambung.
   dan kiriman BOOT atau CHANGE yang tertunda tetap menunggu. Serial mencetak
   `Kirim ditahan: jam alat belum disetel lewat NTP ...`.
 - Begitu jam benar, kiriman yang tertunda dikirim dengan angka terbaru. Lihat keadaan (h) di
-  tabel simulasi.
+  [tabel simulasi](firmware-v2-tests.md).
 
 ### Ukuran buffer TLS dan memori
 
@@ -114,10 +120,7 @@ akar (sekitar 3,5 KB). Memori bebas yang sebenarnya hanya bisa diukur di alat: l
 
 ## Saat jaringan bermasalah
 
-Sebelumnya satu kiriman bisa menahan alat cukup lama: Wi-Fi ditunggu sampai 15 detik, lalu
-ada tiga percobaan beruntun dengan jeda 1,2, 2,4, dan 3,6 detik, dan setiap langkah HTTP/TLS
-boleh menunggu 15 detik. Saat server mati, satu siklus bisa memakan lebih dari satu menit,
-sehingga beberapa jadwal ukur 20 detik terlewat. Sekarang aturannya:
+Di v1, dan di v2 yang pertama, satu kiriman bisa menahan alat cukup lama: Wi-Fi ditunggu sampai 15 detik, lalu ada tiga percobaan beruntun dengan jeda 1,2, 2,4, dan 3,6 detik, dan setiap langkah HTTP/TLS boleh menunggu 15 detik. Saat server mati, satu siklus bisa memakan lebih dari satu menit, sehingga beberapa jadwal ukur 20 detik terlewat. Sejak 20 Desember 2026 aturan v2 adalah:
 
 1. **Jadwal ukur tetap.** Pengukuran dilakukan pada 0, 20, 40, 60 detik, dan seterusnya sejak
    pengukuran pertama. Pengukuran yang sempat terlambat tidak menggeser jadwal berikutnya.
@@ -148,7 +151,7 @@ sehingga beberapa jadwal ukur 20 detik terlewat. Sekarang aturannya:
 | Membaca isi jawaban                           | 5 s                     | sama                                                       |
 | Tanya ukuran rekaman TLS                      | 5 s sambung + 5 s jawab | batas tetap fungsi bawaan core ESP8266 3.1.2               |
 | Sambung ulang Wi-Fi                           | tidak ditunggu          | `SOLARTANK_WIFI_RETRY_INTERVAL_MS`                         |
-| Menyala (Wi-Fi dan NTP, sebelum ukur pertama) | 15 s + 5 s              | sama dengan sebelumnya                                     |
+| Menyala (Wi-Fi dan NTP, sebelum ukur pertama) | 15 s + 5 s              | batas tetap di program                                     |
 
 Dengan nilai bawaan:
 
@@ -201,6 +204,6 @@ Yang tetap ada: kiriman BOOT atau CHANGE yang tertunda disimpan di RAM dan dikir
 **terbaru**, bukan angka lama. Bacaan di antara itu tidak dikirim ulang, dan semuanya hilang bila
 listrik padam sebelum terkirim.
 
-Antrean baru masuk akal setelah kontrak perangkat v2 ada, misalnya: ringkasan 5 menit memakai
+Antrean baru masuk akal setelah kontrak perangkat v2 ada ([ADR 0006](decisions/0006-kontrak-perangkat-berversi.md)), misalnya: ringkasan 5 menit memakai
 waktu ukur bila waktunya dari alat, snapshot terbaru dibandingkan dengan waktu ukur, kiriman
 susulan diberi tanda, dan umur susulan dibatasi di bawah 24 jam.

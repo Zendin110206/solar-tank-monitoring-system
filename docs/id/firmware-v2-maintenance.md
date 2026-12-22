@@ -254,6 +254,39 @@ Unduhan yang terputus karena listrik padam dilaporkan sebagai `restart`.
 **Server** membatasi 3 percobaan per pembaruan, dengan jeda 1 jam × jumlah percobaan. Jadi tidak
 pernah ada pembaruan yang diulang tanpa akhir.
 
+### Memori untuk pembaruan
+
+Pembaruan butuh lebih banyak memori bebas daripada kiriman bacaan, karena potongan program dan buffer pemasangnya harus muat bersamaan dengan koneksi TLS. Bila server tidak mendukung rekaman TLS kecil (biasa di belakang tunnel HTTPS), hitungannya:
+
+| Yang harus muat bersamaan           | Pengaturan bawaan |
+| ----------------------------------- | ----------------: |
+| Satu koneksi TLS dengan cadangannya |          27.874 B |
+| Satu potongan program               |           8.192 B |
+| Buffer pemasang program (Updater)   |           4.096 B |
+| **Jumlah**                          |      **40.162 B** |
+
+Menurut perhitungan, program 2.2.0 menyisakan paling banyak sekitar 34.500 B sebelum Wi-Fi menyala. Jadi dengan pengaturan bawaan pembaruannya **tidak muat** pada server seperti itu. Angka ini dihitung dari ukuran program, belum diukur di alat.
+
+Satu kesalahan di program membuatnya lebih sulit terlihat. Pemeriksaan memori sebelum unduhan selalu menghitung dengan buffer kecil (`startDownload()` di `remote_maintenance.ino`), jadi unduhannya bisa dimulai walaupun tidak muat. Potongan dan kiriman bacaan lalu ditahan, sampai unduhannya dibatalkan setelah 5 kali gagal (`download`).
+
+Sampai itu diperbaiki, nilai yang lebih kecil bisa diisi di `device_config.h` sebelum alat dipasang lewat kabel USB:
+
+```cpp
+#define SOLARTANK_TLS_FULL_RECEIVE_BUFFER 6144
+#define SOLARTANK_UPDATE_CHUNK_BYTES 4096
+```
+
+Dengan nilai ini satu kiriman butuh 17.634 B dan satu pembaruan 25.826 B. Buffer terima yang lebih kecil hanya berfungsi bila rekaman terbesar dari server muat di dalamnya, jadi periksa dulu servernya. Image pembaruan harus dibuat dari folder dengan nilai yang sama. Pada 22 Desember 2026 satu pembaruan dengan potongan 4.096 B berhasil di satu alat.
+
+### Periksa sebelum mengirim pembaruan
+
+Alat memeriksa tanda tangan, target, papan, ruang flash, dan memori. Dua hal **tidak** diperiksanya. Bila salah satunya salah, alat kehilangan Wi-Fi dan kuncinya sesudah pembaruan, dan hanya bisa dipulihkan lewat kabel USB. Karena itu pastikan sendiri:
+
+1. **Identitas alat sungguh tersimpan.** Image pembaruan tidak membawa Wi-Fi dan kunci. Saat alat dipasang lewat kabel USB, Serial Monitor tidak boleh menulis `PERINGATAN: identitas gagal disimpan ...`. Lalu kirim satu setelan jarak jauh, dan tunggu sampai statusnya **Terpasang (dilaporkan alat)**. Itu membuktikan bahwa penyimpanan di alat bekerja.
+2. **Flash Size sama.** Program baru harus dikompilasi dengan Flash Size yang sama dengan program yang terpasang (bawaannya 4 MB dengan 2 MB untuk penyimpanan). Dengan ukuran lain, program baru mencari penyimpanan di tempat lain dan memformatnya.
+
+Selama mengunduh, alat tidak check-in. Setelan baru yang disimpan pada saat itu baru diambil sesudah unduhannya selesai atau dibatalkan.
+
 ### Untuk admin: halaman pengajuan perangkat
 
 Buka **Admin → Pengajuan perangkat**, lalu **Tinjau** pada perangkat berstatus **Perangkat aktif**.
