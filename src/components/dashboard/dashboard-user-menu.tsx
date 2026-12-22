@@ -6,6 +6,7 @@ import { ChevronDown, KeyRound, LogOut, UserRound } from "lucide-react";
 import { useId, useState } from "react";
 
 import type { AuthSafeUser } from "@/features/auth/types/auth";
+import { forgetHelpdesk } from "@/features/helpdesk/components/helpdesk-events";
 import { DASHBOARD_SHELL_CONTENT } from "./dashboard-shell-content";
 import { useDashboardPopover } from "./use-dashboard-popover";
 
@@ -69,6 +70,7 @@ export function DashboardUserMenu({ user }: DashboardUserMenuProps) {
       return;
     }
 
+    forgetHelpdesk();
     router.replace("/login");
     router.refresh();
   }

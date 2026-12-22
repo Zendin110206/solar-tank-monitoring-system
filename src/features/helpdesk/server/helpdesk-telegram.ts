@@ -146,7 +146,7 @@ export async function handleTelegramHelpdeskCommand(
       sessionId: session.id,
     });
     await addHelpdeskMessage({
-      body: "Sesi helpdesk ditutup oleh admin.",
+      body: "Obrolan ditutup oleh admin.",
       senderLabel: "FTM",
       senderType: "system",
       sessionId: session.id,

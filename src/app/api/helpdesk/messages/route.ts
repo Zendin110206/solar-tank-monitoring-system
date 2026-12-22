@@ -4,7 +4,7 @@ import { getRequestSessionUser } from "@/features/auth/server/auth-session";
 import { checkRateLimit } from "@/features/auth/server/rate-limit";
 import {
   addUserHelpdeskMessage,
-  getOrCreateHelpdeskSession,
+  getHelpdeskSession,
   normalizeHelpdeskMessage,
 } from "@/features/helpdesk/server/helpdesk-service";
 import { notifyAdminsHelpdeskMessageCreated } from "@/features/helpdesk/server/helpdesk-notifications";
@@ -28,13 +28,14 @@ export async function GET(request: NextRequest) {
       return jsonError("Token sesi helpdesk tidak tersedia.", 400);
     }
 
-    const bundle = await getOrCreateHelpdeskSession({
-      pagePath: searchParams.get("pagePath"),
+    const bundle = await getHelpdeskSession({
       sessionToken,
       user: await getRequestSessionUser(request),
     });
 
-    return jsonOk(bundle);
+    return bundle
+      ? jsonOk(bundle)
+      : jsonError("Obrolan bantuan tidak ditemukan.", 404);
   } catch (error) {
     return jsonError(
       getSafeErrorMessage(error, {
