@@ -1,5 +1,9 @@
 # ADR 0006 — Kontrak perangkat berversi: v1 dibekukan, v2 ditambahkan
 
+[English](../../decisions/0006-versioned-device-contract.md) | **Bahasa Indonesia**
+
+> Jangan tertukar antara **kontrak v2** di usulan ini dan **firmware v2**. Baca [pembaruan 22 Desember 2026](#pembaruan-22-desember-2026) di bagian akhir.
+
 - **Status:** Diusulkan — belum disetujui
 - **Tanggal:** 2026-10-25 (diusulkan)
 - **Pemilik keputusan:** pemelihara repositori bersama pemilik layanan
@@ -40,3 +44,12 @@ Kontrak v1 (path, header, isi kiriman, kode status, isi balasan, dan paket firmw
 ## Cara meninjau ulang
 
 Setiap kali format kiriman perlu berubah.
+
+## Pembaruan 22 Desember 2026
+
+Usulan di atas tidak diubah dan belum disetujui. Yang sekarang berbeda:
+
+- Kontrak v1 dibekukan dan dilindungi tes.
+- **Firmware v2** sudah ada di branch `dev`, tetapi tetap mengirim bacaannya dalam format **kontrak v1**. Kontrak v2 dari usulan ini belum ada: tidak ada `schema_version`, tidak ada `seq`, dan tidak ada kiriman berisi beberapa bacaan.
+- Pengaturan tidak datang lewat balasan `/api/ingest`. Firmware v2 menanyakannya di alamat tersendiri, `/api/device-maintenance/check-in` ([kontrak API](../api-contract.md#pemeliharaan-perangkat)).
+- Server masih memakai volume dari perangkat bila perangkat mengirimnya dan pengaturan tangkinya cocok dengan registry.

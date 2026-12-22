@@ -309,7 +309,7 @@ Lepaskan satu baris bila `pnpm audit` tetap bersih tanpa baris itu.
 
 FTM punya satu basis kode yang dibagi per modul di `src/features/`. Basis kode itu berjalan sebagai
 dua program Next.js: backend API di folder utama, dan aplikasi web di `apps/web`. Alasannya ada di
-[arsitektur](architecture.md) dan [ADR 0002](../decisions/0002-satu-repositori-modular-monolith.md).
+[arsitektur](architecture.md) dan [ADR 0002](decisions/0002-satu-repositori-modular-monolith.md).
 
 - Halaman ada di `apps/web/src/app`. Halaman membaca dan mengubah data lewat adaptor di
   `apps/web/src/backend`, yang memanggil backend lewat HTTP. ESLint menolak impor kode backend di
@@ -351,9 +351,10 @@ dua program Next.js: backend API di folder utama, dan aplikasi web di `apps/web`
   dan peringatannya sama. Kalimatnya boleh berbeda, asal wajar menurut bahasanya
   masing-masing.
 - Versi Inggris memakai nama berkas yang sudah ada, misalnya `docs/architecture.md`. Versi
-  Indonesia ada di `docs/id/` dengan nama yang sama. Dua halaman berbeda: versi
-  Indonesia README adalah `README.id.md`, dan versi Indonesia `docs/how-ftm-works.md` adalah
-  `docs/id/cara-kerja-ftm.md`. Baris pertama di bawah judul menautkan keduanya.
+  Indonesia ada di `docs/id/` dengan nama yang sama. Beberapa nama berbeda:
+  versi Indonesia README adalah `README.id.md`, versi Indonesia `docs/how-ftm-works.md` adalah
+  `docs/id/cara-kerja-ftm.md`, dan catatan keputusan memakai nomor yang sama dengan nama dalam
+  bahasa halamannya. Baris pertama di bawah judul menautkan keduanya.
 - Per 22 Desember 2026 pemindahannya masih berjalan. Dokumen yang belum punya versi Inggris
   tetap berbahasa Indonesia di tempatnya sekarang.
 - Kalimatnya pendek dan mudah; istilah teknis dijelaskan di tempatnya.

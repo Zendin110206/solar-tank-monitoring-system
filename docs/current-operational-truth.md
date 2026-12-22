@@ -21,7 +21,7 @@
 | Access for each site         | None. Every active account sees all sites                                                                                                                                                                                                                                                                                                                                                                   | Code on 22 December 2026               |
 | Known vulnerabilities        | `pnpm audit` finds none in the dependencies on `dev`. This check only knows problems that are already on its public list. The pilot only gets a security update when a new version is installed there                                                                                                                                                                                                       | `pnpm audit` on 22 December 2026       |
 
-The reasons behind the direction of the project are in the [decision records](decisions/README.md) (in Indonesian). The [README](../README.md#why-ftm-exists) says where the pilot runs and why FTM exists.
+The reasons behind the direction of the project are in the [decision records](decisions/README.md). The [README](../README.md#why-ftm-exists) says where the pilot runs and why FTM exists.
 
 ## What FTM can do
 

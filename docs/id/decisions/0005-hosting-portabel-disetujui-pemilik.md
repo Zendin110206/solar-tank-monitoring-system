@@ -1,5 +1,9 @@
 # ADR 0005 — Aplikasi portabel dan hosting yang disetujui pemilik layanan
 
+[English](../../decisions/0005-portable-hosting-approved-by-owner.md) | **Bahasa Indonesia**
+
+> Keadaannya sudah berubah sejak usulan ini. Baca [pembaruan 22 Desember 2026](#pembaruan-22-desember-2026) di bagian akhir.
+
 - **Status:** Diusulkan — belum disetujui
 - **Tanggal:** 2026-10-25 (diusulkan)
 - **Pemilik keputusan:** pemelihara repositori bersama pemilik layanan
@@ -41,3 +45,11 @@ Aplikasi dibuat portabel: bisa dijalankan sebagai kontainer Docker di host yang 
 ## Cara meninjau ulang
 
 Bila pemilik layanan menyediakan platform terkelola.
+
+## Pembaruan 22 Desember 2026
+
+Usulan di atas tidak diubah dan belum disetujui. Yang sekarang berbeda:
+
+- Sejak 19 Desember 2026 database dan backend pilot berjalan di server yang dikelola sendiri di lokasi. Aplikasi webnya berjalan di Vercel, sebuah layanan hosting awan.
+- Penyambungan perangkat terpasang ke server baru belum selesai, karena alamat lama tertanam di firmware-nya.
+- Repositori belum punya image kontainer untuk FTM. Satu-satunya berkas Docker menyalakan database lokal dan penangkap email untuk pengembangan.

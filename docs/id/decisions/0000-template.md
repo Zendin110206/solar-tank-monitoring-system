@@ -1,5 +1,7 @@
 # ADR NNNN — Judul keputusan
 
+[English](../../decisions/0000-template.md) | **Bahasa Indonesia**
+
 - **Status:** Diusulkan / Diterima / Ditolak / Digantikan oleh ADR NNNN
 - **Tanggal:** YYYY-MM-DD
 - **Pemilik keputusan:** peran atau tim yang bertanggung jawab

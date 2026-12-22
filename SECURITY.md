@@ -81,4 +81,4 @@ This summary leaves out technical details that could be misused. State on 22 Dec
 - Firmware v1, which the installed devices use, does not check the certificate of the server and cannot be updated over the internet. Firmware v2 closes both gaps, but it is not on the installed devices yet.
 - The security headers for browsers are not complete.
 
-The direction of the improvements is in the [decision records](docs/decisions/README.md) (in Indonesian).
+The direction of the improvements is in the [decision records](docs/decisions/README.md).

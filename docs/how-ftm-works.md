@@ -4,7 +4,7 @@
 
 Status: **current**, compared with the code on the branch `dev` on 22 December 2026.
 
-This page is for readers who do not write code: managers, reviewers, and new members of the team. It explains what FTM does, which parts it has, and which safety rails keep the code in order. The technical details are in [architecture](architecture.md) and in the [decision records](decisions/README.md) (in Indonesian).
+This page is for readers who do not write code: managers, reviewers, and new members of the team. It explains what FTM does, which parts it has, and which safety rails keep the code in order. The technical details are in [architecture](architecture.md) and in the [decision records](decisions/README.md).
 
 ## FTM in one paragraph
 
@@ -77,7 +77,7 @@ flowchart TB
 | `auth`       | Accounts, signing in, one-time codes for admins, sessions, the security log, Telegram                          |
 | `helpdesk`   | The help button on the website, and passing messages on to the admins on Telegram                              |
 
-This division is laid down in [ADR 0011](decisions/0011-struktur-modul-dan-aturan-lapisan.md) (in Indonesian).
+This division is laid down in [ADR 0011](decisions/0011-module-structure-and-layer-rules.md).
 
 ### Example: a new device is installed
 

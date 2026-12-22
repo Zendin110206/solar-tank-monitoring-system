@@ -2,7 +2,7 @@
 
 **English** | [Bahasa Indonesia](id/system-boundaries.md)
 
-> **Compared with the code on the branch `dev` on 22 December 2026.** The direction of the work is in the [decision records](decisions/README.md) (in Indonesian).
+> **Compared with the code on the branch `dev` on 22 December 2026.** The direction of the work is in the [decision records](decisions/README.md).
 
 This page says what belongs in this repository, what does not, and which statements about FTM are allowed.
 

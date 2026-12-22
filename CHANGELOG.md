@@ -69,6 +69,11 @@ dirilis ke `main`.
 
 ### Diubah
 
+- Semua catatan keputusan arsitektur (ADR) kini tersedia lengkap dalam bahasa Inggris (`docs/decisions/`) dan Indonesia
+  (`docs/id/decisions/`). Keputusan, tanggal, dan alasannya tidak diubah. Catatan yang keadaannya sudah berubah mendapat
+  pembaruan bertanggal 22 Desember 2026, misalnya tentang dua program, server pilot, dan beda "kontrak v2" dengan
+  "firmware v2".
+
 - Halaman kondisi operasional ditulis ulang dalam bahasa Inggris dan Indonesia dengan keadaan 22 Desember 2026: pilot berjalan
   di server yang dikelola sendiri sejak 19 Desember, rilis terbaru 0.4.0, dan setiap fakta punya tanggal. Snapshot Juli 2026
   tetap ada sebagai riwayat.

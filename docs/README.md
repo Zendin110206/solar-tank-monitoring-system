@@ -46,16 +46,16 @@ Technical words such as API, branch, and firmware are explained in [how FTM work
 
 ## Technical reference
 
-| Document                                          | About                                                                                      | Status  | Checked     |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------- | ----------- |
-| [architecture.md](architecture.md)                | The two programs, modules, layers, flow of the data, known deviations                      | Current | 22 Dec 2026 |
-| [api-contract.md](api-contract.md)                | API addresses, their data and errors, and the request limits, including device contract v1 | Current | 22 Dec 2026 |
-| [device-ingestion.md](device-ingestion.md)        | How readings arrive, are checked, and are stored; simulator and test script                | Current | 22 Dec 2026 |
-| [firmware-v2.md](firmware-v2.md) (in Indonesian)  | Firmware v2: sending rules, packages, tests, limits                                        | Current | 22 Dec 2026 |
-| [data-model.md](data-model.md)                    | All 26 tables, the important fields, and what an admin can delete                          | Current | 22 Dec 2026 |
-| [domain-model.md](domain-model.md)                | Formulas for volume and remaining hours, the limits of each status, tidying up messages    | Current | 22 Dec 2026 |
-| [system-boundaries.md](system-boundaries.md)      | What belongs in this repository and what does not                                          | Current | 22 Dec 2026 |
-| [decisions/](decisions/README.md) (in Indonesian) | Architecture decision records (ADR)                                                        | Current | 31 Oct 2026 |
+| Document                                         | About                                                                                      | Status  | Checked     |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------ | ------- | ----------- |
+| [architecture.md](architecture.md)               | The two programs, modules, layers, flow of the data, known deviations                      | Current | 22 Dec 2026 |
+| [api-contract.md](api-contract.md)               | API addresses, their data and errors, and the request limits, including device contract v1 | Current | 22 Dec 2026 |
+| [device-ingestion.md](device-ingestion.md)       | How readings arrive, are checked, and are stored; simulator and test script                | Current | 22 Dec 2026 |
+| [firmware-v2.md](firmware-v2.md) (in Indonesian) | Firmware v2: sending rules, packages, tests, limits                                        | Current | 22 Dec 2026 |
+| [data-model.md](data-model.md)                   | All 26 tables, the important fields, and what an admin can delete                          | Current | 22 Dec 2026 |
+| [domain-model.md](domain-model.md)               | Formulas for volume and remaining hours, the limits of each status, tidying up messages    | Current | 22 Dec 2026 |
+| [system-boundaries.md](system-boundaries.md)     | What belongs in this repository and what does not                                          | Current | 22 Dec 2026 |
+| [decisions/](decisions/README.md)                | Architecture decision records (ADR): why the big choices were made                         | Current | 22 Dec 2026 |
 
 ## For the people who run FTM
 

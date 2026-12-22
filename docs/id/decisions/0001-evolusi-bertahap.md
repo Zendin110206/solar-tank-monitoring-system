@@ -1,5 +1,7 @@
 # ADR 0001 — Evolusi bertahap, bukan membangun ulang dari nol
 
+[English](../../decisions/0001-gradual-evolution.md) | **Bahasa Indonesia**
+
 - **Status:** Diterima
 - **Tanggal:** 2026-10-25 (diterima)
 - **Pemilik keputusan:** pemelihara repositori bersama pemilik layanan

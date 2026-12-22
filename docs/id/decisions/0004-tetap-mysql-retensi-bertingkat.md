@@ -1,5 +1,9 @@
 # ADR 0004 — Tetap MySQL dengan retensi data bertingkat
 
+[English](../../decisions/0004-keep-mysql-tiered-retention.md) | **Bahasa Indonesia**
+
+> Keadaannya sudah berubah sejak usulan ini. Baca [pembaruan 22 Desember 2026](#pembaruan-22-desember-2026) di bagian akhir.
+
 - **Status:** Diusulkan — belum disetujui
 - **Tanggal:** 2026-10-25 (diusulkan)
 - **Pemilik keputusan:** pemelihara repositori bersama pemilik layanan
@@ -47,3 +51,10 @@ Tetap MySQL. Usulan retensi (berapa lama data disimpan): ringkasan 5 menit disim
 ## Cara meninjau ulang
 
 Bila riwayat melebihi puluhan juta baris atau kueri tetap lambat setelah indeks dan agregasi.
+
+## Pembaruan 22 Desember 2026
+
+Usulan di atas tidak diubah dan belum disetujui. Yang sekarang berbeda:
+
+- Sejak 19 Desember 2026 database pilot berjalan di server yang dikelola sendiri di lokasi. Database awan terkelola dengan batas 1 GB sudah dihentikan.
+- Databasenya tetap MySQL, dan riwayat 5 menit tetap tumbuh tanpa batas waktu. Ringkasan 1 jam, arsip, dan pekerja terjadwal belum ada.

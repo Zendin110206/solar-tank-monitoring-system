@@ -21,7 +21,7 @@
 | Akses per lokasi              | Tidak ada. Setiap akun aktif melihat semua lokasi                                                                                                                                                                                                                                                                                                                                                                             | Kode pada 22 Desember 2026             |
 | Kerentanan yang diketahui     | `pnpm audit` tidak menemukannya pada dependensi di `dev`. Pemeriksaan ini hanya mengenal masalah yang sudah ada di daftar publiknya. Pilot baru mendapat pembaruan keamanan bila versi baru dipasang di sana                                                                                                                                                                                                                  | `pnpm audit` pada 22 Desember 2026     |
 
-Alasan di balik arah proyek ada di [catatan keputusan](../decisions/README.md). [README](../../README.id.md#kenapa-ftm-dibuat) menyebut di mana pilotnya berjalan dan kenapa FTM dibuat.
+Alasan di balik arah proyek ada di [catatan keputusan](decisions/README.md). [README](../../README.id.md#kenapa-ftm-dibuat) menyebut di mana pilotnya berjalan dan kenapa FTM dibuat.
 
 ## Yang bisa dilakukan FTM
 

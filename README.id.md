@@ -71,7 +71,7 @@ Keadaan per 22 Desember 2026:
 | Rilis terbaru         | 0.4.0, di branch `main`. Hanya rilis yang sudah disetujui yang masuk ke sana.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Belum dirilis         | Di branch `dev`: pemisahan menjadi aplikasi web dan backend API, serta firmware v2 dengan pengaturan jarak jauh dan pembaruan jarak jauh. Pada 22 Desember 2026 ESP8266 sungguhan pertama dengan firmware v2 tersambung ke server uji. Bacaannya diterima, alat itu memakai pengaturan baru yang dikirim lewat internet, dan memasang satu pembaruan program bertanda tangan dengan cara yang sama. Pembaruan itu butuh lebih dari tiga jam, karena sambungannya lama terdiam. Yang belum terbukti di alat sungguhan: pemakaian memori, pembaruan lewat sambungan yang lemah, dan kestabilan jangka panjang. |
 
-[Kondisi operasional](docs/id/current-operational-truth.md) memuat rincian lebih banyak, dengan tanggal setiap faktanya. Alasan di balik pilihan-pilihan besar ada di [catatan keputusan](docs/decisions/README.md).
+[Kondisi operasional](docs/id/current-operational-truth.md) memuat rincian lebih banyak, dengan tanggal setiap faktanya. Alasan di balik pilihan-pilihan besar ada di [catatan keputusan](docs/id/decisions/README.md).
 
 ## Yang dibutuhkan
 
@@ -327,13 +327,13 @@ Dokumentasi sedang dipindahkan ke bahasa Inggris, dengan versi Indonesia yang le
 - [Arsitektur](docs/id/architecture.md), dan [batas sistem](docs/id/system-boundaries.md)
 - [Kontrak API](docs/id/api-contract.md), dan [cara bacaan masuk](docs/id/device-ingestion.md)
 - [Model data](docs/id/data-model.md), serta [model domain dan perhitungan](docs/id/domain-model.md)
+- [Catatan keputusan](docs/id/decisions/README.md): alasan di balik pilihan-pilihan besar
 - Untuk yang mengoperasikan FTM: [memasang FTM di server](docs/id/deployment.md), [Vercel dan PC sendiri](docs/id/deploy-pc-vercel.md), dan [backup database](docs/id/database-backup.md)
 - Untuk kontributor: [CONTRIBUTING](docs/id/CONTRIBUTING.md), [SUPPORT](docs/id/SUPPORT.md), [SECURITY](docs/id/SECURITY.md), [kode etik](docs/id/CODE_OF_CONDUCT.md), dan aturan teknis singkat ([AGENTS.md](docs/id/AGENTS.md))
 
 Dokumen berikut masih berbahasa Indonesia saja:
 
 - [Firmware v2](docs/firmware-v2.md)
-- [Catatan keputusan](docs/decisions/README.md)
 - [CHANGELOG](CHANGELOG.md), dan catatan yang lebih lama di bagian [Riwayat](docs/id/README.md#riwayat) pada indeks
 - [Panduan pengguna (PDF)](docs/panduan-user-manual-ftm.pdf), yang tetap berbahasa Indonesia saja
 

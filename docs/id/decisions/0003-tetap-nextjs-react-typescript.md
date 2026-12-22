@@ -1,5 +1,7 @@
 # ADR 0003 — Tetap memakai Next.js, React, dan TypeScript
 
+[English](../../decisions/0003-keep-nextjs-react-typescript.md) | **Bahasa Indonesia**
+
 - **Status:** Diterima
 - **Tanggal:** 2026-10-25 (diterima)
 - **Pemilik keputusan:** pemelihara repositori bersama pemilik layanan
@@ -59,3 +61,7 @@ jadwal resmi Node.js, versi 22 mendapat tambalan keamanan sampai 30 April 2027 d
 - `.nvmrc` berisi 24, dan CI membaca versinya dari berkas itu.
 - `package.json` mencantumkan `"engines": { "node": "24.x" }`.
 - `@types/node` mengikuti versi mayor yang sama (24).
+
+## Pembaruan 22 Desember 2026
+
+Keputusannya masih berlaku. Sejak 20 Desember 2026 FTM berjalan sebagai dua program ([ADR 0002](0002-satu-repositori-modular-monolith.md#pembaruan-22-desember-2026)), dan keduanya memakai Next.js, React, dan TypeScript. Backend API-nya tidak ditulis ulang dengan framework lain. Versi Next.js di branch `dev` adalah 16.4.6.

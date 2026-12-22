@@ -2,7 +2,7 @@
 
 > **Status dokumen:** riwayat per 14 Juli 2026. Isinya tidak lagi diperbarui. Kondisi
 > terkini ada di [status operasional](id/current-operational-truth.md) dan arah
-> pengembangan di [catatan keputusan](decisions/README.md).
+> pengembangan di [catatan keputusan](id/decisions/README.md).
 
 Roadmap ini menjelaskan rencana pengembangan bertahap.
 

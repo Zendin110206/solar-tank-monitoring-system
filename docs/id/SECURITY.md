@@ -94,4 +94,4 @@ Ringkasan ini sengaja tidak memuat rincian teknis yang bisa disalahgunakan. Kead
 - Firmware v1, yang dipakai perangkat terpasang, tidak memeriksa sertifikat server dan tidak bisa diperbarui lewat internet. Firmware v2 menutup kedua kekurangan itu, tetapi belum ada di perangkat terpasang.
 - Header keamanan browser belum lengkap.
 
-Arah perbaikannya dicatat di [catatan keputusan](../decisions/README.md).
+Arah perbaikannya dicatat di [catatan keputusan](decisions/README.md).
