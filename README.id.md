@@ -71,7 +71,7 @@ Keadaan per 22 Desember 2026:
 | Rilis terbaru         | 0.4.0, di branch `main`. Hanya rilis yang sudah disetujui yang masuk ke sana.                                                                                                                                                                                                                                                                                                                       |
 | Belum dirilis         | Di branch `dev`: pemisahan menjadi aplikasi web dan backend API, serta firmware v2 dengan pengaturan jarak jauh dan pembaruan jarak jauh. Pada 22 Desember 2026 ESP8266 sungguhan pertama dengan firmware v2 tersambung ke server uji, dan bacaannya diterima. Yang belum terbukti di alat sungguhan: pengaturan jarak jauh, pembaruan jarak jauh, pemakaian memori, dan kestabilan jangka panjang. |
 
-Alasan di balik pilihan-pilihan besar ada di [catatan keputusan](docs/decisions/README.md).
+[Kondisi operasional](docs/id/current-operational-truth.md) memuat rincian lebih banyak, dengan tanggal setiap faktanya. Alasan di balik pilihan-pilihan besar ada di [catatan keputusan](docs/decisions/README.md).
 
 ## Yang dibutuhkan
 
@@ -323,7 +323,7 @@ Dokumentasi sedang dipindahkan ke bahasa Inggris, dengan versi Indonesia yang le
 - [Menyambungkan perangkat](docs/id/connect-a-device.md), langkah demi langkah
 - [Perintah dan folder](docs/id/commands.md)
 - [Memeriksa FTM di komputer sendiri](docs/id/reviewer-quickstart.md): halaman, akses, simulator, dan tes
-- [Batasan dan keselamatan](docs/id/safety-and-limitations.md)
+- [Batasan dan keselamatan](docs/id/safety-and-limitations.md), dan [kondisi operasional](docs/id/current-operational-truth.md) pilotnya
 - [Arsitektur](docs/id/architecture.md), dan [batas sistem](docs/id/system-boundaries.md)
 - [Kontrak API](docs/id/api-contract.md), dan [cara bacaan masuk](docs/id/device-ingestion.md)
 - [Model data](docs/id/data-model.md), serta [model domain dan perhitungan](docs/id/domain-model.md)

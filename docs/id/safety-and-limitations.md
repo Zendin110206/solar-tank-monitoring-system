@@ -3,7 +3,7 @@
 [English](../safety-and-limitations.md) | **Bahasa Indonesia**
 
 > **Status:** daftar kemampuan dicocokkan dengan kode di branch `dev` pada 22 Desember 2026. Keadaan
-> pilot terkini ada di [current-operational-truth.md](../current-operational-truth.md).
+> pilot terkini ada di [current-operational-truth.md](current-operational-truth.md).
 
 Dokumen ini menjelaskan apa yang belum bisa dilakukan FTM dan aturan keselamatan yang harus diperhatikan.
 

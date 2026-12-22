@@ -69,6 +69,10 @@ dirilis ke `main`.
 
 ### Diubah
 
+- Halaman kondisi operasional ditulis ulang dalam bahasa Inggris dan Indonesia dengan keadaan 22 Desember 2026: pilot berjalan
+  di server yang dikelola sendiri sejak 19 Desember, rilis terbaru 0.4.0, dan setiap fakta punya tanggal. Snapshot Juli 2026
+  tetap ada sebagai riwayat.
+
 - Model data dan model perhitungan kini tersedia lengkap dalam bahasa Inggris dan Indonesia. Isinya memuat semua 26 tabel
   beserta migrasinya, apa persisnya yang dihapus setiap aksi admin, rumus perkiraan konsumsi, dan arti "Acuan sensor cm"
   yang sebenarnya: jarak dari sensor ke garis tangki penuh. Satu hal ditulis apa adanya: batas rendah dan batas kritis

@@ -1,7 +1,7 @@
 # Target Rollout Awal 5 STO
 
 > **Status dokumen:** riwayat per 14 Juli 2026. Isinya tidak lagi diperbarui. Kondisi
-> terkini ada di [status operasional](current-operational-truth.md) dan arah
+> terkini ada di [status operasional](id/current-operational-truth.md) dan arah
 > pengembangan di [catatan keputusan](decisions/README.md).
 
 Dokumen ini menjelaskan cara memperluas pilot operasional menuju target awal 5

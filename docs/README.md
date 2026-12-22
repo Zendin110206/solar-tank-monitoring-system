@@ -34,15 +34,15 @@ Technical words such as API, branch, and firmware are explained in [how FTM work
 
 ## Start here
 
-| Document                                                                     | About                                                              | Status                                                                 | Checked     |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------- | ----------- |
-| [README](../README.md)                                                       | What FTM is, running it locally, trying it without a device        | Current                                                                | 22 Dec 2026 |
-| [how-ftm-works.md](how-ftm-works.md)                                         | How FTM works, in everyday words                                   | Current                                                                | 22 Dec 2026 |
-| [connect-a-device.md](connect-a-device.md)                                   | Connecting an ESP8266 device, step by step                         | Current                                                                | 22 Dec 2026 |
-| [commands.md](commands.md)                                                   | All commands, and what is in which folder                          | Current                                                                | 22 Dec 2026 |
-| [reviewer-quickstart.md](reviewer-quickstart.md)                             | Checking FTM on your own computer: pages, access, simulator, tests | Current                                                                | 22 Dec 2026 |
-| [safety-and-limitations.md](safety-and-limitations.md)                       | Limits of the software, the data, and the hardware                 | Current                                                                | 22 Dec 2026 |
-| [current-operational-truth.md](current-operational-truth.md) (in Indonesian) | The state of the pilot, with dates                                 | Needs an update: the move of the pilot server (19 Dec 2026) is missing | 31 Oct 2026 |
+| Document                                                     | About                                                                         | Status  | Checked     |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------- | ------- | ----------- |
+| [README](../README.md)                                       | What FTM is, running it locally, trying it without a device                   | Current | 22 Dec 2026 |
+| [how-ftm-works.md](how-ftm-works.md)                         | How FTM works, in everyday words                                              | Current | 22 Dec 2026 |
+| [connect-a-device.md](connect-a-device.md)                   | Connecting an ESP8266 device, step by step                                    | Current | 22 Dec 2026 |
+| [commands.md](commands.md)                                   | All commands, and what is in which folder                                     | Current | 22 Dec 2026 |
+| [reviewer-quickstart.md](reviewer-quickstart.md)             | Checking FTM on your own computer: pages, access, simulator, tests            | Current | 22 Dec 2026 |
+| [safety-and-limitations.md](safety-and-limitations.md)       | Limits of the software, the data, and the hardware                            | Current | 22 Dec 2026 |
+| [current-operational-truth.md](current-operational-truth.md) | What really runs today, what FTM can do, and what is not finished, with dates | Current | 22 Dec 2026 |
 
 ## Technical reference
 

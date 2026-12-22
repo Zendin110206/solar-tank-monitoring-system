@@ -2,7 +2,7 @@
 
 **English** | [Bahasa Indonesia](id/safety-and-limitations.md)
 
-> **Status:** the list of abilities was compared with the code on the branch `dev` on 22 December 2026. The present state of the pilot is in [current-operational-truth.md](current-operational-truth.md) (in Indonesian).
+> **Status:** the list of abilities was compared with the code on the branch `dev` on 22 December 2026. The present state of the pilot is in [current-operational-truth.md](current-operational-truth.md).
 
 This page explains what FTM cannot do, and which safety rules matter when you work with it.
 

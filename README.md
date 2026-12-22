@@ -71,7 +71,7 @@ State on 22 December 2026:
 | Latest release       | 0.4.0, on the branch `main`. Only approved releases go there.                                                                                                                                                                                                                                                                                                    |
 | Not released yet     | On the branch `dev`: the split into a web application and a backend API, and firmware v2 with remote settings and remote updates. On 22 December 2026 the first real ESP8266 with firmware v2 connected to a test server, and its readings were accepted. Not yet proven on real hardware: remote settings, remote updates, memory use, and long-term stability. |
 
-The reasons behind the big choices are in the [decision records](docs/decisions/README.md) (in Indonesian).
+[Operational status](docs/current-operational-truth.md) has more details, with the date of every fact. The reasons behind the big choices are in the [decision records](docs/decisions/README.md) (in Indonesian).
 
 ## What you need
 
@@ -323,7 +323,7 @@ The documentation is moving to English, with a complete Indonesian version of ev
 - [Connect a device](docs/connect-a-device.md), step by step
 - [Commands and folders](docs/commands.md)
 - [Check FTM on your own computer](docs/reviewer-quickstart.md): pages, access, simulator, and tests
-- [Limits and safety](docs/safety-and-limitations.md)
+- [Limits and safety](docs/safety-and-limitations.md), and the [operational status](docs/current-operational-truth.md) of the pilot
 - [Architecture](docs/architecture.md), and [what belongs in FTM and what does not](docs/system-boundaries.md)
 - [API contract](docs/api-contract.md), and [how readings arrive](docs/device-ingestion.md)
 - [Data model](docs/data-model.md), and [domain model and calculations](docs/domain-model.md)
