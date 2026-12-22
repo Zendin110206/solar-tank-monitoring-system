@@ -95,6 +95,10 @@ dirilis ke `main`.
 - Alat pengembangan diperbarui: Prettier 3.9.10 ke 3.10.1 dan Vite (dipakai Vitest untuk menjalankan tes) 8.3.6 ke 8.3.8.
   Format kode tidak berubah, dan aplikasi yang dipakai pengguna tidak terpengaruh.
 
+- Alat pengembangan diperbarui: Prettier 3.10.2 ke 3.10.3 (perapi kode), lefthook 2.2.4 ke 2.3.3 (pemeriksaan otomatis
+  saat commit dan push), eslint-config-prettier 10.1.9 ke 10.2.0, dan `@types/node` 24.19.2 ke 24.19.5. Format kode tidak
+  berubah, dan aplikasi yang dipakai pengguna tidak terpengaruh.
+
 ### Diperbaiki
 
 - Pemeliharaan jarak jauh firmware v2 (versi program 2.2.0):
