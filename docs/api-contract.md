@@ -120,7 +120,7 @@ Otherwise the answer is HTTP `401` with `Readiness operasional hanya tersedia un
 
 `data` contains `ok`, `status` (`ready`, `degraded`, or `not_ready`), `service`, `timestamp`, `appEnv`, `nodeEnv`, `storageDriver`, and the list `checks`. The HTTP status is `200` when `ok` is `true`, and `503` when a check has failed. Each check has a `name`, `ok`, `status` (`ok`, `degraded`, or `error`), a `message`, and sometimes `latencyMs`.
 
-The checks are: `mysql` (or `memory-storage` when the storage is in memory), `auth-secret`, `app-base-url`, `admin-otp`, `auth-email-flow`, `auth-captcha`, `auth-telegram`, `device-key-policy`, `device-auto-provisioning`, `device-package-encryption`, `database-backup`, `mysql-reference-registry`, `mysql-reading-rollup`, `mysql-auth-telegram`, and `mysql-location-taxonomy`.
+The checks are: `mysql` (or `memory-storage` when the storage is in memory), `auth-secret`, `app-base-url`, `admin-otp`, `auth-email-flow`, `auth-captcha`, `auth-telegram`, `device-key-policy`, `device-auto-provisioning`, `device-package-encryption`, `database-backup`, `mysql-reference-registry`, `mysql-reading-rollup`, `mysql-auth-telegram`, `mysql-location-taxonomy`, and `mysql-migrations` (names the commands of migrations that were forgotten).
 
 Example (shortened):
 

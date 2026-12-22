@@ -120,7 +120,7 @@ Selain itu jawabannya HTTP `401` dengan `Readiness operasional hanya tersedia un
 
 `data` memuat `ok`, `status` (`ready`, `degraded`, atau `not_ready`), `service`, `timestamp`, `appEnv`, `nodeEnv`, `storageDriver`, dan daftar `checks`. Status HTTP-nya `200` bila `ok` bernilai `true`, dan `503` bila ada pemeriksaan yang gagal. Setiap pemeriksaan punya `name`, `ok`, `status` (`ok`, `degraded`, atau `error`), `message`, dan kadang `latencyMs`.
 
-Pemeriksaannya: `mysql` (atau `memory-storage` bila penyimpanannya di memori), `auth-secret`, `app-base-url`, `admin-otp`, `auth-email-flow`, `auth-captcha`, `auth-telegram`, `device-key-policy`, `device-auto-provisioning`, `device-package-encryption`, `database-backup`, `mysql-reference-registry`, `mysql-reading-rollup`, `mysql-auth-telegram`, dan `mysql-location-taxonomy`.
+Pemeriksaannya: `mysql` (atau `memory-storage` bila penyimpanannya di memori), `auth-secret`, `app-base-url`, `admin-otp`, `auth-email-flow`, `auth-captcha`, `auth-telegram`, `device-key-policy`, `device-auto-provisioning`, `device-package-encryption`, `database-backup`, `mysql-reference-registry`, `mysql-reading-rollup`, `mysql-auth-telegram`, `mysql-location-taxonomy`, dan `mysql-migrations` (menyebut perintah migrasi yang terlupa).
 
 Contoh (dipotong):
 

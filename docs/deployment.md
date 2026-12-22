@@ -206,7 +206,7 @@ Ask the web application, for example at `https://web.example.test/api/health`:
 - `/api/health` only proves that the backend answers;
 - `/api/ready` proves that the storage is ready and shows details of the operation. In production it only answers a signed-in admin, or a request with the right token in the header `x-solar-tank-readiness-token`.
 
-If `/api/health` works but `/api/ready` fails, the cause is usually the database: its address, its encryption, a list of allowed addresses at the provider, or the network. The check `mysql-reading-rollup` must pass before you rely on the history, and `mysql-location-taxonomy` before you rely on **Regional** and **Wilayah** (two levels of regions).
+If `/api/health` works but `/api/ready` fails, the cause is usually the database: its address, its encryption, a list of allowed addresses at the provider, or the network. The check `mysql-reading-rollup` must pass before you rely on the history, and `mysql-location-taxonomy` before you rely on **Regional** and **Wilayah** (two levels of regions). The check `mysql-migrations` names the commands that still have to run. Look at it after every release: without migration 010 or 011 the pages open and readings arrive, but approving a device or updating it from afar fails.
 
 ## A separate demo without sensitive data
 

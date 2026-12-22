@@ -206,7 +206,7 @@ Tanyakan ke aplikasi web, misalnya di `https://web.example.test/api/health`:
 - `/api/health` hanya membuktikan bahwa backend menjawab;
 - `/api/ready` membuktikan bahwa penyimpanannya siap dan menampilkan rincian operasional. Di produksi alamat ini hanya menjawab admin yang sudah masuk, atau permintaan dengan token yang benar di header `x-solar-tank-readiness-token`.
 
-Bila `/api/health` berhasil tetapi `/api/ready` gagal, penyebabnya biasanya database: alamatnya, enkripsinya, daftar alamat yang diizinkan penyedia, atau jaringannya. Pemeriksaan `mysql-reading-rollup` harus lulus sebelum riwayatnya diandalkan, dan `mysql-location-taxonomy` sebelum **Regional** dan **Wilayah** diandalkan.
+Bila `/api/health` berhasil tetapi `/api/ready` gagal, penyebabnya biasanya database: alamatnya, enkripsinya, daftar alamat yang diizinkan penyedia, atau jaringannya. Pemeriksaan `mysql-reading-rollup` harus lulus sebelum riwayatnya diandalkan, dan `mysql-location-taxonomy` sebelum **Regional** dan **Wilayah** diandalkan. Pemeriksaan `mysql-migrations` menyebutkan perintah yang masih harus dijalankan. Lihatlah setiap selesai rilis: tanpa migrasi 010 atau 011 halamannya terbuka dan bacaan tetap masuk, tetapi menyetujui alat atau memperbaruinya dari jauh gagal.
 
 ## Demo terpisah tanpa data sensitif
 
