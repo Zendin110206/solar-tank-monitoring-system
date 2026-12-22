@@ -1,19 +1,23 @@
 # Firmware v2: paket dan ganti firmware
 
+[English](../firmware-v2-packages.md) | **Bahasa Indonesia**
+
+> **Dicocokkan dengan kode di branch `dev` (versi program 2.2.0) pada 22 Desember 2026.** [Firmware v2](firmware-v2.md) adalah halaman utamanya. Baca dulu di sana [syarat sebelum alat dipasangi v2](firmware-v2.md#syarat-sebelum-alat-dipasangi-v2).
+
+Paket firmware adalah berkas ZIP berisi program untuk satu perangkat. Halaman ini menjelaskan cara mendapat paket v2 untuk perangkat baru, dan cara memindahkan perangkat yang sudah aktif ke firmware lain.
+
 ## Paket v2 dari dashboard
 
 Sejak 21 Desember 2026, firmware v2 terdaftar di katalog template firmware (migrasi
 `010_add_firmware_v2_catalog_mysql.sql`) dan bisa dipilih admin saat **menyetujui** pengajuan
 perangkat baru:
 
-1. Admin membuka pengajuan di **Admin → Pengajuan perangkat**, memilih **Firmware untuk paket**
-   (bawaannya firmware v1, sama seperti sebelumnya), lalu klik **Setujui**.
+1. Admin membuka pengajuan di menu **Tinjau Pengajuan**, memilih **Firmware untuk paket** (bawaannya firmware v1), lalu klik **Setujui**.
 2. Server membuat paket ZIP, mengirim link unduhnya ke pengaju, dan mendaftarkan perangkat
    (belum aktif) dengan interval lapor sesuai firmware: **20 detik untuk v1, 120 detik untuk v2**.
 3. Perangkat aktif seperti biasa pada kiriman pertama dengan kunci dari paket itu.
 
-Formulir pengajuan untuk pengguna biasa **tidak berubah**: profil hardware tetap memakai v1, dan
-pilihan firmware hanya ada di halaman admin.
+Formulir pengajuan untuk pengguna biasa **tidak berubah**: profil hardware tetap memakai v1, dan pilihan firmware hanya ada di halaman admin.
 
 Isi paket v2 (semua di dalam folder `solar_tank_firmware/`, supaya Arduino IDE langsung bisa
 membuka dan mengompilasinya):
@@ -28,6 +32,8 @@ membuka dan mengompilasinya):
 | `README_LANGKAH_UPLOAD.md`               | Catatan pemasangan singkat                                                                        |
 | `manifest.json`                          | Ringkasan paket (tanpa kunci perangkat dan tanpa sandi OTA)                                       |
 
+Dengan `public.key` semuanya berjumlah 21 berkas. Email dengan tautan unduhnya hanya menyebut lima berkas paket v1; itu bukan tanda bahwa paketnya salah.
+
 Bagian v2 di `device_config.h`:
 
 - `SOLARTANK_WIFI_SSID` dan `SOLARTANK_WIFI_PASSWORD` **kosong**. Teknisi mengisinya di
@@ -39,7 +45,7 @@ Bagian v2 di `device_config.h`:
   kunci perangkat), tidak di manifest, catatan audit, atau log.
 - Bila server punya kunci publik tanda tangan, paket membawa `public.key` (kunci **publik** saja)
   dan alat bisa menerima pembaruan program bertanda tangan lewat internet
-  ([Pemeliharaan jarak jauh](firmware-v2-maintenance.md#pemeliharaan-jarak-jauh)). Tanpa kunci itu, pembaruan program tetap
+  ([Pemeliharaan jarak jauh](firmware-v2-maintenance.md)). Tanpa kunci itu, pembaruan program tetap
   lewat kabel USB; setelan jarak jauh tetap jalan. `manifest.json` mencatatnya sebagai
   `remoteUpdateEnabled`.
 - Server tidak pernah membuat, menyimpan, atau mengirim kunci tanda tangan **privat**.
@@ -52,8 +58,7 @@ Sejak 21 Desember 2026, admin bisa memindahkan perangkat yang **sudah aktif** ke
 (misalnya dari v1 ke v2) tanpa mendaftarkannya ulang. ID perangkat, STO, tangki, dan semua
 riwayat bacaan tetap sama; tidak ada yang dihapus atau dibuat ulang.
 
-1. Admin membuka pengajuan berstatus **Perangkat aktif** di **Admin → Pengajuan perangkat**.
-   Kotak **Firmware terpasang** menunjukkan firmware yang sekarang terbukti terpasang.
+1. Admin membuka pengajuan berstatus **Perangkat aktif** di menu **Tinjau Pengajuan**. Kotak **Firmware terpasang** menunjukkan firmware yang sekarang terbukti terpasang.
 2. Admin memilih **Firmware baru**, klik **Siapkan paket ganti firmware**, lalu mengonfirmasi.
    Server membuat paket baru (dengan kunci perangkat baru) dan mengirim link unduhnya ke pengaju,
    sama seperti "Buat ulang paket". Status pengajuan tetap **Perangkat aktif**.
@@ -69,10 +74,9 @@ aksi admin lain.
 | ------------------------------------------------------ | -------------------------- | ------------------------------------- |
 | Paket ganti firmware baru disiapkan atau belum diunduh | Diterima                   | Ditolak                               |
 | Paket sudah diunduh, alat belum mengirim               | Diterima                   | Diterima, dan menjadi kiriman pertama |
-| Sesudah kiriman pertama dengan kunci baru              | **Ditolak**                | Diterima                              |
+| Sesudah kiriman pertama dengan kunci baru tersimpan    | **Ditolak**                | Diterima                              |
 
-- Kiriman pertama dengan kunci baru mengganti kunci perangkat dalam satu transaksi database. Dua
-  kiriman yang datang bersamaan tetap diterima, dan pergantian hanya dicatat sekali
+- Kunci berganti setelah kiriman pertama dengan kunci baru tersimpan, dalam satu transaksi database. Kiriman yang ditolak atau gagal disimpan tidak mengganti apa pun. Dua kiriman yang datang bersamaan tetap diterima, dan pergantian hanya dicatat sekali
   (`firmware_change_activated` di catatan provisioning).
 - Bila upload gagal atau alat dengan firmware baru tidak pernah tersambung, firmware lama tetap
   bisa mengirim dengan kunci lama. Tidak ada yang terkunci.
@@ -94,8 +98,6 @@ Interval lapor perangkat (dasar status online / terlambat / offline) mengikuti f
 Firmware terpasang yang tampil di halaman admin diambil dari paket terakhir yang sudah aktif
 (berurutan menurut waktu pembuatan paket di server).
 
-### Yang masih perlu uji meja
+### Yang belum terbukti di alat sungguhan
 
-Semua aturan di atas dibuktikan dengan tes otomatis dan uji di komputer dengan database lokal. Yang
-belum terbukti: paket ganti firmware dari dashboard dipasang di ESP8266 sungguhan, lalu kiriman
-pertamanya lewat TLS ke alamat server sungguhan mengganti kunci dan interval seperti di atas.
+Semua aturan di atas dibuktikan dengan tes otomatis dan uji di komputer dengan database lokal. Yang belum terbukti: paket ganti firmware dari dashboard dipasang di ESP8266 sungguhan, lalu kiriman pertamanya lewat TLS ke alamat server sungguhan mengganti kunci dan interval seperti di atas.

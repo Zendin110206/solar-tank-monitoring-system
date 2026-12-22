@@ -1,10 +1,15 @@
 # Firmware v2: program bertanda tangan dan kuncinya
 
-## Pembaruan program lewat jaringan (OTA) bertanda tangan
+[English](../firmware-v2-signing.md) | **Bahasa Indonesia**
+
+> **Dicocokkan dengan kode di branch `dev` (versi program 2.2.0) pada 22 Desember 2026.** [Firmware v2](firmware-v2.md) adalah halaman utamanya. Pembaruan lewat **internet** dijelaskan di [pemeliharaan jarak jauh](firmware-v2-maintenance.md).
+
+Tanda tangan membuktikan bahwa sebuah program berasal dari pemegang kunci FTM dan tidak diubah di jalan. Alat memeriksanya sebelum memasang program baru, baik yang datang lewat internet maupun lewat Wi-Fi lokasi. Halaman ini menjelaskan pembaruan lewat Wi-Fi lokasi, cara menandatangani program, dan cara menyimpan kuncinya.
+
+## Pembaruan lewat Wi-Fi lokasi (OTA)
 
 OTA (_over the air_) artinya program baru dikirim ke alat lewat Wi-Fi lokasi, tanpa kabel USB.
-Sebelumnya OTA hanya dijaga sandi: siapa pun yang tahu atau berhasil menebak sandinya bisa
-memasang program apa saja. Sekarang OTA dijaga dua hal sekaligus:
+Di v1 OTA hanya dijaga sandi: siapa pun yang tahu atau berhasil menebak sandinya bisa memasang program apa saja. Di v2 OTA dijaga dua hal sekaligus:
 
 1. **Sandi OTA** (`SOLARTANK_OTA_PASSWORD`, minimal 8 karakter, wajib saat kompilasi).
 2. **Tanda tangan.** Alat hanya mau memasang program yang ditandatangani kunci privat
@@ -17,7 +22,7 @@ memasang program apa saja. Sekarang OTA dijaga dua hal sekaligus:
 | `public.key` ada di folder sketsa | OTA aktif, hanya menerima program bertanda tangan dengan sandi. Serial: `OTA lewat jaringan: aktif, hanya program bertanda tangan dan dengan sandi` |
 | Tidak ada `public.key`            | OTA **mati**; pembaruan hanya lewat kabel USB. Serial: `OTA lewat jaringan: MATI (dikompilasi tanpa public.key) ...`                                |
 
-Tidak ada mode OTA dengan sandi saja. Pembaruan lewat kabel USB tidak memeriksa tanda tangan:
+Paket dari dashboard mematikan OTA lewat Wi-Fi lokasi (`SOLARTANK_LOCAL_OTA_ENABLED 0`), juga bila `public.key` ada di dalamnya. Tidak ada mode OTA dengan sandi saja. Pembaruan lewat kabel USB tidak memeriksa tanda tangan:
 siapa pun yang memegang alat secara fisik memang bisa memasang program apa pun.
 
 Cara kerjanya memakai fitur bawaan core ESP8266. Saat kompilasi, core membaca `public.key` di
@@ -30,9 +35,9 @@ Pesan serial saat pembaruan: `OTA: menerima program baru ...`, lalu
 ditandatangani kunci pasangan public.key alat, program lama tetap dipakai`. Sandi yang salah
 memberi `OTA gagal: sandi OTA salah`.
 
-### Membuat kunci dan menandatangani program
+## Membuat kunci dan menandatangani program
 
-`scripts/firmware-sign.mjs` hanya memakai Node.js (tanpa pustaka tambahan):
+`scripts/firmware-sign.mjs` hanya memakai Node.js (tanpa pustaka tambahan). Perintahnya tiga: `buat-kunci` membuat kuncinya, `tandatangani` menandatangani, dan `periksa` memeriksa:
 
 ```powershell
 node scripts/firmware-sign.mjs buat-kunci <folder-aman>
@@ -55,7 +60,7 @@ node scripts/firmware-sign.mjs periksa --kunci-publik <folder-aman>\public.key s
 Format tanda tangannya sama persis dengan alat bawaan core (`tools/signing.py`, yang memakai
 `openssl dgst -sha256 -sign`), jadi program yang ditandatangani dengan cara itu juga diterima.
 
-### Pemegang kunci
+## Pemegang kunci
 
 - Satu pasangan kunci untuk semua alat FTM. Kunci privat dipegang **satu penanggung jawab rilis
   firmware**, disimpan **offline** (misalnya di flashdisk terenkripsi), dengan satu salinan
@@ -67,11 +72,9 @@ Format tanda tangannya sama persis dengan alat bawaan core (`tools/signing.py`, 
 - **Kunci privat hilang:** alat tidak bisa diperbarui lewat OTA lagi, tetapi tetap berjalan
   seperti biasa. Pembaruan dilakukan lewat kabel USB di setiap alat, dengan program yang memakai
   `public.key` baru.
-- **Kunci privat bocor:** orang lain bisa membuat program yang diterima alat, tetapi tetap butuh
-  sandi OTA dan akses ke Wi-Fi lokasi. Segera buat pasangan kunci baru, ganti sandi OTA, dan
+- **Kunci privat bocor:** orang lain bisa membuat program yang diterima alat, tetapi tetap butuh sandi OTA dan akses ke Wi-Fi lokasi, atau akun admin FTM untuk pembaruan lewat internet. Segera buat pasangan kunci baru, ganti sandi OTA, dan
   pasang program dengan `public.key` baru di setiap alat.
-- **Ganti kunci terencana:** kirim lewat OTA program yang ditandatangani kunci lama tetapi berisi
-  `public.key` baru. Setelah itu alat hanya menerima kunci baru.
+- **Ganti kunci terencana:** kirim program yang ditandatangani kunci lama tetapi berisi `public.key` baru. Setelah itu alat hanya menerima kunci baru.
 - Repositori sengaja **tidak** berisi kunci apa pun, termasuk kunci publik contoh. Kunci publik
   contoh di templat akan ikut tertanam di setiap program yang dikompilasi dari templat, dan siapa
   pun yang punya pasangannya bisa memperbarui alat itu. Pembuktian di komputer memakai pasangan
