@@ -13,7 +13,7 @@ isi repositori harus aman dibaca siapa pun.
 | `dev`       | Perubahan yang menunggu rilis | Ya: perbaikan dikerjakan di sini lalu dirilis ke `main` |
 | branch lain | Pekerjaan sementara           | Tidak                                                   |
 
-Hanya rilis terbaru yang didukung; per 22 Desember 2026 itu 0.4.0. Rilis lama tidak mendapat perbaikan tersendiri. Semua perubahan tercatat di [CHANGELOG](../../CHANGELOG.md).
+Hanya rilis terbaru yang didukung; per 22 Desember 2026 itu 0.4.0. Rilis lama tidak mendapat perbaikan tersendiri. Semua perubahan tercatat di [CHANGELOG](CHANGELOG.md).
 
 ## Melaporkan celah keamanan
 
@@ -87,7 +87,7 @@ Bagian berikut juga sudah ada di `dev`, tetapi belum ada di rilis 0.4.0:
 Ringkasan ini sengaja tidak memuat rincian teknis yang bisa disalahgunakan. Keadaan per 22 Desember 2026:
 
 - Pilot belum dikeraskan untuk produksi penuh, dan belum ada uji penetrasi (serangan terencana untuk mencari titik lemah).
-- `pnpm audit --prod` tidak menemukan celah yang diketahui pada pustaka produksi di `dev`. Rilis 0.4.0, dari 10 November 2026, masih memakai versi lama dari sebagian pustaka. Versi yang lebih baru tercatat di [CHANGELOG](../../CHANGELOG.md) dan ikut rilis berikutnya. Pemeriksaan pustaka seperti ini tidak menggantikan uji keamanan aplikasi.
+- `pnpm audit --prod` tidak menemukan celah yang diketahui pada pustaka produksi di `dev`. Rilis 0.4.0, dari 10 November 2026, masih memakai versi lama dari sebagian pustaka. Versi yang lebih baru tercatat di [CHANGELOG](CHANGELOG.md) dan ikut rilis berikutnya. Pemeriksaan pustaka seperti ini tidak menggantikan uji keamanan aplikasi.
 - FTM tidak membuat backup sendiri: skrip backup harus dijalankan atau dijadwalkan. Sejak 19 Desember 2026 server pilot punya jadwal backup harian. Pemulihannya belum diuji secara berkala.
 - Akses data belum dibatasi per lokasi: setiap akun aktif melihat semua lokasi.
 - Saat admin menghapus bacaan atau membersihkan data uji, aksi itu tidak dicatat di log audit.

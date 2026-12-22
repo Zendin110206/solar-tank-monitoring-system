@@ -241,7 +241,7 @@ Work from PR #15 that was reviewed:
 - added search and filters for sites on the dashboard;
 - carried the data of the location into the device request and the device package;
 - made the word for the height of the empty space in a sensor reading clearer;
-- added the identity of the company to the STO cards;
+- added the Telkom identity to the STO cards;
 - made the message after linking Telegram clearer.
 
 Improvements during the review:

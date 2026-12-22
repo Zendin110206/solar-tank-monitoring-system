@@ -12,7 +12,7 @@ FTM is used as an operational pilot, and this repository is public. Everything i
 | `dev`          | Changes on their way to a release | Yes: repairs are made here and then released to `main` |
 | other branches | Temporary work                    | No                                                     |
 
-Only the newest release is supported; on 22 December 2026 that is 0.4.0. Older releases do not get their own repairs. All changes are listed in the [CHANGELOG](CHANGELOG.md) (in Indonesian).
+Only the newest release is supported; on 22 December 2026 that is 0.4.0. Older releases do not get their own repairs. All changes are listed in the [CHANGELOG](CHANGELOG.md).
 
 ## Report a security hole
 
@@ -74,7 +74,7 @@ These parts are also on `dev`, but not in release 0.4.0:
 This summary leaves out technical details that could be misused. State on 22 December 2026:
 
 - The pilot has not been hardened for full production, and there has been no penetration test (a planned attack to find weak points).
-- `pnpm audit --prod` finds no known security hole in the production libraries on `dev`. Release 0.4.0, of 10 November 2026, still has older versions of some libraries. The newer versions are listed in the [CHANGELOG](CHANGELOG.md) (in Indonesian) and come with the next release. Such a check of the libraries does not replace a security test of the application.
+- `pnpm audit --prod` finds no known security hole in the production libraries on `dev`. Release 0.4.0, of 10 November 2026, still has older versions of some libraries. The newer versions are listed in the [CHANGELOG](CHANGELOG.md) and come with the next release. Such a check of the libraries does not replace a security test of the application.
 - FTM does not make backups by itself: the backup script has to be run or scheduled. Since 19 December 2026 the server of the pilot has a daily schedule for backups. Restoring one is not tested regularly yet.
 - Access to data is not limited per site: every active account sees all sites.
 - When an admin deletes readings or cleans up test data, that action is not written to the audit log.

@@ -331,10 +331,10 @@ Dokumentasi sedang dipindahkan ke bahasa Inggris, dengan versi Indonesia yang le
 - [Catatan keputusan](docs/id/decisions/README.md): alasan di balik pilihan-pilihan besar
 - Untuk yang mengoperasikan FTM: [memasang FTM di server](docs/id/deployment.md), [Vercel dan PC sendiri](docs/id/deploy-pc-vercel.md), dan [backup database](docs/id/database-backup.md)
 - Untuk kontributor: [CONTRIBUTING](docs/id/CONTRIBUTING.md), [SUPPORT](docs/id/SUPPORT.md), [SECURITY](docs/id/SECURITY.md), [kode etik](docs/id/CODE_OF_CONDUCT.md), dan aturan teknis singkat ([AGENTS.md](docs/id/AGENTS.md))
+- [CHANGELOG](docs/id/CHANGELOG.md): yang berubah, rilis demi rilis
 
-Dokumen berikut masih berbahasa Indonesia saja:
+Hanya dokumen ini yang berbahasa Indonesia saja:
 
-- [CHANGELOG](CHANGELOG.md)
 - [Panduan pengguna (PDF)](docs/panduan-user-manual-ftm.pdf), yang tetap berbahasa Indonesia saja
 
 ## Kontribusi
