@@ -19,7 +19,7 @@ jarak ke permukaan solar
   -> status
 ```
 
-Firmware di perangkat sudah menghitung tinggi, liter, dan persennya. Semuanya dikirim bersama jaraknya dan pengaturan tangkinya. FTM mencocokkannya dengan hitungannya sendiri, dan sisa jam selalu dihitung FTM. [Model domain dan perhitungan](../domain-model.md) memuat rumusnya.
+Firmware di perangkat sudah menghitung tinggi, liter, dan persennya. Semuanya dikirim bersama jaraknya dan pengaturan tangkinya. FTM mencocokkannya dengan hitungannya sendiri, dan sisa jam selalu dihitung FTM. [Model domain dan perhitungan](domain-model.md) memuat rumusnya.
 
 ## Alamat dan header
 

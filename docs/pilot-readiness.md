@@ -167,7 +167,7 @@ setelah uji template firmware dan sebelum memasukkan data perangkat real.
 > Centang massal dan opsi reset semua dicabut dari halaman **Tinjau Pengajuan** pada Juli 2026.
 > Yang tersedia sekarang: **Hapus data** per pengajuan, lalu di kartu dashboard admin ikon
 > **Reset reading** dan **Hapus data monitoring** per STO, serta **Reset semua reading**. Lihat
-> [model data](data-model.md#maintenance-data-deviceuji).
+> [model data](id/data-model.md#yang-bisa-dihapus-admin).
 
 Langkah aman:
 

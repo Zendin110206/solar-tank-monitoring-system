@@ -69,6 +69,11 @@ dirilis ke `main`.
 
 ### Diubah
 
+- Model data dan model perhitungan kini tersedia lengkap dalam bahasa Inggris dan Indonesia. Isinya memuat semua 26 tabel
+  beserta migrasinya, apa persisnya yang dihapus setiap aksi admin, rumus perkiraan konsumsi, dan arti "Acuan sensor cm"
+  yang sebenarnya: jarak dari sensor ke garis tangki penuh. Satu hal ditulis apa adanya: batas rendah dan batas kritis
+  per tangki ditampilkan, tetapi belum memengaruhi statusnya.
+
 - Kontrak API dan penjelasan cara bacaan masuk kini tersedia lengkap dalam bahasa Inggris dan Indonesia. Jawaban contohnya
   dihasilkan kode yang sebenarnya. Yang dikoreksi: perangkat mengirim ke backend, bukan ke aplikasi web; firmware memang
   ikut mengirim nama wilayah dan koordinat, tetapi server tidak memakainya; dan contoh `curl` untuk masuk butuh header

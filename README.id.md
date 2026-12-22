@@ -326,12 +326,12 @@ Dokumentasi sedang dipindahkan ke bahasa Inggris, dengan versi Indonesia yang le
 - [Batasan dan keselamatan](docs/id/safety-and-limitations.md)
 - [Arsitektur](docs/id/architecture.md), dan [batas sistem](docs/id/system-boundaries.md)
 - [Kontrak API](docs/id/api-contract.md), dan [cara bacaan masuk](docs/id/device-ingestion.md)
+- [Model data](docs/id/data-model.md), serta [model domain dan perhitungan](docs/id/domain-model.md)
 - Untuk yang mengoperasikan FTM: [memasang FTM di server](docs/id/deployment.md), [Vercel dan PC sendiri](docs/id/deploy-pc-vercel.md), dan [backup database](docs/id/database-backup.md)
 - Untuk kontributor: [CONTRIBUTING](docs/id/CONTRIBUTING.md), [SUPPORT](docs/id/SUPPORT.md), [SECURITY](docs/id/SECURITY.md), [kode etik](docs/id/CODE_OF_CONDUCT.md), dan aturan teknis singkat ([AGENTS.md](docs/id/AGENTS.md))
 
 Dokumen berikut masih berbahasa Indonesia saja:
 
-- [Model data](docs/data-model.md), serta [model domain dan perhitungan](docs/domain-model.md)
 - [Firmware v2](docs/firmware-v2.md)
 - [Catatan keputusan](docs/decisions/README.md)
 - [Panduan pengguna (PDF)](docs/panduan-user-manual-ftm.pdf), yang tetap berbahasa Indonesia saja

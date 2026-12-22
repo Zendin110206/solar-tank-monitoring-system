@@ -19,7 +19,7 @@ distance to the fuel
   -> status
 ```
 
-The firmware of a device already calculates the height, the liters, and the percent. It sends them together with the distance and the settings of its tank. FTM compares them with its own calculation and always calculates the remaining hours itself. [Domain model and calculations](domain-model.md) (in Indonesian) contains the formulas.
+The firmware of a device already calculates the height, the liters, and the percent. It sends them together with the distance and the settings of its tank. FTM compares them with its own calculation and always calculates the remaining hours itself. [Domain model and calculations](domain-model.md) contains the formulas.
 
 ## The address and the headers
 
