@@ -117,6 +117,12 @@ dirilis ke `main`.
 
 ### Keamanan
 
+- mysql2 (pustaka yang menghubungkan aplikasi ke MySQL) dinaikkan dari 3.23.4 ke 3.25.0 untuk menutup celah tingkat
+  tinggi GHSA-f763-mv98-7rv9: teks buatan bisa mengubah perintah database bila server MySQL berjalan dalam mode
+  `NO_BACKSLASH_ESCAPES`, yang bukan mode bawaan. Nilai dan tipe data yang dibaca, data yang ditulis, pesan galat, dan
+  cara masuk ke database tetap sama. Versinya dibatasi ke 3.25.x karena mulai 3.26.0 mysql2 menolak masuk dengan kata
+  sandi tanpa TLS saat cache kata sandi server MySQL kosong, misalnya sesudah server dinyalakan ulang.
+
 - Pembaruan program firmware v2 lewat Wi-Fi lokasi (OTA) kini hanya menerima program yang ditandatangani kunci privat
   pasangan `public.key` yang tertanam saat kompilasi, selain tetap wajib bersandi. Firmware yang dikompilasi tanpa
   `public.key` mematikan OTA (pembaruan hanya lewat kabel USB); tidak ada lagi OTA dengan sandi saja. Skrip baru
