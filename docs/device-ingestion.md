@@ -237,7 +237,7 @@ Fixed (state on 22 December 2026):
 
 Not final yet:
 
-- one common sending interval. The installed devices send about every 20 seconds. Firmware v2 measures every 20 seconds, but only sends when something changes and otherwise every 2 minutes ([firmware v2](firmware-v2.md), in Indonesian);
+- one common sending interval. The installed devices send about every 20 seconds. Firmware v2 measures every 20 seconds, but only sends when something changes and otherwise every 2 minutes ([firmware v2](firmware-v2.md));
 - the way to calibrate a sensor, and its position on each site;
 - how to replace the key of a device that still runs firmware v1, when the device is exchanged or the key has leaked.
 
@@ -245,7 +245,7 @@ Not final yet:
 
 Never put a production key into the code.
 
-Since 21 December 2026 (on `dev`), an active device can have two valid keys for a while: the present one, and the new one from a prepared change of firmware whose package has been downloaded. After the first message with the new key has been stored, the new key replaces the old one, and the old one is refused with HTTP `401`. The address, the headers, the content, the status codes, and the answers of `/api/ingest` do not change. The details are in [firmware v2](firmware-v2.md#aturan-kunci-perangkat) (in Indonesian).
+Since 21 December 2026 (on `dev`), an active device can have two valid keys for a while: the present one, and the new one from a prepared change of firmware whose package has been downloaded. After the first message with the new key has been stored, the new key replaces the old one, and the old one is refused with HTTP `401`. The address, the headers, the content, the status codes, and the answers of `/api/ingest` do not change. The details are in [firmware v2](id/firmware-v2-packages.md#aturan-kunci-perangkat) (in Indonesian).
 
 What works: a key hash for each device in the database, HTTPS, and a limit on the number of messages.
 

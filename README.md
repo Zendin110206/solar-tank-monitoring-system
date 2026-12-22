@@ -321,6 +321,7 @@ The documentation is moving to English, with a complete Indonesian version of ev
 - [Index of all documents](docs/README.md), with the date of the last check and the Indonesian words you will meet
 - [How FTM works](docs/how-ftm-works.md), without programming terms
 - [Connect a device](docs/connect-a-device.md), step by step
+- [Firmware v2](docs/firmware-v2.md), and its [secure connection](docs/firmware-v2-connection.md)
 - [Commands and folders](docs/commands.md)
 - [Check FTM on your own computer](docs/reviewer-quickstart.md): pages, access, simulator, and tests
 - [Limits and safety](docs/safety-and-limitations.md), and the [operational status](docs/current-operational-truth.md) of the pilot
@@ -333,7 +334,7 @@ The documentation is moving to English, with a complete Indonesian version of ev
 
 These documents are still only in Indonesian:
 
-- [Firmware v2](docs/firmware-v2.md)
+- Four more pages about firmware v2, linked from [its main page](docs/firmware-v2.md)
 - [CHANGELOG](CHANGELOG.md)
 - [User manual (PDF)](docs/panduan-user-manual-ftm.pdf), which stays in Indonesian only
 

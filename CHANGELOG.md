@@ -69,6 +69,11 @@ dirilis ke `main`.
 
 ### Diubah
 
+- Dokumen firmware v2 yang panjang dibagi menjadi enam halaman, dan dua yang pertama (halaman utama dan sambungan aman)
+  kini tersedia dalam bahasa Inggris dan Indonesia. Isinya memuat tabel "apa yang sudah terbukti di alat sungguhan" per
+  22 Desember 2026, perintah serial yang benar sejak versi 2.2.0 (Wi-Fi, ID, dan kunci tersimpan setelah `SAVE`), serta
+  dua peringatan sebelum pembaruan jarak jauh: kebutuhan memorinya, dan identitas alat yang harus tersimpan.
+
 - Dua panduan pilot Juli 2026 (target 5 STO dan panduan lapangannya) kini tersedia lengkap dalam bahasa Inggris dan
   Indonesia sebagai catatan riwayat. Keduanya memperingatkan bahwa beberapa langkah dan alamatnya sudah tidak berfungsi,
   dan menunjuk ke panduan yang berlaku sekarang.

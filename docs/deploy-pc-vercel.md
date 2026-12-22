@@ -70,7 +70,7 @@ Open `http://localhost:3000`. The storage in memory is only for practicing with 
 
 6. Let an HTTPS tunnel (a program that gives your PC an address on the internet) lead to `http://127.0.0.1:3001`. The MySQL port never has to be open to the internet. Without your own domain name, a tunnel with an HTTPS address is good enough for a pilot; check how reliable it is and which limits it has before you use it for daily work. Do not put the address of a temporary tunnel, which changes often, into a device.
 
-Check the tunnel with a real device before you rely on it. Firmware v1 only has 512 bytes of memory for each piece of encrypted data. If the tunnel sends larger pieces, the device cannot connect. [Firmware v2](firmware-v2.md) (in Indonesian) asks the server first and can use more memory.
+Check the tunnel with a real device before you rely on it. Firmware v1 only has 512 bytes of memory for each piece of encrypted data. If the tunnel sends larger pieces, the device cannot connect. [Firmware v2](firmware-v2.md) asks the server first and can use more memory.
 
 The backend settings that keep the two addresses apart:
 

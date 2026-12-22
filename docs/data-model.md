@@ -151,7 +151,7 @@ README_LANGKAH_UPLOAD.md
 manifest.json
 ```
 
-The package for firmware v2 contains more source files ([firmware v2](firmware-v2.md), in Indonesian).
+The package for firmware v2 contains more source files ([firmware v2](firmware-v2.md)).
 
 A package holds the device key and the settings from the request. In the database the content of the ZIP is encrypted with `DEVICE_PACKAGE_ENCRYPTION_KEY`. The download link is limited in time and in the number of downloads, so that the key does not spread.
 

@@ -151,7 +151,7 @@ README_LANGKAH_UPLOAD.md
 manifest.json
 ```
 
-Paket untuk firmware v2 berisi lebih banyak berkas sumber ([firmware v2](../firmware-v2.md)).
+Paket untuk firmware v2 berisi lebih banyak berkas sumber ([firmware v2](firmware-v2.md)).
 
 Paket memuat kunci perangkat dan pengaturan dari pengajuannya. Di database, isi ZIP-nya dienkripsi dengan `DEVICE_PACKAGE_ENCRYPTION_KEY`. Tautan unduhnya dibatasi waktu dan jumlah unduhan, supaya kuncinya tidak menyebar.
 

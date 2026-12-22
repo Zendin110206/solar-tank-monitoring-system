@@ -1,0 +1,101 @@
+# Firmware v2: paket dan ganti firmware
+
+## Paket v2 dari dashboard
+
+Sejak 21 Desember 2026, firmware v2 terdaftar di katalog template firmware (migrasi
+`010_add_firmware_v2_catalog_mysql.sql`) dan bisa dipilih admin saat **menyetujui** pengajuan
+perangkat baru:
+
+1. Admin membuka pengajuan di **Admin → Pengajuan perangkat**, memilih **Firmware untuk paket**
+   (bawaannya firmware v1, sama seperti sebelumnya), lalu klik **Setujui**.
+2. Server membuat paket ZIP, mengirim link unduhnya ke pengaju, dan mendaftarkan perangkat
+   (belum aktif) dengan interval lapor sesuai firmware: **20 detik untuk v1, 120 detik untuk v2**.
+3. Perangkat aktif seperti biasa pada kiriman pertama dengan kunci dari paket itu.
+
+Formulir pengajuan untuk pengguna biasa **tidak berubah**: profil hardware tetap memakai v1, dan
+pilihan firmware hanya ada di halaman admin.
+
+Isi paket v2 (semua di dalam folder `solar_tank_firmware/`, supaya Arduino IDE langsung bisa
+membuka dan mengompilasinya):
+
+| Berkas                                   | Asal                                                                                              |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `solar_tank_firmware.ino` dan tab `.ino` | Salinan apa adanya dari templat v2                                                                |
+| Semua berkas `.h` templat v2             | Salinan apa adanya (tanpa folder `contoh-konfigurasi`)                                            |
+| `device_config.h`                        | Dibuat server: isi sama dengan paket v1 (alamat, ID, kunci perangkat, tangki), ditambah bagian v2 |
+| `hardware_profile.h`                     | Dibuat server, sama dengan paket v1                                                               |
+| `public.key`                             | Hanya bila server punya kunci publik tanda tangan (`FTM_FIRMWARE_SIGNING_PUBLIC_KEY`)             |
+| `README_LANGKAH_UPLOAD.md`               | Catatan pemasangan singkat                                                                        |
+| `manifest.json`                          | Ringkasan paket (tanpa kunci perangkat dan tanpa sandi OTA)                                       |
+
+Bagian v2 di `device_config.h`:
+
+- `SOLARTANK_WIFI_SSID` dan `SOLARTANK_WIFI_PASSWORD` **kosong**. Teknisi mengisinya di
+  komputernya sendiri sebelum upload; server tidak pernah menyimpan nama atau sandi Wi-Fi lokasi.
+- `SOLARTANK_LOCAL_OTA_ENABLED 0`: OTA **lokal** (lewat Wi-Fi lokasi) selalu mati di paket dari
+  dashboard, jadi tidak ada port pembaruan di jaringan STO.
+- `SOLARTANK_OTA_PASSWORD` berisi **sandi acak 24 karakter khusus paket itu** (syarat konfigurasi;
+  OTA lokal tetap mati). Sandi ini hanya ada di `device_config.h` (yang memang rahasia karena berisi
+  kunci perangkat), tidak di manifest, catatan audit, atau log.
+- Bila server punya kunci publik tanda tangan, paket membawa `public.key` (kunci **publik** saja)
+  dan alat bisa menerima pembaruan program bertanda tangan lewat internet
+  ([Pemeliharaan jarak jauh](firmware-v2-maintenance.md#pemeliharaan-jarak-jauh)). Tanpa kunci itu, pembaruan program tetap
+  lewat kabel USB; setelan jarak jauh tetap jalan. `manifest.json` mencatatnya sebagai
+  `remoteUpdateEnabled`.
+- Server tidak pernah membuat, menyimpan, atau mengirim kunci tanda tangan **privat**.
+
+Paket v1 tetap sama persis byte demi byte (tes snapshot paket v1).
+
+## Ganti firmware perangkat yang sudah aktif
+
+Sejak 21 Desember 2026, admin bisa memindahkan perangkat yang **sudah aktif** ke firmware lain
+(misalnya dari v1 ke v2) tanpa mendaftarkannya ulang. ID perangkat, STO, tangki, dan semua
+riwayat bacaan tetap sama; tidak ada yang dihapus atau dibuat ulang.
+
+1. Admin membuka pengajuan berstatus **Perangkat aktif** di **Admin → Pengajuan perangkat**.
+   Kotak **Firmware terpasang** menunjukkan firmware yang sekarang terbukti terpasang.
+2. Admin memilih **Firmware baru**, klik **Siapkan paket ganti firmware**, lalu mengonfirmasi.
+   Server membuat paket baru (dengan kunci perangkat baru) dan mengirim link unduhnya ke pengaju,
+   sama seperti "Buat ulang paket". Status pengajuan tetap **Perangkat aktif**.
+3. Teknisi mengunduh paket, mengisi Wi-Fi, dan meng-upload lewat kabel USB.
+4. Kiriman pertama dari firmware baru menyelesaikan pergantian (aturan di bawah).
+
+Hanya admin yang bisa menyiapkan paket ini; pengguna biasa mendapat penolakan yang sama seperti
+aksi admin lain.
+
+### Aturan kunci perangkat
+
+| Saat                                                   | Kunci lama (firmware lama) | Kunci baru (paket ganti firmware)     |
+| ------------------------------------------------------ | -------------------------- | ------------------------------------- |
+| Paket ganti firmware baru disiapkan atau belum diunduh | Diterima                   | Ditolak                               |
+| Paket sudah diunduh, alat belum mengirim               | Diterima                   | Diterima, dan menjadi kiriman pertama |
+| Sesudah kiriman pertama dengan kunci baru              | **Ditolak**                | Diterima                              |
+
+- Kiriman pertama dengan kunci baru mengganti kunci perangkat dalam satu transaksi database. Dua
+  kiriman yang datang bersamaan tetap diterima, dan pergantian hanya dicatat sekali
+  (`firmware_change_activated` di catatan provisioning).
+- Bila upload gagal atau alat dengan firmware baru tidak pernah tersambung, firmware lama tetap
+  bisa mengirim dengan kunci lama. Tidak ada yang terkunci.
+- Jalan kembali: admin bisa menyiapkan paket ganti firmware lagi kapan saja, termasuk kembali ke
+  v1. Paket ganti firmware sebelumnya yang belum terpasang otomatis dicabut, sehingga hanya
+  kunci baru terakhir yang bisa berlaku. **Cabut akses** tetap ada seperti sebelumnya.
+
+### Aturan interval lapor
+
+Interval lapor perangkat (dasar status online / terlambat / offline) mengikuti firmware yang
+**benar-benar terpasang**:
+
+- mengunduh paket **tidak** mengubah apa pun;
+- interval berganti tepat pada kiriman pertama yang sukses dengan kunci baru, dalam transaksi yang
+  sama dengan pergantian kunci: **120 detik untuk v2**, 20 detik untuk v1;
+- perangkat baru yang disetujui dengan v2 disimpan dengan 120 detik sejak awal (perangkat itu
+  baru aktif pada kiriman pertamanya).
+
+Firmware terpasang yang tampil di halaman admin diambil dari paket terakhir yang sudah aktif
+(berurutan menurut waktu pembuatan paket di server).
+
+### Yang masih perlu uji meja
+
+Semua aturan di atas dibuktikan dengan tes otomatis dan uji di komputer dengan database lokal. Yang
+belum terbukti: paket ganti firmware dari dashboard dipasang di ESP8266 sungguhan, lalu kiriman
+pertamanya lewat TLS ke alamat server sungguhan mengganti kunci dan interval seperti di atas.

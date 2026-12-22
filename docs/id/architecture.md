@@ -365,7 +365,7 @@ Format ini adalah **kontrak perangkat v1**. Formatnya dibekukan (lihat [kontrak 
 
 ## Cara perangkat aktif diubah
 
-Dua alur ini ada di `dev` dan hanya bekerja dengan firmware v2. Pada 22 Desember 2026 satu ESP8266 sungguhan mengambil setelan baru dari server uji dan memasang satu pembaruan jarak jauh. Pemindahan perangkat dari firmware v1 ke v2 dengan paket baru belum terbukti di alat sungguhan. [Firmware v2](../firmware-v2.md) menjelaskannya lengkap.
+Dua alur ini ada di `dev` dan hanya bekerja dengan firmware v2. Pada 22 Desember 2026 satu ESP8266 sungguhan mengambil setelan baru dari server uji dan memasang satu pembaruan jarak jauh. Pemindahan perangkat dari firmware v1 ke v2 dengan paket baru belum terbukti di alat sungguhan. [Firmware v2](firmware-v2.md) menjelaskannya lengkap.
 
 - **Ganti firmware.** Admin menyiapkan paket baru untuk perangkat aktif. Nama dan riwayatnya tetap. Kunci lama tetap berlaku sampai kiriman pertama dengan kunci baru tersimpan; sesudah itu kunci lama ditolak, dan jeda kirim yang diharapkan mengikuti firmware baru.
 - **Pemeliharaan jarak jauh.** Perangkat melapor ke `/api/device-maintenance/check-in`, menyebut program dan setelannya, dan bisa mendapat perintah: tiga setelan, atau program baru khusus untuk perangkat itu. Programnya dimuat sepotong demi sepotong dari `/api/device-maintenance/firmware` dan hanya dipasang bila tanda tangannya sah. Di situs web, keadaannya baru berubah sesudah perangkat mengonfirmasi.
