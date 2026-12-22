@@ -170,6 +170,11 @@ juga dijalankan.
 - `pnpm test`: tes unit dan tes karakterisasi. Tes karakterisasi mengunci perilaku seperti
   sekarang, termasuk perilaku yang sudah diketahui perlu diperbaiki. Namanya lalu menyebut
   `mempertahankan perilaku saat ini` dan nomor temuannya bila ada, misalnya `FTM-010`.
+
+  Bila memori bebas komputermu sedikit, tesnya bisa berhenti dengan `Failed to start forks worker`.
+  Jalankan lebih sedikit berkas pada saat yang sama; semua tes tetap berjalan. Di PowerShell:
+  `$env:VITEST_MAX_WORKERS="4"`. Di macOS atau Linux: `export VITEST_MAX_WORKERS=4`.
+
 - `pnpm test:integration`: tes dengan MySQL sungguhan. Setiap berkas tes membuat
   database sementara, menerapkan migrasi 001–011, lalu menghapus database itu di akhir. Tes ini
   hanya menerima server MySQL di komputer sendiri (`localhost` atau `127.0.0.1`).

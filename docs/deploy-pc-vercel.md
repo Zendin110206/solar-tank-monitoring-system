@@ -125,10 +125,27 @@ pnpm audit --prod
 git diff --check
 ```
 
-Then run the tests with a local MySQL server (`pnpm test:integration`) and try it in a browser: signing in with the one-time code, signing out, changing the profile, sessions, the roles user and admin, approving accounts and devices, downloading a firmware package, receiving readings, the refresh of the pages, and a backup with a restore. Make sure that a normal user cannot run an admin action or read the data of other users. Also try what must be refused: a request from another website, a wrong relay secret, and a backend that is switched off.
+Then run the tests with a local MySQL server (`pnpm test:integration`), and try this in a browser:
+
+- signing in with the one-time code, and signing out;
+- changing the profile, and the sessions;
+- the roles user and admin;
+- approving accounts and devices;
+- downloading a firmware package;
+- receiving readings, and the refresh of the pages;
+- a backup with a restore.
+
+Make sure that a normal user cannot run an admin action or read the data of other users. Also try what must fail:
+
+- a request from another website;
+- a wrong relay secret;
+- a backend that is switched off.
 
 The PC must be on and connected to the internet. When the backend is off, the web application says that the service is not available; it does not show example data instead. Firmware v1 has no lasting store for unsent readings, so data that could not be sent can be lost.
 
 ## Known limits of this setup
 
-This setup separates the two programs. It does not solve everything that is needed for full operation: signed updates and the check of the server certificate only exist in firmware v2, which is not on the installed devices yet, and the consistent use of one-time account tokens still needs work.
+This setup separates the two programs. It does not solve everything that is needed for full operation:
+
+- Signed updates and the check of the server certificate only exist in firmware v2, which is not on the installed devices yet.
+- The consistent use of one-time account tokens still needs work.
