@@ -1,5 +1,11 @@
 # Firmware v2: tes, simulasi, dan kompilasi
 
+[English](../firmware-v2-tests.md) | **Bahasa Indonesia**
+
+> **Dijalankan ulang pada 22 Desember 2026 dengan versi program 2.2.0 (branch `dev`).** 9.099 pemeriksaan dan semua target simulasinya lulus. [Firmware v2](firmware-v2.md) adalah halaman utamanya. Di sana tertulis apa yang sudah terbukti di alat sungguhan.
+
+Halaman ini untuk orang yang mengubah atau memeriksa firmware v2: cara mengujinya di komputer, hasil simulasinya, dan cara mengompilasinya.
+
 ## Menguji di komputer
 
 ```powershell
@@ -15,8 +21,8 @@ Butuh `g++` dan `openssl` (atau isi variabel `CXX` dan `OPENSSL`). Perintah ini:
   ingest, dan isi kiriman v2 sama persis dengan v1 untuk masukan yang sama;
 - menjalankan tes jadwal ukur dan pemakaian jaringan (`network_schedule.h`: jadwal tetap, jarak
   percobaan ulang, urutan keputusan, rumus waktu terburuk, sambung ulang Wi-Fi);
-- menjalankan simulasi 24 jam untuk empat belas keadaan, termasuk server mati, macet, lambat, dan
-  Wi-Fi putus-sambung, dengan waktu yang berjalan sungguhan (operasi jaringan yang lama mendorong
+- menjalankan simulasi 24 jam untuk enam belas keadaan, termasuk server mati, macet, lambat,
+  Wi-Fi putus-sambung, dan pembaruan program, dengan waktu yang berjalan sungguhan (operasi jaringan yang lama mendorong
   pengukuran berikutnya). Simulasi yang sama dijalankan juga dengan model firmware sebelumnya
   sebagai pembanding, lalu gagal bila target tidak terpenuhi, misalnya bila ada jadwal ukur yang
   terlewat;
@@ -35,55 +41,46 @@ Contoh payload hasil tes disimpan di `firmware/tests/fixtures/`. Tes server
 server menyimpan bacaan yang datang terlambat (lihat
 [Kenapa belum ada antrean kiriman](firmware-v2-connection.md#kenapa-belum-ada-antrean-kiriman)).
 
-Hasil simulasi per 20 Desember 2026 (tangki balok 1.200 L; tangki harian 242,5 L memberi angka
-kiriman yang sama). Angka ini berlaku untuk keadaan buatan di bawah, bukan janji untuk semua
-keadaan lapangan. Riak sensor nyata yang lebih besar dari ±1 cm, atau isi tangki yang sering
-berubah, menambah jumlah kiriman; angka lapangan baru diketahui dari uji alat. Lama setiap
-operasi jaringan memakai anggapan yang ditulis di `firmware/tests/host/simulator_model.h`
-(misalnya jabat tangan TLS 1,5 detik), bukan hasil ukur alat.
+### Hasil simulasi
 
-Kolom "kiriman sukses" menghitung kiriman yang diterima server. Tabel versi sebelumnya
-menghitung kiriman yang dicoba, termasuk yang gagal, sehingga keadaan (g) dulu tertulis 757.
+Per 22 Desember 2026, untuk tangki balok 1.200 L; tangki harian 242,5 L memberi jumlah kiriman yang sama. Angka ini berlaku untuk keadaan buatan di bawah, bukan janji untuk semua keadaan lapangan. Riak sensor nyata yang lebih besar dari ±1 cm, atau isi tangki yang sering berubah, menambah jumlah kiriman; angka lapangan baru diketahui dari uji alat. Lama setiap operasi jaringan memakai anggapan yang ditulis di `firmware/tests/host/simulator_model.h` (misalnya jabat tangan TLS 1,5 detik), bukan hasil ukur alat.
 
-| Keadaan                                                              | Kiriman sukses per hari | Dibanding v1 | Catatan                                                                                                  |
-| -------------------------------------------------------------------- | ----------------------- | ------------ | -------------------------------------------------------------------------------------------------------- |
-| (a) Stabil, riak ±1 cm                                               | 720                     | −83,3%       | 1 BOOT + 719 tanda hidup                                                                                 |
-| (b) Isi ulang +30% dalam 5 menit                                     | 732                     | −83,1%       | CHANGE 40 detik sejak terlihat, lalu 14 kiriman cepat                                                    |
-| (c) Genset 4 jam, turun pelan                                        | 720                     | −83,3%       | Terbawa tanda hidup; selisih terbesar dengan kiriman terakhir 1 L                                        |
-| (d) Turun mendadak −20% dalam 1 menit                                | 733                     | −83,0%       | CHANGE 40 detik sejak terlihat                                                                           |
-| (e) 30% pantulan hilang + sensor buta 3 × 10 menit                   | 684                     | −84,2%       | 768 pengukuran tidak valid, 0 dikirim                                                                    |
-| (f) Restart dua kali                                                 | 720                     | −83,3%       | BOOT dikirim lagi setiap kali                                                                            |
-| (g) Server mati 10 menit saat isi ulang                              | 727                     | −83,2%       | CHANGE yang tertunda terkirim 22 detik setelah server hidup                                              |
-| (h) Jam belum disetel 10 menit setelah menyala, isi ulang menit ke-4 | 715                     | −83,4%       | 30 kiriman ditahan tanpa koneksi; BOOT terkirim di detik ke-600 dengan isi terbaru, 0 perubahan terlewat |
-| (i) Server mati 1 jam (tidak menjawab), isi ulang di tengahnya       | 701                     | −83,8%       | CHANGE terkirim 102 detik setelah server hidup                                                           |
-| (j) Server macet 1 jam (menerima sambungan lalu diam)                | 701                     | −83,8%       | Sama dengan (i); setiap percobaan berhenti sekitar 5 detik                                               |
-| (k) Server lambat 2 jam (jawab 3 detik, di bawah batas)              | 732                     | −83,1%       | Sama dengan normal; satu kiriman sekitar 5 detik                                                         |
-| (l) Server lambat 1 jam (jawab 8 detik, di atas batas 5 detik)       | 701                     | −83,8%       | Semua kiriman selama itu gagal (v1 dan versi sebelumnya masih menunggu sampai 15 detik)                  |
-| (m) Server menahan setiap langkah sampai batasnya selama 1 jam       | 725                     | −83,2%       | Setiap kiriman 27 detik; pengukuran terlambat paling lama 7,3 detik, tidak ada yang terlewat             |
-| (n) Wi-Fi putus 1 menit setiap 3 menit selama 4 jam                  | 689                     | −84,1%       | Kiriman cepat di menit Wi-Fi putus tidak diulang; CHANGE terkirim begitu tersambung lagi                 |
+v1 mengirim 4.320 kali per hari. Kolom "kiriman sukses" menghitung bacaan yang diterima server.
 
-Angka jaringan untuk keadaan yang sama, **sebelum** paket ini (model firmware 20 Desember 2026
-pagi: tiga percobaan beruntun, batas 15 detik, Wi-Fi ditunggu) → **sesudah**:
+| Keadaan                                                              | Kiriman sukses per hari | Check-in per hari | Bersama check-in, dibanding v1 | Catatan                                                                                                  |
+| -------------------------------------------------------------------- | ----------------------- | ----------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| (a) Stabil, riak ±1 cm                                               | 720                     | 24                | −82,8%                         | 1 BOOT + 719 tanda hidup                                                                                 |
+| (b) Isi ulang +30% dalam 5 menit                                     | 732                     | 24                | −82,5%                         | CHANGE 40 detik sejak terlihat, lalu 14 kiriman cepat                                                    |
+| (c) Genset 4 jam, turun pelan                                        | 720                     | 24                | −82,8%                         | Terbawa tanda hidup; selisih terbesar dengan kiriman terakhir 1 L                                        |
+| (d) Turun mendadak −20% dalam 1 menit                                | 733                     | 24                | −82,5%                         | CHANGE 40 detik sejak terlihat                                                                           |
+| (e) 30% pantulan hilang + sensor buta 3 × 10 menit                   | 684                     | 24                | −83,6%                         | 768 pengukuran tidak valid, 0 dikirim                                                                    |
+| (f) Restart dua kali                                                 | 720                     | 25                | −82,8%                         | BOOT dikirim lagi setiap kali                                                                            |
+| (g) Server mati 10 menit saat isi ulang                              | 726                     | 24                | −82,6%                         | CHANGE yang tertunda terkirim 22 detik setelah server hidup                                              |
+| (h) Jam belum disetel 10 menit setelah menyala, isi ulang menit ke-4 | 715                     | 24                | −82,9%                         | 30 kiriman ditahan tanpa koneksi; BOOT terkirim di detik ke-600 dengan isi terbaru, 0 perubahan terlewat |
+| (i) Server mati 1 jam (tidak menjawab), isi ulang di tengahnya       | 701                     | 24                | −83,2%                         | CHANGE terkirim begitu server hidup lagi                                                                 |
+| (j) Server macet 1 jam (menerima sambungan lalu diam)                | 701                     | 24                | −83,2%                         | Sama dengan (i); setiap percobaan berhenti sekitar 5 detik                                               |
+| (k) Server lambat 2 jam (jawab 3 detik, di bawah batas)              | 732                     | 24                | −82,5%                         | Sama dengan normal; satu kiriman sekitar 5 detik                                                         |
+| (l) Server lambat 1 jam (jawab 8 detik, di atas batas 5 detik)       | 701                     | 24                | −83,2%                         | Semua kiriman selama itu gagal (v1 masih menunggu sampai 15 detik)                                       |
+| (m) Server menahan setiap langkah sampai batasnya selama 1 jam       | 725                     | 24                | −82,7%                         | Setiap kiriman 27 detik; pengukuran terlambat paling lama 7,3 detik, tidak ada yang terlewat             |
+| (n) Wi-Fi putus 1 menit setiap 3 menit selama 4 jam                  | 689                     | 24                | −83,5%                         | Kiriman cepat di menit Wi-Fi putus tidak diulang; CHANGE terkirim begitu tersambung lagi                 |
+| (o) Pembaruan program 529 KB, isi ulang saat mengunduh               | 733                     | 25                | −82,5%                         | 65 potongan dalam 30 menit, lalu dipasang; tidak ada pengukuran yang terlewat                            |
+| (p) Pembaruan program, server mati 10 menit di tengah unduhan        | 716                     | 25                | −82,8%                         | 65 potongan dalam 36 menit, lalu dipasang                                                                |
+
+Angka jaringan untuk keadaan yang sama, **v2 yang pertama** (pagi 20 Desember 2026: tiga percobaan beruntun, batas 15 detik, Wi-Fi ditunggu) → **sekarang**:
 
 | Keadaan | Percobaan HTTP per hari (gagal) | Tanya ukuran rekaman TLS | Pengukuran per hari | Jadwal ukur terlewat | Pengukuran terlambat paling lama | Perubahan terlihat → terkirim |
 | ------- | ------------------------------- | ------------------------ | ------------------- | -------------------- | -------------------------------- | ----------------------------- |
 | (a)     | 720 → 720 (0 → 0)               | 1 → 1                    | 4.320 → 4.320       | 0 → 0                | 0 → 0 detik                      | –                             |
-| (g)     | 754 → 733 (27 → 6)              | 28 → 7                   | 4.299 → 4.320       | 18 → 0               | 47,8 → 0 detik                   | 582 detik                     |
-| (i)     | 862 → 729 (160 → 28)            | 161 → 29                 | 4.194 → 4.320       | 106 → 0              | 47,8 → 0 detik                   | 2.462 detik                   |
-| (j)     | 859 → 729 (158 → 28)            | 159 → 29                 | 4.193 → 4.320       | 105 → 0              | 48,4 → 0 detik                   | 2.462 detik                   |
-| (l)     | 732 → 729 (0 → 28)              | 1 → 29                   | 4.320 → 4.320       | 0 → 0                | 0 → 0 detik                      | 2.462 detik                   |
+| (g)     | 754 → 732 (27 → 6)              | 28 → 7                   | 4.299 → 4.320       | 18 → 0               | 47,8 → 0 detik                   | 582 detik                     |
+| (i)     | 862 → 728 (160 → 27)            | 161 → 29                 | 4.194 → 4.320       | 106 → 0              | 47,8 → 0 detik                   | 2.362 detik                   |
+| (j)     | 859 → 728 (158 → 27)            | 159 → 29                 | 4.193 → 4.320       | 105 → 0              | 48,4 → 0 detik                   | 2.362 detik                   |
+| (l)     | 732 → 728 (0 → 27)              | 1 → 29                   | 4.320 → 4.320       | 0 → 0                | 0 → 0 detik                      | 2.362 detik                   |
 | (m)     | 720 → 725 (0 → 0)               | 1 → 1                    | 4.223 → 4.320       | 90 → 0               | 65,3 → 7,3 detik                 | 67 detik                      |
 | (n)     | 730 → 689 (0 → 0)               | 1 → 1                    | 4.316 → 4.320       | 3 → 0                | 32,5 → 0 detik                   | 42 / 62 / 62 detik            |
 
-Kolom terakhir adalah jeda dari pengukuran pertama yang melihat perubahan sampai kiriman sukses
-berikutnya (paling cepat / tengah / paling lama bila ada lebih dari satu kejadian). Untuk (i),
-(j), dan (l) jedanya panjang karena isi ulang terjadi 20 menit setelah server bermasalah.
+Kolom terakhir adalah jeda dari pengukuran pertama yang melihat perubahan sampai kiriman sukses berikutnya (paling cepat / tengah / paling lama bila ada lebih dari satu kejadian). Untuk (i), (j), dan (l) jedanya panjang karena isi ulang terjadi 20 menit setelah server bermasalah.
 
-Perkiraan byte di jaringan (anggapan: setiap kiriman membuka koneksi TLS baru sekitar 5,5 KB,
-ditambah kepala HTTP persis seperti pustaka ESP8266, isi kiriman persis, dan jawaban server
-sekitar 0,8 KB): v1 sekitar **35.600 KB per hari**, v2 keadaan stabil sekitar **5.900 KB per
-hari**, dan isi kirimannya sendiri sekitar 1.050 KB. Angka ini **perkiraan**, bukan hasil ukur;
-ukuran sebenarnya bergantung pada rantai sertifikat server dan dibuktikan di uji meja.
+Perkiraan byte di jaringan: v1 sekitar **35.600 KB per hari**, v2 keadaan stabil sekitar **6.100 KB per hari** termasuk check-in, dan isi kirimannya sendiri sekitar 1.050 KB. Anggapannya: setiap kiriman membuka koneksi TLS baru sekitar 5,5 KB, ditambah kepala HTTP persis seperti pustaka ESP8266, isi kiriman persis, dan jawaban server sekitar 0,8 KB. Angka ini **perkiraan**, bukan hasil ukur; ukuran sebenarnya bergantung pada rantai sertifikat server.
 
 ## Mengompilasi
 
@@ -105,28 +102,29 @@ PATH). Program tidak pernah diunggah ke alat. Perintah ini:
 2. memastikan konfigurasi yang menyalakan saklar lab `SOLARTANK_TLS_INSECURE_LAB` ditolak
    sebelum kompilasi, lalu dengan sengaja mengompilasi varian lab sebagai bukti bahwa varian itu
    memberi peringatan kompilator dan peringatan saat alat menyala;
-3. memastikan kompilasi tanpa sandi OTA ditolak.
+3. memastikan kompilasi tanpa sandi OTA ditolak;
+4. mengompilasi image pembaruan (program tanpa identitas, untuk pembaruan lewat internet), lalu memastikan bahwa kompilasinya ditolak bila identitas ikut terisi.
 
 Hasil antara disimpan di folder sementara sistem (`ftm-firmware-compile`), jadi kompilasi
 pertama sekitar 6 menit dan berikutnya lebih cepat. Folder itu aman dihapus.
 
-Ukuran program dengan konfigurasi contoh (core ESP8266 3.1.2, dikompilasi 20 Desember 2026):
+### Ukuran program
 
-| Memori                     | v2 sebelum pemeriksaan sertifikat | Sebelum jadwal ukur tetap, tanpa `public.key` | Sekarang, tanpa `public.key` (OTA mati) | Sekarang, dengan `public.key` |
-| -------------------------- | --------------------------------: | --------------------------------------------: | --------------------------------------: | ----------------------------: |
-| RAM global (dari 80.192 B) |                    34.168 B (42%) |                                33.156 B (41%) |                          33.192 B (41%) |                34.080 B (42%) |
-| IRAM (dari 65.536 B)       |                    61.339 B (93%) |                                61.327 B (93%) |                          61.327 B (93%) |                61.339 B (93%) |
-| Flash (dari 1.048.576 B)   |                   451.036 B (43%) |                               468.796 B (44%) |                         470.604 B (44%) |               478.376 B (45%) |
+Dengan konfigurasi contoh dan core ESP8266 3.1.2, dikompilasi 20 sampai 22 Desember 2026:
 
-Jadwal ukur tetap dan aturan jaringan menambah 36 B RAM global (variabel jadwal dan percobaan
-ulang) dan sekitar 1,8 KB flash. Tidak ada buffer besar baru.
+| Memori                             | v2 yang pertama | + pemeriksaan sertifikat | + jadwal ukur tetap |     2.1.0 |     2.2.0 |
+| ---------------------------------- | --------------: | -----------------------: | ------------------: | --------: | --------: |
+| RAM global, tanpa `public.key`     |        34.168 B |                 33.156 B |            33.192 B |  35.668 B |  36.688 B |
+| RAM global, dengan `public.key`    |               – |                        – |            34.080 B |  36.540 B |  37.560 B |
+| IRAM                               |        61.339 B |                 61.327 B |            61.339 B |  61.339 B |  61.339 B |
+| Kode di flash, tanpa `public.key`  |       451.036 B |                468.796 B |           470.604 B | 480.664 B | 485.488 B |
+| Kode di flash, dengan `public.key` |               – |                        – |           478.376 B | 488.532 B | 493.340 B |
 
-RAM global tidak naik walau ada kode TLS baru, karena teks pesan serial kini disimpan di flash
-(`F("...")`). Sertifikat akar juga disimpan di flash dan baru disalin ke memori saat alat menyala
-(lihat bagian memori di atas). Kunci publik OTA menambah sekitar 0,9 KB RAM global; pemeriksa tanda
-tangannya ada dua (di core dan di sketsa, lihat bagian OTA), masing-masing memakai sekitar 0,3 KB
-memori saat menyala. IRAM 93% sudah sama sejak v1 dan berasal dari core serta Wi-Fi.
+Yang tersedia: RAM 80.192 B, IRAM 65.536 B, dan 1.048.576 B untuk kode. Versi 2.2.0 dengan `public.key` jadi memakai sekitar 47% RAM, 94% IRAM, dan 47% ruang kode. IRAM setinggi itu sudah sama sejak v1 dan berasal dari core serta Wi-Fi.
 
-Untuk alat sungguhan, gunakan `device_config.h` dan `hardware_profile.h` dari paket firmware
-perangkat itu, lalu isi `SOLARTANK_WIFI_SSID`, `SOLARTANK_WIFI_PASSWORD`, dan
-`SOLARTANK_OTA_PASSWORD` di komputer teknisi. Nilai itu tidak pernah disimpan ke Git.
+- Pemeriksaan sertifikat tidak menaikkan RAM, karena teks pesan serial kini disimpan di flash (`F("...")`). Sertifikat akar juga disimpan di flash dan baru disalin ke memori saat alat menyala.
+- Kunci publik menambah sekitar 0,9 KB RAM. Pemeriksa tanda tangannya ada dua (di core dan di sketsa), masing-masing memakai sekitar 0,3 KB memori saat menyala.
+- Jadwal ukur tetap dan aturan jaringan menambah 36 B RAM dan sekitar 1,8 KB kode.
+- Tambahan 2.2.0 (sekitar 1 KB RAM) terutama identitas yang dipakai (472 B) dan aturan berkas aman. Buffer sekali pakai saat menyala dipesan dari heap, bukan dari tumpukan 4 KB.
+
+Untuk alat sungguhan, gunakan `device_config.h` dan `hardware_profile.h` dari paket firmware perangkat itu, lalu isi `SOLARTANK_WIFI_SSID` dan `SOLARTANK_WIFI_PASSWORD` di komputer teknisi. `SOLARTANK_OTA_PASSWORD` sudah terisi di paket dari dashboard. Nilai-nilai ini tidak pernah disimpan ke Git.

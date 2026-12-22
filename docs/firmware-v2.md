@@ -6,13 +6,13 @@
 
 Firmware is the program that runs on the device on top of the tank. Firmware v2 is the newer one. This page explains what it does, how it is set up, and what has been proven. The details are on other pages:
 
-| What you want to know                                                                                          | Page                                                                             |
-| -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| How v2 recognizes the right server, how much memory that needs, and what happens when the network has problems | [Secure connection and network problems](firmware-v2-connection.md)              |
-| How to get a v2 package, and how to change the firmware of an active device                                    | [Packages and changing the firmware](id/firmware-v2-packages.md) (in Indonesian) |
-| How to change settings and update the program from afar, and how to recover a device with a USB cable          | [Remote maintenance](id/firmware-v2-maintenance.md) (in Indonesian)              |
-| How to sign a program, and who keeps the key                                                                   | [Signed programs and their key](id/firmware-v2-signing.md) (in Indonesian)       |
-| How to test and compile v2, and the results of the simulation                                                  | [Tests, simulation, and compiling](id/firmware-v2-tests.md) (in Indonesian)      |
+| What you want to know                                                                                          | Page                                                                |
+| -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| How v2 recognizes the right server, how much memory that needs, and what happens when the network has problems | [Secure connection and network problems](firmware-v2-connection.md) |
+| How to get a v2 package, and how to change the firmware of an active device                                    | [Packages and changing the firmware](firmware-v2-packages.md)       |
+| How to change settings and update the program from afar, and how to recover a device with a USB cable          | [Remote maintenance](firmware-v2-maintenance.md)                    |
+| How to sign a program, and who keeps the key                                                                   | [Signed programs and their key](firmware-v2-signing.md)             |
+| How to test and compile v2, and the results of the simulation                                                  | [Tests, simulation, and compiling](firmware-v2-tests.md)            |
 
 ## Why there is a v2
 
@@ -97,7 +97,7 @@ The automatic change threshold is the larger one of these two: 3% of the capacit
 | Day tank 97 × 50 × 50 cm (242.5 L, 4.85 L per cm)    | 7.3 L              | 7.3 L  | 7.3 L (1.5 cm) |
 | Lying cylinder Ø150 × 283 cm (5,000 L)               | 150 L              | 63.7 L | 150 L          |
 
-Some values can also be changed through the serial cable and then stored in LittleFS (a small file storage inside the ESP8266) with `SAVE`. A stored value is used after a restart. If the file is broken or a value is outside its limits, v2 goes back to the compiled values. Three values can also be changed [from afar](id/firmware-v2-maintenance.md#setelan-jarak-jauh) (in Indonesian).
+Some values can also be changed through the serial cable and then stored in LittleFS (a small file storage inside the ESP8266) with `SAVE`. A stored value is used after a restart. If the file is broken or a value is outside its limits, v2 goes back to the compiled values. Three values can also be changed [from afar](firmware-v2-maintenance.md#remote-settings).
 
 ## Serial commands (115200 baud)
 
@@ -115,11 +115,11 @@ Some values can also be changed through the serial cable and then stored in Litt
 | `SAVE`                | Stores all values above on the device                                                                                     | —                    |
 | `RESET-CONFIG`        | Deletes the stored settings and goes back to the compiled values. The Wi-Fi, the ID, the key, and the server address stay | —                    |
 
-Up to version 2.1.0, the Wi-Fi, the ID, and the key could not be stored. Since 2.2.0 these four (with the server address) are called the [identity of the device](id/firmware-v2-maintenance.md#identitas-alat-yang-bertahan-setelah-pembaruan) (in Indonesian).
+Up to version 2.1.0, the Wi-Fi, the ID, and the key could not be stored. Since 2.2.0 these four (with the server address) are called the [identity of the device](firmware-v2-maintenance.md#identity-of-the-device-that-stays-after-an-update).
 
 ## What is proven on a real device
 
-All rules of v2 are proven by tests and by a simulation on a computer ([the results](id/firmware-v2-tests.md), in Indonesian). On 22 December 2026 one real device started to work with v2 on a test server. One device for one day is not enough proof for the field.
+All rules of v2 are proven by tests and by a simulation on a computer ([the results](firmware-v2-tests.md)). On 22 December 2026 one real device started to work with v2 on a test server. One device for one day is not enough proof for the field.
 
 | Topic                       | Proven with one device                                                                                                                                                                                                                                                                            | Not proven on a device yet                                                                                                        |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -149,19 +149,19 @@ The dashboard decides the status of a device from the `expected_report_interval_
 | 20 seconds (for v1)  | ≤ 40 seconds  | ≤ 80 seconds  | > 80 seconds  |
 | 120 seconds (for v2) | ≤ 240 seconds | ≤ 480 seconds | > 480 seconds |
 
-With 20 seconds, a healthy v2 device would appear offline between two heartbeats. A new device that is approved with firmware v2 is stored with 120 seconds right away. An active device that moves to v2 gets 120 seconds with the first message of its new firmware ([rule for the interval](id/firmware-v2-packages.md#aturan-interval-lapor), in Indonesian).
+With 20 seconds, a healthy v2 device would appear offline between two heartbeats. A new device that is approved with firmware v2 is stored with 120 seconds right away. An active device that moves to v2 gets 120 seconds with the first message of its new firmware ([rule for the interval](firmware-v2-packages.md#rules-for-the-interval)).
 
 ## Known limits
 
-- **A remote update needs a lot of memory.** If the server does not support small TLS records, the usual settings need 40,162 bytes of free memory. By calculation this program leaves at most about 34,500 bytes, so the update does not fit. The device in the test used smaller pieces. Read [Memory for updates](id/firmware-v2-maintenance.md#memori-untuk-pembaruan) (in Indonesian) before you send an update.
-- **The device does not check everything before it installs an update.** If its identity is not stored, or the new program was compiled with another Flash Size, the device loses its Wi-Fi and its key and has to be recovered with a USB cable. [Check this first](id/firmware-v2-maintenance.md#periksa-sebelum-mengirim-pembaruan) (in Indonesian) before you send an update.
+- **A remote update needs a lot of memory.** If the server does not support small TLS records, the usual settings need 40,162 bytes of free memory. By calculation this program leaves at most about 34,500 bytes, so the update does not fit. The device in the test used smaller pieces. Read [Memory for updates](firmware-v2-maintenance.md#memory-for-updates) before you send an update.
+- **The device does not check everything before it installs an update.** If its identity is not stored, or the new program was compiled with another Flash Size, the device loses its Wi-Fi and its key and has to be recovered with a USB cable. [Check this first](firmware-v2-maintenance.md#check-this-before-you-send-an-update) before you send an update.
 - **A program that turns out to be broken after it was installed** can only be replaced with a USB cable. The ESP8266 cannot go back to the old program by itself.
 - **Withdrawn certificates are not noticed.** The TLS library of the ESP8266 does not support lists of withdrawn certificates (CRL/OCSP). A server certificate that was withdrawn but has not expired is still accepted until it expires.
 - **The time from NTP is not authenticated.** Someone in the local network can give the device a false time. Then the device refuses to send, or accepts a certificate that has expired. That certificate still has to lead to a trusted root certificate and to match the name of the server.
 - **Asking for the size of the TLS records needs one additional connection** to each server address: once after the device starts, and again after a failed message.
 - **That Vercel supports small records is only a conclusion**, because v1 already works there with a buffer of 512 bytes. A test on a device has to confirm it.
 - **The memory for a server without small records is tight.** One reading to such a server needs about 28 KB of free memory. If that is not there, the message is held back, and the device does not crash. The real number has to be measured on a device.
-- **Only three settings can be changed from afar**: the measuring interval, the heartbeat, and the change threshold. The server address, the Wi-Fi, the ID, and the key still need the serial cable or a new compilation ([remote maintenance](id/firmware-v2-maintenance.md), in Indonesian).
+- **Only three settings can be changed from afar**: the measuring interval, the heartbeat, and the change threshold. The server address, the Wi-Fi, the ID, and the key still need the serial cable or a new compilation ([remote maintenance](firmware-v2-maintenance.md)).
 - **Failed messages are not stored in a file**, because the server does not store late readings correctly yet ([why there is no queue for messages yet](firmware-v2-connection.md#why-there-is-no-queue-for-messages-yet)). While the server is down, only the last BOOT or CHANGE is remembered (in the memory, with the newest numbers). A missed heartbeat is not sent again, and all of it is lost if the power fails before it was sent.
 - **The limit of 5 seconds for each network step has not been measured on a device.** If the TLS handshake on an ESP8266 takes longer, https messages keep failing until the limit is raised. A server that needs more than 5 seconds to answer also counts as failed.
 - **The DNS cache is assumed to be filled.** The device finds the server address itself (limit 2 seconds), so that the TLS library does not have to wait up to 10 seconds for DNS. If the DNS cache of the device is empty again between these two steps, one attempt can take longer than [its worst case](firmware-v2-connection.md#when-the-network-has-problems).

@@ -321,7 +321,7 @@ Dokumentasi sedang dipindahkan ke bahasa Inggris, dengan versi Indonesia yang le
 - [Indeks semua dokumen](docs/id/README.md), beserta tanggal terakhir diperiksa dan arti kata yang akan sering ditemui
 - [Cara kerja FTM](docs/id/cara-kerja-ftm.md), tanpa istilah pemrograman
 - [Menyambungkan perangkat](docs/id/connect-a-device.md), langkah demi langkah
-- [Firmware v2](docs/id/firmware-v2.md), dan [sambungan amannya](docs/id/firmware-v2-connection.md)
+- [Firmware v2](docs/id/firmware-v2.md), program yang lebih baru untuk perangkat, dengan lima halaman rincian
 - [Perintah dan folder](docs/id/commands.md)
 - [Memeriksa FTM di komputer sendiri](docs/id/reviewer-quickstart.md): halaman, akses, simulator, dan tes
 - [Batasan dan keselamatan](docs/id/safety-and-limitations.md), dan [kondisi operasional](docs/id/current-operational-truth.md) pilotnya
@@ -334,7 +334,6 @@ Dokumentasi sedang dipindahkan ke bahasa Inggris, dengan versi Indonesia yang le
 
 Dokumen berikut masih berbahasa Indonesia saja:
 
-- Empat halaman lain tentang firmware v2, yang ditautkan dari [halaman utamanya](docs/id/firmware-v2.md)
 - [CHANGELOG](CHANGELOG.md)
 - [Panduan pengguna (PDF)](docs/panduan-user-manual-ftm.pdf), yang tetap berbahasa Indonesia saja
 

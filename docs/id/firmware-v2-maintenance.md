@@ -1,6 +1,8 @@
 # Firmware v2: pemeliharaan jarak jauh
 
-## Pemeliharaan jarak jauh
+[English](../firmware-v2-maintenance.md) | **Bahasa Indonesia**
+
+> **Dicocokkan dengan kode di branch `dev` (versi program 2.2.0) pada 22 Desember 2026.** [Firmware v2](firmware-v2.md) adalah halaman utamanya. Di sana ada tabel [apa yang sudah terbukti di alat sungguhan](firmware-v2.md#yang-sudah-terbukti-di-alat-sungguhan).
 
 Sejak firmware v2 versi program `2.1.0`, alat yang sudah dipasang lewat kabel USB bisa dirawat
 dari jauh, satu alat per perintah. Pembaruan program lewat internet butuh versi **`2.2.0` atau
@@ -14,22 +16,22 @@ Alamat server dan Wi-Fi **tidak bisa** diubah dari jauh (lihat
 [Bila nanti alamat server atau Wi-Fi perlu diubah dari jauh](#bila-nanti-alamat-server-atau-wi-fi-perlu-diubah-dari-jauh)).
 Kiriman bacaan ke `/api/ingest` tidak berubah sama sekali.
 
-### Check-in
+## Check-in
 
-| Hal             | Nilai                                                                                                                           |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Alamat          | `POST /api/device-maintenance/check-in` di server yang sama dengan `/api/ingest`                                                |
-| Kunci           | `X-Device-Id` dan `X-Api-Key`, sama dengan kiriman bacaan                                                                       |
-| Isi             | teks `kunci=nilai`, satu per baris (format sama dengan berkas pengaturan)                                                       |
-| Kapan           | slot jaringan kosong pertama setelah kiriman BOOT, lalu tiap 60 menit (`SOLARTANK_CHECKIN_INTERVAL_MS`, 15 menit sampai 24 jam) |
-| Segera          | di slot kosong berikutnya bila ada hasil yang harus dilaporkan (setelan dipasang atau ditolak, pembaruan gagal)                 |
-| Gagal           | dicoba lagi setelah 5, 10, 20, 40 menit, lalu paling jauh 60 menit                                                              |
-| Jumlah per hari | 24 check-in + 720 kiriman bacaan = 744, dibanding 4.320 kiriman v1 (82,8% lebih sedikit; tanpa check-in 83,3%)                  |
+| Hal             | Nilai                                                                                                                                                                                                 |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Alamat          | `POST /api/device-maintenance/check-in` di server yang sama dengan `/api/ingest`                                                                                                                      |
+| Kunci           | `X-Device-Id` dan `X-Api-Key`, sama dengan kiriman bacaan                                                                                                                                             |
+| Isi             | teks `name=value`, satu per baris (format sama dengan berkas pengaturan)                                                                                                                              |
+| Kapan           | slot jaringan kosong pertama setelah kiriman BOOT, lalu tiap 60 menit (`SOLARTANK_CHECKIN_INTERVAL_MS`; server bisa mengirim jarak lain dari 15 menit sampai 24 jam, tetapi sekarang selalu 60 menit) |
+| Segera          | di slot kosong berikutnya bila ada hasil yang harus dilaporkan (setelan dipasang atau ditolak, pembaruan gagal)                                                                                       |
+| Gagal           | dicoba lagi setelah 5, 10, 20, 40 menit, lalu paling jauh 60 menit                                                                                                                                    |
+| Jumlah per hari | 24 check-in + 720 kiriman bacaan = 744, dibanding 4.320 kiriman v1 (82,8% lebih sedikit; tanpa check-in 83,3%)                                                                                        |
 
 Alat melapor apa yang **sedang** ia jalankan:
 
-```
-release=2.1.0
+```text
+release=2.2.0
 profile=nodemcu-hcsr04-rectangular-v1
 remote_ota=1
 sample_sec=20
@@ -75,7 +77,7 @@ check-in sebelumnya, untuk semua setelan:
 Ini dibuktikan simulasi 24 jam di `pnpm firmware:test`. Dengan aturan lama, setelan seperti itu
 tidak pernah check-in lagi.
 
-### Setelan jarak jauh
+## Setelan jarak jauh
 
 | Setelan              | Batas (sama di server dan alat)                                 |
 | -------------------- | --------------------------------------------------------------- |
@@ -96,7 +98,7 @@ tidak pernah check-in lagi.
 Setelan di luar batas, atau yang gagal disimpan, ditolak alat. Setelan lama tetap dipakai, dan
 penolakannya dilaporkan (`config_rejected`, alasan `invalid` atau `storage`).
 
-### Pembaruan program lewat internet
+## Pembaruan program lewat internet
 
 Program disusun dan ditandatangani **di komputer pengembang**
 ([Membuat kunci dan menandatangani program](firmware-v2-signing.md#membuat-kunci-dan-menandatangani-program)). Server
@@ -107,7 +109,7 @@ dan sandi Wi-Fi, ID alat, kunci alat, alamat server), karena alat memakai identi
 tersimpan. Isi tangki dan lokasi tetap dari paket alat itu, jadi **setiap image pembaruan khusus
 satu alat**. Cara membuatnya (di komputer pengembang):
 
-```
+```sh
 node scripts/firmware-update-image.mjs <folder solar_tank_firmware dari paket alat itu> \
   --versi 2.2.1 --keluaran <folder di luar repositori> --kunci-privat <private.key>
 ```
@@ -149,7 +151,7 @@ Yang **tidak** bisa diperiksa server: nama dan sandi Wi-Fi di dalam program, kar
 bebas. Itu dijaga oleh kompilasi firmware dan skrip di atas. Alat juga hanya memasang cap jenis
 `update` untuk dirinya sendiri.
 
-### Identitas alat yang bertahan setelah pembaruan
+## Identitas alat yang bertahan setelah pembaruan
 
 Mulai `2.2.0`, alat menyimpan identitas operasionalnya di LittleFS (`/ftm-identity.txt`):
 
@@ -189,7 +191,7 @@ Saat menyala, alat memilih identitas dengan aturan berikut:
 Alat yang masih `2.1.0` belum menyimpan identitas. Pasang `2.2.0` atau lebih baru lewat kabel USB
 dulu (server menolak menargetkan pembaruan jarak jauh ke alat seperti itu).
 
-### Berkas yang tahan listrik padam
+## Berkas yang tahan listrik padam
 
 Setelan (`/ftm-settings.txt`), identitas (`/ftm-identity.txt`), dan catatan pembaruan
 (`/ftm-update.txt`) ditulis ke berkas `.tmp` lebih dulu. Ukurannya dicek, lalu nama berkasnya
@@ -207,8 +209,9 @@ Isi berkas diapit `v=2` dan `crc=` (CRC32). Saat membaca:
 | checksum cocok tetapi nilai di luar batas | ditolak seluruhnya: nilai kompilasi dipakai                                              |
 | format lama `2.1.0` (tanpa `v=2`)         | tetap dibaca dan diperiksa batasnya; tanda hidup di bawah 2 × ukur dinaikkan ke 2 × ukur |
 
-Alat mulai mengunduh hanya bila **semua** syarat ini terpenuhi (selain itu, pembaruan ditolak dan
-dilaporkan):
+## Syarat dan jalannya unduhan
+
+Alat mulai mengunduh hanya bila **semua** syarat ini terpenuhi (selain itu, pembaruan ditolak dan dilaporkan):
 
 | Syarat                                                                        | Bila tidak terpenuhi            |
 | ----------------------------------------------------------------------------- | ------------------------------- |
@@ -221,8 +224,7 @@ dilaporkan):
 
 Alur unduhan:
 
-- Unduhan berjalan **satu potongan 8 KB per siklus kosong**. Program 529 KB butuh sekitar 65
-  potongan, kira-kira 30 menit (simulasi).
+- Unduhan berjalan **satu potongan 8 KB per siklus kosong**. Program 529 KB butuh 65 potongan, kira-kira 30 menit dalam simulasi. Di alat sungguhan satu pembaruan pada 22 Desember 2026 butuh lebih dari tiga jam, karena sambungannya lama terdiam.
 - Setiap potongan diterima utuh ke memori dulu, baru dihitung SHA-256-nya, dicari capnya, dan
   ditulis ke flash. Potongan yang terputus tidak pernah tertulis setengah.
 - Potongan gagal dicoba lagi di siklus berikutnya. Setelah 5 gagal berturut-turut, unduhan
@@ -254,7 +256,7 @@ Unduhan yang terputus karena listrik padam dilaporkan sebagai `restart`.
 **Server** membatasi 3 percobaan per pembaruan, dengan jeda 1 jam × jumlah percobaan. Jadi tidak
 pernah ada pembaruan yang diulang tanpa akhir.
 
-### Memori untuk pembaruan
+## Memori untuk pembaruan
 
 Pembaruan butuh lebih banyak memori bebas daripada kiriman bacaan, karena potongan program dan buffer pemasangnya harus muat bersamaan dengan koneksi TLS. Bila server tidak mendukung rekaman TLS kecil (biasa di belakang tunnel HTTPS), hitungannya:
 
@@ -278,7 +280,7 @@ Sampai itu diperbaiki, nilai yang lebih kecil bisa diisi di `device_config.h` se
 
 Dengan nilai ini satu kiriman butuh 17.634 B dan satu pembaruan 25.826 B. Buffer terima yang lebih kecil hanya berfungsi bila rekaman terbesar dari server muat di dalamnya, jadi periksa dulu servernya. Image pembaruan harus dibuat dari folder dengan nilai yang sama. Pada 22 Desember 2026 satu pembaruan dengan potongan 4.096 B berhasil di satu alat.
 
-### Periksa sebelum mengirim pembaruan
+## Periksa sebelum mengirim pembaruan
 
 Alat memeriksa tanda tangan, target, papan, ruang flash, dan memori. Dua hal **tidak** diperiksanya. Bila salah satunya salah, alat kehilangan Wi-Fi dan kuncinya sesudah pembaruan, dan hanya bisa dipulihkan lewat kabel USB. Karena itu pastikan sendiri:
 
@@ -287,9 +289,9 @@ Alat memeriksa tanda tangan, target, papan, ruang flash, dan memori. Dua hal **t
 
 Selama mengunduh, alat tidak check-in. Setelan baru yang disimpan pada saat itu baru diambil sesudah unduhannya selesai atau dibatalkan.
 
-### Untuk admin: halaman pengajuan perangkat
+## Untuk admin: halaman pengajuan perangkat
 
-Buka **Admin → Pengajuan perangkat**, lalu **Tinjau** pada perangkat berstatus **Perangkat aktif**.
+Buka menu **Tinjau Pengajuan**, lalu **Tinjau** pada perangkat berstatus **Perangkat aktif**.
 Kartu **Pemeliharaan jarak jauh** menampilkan:
 
 | Baris                            | Arti                                                                                                                                                    |
@@ -323,7 +325,7 @@ Unggahan memakai rute admin khusus `/api/device-maintenance/images` dengan batas
 (1 MiB + 64 KB). Semua rute lain lewat web tetap dibatasi 64 KB, dan rute perangkat
 pemeliharaan tidak tersedia lewat web (perangkat bicara langsung ke backend).
 
-### Untuk pengelola server
+## Untuk pengelola server
 
 1. Jalankan migrasi `011_add_device_remote_maintenance_mysql.sql` (`pnpm db:migrate:remote-maintenance`)
    setelah 010, dengan backup lebih dulu.
@@ -336,10 +338,9 @@ pemeliharaan tidak tersedia lewat web (perangkat bicara langsung ke backend).
    dibuat.** Hanya paket yang dibuat setelah kunci publik diisi yang membawa `public.key`. Alat yang
    dipasang dengan paket tanpa `public.key` tidak bisa menerima pembaruan program lewat internet
    sampai teknisi datang lagi dan memasang ulang lewat kabel USB. Setelan jarak jauh tetap jalan bila
-   firmware-nya 2.1.0 atau lebih baru. Jangan mengganti pasangan kunci setelah alat terpasang: alat
-   hanya menerima program yang ditandatangani kunci privat pasangan `public.key`-nya.
+   firmware-nya 2.1.0 atau lebih baru. Jangan begitu saja mengganti pasangan kunci setelah alat terpasang: alat hanya menerima program yang ditandatangani kunci privat pasangan `public.key`-nya ([ganti kunci terencana](firmware-v2-signing.md#pemegang-kunci)).
 
-### Saklar kompilasi
+## Saklar kompilasi
 
 | Saklar                           | Bawaan    | Arti                                                                                   |
 | -------------------------------- | --------- | -------------------------------------------------------------------------------------- |
@@ -354,18 +355,7 @@ pemeliharaan tidak tersedia lewat web (perangkat bicara langsung ke backend).
 Pemeliharaan jarak jauh butuh `SOLARTANK_HTTP_STEP_TIMEOUT_MS` minimal 2500 (bawaan 5000): kompilasi
 ditolak bila lebih kecil, supaya potongan terakhir tetap punya waktu baca dan waktu pemeriksaan.
 
-### Memori dan flash (kompilasi `esp8266:esp8266:nodemcuv2`, konfigurasi contoh)
-
-| Ukuran                             | d76e98b (sebelum FW-REMOTE) | a322022 (2.1.0) | Sekarang (2.2.0) |
-| ---------------------------------- | --------------------------- | --------------- | ---------------- |
-| RAM global, dengan `public.key`    | 34.080 B                    | 36.540 B        | 37.560 B         |
-| IRAM, dengan `public.key`          | 61.339 B                    | 61.339 B        | 61.339 B         |
-| Kode di flash, dengan `public.key` | 478.376 B                   | 488.532 B       | 493.340 B        |
-| RAM global, tanpa `public.key`     | 33.192 B                    | 35.668 B        | 36.688 B         |
-| Kode di flash, tanpa `public.key`  | 470.604 B                   | 480.664 B       | 485.488 B        |
-
-Tambahan 2.2.0 (sekitar 1 KB RAM) terutama identitas yang dipakai (472 B) dan aturan berkas
-aman. Buffer sekali pakai saat menyala dipesan dari heap, bukan tumpukan 4 KB.
+## Ruang di flash
 
 Tata letak flash bawaan nodemcuv2 adalah **4M2M**: 2 MiB untuk program dan 2 MiB untuk LittleFS.
 
@@ -373,9 +363,9 @@ Tata letak flash bawaan nodemcuv2 adalah **4M2M**: 2 MiB untuk program dan 2 MiB
 - Ruang kosong untuk program baru (rumus `ESP.getFreeSketchSpace()` di core 3.1.2) sekitar
   1.560.576 B.
 - Jadi program sebesar ini **muat** (dicetak `pnpm firmware:compile`).
-- Memori bebas sebenarnya selama unduhan baru bisa diukur di alat.
+- Memori bebas selama unduhan dijelaskan di [Memori untuk pembaruan](#memori-untuk-pembaruan).
 
-### Pemulihan lewat kabel USB
+## Pemulihan lewat kabel USB
 
 OTA standar ESP8266 tidak bisa kembali sendiri ke program lama. Bila program baru menyala tetapi
 tidak pernah check-in, status pembaruan di server tetap **sedang berjalan**, tidak pernah
@@ -401,7 +391,7 @@ Aturan alat sengaja hati-hati:
 - tidak memasang program tanpa SHA-256, cap target, dan tanda tangan yang cocok;
 - membatalkan unduhan setelah 5 potongan gagal.
 
-### Bila nanti alamat server atau Wi-Fi perlu diubah dari jauh
+## Bila nanti alamat server atau Wi-Fi perlu diubah dari jauh
 
 Belum dibuat, dan sengaja tidak dibuat di paket ini. Alamat atau Wi-Fi yang salah memutus alat
 dari server, sehingga perbaikannya hanya bisa lewat kabel USB. Fitur seperti itu butuh desain
@@ -416,20 +406,17 @@ pemulihan berikut:
 5. Alamat server baru hanya boleh dari daftar origin yang dikenal (misalnya ditandatangani seperti
    program), supaya check-in tidak bisa diarahkan ke server palsu.
 
-### Yang belum terbukti tanpa alat
+## Bukti
 
-Semua aturan di atas sudah dibuktikan dengan:
+Semua aturan di halaman ini dibuktikan dengan:
 
 - tes di komputer (`pnpm firmware:test`);
 - simulasi 24 jam (check-in, setelan, dan unduhan yang tidak melewatkan jadwal ukur);
 - tes server dengan database lokal.
 
-Yang belum terbukti:
+Pada 22 Desember 2026 satu alat sungguhan memakai semua langkahnya dengan server uji: check-in, setelan baru, unduhan, tanda tangan, pemasangan, dan penyalaan ulang dengan identitas tersimpan. Yang belum terbukti di alat:
 
-- lama jabat tangan TLS dan tulis flash per potongan di ESP8266 sungguhan;
+- lama menulis satu potongan ke flash;
 - memori bebas selama unduhan;
-- `Update.end()` dengan tanda tangan sungguhan;
 - perilaku saat listrik padam di tengah unduhan atau saat menulis berkas;
-- satu kali penyalaan ulang dengan image pembaruan, memakai identitas tersimpan.
-
-Daftar uji mejanya ada di catatan uji alat FW-REMOTE.
+- pembaruan lewat sambungan yang lemah.

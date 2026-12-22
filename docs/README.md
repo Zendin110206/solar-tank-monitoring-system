@@ -46,21 +46,21 @@ Technical words such as API, branch, and firmware are explained in [how FTM work
 
 ## Technical reference
 
-| Document                                                                    | About                                                                                      | Status  | Checked     |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------- | ----------- |
-| [architecture.md](architecture.md)                                          | The two programs, modules, layers, flow of the data, known deviations                      | Current | 22 Dec 2026 |
-| [api-contract.md](api-contract.md)                                          | API addresses, their data and errors, and the request limits, including device contract v1 | Current | 22 Dec 2026 |
-| [device-ingestion.md](device-ingestion.md)                                  | How readings arrive, are checked, and are stored; simulator and test script                | Current | 22 Dec 2026 |
-| [firmware-v2.md](firmware-v2.md)                                            | Firmware v2: what it does, its settings, what is proven on a real device, and its limits   | Current | 22 Dec 2026 |
-| [firmware-v2-connection.md](firmware-v2-connection.md)                      | Firmware v2: how it recognizes the server, its memory, and network problems                | Current | 22 Dec 2026 |
-| [firmware-v2-packages.md](id/firmware-v2-packages.md) (in Indonesian)       | Firmware v2: packages, and changing the firmware of an active device                       | Current | 21 Dec 2026 |
-| [firmware-v2-maintenance.md](id/firmware-v2-maintenance.md) (in Indonesian) | Firmware v2: remote settings, remote updates, and recovery with a USB cable                | Current | 22 Dec 2026 |
-| [firmware-v2-signing.md](id/firmware-v2-signing.md) (in Indonesian)         | Firmware v2: signing a program, and keeping the key                                        | Current | 21 Dec 2026 |
-| [firmware-v2-tests.md](id/firmware-v2-tests.md) (in Indonesian)             | Firmware v2: tests, simulation, and compiling                                              | Current | 21 Dec 2026 |
-| [data-model.md](data-model.md)                                              | All 26 tables, the important fields, and what an admin can delete                          | Current | 22 Dec 2026 |
-| [domain-model.md](domain-model.md)                                          | Formulas for volume and remaining hours, the limits of each status, tidying up messages    | Current | 22 Dec 2026 |
-| [system-boundaries.md](system-boundaries.md)                                | What belongs in this repository and what does not                                          | Current | 22 Dec 2026 |
-| [decisions/](decisions/README.md)                                           | Architecture decision records (ADR): why the big choices were made                         | Current | 22 Dec 2026 |
+| Document                                                 | About                                                                                      | Status  | Checked     |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------- | ----------- |
+| [architecture.md](architecture.md)                       | The two programs, modules, layers, flow of the data, known deviations                      | Current | 22 Dec 2026 |
+| [api-contract.md](api-contract.md)                       | API addresses, their data and errors, and the request limits, including device contract v1 | Current | 22 Dec 2026 |
+| [device-ingestion.md](device-ingestion.md)               | How readings arrive, are checked, and are stored; simulator and test script                | Current | 22 Dec 2026 |
+| [firmware-v2.md](firmware-v2.md)                         | Firmware v2: what it does, its settings, what is proven on a real device, and its limits   | Current | 22 Dec 2026 |
+| [firmware-v2-connection.md](firmware-v2-connection.md)   | Firmware v2: how it recognizes the server, its memory, and network problems                | Current | 22 Dec 2026 |
+| [firmware-v2-packages.md](firmware-v2-packages.md)       | Firmware v2: packages, and changing the firmware of an active device                       | Current | 22 Dec 2026 |
+| [firmware-v2-maintenance.md](firmware-v2-maintenance.md) | Firmware v2: remote settings, remote updates, and recovery with a USB cable                | Current | 22 Dec 2026 |
+| [firmware-v2-signing.md](firmware-v2-signing.md)         | Firmware v2: signing a program, and keeping the key                                        | Current | 22 Dec 2026 |
+| [firmware-v2-tests.md](firmware-v2-tests.md)             | Firmware v2: tests, simulation, and compiling                                              | Current | 22 Dec 2026 |
+| [data-model.md](data-model.md)                           | All 26 tables, the important fields, and what an admin can delete                          | Current | 22 Dec 2026 |
+| [domain-model.md](domain-model.md)                       | Formulas for volume and remaining hours, the limits of each status, tidying up messages    | Current | 22 Dec 2026 |
+| [system-boundaries.md](system-boundaries.md)             | What belongs in this repository and what does not                                          | Current | 22 Dec 2026 |
+| [decisions/](decisions/README.md)                        | Architecture decision records (ADR): why the big choices were made                         | Current | 22 Dec 2026 |
 
 ## For the people who run FTM
 

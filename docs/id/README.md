@@ -55,10 +55,10 @@ Istilah teknis seperti API, branch, dan firmware dijelaskan di [cara kerja FTM](
 | [device-ingestion.md](device-ingestion.md)               | Cara bacaan masuk, diperiksa, dan disimpan; simulator dan skrip uji                                  | Terkini | 22 Des 2026 |
 | [firmware-v2.md](firmware-v2.md)                         | Firmware v2: apa yang dilakukannya, pengaturannya, apa yang terbukti di alat sungguhan, dan batasnya | Terkini | 22 Des 2026 |
 | [firmware-v2-connection.md](firmware-v2-connection.md)   | Firmware v2: cara mengenali server, memorinya, dan masalah jaringan                                  | Terkini | 22 Des 2026 |
-| [firmware-v2-packages.md](firmware-v2-packages.md)       | Firmware v2: paket, dan mengganti firmware perangkat aktif                                           | Terkini | 21 Des 2026 |
+| [firmware-v2-packages.md](firmware-v2-packages.md)       | Firmware v2: paket, dan mengganti firmware perangkat aktif                                           | Terkini | 22 Des 2026 |
 | [firmware-v2-maintenance.md](firmware-v2-maintenance.md) | Firmware v2: setelan jarak jauh, pembaruan jarak jauh, dan pemulihan lewat kabel USB                 | Terkini | 22 Des 2026 |
-| [firmware-v2-signing.md](firmware-v2-signing.md)         | Firmware v2: menandatangani program, dan menyimpan kuncinya                                          | Terkini | 21 Des 2026 |
-| [firmware-v2-tests.md](firmware-v2-tests.md)             | Firmware v2: tes, simulasi, dan kompilasi                                                            | Terkini | 21 Des 2026 |
+| [firmware-v2-signing.md](firmware-v2-signing.md)         | Firmware v2: menandatangani program, dan menyimpan kuncinya                                          | Terkini | 22 Des 2026 |
+| [firmware-v2-tests.md](firmware-v2-tests.md)             | Firmware v2: tes, simulasi, dan kompilasi                                                            | Terkini | 22 Des 2026 |
 | [data-model.md](data-model.md)                           | Semua 26 tabel, isian pentingnya, dan apa yang bisa dihapus admin                                    | Terkini | 22 Des 2026 |
 | [domain-model.md](domain-model.md)                       | Rumus volume dan sisa jam, ambang setiap status, merapikan kiriman                                   | Terkini | 22 Des 2026 |
 | [system-boundaries.md](system-boundaries.md)             | Yang masuk dan tidak masuk repositori                                                                | Terkini | 22 Des 2026 |

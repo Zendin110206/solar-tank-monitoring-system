@@ -69,6 +69,10 @@ dirilis ke `main`.
 
 ### Diubah
 
+- Keempat halaman rincian firmware v2 (paket, pemeliharaan jarak jauh, tanda tangan, tes) kini juga tersedia dalam bahasa
+  Inggris. Tabel simulasinya diperbarui untuk versi 2.2.0, termasuk check-in dan pembaruan program, dan ukuran programnya
+  dikumpulkan di satu tabel.
+
 - Dokumen firmware v2 yang panjang dibagi menjadi enam halaman, dan dua yang pertama (halaman utama dan sambungan aman)
   kini tersedia dalam bahasa Inggris dan Indonesia. Isinya memuat tabel "apa yang sudah terbukti di alat sungguhan" per
   22 Desember 2026, perintah serial yang benar sejak versi 2.2.0 (Wi-Fi, ID, dan kunci tersimpan setelah `SAVE`), serta

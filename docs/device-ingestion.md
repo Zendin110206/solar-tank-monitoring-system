@@ -245,7 +245,7 @@ Not final yet:
 
 Never put a production key into the code.
 
-Since 21 December 2026 (on `dev`), an active device can have two valid keys for a while: the present one, and the new one from a prepared change of firmware whose package has been downloaded. After the first message with the new key has been stored, the new key replaces the old one, and the old one is refused with HTTP `401`. The address, the headers, the content, the status codes, and the answers of `/api/ingest` do not change. The details are in [firmware v2](id/firmware-v2-packages.md#aturan-kunci-perangkat) (in Indonesian).
+Since 21 December 2026 (on `dev`), an active device can have two valid keys for a while: the present one, and the new one from a prepared change of firmware whose package has been downloaded. After the first message with the new key has been stored, the new key replaces the old one, and the old one is refused with HTTP `401`. The address, the headers, the content, the status codes, and the answers of `/api/ingest` do not change. The details are in [firmware v2](firmware-v2-packages.md#rules-for-the-device-key).
 
 What works: a key hash for each device in the database, HTTPS, and a limit on the number of messages.
 

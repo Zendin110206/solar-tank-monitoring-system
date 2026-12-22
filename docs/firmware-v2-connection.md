@@ -40,7 +40,7 @@ Certificates have dates, so the check needs the right time. The clock of an ESP8
 
 - The clock counts as right when it is past `SOLARTANK_CLOCK_MIN_EPOCH` (usually 1 December 2026).
 - As long as the clock is not right, readings are **not sent** over `https://`. Measuring goes on, and a delayed BOOT or CHANGE message keeps waiting. The serial output says `Kirim ditahan: jam alat belum disetel lewat NTP ...` (held back: the clock is not set yet).
-- As soon as the clock is right, the delayed message is sent with the newest numbers. See case (h) in the [table of the simulation](id/firmware-v2-tests.md) (in Indonesian).
+- As soon as the clock is right, the delayed message is sent with the newest numbers. See case (h) in the [table of the simulation](firmware-v2-tests.md).
 
 ### Size of the TLS buffers, and memory
 
