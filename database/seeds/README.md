@@ -16,7 +16,7 @@ dimensi, konsumsi, ambang status, dan interval kiriman juga tetap sama.
 
 ## Menjalankan
 
-Ikuti [panduan menjalankan secara lokal](../../README.md#menjalankan-secara-lokal)
+Ikuti [panduan menjalankan secara lokal](../../README.id.md#menjalankan-secara-lokal)
 untuk menyiapkan database dan konfigurasi. Sebelum menjalankan perintah database,
 pastikan host, port, dan nama database menunjuk ke lingkungan lokal.
 

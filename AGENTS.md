@@ -39,7 +39,8 @@ Node.js 24 dan pnpm 9.15.3. Dokumentasi Next.js versi yang terpasang ada di
 - `database/migrations/` — migrasi MySQL berurutan; `database/seeds/` — data fiktif.
 - `firmware/templates/` — templat firmware v1 (dibekukan).
 - `scripts/` — migrasi, simulator, alat operasional.
-- `docs/` — dokumentasi; keputusan di `docs/decisions/`.
+- `docs/` — dokumentasi; keputusan di `docs/decisions/`. Bahasa Inggris adalah versi utama, dan versi
+  Indonesianya sama lengkap di `docs/id/` (README: `README.id.md`). Keduanya diubah di pull request yang sama.
 
 ## Aturan lapisan
 
@@ -98,8 +99,9 @@ src/app → layanan modul → repositori (SQL) → koneksi database
 - Branch dari `origin/dev` terbaru; pull request ke `dev`; squash merge.
 - `main` adalah produksi dan hanya menerima rilis yang disetujui pemilik
   repositori. Tidak ada push langsung ke `main` atau `dev`.
-- Format commit dan judul pull request: `type(scope): deskripsi` (deskripsi bahasa
-  Indonesia, huruf kecil, tanpa titik, judul maks. 100 karakter).
+- Format commit dan judul pull request: `type(scope): description` (bahasa Inggris, huruf
+  kecil, tanpa titik, judul maks. 100 karakter). Badan commit, isi pull request, dan
+  komentarnya ditulis dalam bahasa Inggris, lalu bahasa Indonesia dengan isi yang sama.
 - Tidak ada _force push_, penulisan ulang riwayat, atau melewati pemeriksaan
   (`--no-verify`).
 - Jangan mengubah, menghapus, atau menimpa branch, worktree, atau perubahan yang

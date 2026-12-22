@@ -32,8 +32,8 @@ tidak diperlukan untuk pemeriksaan lokal.
 
 ## 2. Jalankan dengan MySQL dan email lokal
 
-Ikuti [Menjalankan secara lokal](../README.md#menjalankan-secara-lokal) di README.
-Bagian itu memuat konfigurasi lokal, migrasi 001–010 (pembuatan struktur tabel),
+Ikuti [Menjalankan secara lokal](../README.id.md#menjalankan-secara-lokal) di README.
+Bagian itu memuat konfigurasi lokal, migrasi 001–011 (pembuatan struktur tabel),
 data contoh, akun admin `admin@example.test`, dan cara menjalankan aplikasi.
 Gunakan database lokal yang khusus disiapkan untuk pemeriksaan.
 
@@ -103,7 +103,7 @@ Setelah data contoh MySQL tersedia dan aplikasi berjalan, buka terminal lain di
 folder yang sama:
 
 ```powershell
-pnpm simulate:device --base-url http://localhost:3000 --device demo-tph-01 --key demo-tph-key --start-percent 73 --once
+pnpm simulate:device --base-url http://127.0.0.1:3001 --device demo-tph-01 --key demo-tph-key --start-percent 73 --once
 ```
 
 Identitas dan kunci tersebut adalah contoh lokal yang sudah disediakan. Simulator
@@ -172,7 +172,7 @@ pengajuan sampai aktivasi perangkat, dan cakupan reset pembacaan.
   pemeriksaan atau mengurangi ketatnya tes.
 
 Skrip `pilot:registry`, `pilot:smoke`, dan `db:backup:mysql` merupakan alat
-operasional yang dijelaskan di [README](../README.md#perintah), bukan prasyarat
+operasional yang dijelaskan di [perintah dan folder](id/commands.md#untuk-yang-mengoperasikan-ftm), bukan prasyarat
 untuk pemeriksaan lokal ini. Langkah registrasi pilot yang dahulu dimuat di sini
 tetap tersedia sebagai [panduan lapangan Juli 2026](field-pilot-5-sto-guide.md);
 dokumen itu berstatus riwayat dan perlu diperiksa ulang sebelum dipakai.

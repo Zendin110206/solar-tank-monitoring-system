@@ -11,6 +11,12 @@ dirilis ke `main`.
 
 ### Ditambahkan
 
+- README kini tersedia lengkap dalam bahasa Inggris (`README.md`) dan Indonesia (`README.id.md`), dengan isi yang sama.
+  Isinya dicocokkan ulang dengan kode dan dicoba dari awal: cara menjalankan secara lokal dengan perintah yang sama di
+  semua sistem operasi, cara mencoba FTM tanpa perangkat, dan keadaan pilot per 22 Desember 2026. Logo yang sebelumnya
+  tidak tampil sudah diperbaiki. Dua halaman baru, juga dalam dua bahasa: menyambungkan perangkat
+  (`docs/connect-a-device.md`) serta perintah dan folder (`docs/commands.md`, tempat tabel panjang README lama).
+
 - Halaman admin pengajuan perangkat punya kartu **Pemeliharaan jarak jauh** untuk perangkat aktif: versi program dan
   setelan yang dilaporkan alat, setelan yang diminta beserta statusnya, formulir tiga setelan, unggah program
   bertanda tangan untuk alat itu, status pembaruan dengan alasan gagal, dan pembatalan. Unggahan memakai satu rute
@@ -62,6 +68,10 @@ dirilis ke `main`.
   (kompilasi ESP8266 lokal). Penjelasan di [docs/firmware-v2.md](docs/firmware-v2.md).
 
 ### Diubah
+
+- Aturan bahasa baru. Dokumentasi ditulis dalam bahasa Inggris sebagai versi utama, dengan versi Indonesia yang sama
+  lengkapnya, dan keduanya diubah bersama. Judul commit dan pull request berbahasa Inggris; isinya ditulis dalam bahasa
+  Inggris, lalu bahasa Indonesia. Rinciannya di [CONTRIBUTING.md](CONTRIBUTING.md). Teks aplikasi tidak berubah.
 
 - Firmware v2 kini tetap mengukur tiap 20 detik walau Wi-Fi putus atau server lambat, macet, atau mati. Jadwal ukur
   tetap (tidak bergeser), satu siklus ukur paling banyak memakai jaringan satu kali, setiap langkah jaringan dibatasi
