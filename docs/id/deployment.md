@@ -176,7 +176,7 @@ Untuk banyak lokasi sekaligus ada sebuah skrip. Skrip itu membaca daftar dari be
 
 1. Jalankan `pnpm pilot:hash-key` untuk setiap perangkat. Perintah itu menampilkan kunci baru dan hash-nya. Simpan kuncinya di tempat aman; hanya hash-nya yang masuk ke daftar.
 2. Salin contohnya: `cp config/pilot-registry.example.json config/pilot-registry.local.json`.
-3. Isi salinannya dengan data yang sudah disetujui. Skrip menolak berkas itu sampai setiap lokasi punya `coordinateStatus` `approved` dan hash sungguhan. Skrip tidak bisa tahu apakah koordinatnya benar, jadi periksa sendiri.
+3. Isi salinannya dengan data yang sudah disetujui. Skrip menolak berkas itu sampai setiap lokasi punya `coordinateStatus` `approved` dan hash sungguhan. Skrip tidak bisa tahu apakah koordinatnya benar, jadi periksa sendiri. Untuk `sensorMountHeightCm`, isi nilai yang sama dengan di firmware perangkatnya: jarak dari sensor ke garis tangki penuh. Berkas contoh masih berisi tinggi tangki di sana, dan perbedaan besar menandai setiap kiriman untuk ditinjau.
 4. Periksa berkasnya tanpa menulis apa pun: `pnpm pilot:registry --dry-run`.
 5. Tulis ke database: `pnpm pilot:registry`.
 
@@ -258,7 +258,7 @@ Penyimpanan di memori hanya untuk pengembangan: saat programnya dinyalakan ulang
 - Batas kiriman perangkat di aplikasi (120 per menit untuk setiap perangkat dan alamat) aktif. Perlindungan jaringan tambahan di luar aplikasi belum ada.
 - Proses masuk, peran, persetujuan admin, dan penonaktifan akun sudah diuji.
 - Backup sudah disiapkan, dan pemulihannya sudah pernah dilatih.
-- Daftar lokasi, tangki, perangkat, dan kunci berasal dari database yang dikelola.
+- Daftar lokasi, tangki, perangkat, dan kunci berasal dari database yang sebenarnya, bukan dari data contoh.
 - Rumus volumenya sudah dikalibrasi.
 - Perangkatnya sudah diuji keamanannya.
 - Data yang tampil sudah disetujui.

@@ -125,10 +125,27 @@ pnpm audit --prod
 git diff --check
 ```
 
-Lalu jalankan tes dengan server MySQL lokal (`pnpm test:integration`) dan coba di browser: masuk dengan kode sekali pakai, keluar, mengubah profil, sesi, peran user dan admin, menyetujui akun dan perangkat, mengunduh paket firmware, menerima bacaan, penyegaran halaman, dan backup beserta pemulihannya. Pastikan pengguna biasa tidak bisa menjalankan aksi admin atau membaca data pengguna lain. Coba juga yang harus ditolak: permintaan dari situs lain, rahasia perantara yang salah, dan backend yang dimatikan.
+Lalu jalankan tes dengan server MySQL lokal (`pnpm test:integration`), dan coba ini di browser:
+
+- masuk dengan kode sekali pakai, dan keluar;
+- mengubah profil, dan sesinya;
+- peran user dan admin;
+- menyetujui akun dan perangkat;
+- mengunduh paket firmware;
+- menerima bacaan, dan penyegaran halaman;
+- backup beserta pemulihannya.
+
+Pastikan pengguna biasa tidak bisa menjalankan aksi admin atau membaca data pengguna lain. Coba juga yang harus gagal:
+
+- permintaan dari situs lain;
+- rahasia perantara yang salah;
+- backend yang dimatikan.
 
 PC-nya harus menyala dan tersambung ke internet. Saat backend mati, aplikasi web mengatakan layanannya belum tersedia; aplikasi web tidak menampilkan data contoh sebagai gantinya. Firmware v1 tidak punya simpanan tetap untuk bacaan yang belum terkirim, jadi data yang gagal dikirim bisa hilang.
 
 ## Keterbatasan susunan ini
 
-Susunan ini memisahkan kedua program. Susunan ini tidak menyelesaikan semua yang dibutuhkan untuk operasi penuh: pembaruan bertanda tangan dan pemeriksaan sertifikat server hanya ada di firmware v2, yang belum ada di perangkat terpasang, dan pemakaian token akun sekali pakai yang konsisten masih perlu dikerjakan.
+Susunan ini memisahkan kedua program. Susunan ini tidak menyelesaikan semua yang dibutuhkan untuk operasi penuh:
+
+- Pembaruan bertanda tangan dan pemeriksaan sertifikat server hanya ada di firmware v2, yang belum ada di perangkat terpasang.
+- Pemakaian token akun sekali pakai yang konsisten masih perlu dikerjakan.

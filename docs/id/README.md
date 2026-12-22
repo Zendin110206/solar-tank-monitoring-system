@@ -36,15 +36,15 @@ Istilah teknis seperti API, branch, dan firmware dijelaskan di [cara kerja FTM](
 
 ## Mulai dari sini
 
-| Dokumen                                                         | Isi                                                               | Status                                                                | Diperiksa   |
-| --------------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------- | ----------- |
-| [README](../../README.id.md)                                    | Apa itu FTM, cara menjalankan lokal, cara mencoba tanpa perangkat | Terkini                                                               | 22 Des 2026 |
-| [cara-kerja-ftm.md](cara-kerja-ftm.md)                          | Cara kerja FTM dalam bahasa sehari-hari                           | Terkini                                                               | 22 Des 2026 |
-| [connect-a-device.md](connect-a-device.md)                      | Menyambungkan perangkat ESP8266, langkah demi langkah             | Terkini                                                               | 22 Des 2026 |
-| [commands.md](commands.md)                                      | Semua perintah dan isi setiap folder                              | Terkini                                                               | 22 Des 2026 |
-| [reviewer-quickstart.md](reviewer-quickstart.md)                | Memeriksa FTM di komputer sendiri: halaman, akses, simulator, tes | Terkini                                                               | 22 Des 2026 |
-| [safety-and-limitations.md](safety-and-limitations.md)          | Batas perangkat lunak, data, dan perangkat fisik                  | Terkini                                                               | 22 Des 2026 |
-| [current-operational-truth.md](../current-operational-truth.md) | Keadaan pilot, bertanggal                                         | Perlu diperbarui: belum memuat perpindahan server pilot (19 Des 2026) | 31 Okt 2026 |
+| Dokumen                                                      | Isi                                                                                                     | Status  | Diperiksa   |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- | ------- | ----------- |
+| [README](../../README.id.md)                                 | Apa itu FTM, cara menjalankan lokal, cara mencoba tanpa perangkat                                       | Terkini | 22 Des 2026 |
+| [cara-kerja-ftm.md](cara-kerja-ftm.md)                       | Cara kerja FTM dalam bahasa sehari-hari                                                                 | Terkini | 22 Des 2026 |
+| [connect-a-device.md](connect-a-device.md)                   | Menyambungkan perangkat ESP8266, langkah demi langkah                                                   | Terkini | 22 Des 2026 |
+| [commands.md](commands.md)                                   | Semua perintah dan isi setiap folder                                                                    | Terkini | 22 Des 2026 |
+| [reviewer-quickstart.md](reviewer-quickstart.md)             | Memeriksa FTM di komputer sendiri: halaman, akses, simulator, tes                                       | Terkini | 22 Des 2026 |
+| [safety-and-limitations.md](safety-and-limitations.md)       | Batas perangkat lunak, data, dan perangkat fisik                                                        | Terkini | 22 Des 2026 |
+| [current-operational-truth.md](current-operational-truth.md) | Apa yang sungguh berjalan hari ini, apa yang bisa dilakukan FTM, dan apa yang belum selesai, bertanggal | Terkini | 22 Des 2026 |
 
 ## Acuan teknis
 

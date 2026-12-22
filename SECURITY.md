@@ -67,7 +67,7 @@ Checked against the code on the branch `dev` on 22 December 2026:
 These parts are also on `dev`, but not in release 0.4.0:
 
 - The backend only answers requests that carry the secret key of the web application. Only the health check and the addresses for devices are open without it, and devices show their own key.
-- Firmware v2 checks the certificate of the server and only installs a remote update that carries a valid signature. Remote updates are not yet proven on real hardware.
+- Firmware v2 checks the certificate of the server and only installs a remote update that carries a valid signature. One remote update worked on one real device with a test server on 22 December 2026; more tests are needed before the devices in the field use it.
 
 ## Known limits
 
@@ -75,7 +75,7 @@ This summary leaves out technical details that could be misused. State on 22 Dec
 
 - The pilot has not been hardened for full production, and there has been no penetration test (a planned attack to find weak points).
 - `pnpm audit --prod` finds no known security hole in the production libraries on `dev`. Release 0.4.0, of 10 November 2026, still has older versions of some libraries. The newer versions are listed in the [CHANGELOG](CHANGELOG.md) (in Indonesian) and come with the next release. Such a check of the libraries does not replace a security test of the application.
-- FTM does not make backups by itself: the backup script has to be run or scheduled. In November 2026 neither scheduled backups nor regular tests of restoring one were in place.
+- FTM does not make backups by itself: the backup script has to be run or scheduled. Since 19 December 2026 the server of the pilot has a daily schedule for backups. Restoring one is not tested regularly yet.
 - Access to data is not limited per site: every active account sees all sites.
 - When an admin deletes readings or cleans up test data, that action is not written to the audit log.
 - Firmware v1, which the installed devices use, does not check the certificate of the server and cannot be updated over the internet. Firmware v2 closes both gaps, but it is not on the installed devices yet.

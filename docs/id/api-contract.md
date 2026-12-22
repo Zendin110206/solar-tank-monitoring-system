@@ -428,7 +428,7 @@ Contoh:
 
 ## Pemeliharaan perangkat
 
-Alamat ini ada di `dev` dan hanya untuk firmware v2. Semuanya membutuhkan MySQL; dengan penyimpanan di memori jawabannya HTTP `503`. Semuanya belum terbukti di alat sungguhan. [Firmware v2](../firmware-v2.md) menjelaskan alur lengkapnya.
+Alamat ini ada di `dev` dan hanya untuk firmware v2. Semuanya membutuhkan MySQL; dengan penyimpanan di memori jawabannya HTTP `503`. Pada 22 Desember 2026 satu ESP8266 sungguhan memakai semuanya dengan server uji: alat itu mengambil pengaturan baru, lalu mengunduh dan memasang satu pembaruan program. [Firmware v2](../firmware-v2.md) menjelaskan alur lengkapnya.
 
 Kedua alamat perangkat memakai header yang sama dengan `/api/ingest`: `X-Device-Id` dan `X-Api-Key` (atau `X-Device-Key`).
 

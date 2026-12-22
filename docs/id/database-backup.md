@@ -2,7 +2,7 @@
 
 [English](../database-backup.md) | **Bahasa Indonesia**
 
-> **Dicocokkan dengan `scripts/backup-mysql.mjs` dan `scripts/run-mysql-backup-task.ps1` pada 22 Desember 2026.** Hari itu backup, skrip terjadwal, dan pemulihannya dicoba dengan data contoh di Windows 11 dan MySQL 8.4: ke-26 tabel kembali sama. Untuk pilot, pada November 2026 backup terjadwal maupun latihan pemulihan **belum** berjalan.
+> **Dicocokkan dengan `scripts/backup-mysql.mjs` dan `scripts/run-mysql-backup-task.ps1` pada 22 Desember 2026.** Hari itu backup, skrip terjadwal, dan pemulihannya dicoba dengan data contoh di Windows 11 dan MySQL 8.4: ke-26 tabel kembali sama. Server pilot punya jadwal backup harian sejak 19 Desember 2026, dan satu backup pilot dipulihkan ke database uji terpisah pada 7 dan 19 Desember 2026. Latihan pemulihan secara berkala **belum** berjalan.
 
 Siapkan backup sebelum FTM dipakai untuk pekerjaan sungguhan. FTM tidak membuat backup sendiri.
 

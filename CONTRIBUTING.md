@@ -141,6 +141,9 @@ GitHub Actions (the automatic checks on GitHub) runs `pnpm check` again for ever
 ### Tests
 
 - `pnpm test`: unit tests and characterization tests. A characterization test locks the behavior as it is today, including behavior that is known to need a correction. Its name then says `mempertahankan perilaku saat ini` (keeps the present behavior) and, if there is one, the number of the finding, for example `FTM-010`.
+
+  If your computer has little free memory, the tests can stop with `Failed to start forks worker`. Then let fewer files run at the same time; all tests still run. In PowerShell: `$env:VITEST_MAX_WORKERS="4"`. On macOS or Linux: `export VITEST_MAX_WORKERS=4`.
+
 - `pnpm test:integration`: tests with a real MySQL server. Every test file creates a temporary database, applies the migrations 001–011, and deletes the database at the end. These tests only accept a MySQL server on your own computer (`localhost` or `127.0.0.1`).
 
   In PowerShell:
@@ -256,7 +259,7 @@ FTM has one code base, divided into modules in `src/features/`. It runs as two N
 
 - **English is the main version**, and it decides if the two versions ever differ by mistake. Every document also has an Indonesian version that is just as complete. Neither one is a summary of the other.
 - **Change both languages in the same pull request.** The sections, tables, steps, commands, examples, and warnings are the same. The sentences may differ, as long as they read naturally in their own language.
-- The English version keeps the existing file name, for example `docs/architecture.md`. The Indonesian version is in `docs/id/` with the same name. Only the README is different: its Indonesian version is `README.id.md`. The first line under the title links the two.
+- The English version keeps the existing file name, for example `docs/architecture.md`. The Indonesian version is in `docs/id/` with the same name. Two pages are different: the Indonesian version of the README is `README.id.md`, and the one of `docs/how-ftm-works.md` is `docs/id/cara-kerja-ftm.md`. The first line under the title links the two.
 - On 22 December 2026 this move is still in progress. A document without an English version stays in Indonesian at its present place.
 - Sentences are short and easy, and technical terms are explained where they appear.
 - Every statement about the pilot has a date.

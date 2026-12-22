@@ -80,7 +80,7 @@ Dicocokkan dengan kode di branch `dev` pada 22 Desember 2026:
 Bagian berikut juga sudah ada di `dev`, tetapi belum ada di rilis 0.4.0:
 
 - Backend hanya menjawab permintaan yang membawa kunci rahasia aplikasi web. Tanpa kunci itu yang terbuka hanya pemeriksaan kesehatan dan alamat untuk perangkat, dan perangkat menunjukkan kuncinya sendiri.
-- Firmware v2 memeriksa sertifikat server dan hanya memasang pembaruan jarak jauh yang tanda tangannya sah. Pembaruan jarak jauh belum terbukti di alat sungguhan.
+- Firmware v2 memeriksa sertifikat server dan hanya memasang pembaruan jarak jauh yang tanda tangannya sah. Satu pembaruan jarak jauh berhasil di satu alat sungguhan dengan server uji pada 22 Desember 2026; masih perlu uji lagi sebelum dipakai perangkat di lapangan.
 
 ## Keterbatasan yang diketahui
 
@@ -88,7 +88,7 @@ Ringkasan ini sengaja tidak memuat rincian teknis yang bisa disalahgunakan. Kead
 
 - Pilot belum dikeraskan untuk produksi penuh, dan belum ada uji penetrasi (serangan terencana untuk mencari titik lemah).
 - `pnpm audit --prod` tidak menemukan celah yang diketahui pada pustaka produksi di `dev`. Rilis 0.4.0, dari 10 November 2026, masih memakai versi lama dari sebagian pustaka. Versi yang lebih baru tercatat di [CHANGELOG](../../CHANGELOG.md) dan ikut rilis berikutnya. Pemeriksaan pustaka seperti ini tidak menggantikan uji keamanan aplikasi.
-- FTM tidak membuat backup sendiri: skrip backup harus dijalankan atau dijadwalkan. Pada November 2026 backup terjadwal maupun uji pemulihan berkala belum berjalan.
+- FTM tidak membuat backup sendiri: skrip backup harus dijalankan atau dijadwalkan. Sejak 19 Desember 2026 server pilot punya jadwal backup harian. Pemulihannya belum diuji secara berkala.
 - Akses data belum dibatasi per lokasi: setiap akun aktif melihat semua lokasi.
 - Saat admin menghapus bacaan atau membersihkan data uji, aksi itu tidak dicatat di log audit.
 - Firmware v1, yang dipakai perangkat terpasang, tidak memeriksa sertifikat server dan tidak bisa diperbarui lewat internet. Firmware v2 menutup kedua kekurangan itu, tetapi belum ada di perangkat terpasang.

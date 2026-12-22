@@ -3,7 +3,7 @@
 [English](../safety-and-limitations.md) | **Bahasa Indonesia**
 
 > **Status:** daftar kemampuan dicocokkan dengan kode di branch `dev` pada 22 Desember 2026. Keadaan
-> pilot terkini ada di [current-operational-truth.md](../current-operational-truth.md).
+> pilot terkini ada di [current-operational-truth.md](current-operational-truth.md).
 
 Dokumen ini menjelaskan apa yang belum bisa dilakukan FTM dan aturan keselamatan yang harus diperhatikan.
 
@@ -39,7 +39,7 @@ Yang sudah ada:
 - pemeriksaan registry pilot dari berkas lokal yang tidak di-commit;
 - skrip uji yang mengirim satu bacaan dengan format perangkat sungguhan;
 - tes untuk rumus dan aturan;
-- di branch `dev`, belum ada di rilis 0.4.0: pengaturan dan pembaruan program bertanda tangan untuk satu perangkat lewat internet. Keduanya belum terbukti di alat sungguhan.
+- di branch `dev`, belum ada di rilis 0.4.0: pengaturan dan pembaruan program bertanda tangan untuk satu perangkat lewat internet. Pada 22 Desember 2026 pengaturan baru dan satu pembaruan program berhasil di satu alat sungguhan dengan server uji. Satu alat belum cukup sebagai bukti untuk lapangan.
 
 Yang belum ada:
 

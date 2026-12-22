@@ -170,6 +170,11 @@ juga dijalankan.
 - `pnpm test`: tes unit dan tes karakterisasi. Tes karakterisasi mengunci perilaku seperti
   sekarang, termasuk perilaku yang sudah diketahui perlu diperbaiki. Namanya lalu menyebut
   `mempertahankan perilaku saat ini` dan nomor temuannya bila ada, misalnya `FTM-010`.
+
+  Bila memori bebas komputermu sedikit, tesnya bisa berhenti dengan `Failed to start forks worker`.
+  Jalankan lebih sedikit berkas pada saat yang sama; semua tes tetap berjalan. Di PowerShell:
+  `$env:VITEST_MAX_WORKERS="4"`. Di macOS atau Linux: `export VITEST_MAX_WORKERS=4`.
+
 - `pnpm test:integration`: tes dengan MySQL sungguhan. Setiap berkas tes membuat
   database sementara, menerapkan migrasi 001–011, lalu menghapus database itu di akhir. Tes ini
   hanya menerima server MySQL di komputer sendiri (`localhost` atau `127.0.0.1`).
@@ -346,8 +351,9 @@ dua program Next.js: backend API di folder utama, dan aplikasi web di `apps/web`
   dan peringatannya sama. Kalimatnya boleh berbeda, asal wajar menurut bahasanya
   masing-masing.
 - Versi Inggris memakai nama berkas yang sudah ada, misalnya `docs/architecture.md`. Versi
-  Indonesia ada di `docs/id/` dengan nama yang sama. Khusus README, versi Indonesianya
-  `README.id.md`. Baris pertama di bawah judul menautkan keduanya.
+  Indonesia ada di `docs/id/` dengan nama yang sama. Dua halaman berbeda: versi
+  Indonesia README adalah `README.id.md`, dan versi Indonesia `docs/how-ftm-works.md` adalah
+  `docs/id/cara-kerja-ftm.md`. Baris pertama di bawah judul menautkan keduanya.
 - Per 22 Desember 2026 pemindahannya masih berjalan. Dokumen yang belum punya versi Inggris
   tetap berbahasa Indonesia di tempatnya sekarang.
 - Kalimatnya pendek dan mudah; istilah teknis dijelaskan di tempatnya.
