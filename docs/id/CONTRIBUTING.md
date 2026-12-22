@@ -346,8 +346,9 @@ dua program Next.js: backend API di folder utama, dan aplikasi web di `apps/web`
   dan peringatannya sama. Kalimatnya boleh berbeda, asal wajar menurut bahasanya
   masing-masing.
 - Versi Inggris memakai nama berkas yang sudah ada, misalnya `docs/architecture.md`. Versi
-  Indonesia ada di `docs/id/` dengan nama yang sama. Khusus README, versi Indonesianya
-  `README.id.md`. Baris pertama di bawah judul menautkan keduanya.
+  Indonesia ada di `docs/id/` dengan nama yang sama. Dua halaman berbeda: versi
+  Indonesia README adalah `README.id.md`, dan versi Indonesia `docs/how-ftm-works.md` adalah
+  `docs/id/cara-kerja-ftm.md`. Baris pertama di bawah judul menautkan keduanya.
 - Per 22 Desember 2026 pemindahannya masih berjalan. Dokumen yang belum punya versi Inggris
   tetap berbahasa Indonesia di tempatnya sekarang.
 - Kalimatnya pendek dan mudah; istilah teknis dijelaskan di tempatnya.

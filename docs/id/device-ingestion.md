@@ -122,6 +122,8 @@ Perangkat sungguhan mengirim jauh lebih banyak. Isian terpentingnya:
 }
 ```
 
+Di contoh ini `sensor_mount_height_cm` adalah tinggi tangki, seperti di data contoh. Perangkat sungguhan mengirim jarak dari sensornya ke garis tangki penuh di sana ([acuan sensor](domain-model.md#acuan-sensor)).
+
 **Registry yang menentukan siapa dan di mana sebuah perangkat.** Registry adalah daftar lokasi, tangki, dan perangkat milik FTM sendiri. Pengaturan tangki di kiriman hanya dibandingkan dengannya. Bila jauh berbeda, jawabannya memuat `needsReview: true`, dan halaman untuk admin menunjukkan bahwa ada yang perlu dilihat.
 
 Firmware juga mengirim nama lokasi, wilayahnya (**Regional**, **Wilayah**, dan area), koordinatnya, dan alamat jaringan lokal perangkat. Untuk perangkat terdaftar FTM tidak memakainya. Wilayah dan titik di peta selalu diambil dari registry. Koordinat di kiriman pun diketik manual ke dalam programnya: perangkatnya tidak punya GPS. Jadi nilai yang salah di firmware tidak bisa memindahkan lokasi.

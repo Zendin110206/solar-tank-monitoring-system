@@ -176,7 +176,7 @@ For many sites at once there is a script. It reads a list from a file that never
 
 1. Run `pnpm pilot:hash-key` for every device. It shows a new key and its hash. Keep the key in a safe place; only the hash goes into the list.
 2. Copy the example: `cp config/pilot-registry.example.json config/pilot-registry.local.json`.
-3. Fill in the copy with approved data. The script refuses the file until every site has `coordinateStatus` `approved` and a real hash. It cannot know whether the coordinates are right, so check them yourself.
+3. Fill in the copy with approved data. The script refuses the file until every site has `coordinateStatus` `approved` and a real hash. It cannot know whether the coordinates are right, so check them yourself. For `sensorMountHeightCm`, enter the same value as in the firmware of the device: the distance from the sensor to the line of a full tank. The example file still has the height of the tank there, and a big difference marks every message for a review.
 4. Check the file without writing anything: `pnpm pilot:registry --dry-run`.
 5. Write it to the database: `pnpm pilot:registry`.
 
@@ -258,7 +258,7 @@ The storage in memory is only for development: when the program starts again, th
 - The limit for device messages in the application (120 per minute for each device and address) is active. There is no additional protection in the network outside the application yet.
 - Signing in, the roles, the approval by an admin, and switching off an account have been tested.
 - A backup is prepared, and a restore has been practiced.
-- The list of sites, tanks, devices, and keys comes from the managed database.
+- The list of sites, tanks, devices, and keys comes from the real database, and not from the example data.
 - The volume formula has been calibrated.
 - The devices have been tested for safety.
 - The data on the screen has been approved.

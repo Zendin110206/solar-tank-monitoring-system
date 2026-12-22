@@ -108,8 +108,8 @@ dirilis ke `main`.
   dan keadaan keamanan per 22 Desember 2026.
 
 - Status firmware v2 di README dan dokumen perangkat diperbarui. Pada 22 Desember 2026 ESP8266 sungguhan pertama
-  dengan firmware v2 tersambung ke server uji, dan bacaannya diterima. Yang belum terbukti di alat sungguhan: setelan
-  jarak jauh, pembaruan jarak jauh, pemakaian memori, dan kestabilan jangka panjang. Kalimat "belum diuji di alat fisik"
+  dengan firmware v2 tersambung ke server uji. Bacaannya diterima, dan alat itu memakai setelan baru yang dikirim lewat
+  internet. Yang belum terbukti di alat sungguhan: pembaruan jarak jauh, pemakaian memori, dan kestabilan jangka panjang. Kalimat "belum diuji di alat fisik"
   pada catatan lain di bagian ini berlaku sampai tanggal itu.
 
 - Aturan bahasa baru. Dokumentasi ditulis dalam bahasa Inggris sebagai versi utama, dengan versi Indonesia yang sama

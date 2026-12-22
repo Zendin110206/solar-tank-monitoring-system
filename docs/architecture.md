@@ -365,7 +365,7 @@ This format is **device contract v1**. It is frozen (see the [API contract](api-
 
 ## How an active device is changed
 
-These two flows are on `dev` and only work with firmware v2. They are not yet proven on real hardware. [Firmware v2](firmware-v2.md) (in Indonesian) describes them completely.
+These two flows are on `dev` and only work with firmware v2. On 22 December 2026 one real ESP8266 took over new settings from a test server. A change of firmware and a remote update are not yet proven on real hardware. [Firmware v2](firmware-v2.md) (in Indonesian) describes them completely.
 
 - **Changing the firmware.** An admin prepares a new package for an active device. Its name and history stay. The old key keeps working until the first message with the new key has been stored; after that the old key is refused, and the expected interval becomes the one of the new firmware.
 - **Remote maintenance.** The device checks in at `/api/device-maintenance/check-in`, reports its program and settings, and may get an order: three settings, or a new program for exactly this device. It loads the program piece by piece from `/api/device-maintenance/firmware` and only installs it when its signature is valid. On the website the state only changes after the device has confirmed it.

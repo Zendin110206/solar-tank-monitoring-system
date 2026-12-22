@@ -122,6 +122,8 @@ A real device sends much more. The most important fields:
 }
 ```
 
+In this example, `sensor_mount_height_cm` is the height of the tank, as in the example data. A real device sends the distance from its sensor to the line of a full tank there ([the sensor reference](domain-model.md#the-sensor-reference)).
+
 **The registry decides who and where a device is.** The registry is FTM's own list of sites, tanks, and devices. The tank settings in a message are only compared with it. If they differ a lot, the answer contains `needsReview: true`, and the pages for admins show that someone should look at it.
 
 The firmware also sends the name of the site, its region (**Regional**, **Wilayah**, and area), its coordinates, and the local network address of the device. For a registered device FTM does not use them. The region and the point on the map always come from the registry. The coordinates in a message are typed into the program by hand anyway: the devices have no GPS. So a wrong value in the firmware cannot move a site.
