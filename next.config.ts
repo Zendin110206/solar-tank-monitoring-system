@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
+  // Pembaruan Next.js lewat pull request yang diuji. Tanpa ini, `next dev` dan
+  // `next build` bisa berhenti untuk menawarkannya dan mengubah AGENTS.md.
+  experimental: { agentUpgrade: false },
   async headers() {
     return [
       {

@@ -8,6 +8,9 @@ const root = path.resolve(
 const nextConfig: NextConfig = {
   turbopack: { root },
   outputFileTracingRoot: root,
+  // Pembaruan Next.js lewat pull request yang diuji. Tanpa ini, `next dev` dan
+  // `next build` bisa berhenti untuk menawarkannya dan mengubah AGENTS.md.
+  experimental: { agentUpgrade: false },
   // Gambar yang sudah dikecilkan disimpan 31 hari, bukan 4 jam, supaya server
   // tidak mengolah logo dan foto yang sama berulang kali.
   images: { minimumCacheTTL: 31 * 24 * 60 * 60 },
