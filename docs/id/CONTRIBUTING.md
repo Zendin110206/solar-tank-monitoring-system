@@ -357,7 +357,7 @@ dua program Next.js: backend API di folder utama, dan aplikasi web di `apps/web`
 - Perbarui `CHANGELOG.md` di setiap pull request yang mengubah sesuatu bagi
   pengguna, pengembang, atau operasi. Untuk sementara isinya berbahasa Indonesia. Setelah
   CHANGELOG diterjemahkan, setiap catatan baru ditulis dalam kedua bahasa.
-- Daftar dokumen ada di [docs/README.md](../README.md).
+- Daftar dokumen ada di [docs/id/README.md](README.md).
 
 ## Keamanan
 

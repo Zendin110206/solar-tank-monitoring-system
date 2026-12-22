@@ -263,7 +263,7 @@ FTM has one code base, divided into modules in `src/features/`. It runs as two N
 - A plan is not written as if it were already done.
 - Text in the application, emails, Telegram messages, and comments in the code stay in Indonesian.
 - Update `CHANGELOG.md` in every pull request that changes something for users, developers, or the operation. For now its entries are in Indonesian. After the CHANGELOG has been translated, every new entry is written in both languages.
-- The list of documents is in [docs/README.md](docs/README.md) (in Indonesian).
+- The list of documents is in [docs/README.md](docs/README.md).
 
 ## Security
 

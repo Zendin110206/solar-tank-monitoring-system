@@ -44,7 +44,7 @@ The first box to tick says that the work adds no feature and does not change dev
 
 ## Questions about development
 
-First read the [README](README.md), [CONTRIBUTING.md](CONTRIBUTING.md), and the [index of all documents](docs/README.md) (in Indonesian). There is no separate form for questions yet. If your question is still open, use **Tugas teknis** and say in the first line that it is a question.
+First read the [README](README.md), [CONTRIBUTING.md](CONTRIBUTING.md), and the [index of all documents](docs/README.md). There is no separate form for questions yet. If your question is still open, use **Tugas teknis** and say in the first line that it is a question.
 
 Questions about access, the addresses of services, devices in the field, or operational data do not belong in a public issue. The team discusses them in its own internal channel.
 

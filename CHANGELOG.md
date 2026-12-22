@@ -69,6 +69,12 @@ dirilis ke `main`.
 
 ### Diubah
 
+- Panduan untuk memahami dan memeriksa FTM kini tersedia lengkap dalam bahasa Inggris dan Indonesia: indeks dokumen dengan
+  arti kata Indonesia yang sering ditemui, cara kerja FTM (`docs/how-ftm-works.md`), pemeriksaan di komputer sendiri,
+  batasan dan keselamatan, dan data contoh. Isinya dicocokkan ulang dengan kode. Dua hal sekarang ditulis apa adanya:
+  dashboard utama tidak memperbarui dirinya sendiri, dan grafik "Pergerakan stok 24 jam" di halaman Analisis Teknis
+  dihitung hanya dari bacaan terbaru, belum dari data terukur.
+
 - Dokumen untuk kontributor kini tersedia lengkap dalam bahasa Inggris dan Indonesia: panduan kontribusi, kebijakan
   keamanan, dukungan, kode etik, dan aturan kerja (`AGENTS.md`). Versi Indonesianya ada di `docs/id/`, dan template pull
   request memuat kedua bahasa. Orang di luar tim boleh menulis issue dan pull request dalam satu bahasa saja. Isinya
