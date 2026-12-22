@@ -28,7 +28,7 @@ Repositori ini belum punya diagram kabel.
 
 ## Beri backend alamat yang bisa dijangkau perangkat
 
-Backend yang dinyalakan dengan `pnpm dev:backend` hanya mendengarkan komputer sendiri, jadi tidak ada perangkat yang bisa menjangkaunya. Panduan [aplikasi web di Vercel, backend di PC](../deploy-pc-vercel.md) menunjukkan salah satu cara mendapatkan alamat yang diawali `https://`.
+Backend yang dinyalakan dengan `pnpm dev:backend` hanya mendengarkan komputer sendiri, jadi tidak ada perangkat yang bisa menjangkaunya. Panduan [aplikasi web di Vercel, backend di PC sendiri](deploy-pc-vercel.md) menunjukkan salah satu cara mendapatkan alamat yang diawali `https://`.
 
 Isi alamat itu di pengaturan backend `DEVICE_INGEST_BASE_URL`, misalnya `https://api.example.test`, **sebelum** membuat paket. FTM menuliskannya ke dalam program perangkat. Tanpa pengaturan ini, programnya berisi alamat situs web (`APP_BASE_URL`), dan situs web tidak menerima bacaan.
 

@@ -67,7 +67,7 @@ In the older Windows PowerShell, write `curl.exe` instead of `curl`.
 - Without signing in, `/api/ready` only answers when the application does not run in production mode and `READINESS_CHECK_TOKEN` is empty. Otherwise it needs an admin account or the right token, and a request without them gets HTTP `401`.
 - Without errors, `/api/ready` answers HTTP `200` with the status `ready` or `degraded`. With an error it answers HTTP `503` with the status `not_ready`. Incomplete local settings can cause a warning or an error; read which check it belongs to.
 
-Do not fill in the token of a real service only to see the status `ready`, and do not conclude from it that backups have been tested. The limits of the backup are described in [database-backup.md](database-backup.md) (in Indonesian).
+Do not fill in the token of a real service only to see the status `ready`, and do not conclude from it that backups have been tested. The limits of the backup are described in [database-backup.md](database-backup.md).
 
 ## 5. Send one local reading and check the result
 

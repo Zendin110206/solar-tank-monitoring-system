@@ -61,11 +61,11 @@ Istilah teknis seperti API, branch, dan firmware dijelaskan di [cara kerja FTM](
 
 ## Untuk yang mengoperasikan FTM
 
-| Dokumen                                       | Isi                                               | Status                                                                  | Diperiksa   |
-| --------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------- | ----------- |
-| [deployment.md](../deployment.md)             | Pengaturan, migrasi, kesiapan                     | Perlu diperbarui: belum memuat pemisahan web dan backend API (Des 2026) | 31 Okt 2026 |
-| [deploy-pc-vercel.md](../deploy-pc-vercel.md) | Aplikasi web di Vercel, backend API di PC sendiri | Perlu diperbarui: belum memuat alamat pemeliharaan perangkat (Des 2026) | 20 Des 2026 |
-| [database-backup.md](../database-backup.md)   | Skrip backup dan batas pemulihan                  | Terkini                                                                 | 31 Okt 2026 |
+| Dokumen                                    | Isi                                                              | Status  | Diperiksa   |
+| ------------------------------------------ | ---------------------------------------------------------------- | ------- | ----------- |
+| [deployment.md](deployment.md)             | Yang dibutuhkan FTM di server: database, pengaturan, pemeriksaan | Terkini | 22 Des 2026 |
+| [deploy-pc-vercel.md](deploy-pc-vercel.md) | Aplikasi web di Vercel, backend di PC sendiri                    | Terkini | 22 Des 2026 |
+| [database-backup.md](database-backup.md)   | Membuat backup, jadwalnya, dan latihan pemulihan                 | Terkini | 22 Des 2026 |
 
 ## Untuk kontributor
 

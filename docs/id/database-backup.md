@@ -1,85 +1,82 @@
-# Database Backup
+# Backup Database
 
-> **Status dokumen:** dicocokkan dengan `scripts/backup-mysql.mjs` dan
-> `scripts/run-mysql-backup-task.ps1` pada 31 Oktober 2026. Per Oktober 2026, backup otomatis
-> terjadwal dan latihan pemulihan **belum** berjalan; skrip di bawah sudah tersedia.
+[English](../database-backup.md) | **Bahasa Indonesia**
 
-Backup database wajib disiapkan sebelum aplikasi dipakai sebagai sistem operasional.
+> **Dicocokkan dengan `scripts/backup-mysql.mjs` dan `scripts/run-mysql-backup-task.ps1` pada 22 Desember 2026.** Hari itu backup, skrip terjadwal, dan pemulihannya dicoba dengan data contoh di Windows 11 dan MySQL 8.4: ke-26 tabel kembali sama. Untuk pilot, pada November 2026 backup terjadwal maupun latihan pemulihan **belum** berjalan.
+
+Siapkan backup sebelum FTM dipakai untuk pekerjaan sungguhan. FTM tidak membuat backup sendiri.
 
 ## Prinsip
 
 - Backup dibuat dari MySQL, bukan dari browser.
-- Device tidak pernah diberi password database.
-- File backup tidak boleh di-commit.
-- Restore harus pernah diuji ke database lokal/staging.
-- Untuk Google Drive, gunakan folder Google Drive Desktop atau `rclone` di server, bukan OAuth Drive di aplikasi web.
-- Vercel tidak cocok menjadi tempat membuat file backup berkala karena runtime serverless tidak punya storage permanen dan tidak bisa menjaga proses scheduler jangka panjang.
-- Otomatisasi backup dikerjakan di laptop/server operasional yang punya `MYSQL_DATABASE_URL`, `mysqldump`, dan akses ke folder Google Drive.
+- Perangkat tidak pernah diberi kata sandi database.
+- Berkas backup tidak pernah di-commit ke Git.
+- Berkas backup **tidak terenkripsi**. Isinya seluruh database, termasuk nama, alamat email, serta hash kata sandi dan kunci perangkat. Simpan di tempat yang hanya bisa dibuka penanggung jawabnya.
+- Pemulihan harus pernah dicoba di database lokal atau database uji.
+- Untuk Google Drive, gunakan folder Google Drive Desktop atau program `rclone` di server, bukan masuk ke Drive di dalam aplikasi web.
+- Vercel tidak cocok untuk membuat backup berkala: programnya hanya berjalan sebentar, tidak punya penyimpanan permanen, dan tidak bisa menjaga jadwal dalam jangka panjang.
+- Backup otomatis berjalan di server atau komputer yang punya `MYSQL_DATABASE_URL`, perintah `mysqldump`, dan akses ke folder backup.
 
-## Environment
+## Pengaturan
 
-Contoh env lokal/server:
+Contoh untuk server atau komputer sendiri:
 
-```env
-SOLAR_TANK_STORAGE_DRIVER="mysql"
+```dotenv
 MYSQL_DATABASE_URL="mysql://user:password@host:3306/database"
 MYSQL_SSL_MODE="required"
 MYSQL_BACKUP_OUTPUT_DIR="backups/mysql"
 MYSQL_BACKUP_RETENTION_DAYS="90"
 ```
 
-Bila tidak diisi, `MYSQL_BACKUP_OUTPUT_DIR` bernilai `backups/mysql` (folder `backups/` diabaikan Git)
-dan `MYSQL_BACKUP_RETENTION_DAYS` bernilai 90. Nilai `0` berarti backup lama tidak dihapus.
+`MYSQL_SSL_MODE="required"` mewajibkan sambungan terenkripsi ke database. Bila databasenya berjalan di komputer yang sama tanpa enkripsi, pakai `disabled`.
 
-Untuk dua backup per bulan, retention 90 hari menyimpan kira-kira 6 file backup terakhir. Jika storage Drive kecil, gunakan 45 atau 60 hari.
+Bila tidak diisi, `MYSQL_BACKUP_OUTPUT_DIR` bernilai `backups/mysql` (folder `backups/` diabaikan Git),
+dan `MYSQL_BACKUP_RETENTION_DAYS` bernilai 90. Sesudah setiap backup, skrip menghapus berkas buatannya sendiri di folder itu yang lebih tua dari jumlah hari tersebut. Nilai `0` berarti backup lama tidak pernah dihapus.
 
-Jika memakai Google Drive Desktop di Windows server/laptop operasional, arahkan `MYSQL_BACKUP_OUTPUT_DIR` ke folder yang tersinkronisasi, misalnya:
+Dengan dua backup per bulan, 90 hari menyimpan kira-kira 6 berkas terakhir. Jika penyimpanannya kecil, gunakan 45 atau 60 hari.
 
-```env
-MYSQL_BACKUP_OUTPUT_DIR="C:\Users\SolarTank\Google Drive\SolarTank Backups\mysql"
+Dengan Google Drive Desktop di komputer Windows, arahkan `MYSQL_BACKUP_OUTPUT_DIR` ke folder yang tersinkronisasi, misalnya:
+
+```dotenv
+MYSQL_BACKUP_OUTPUT_DIR="C:/Users/SolarTank/Google Drive/SolarTank Backups/mysql"
 ```
 
-Pastikan folder tersebut tidak berada di dalam repository agar file `.sql` tidak ikut terdeteksi git.
+Tulis `/`, bukan `\`, di path ini: di berkas pengaturan, `\n` berarti baris baru, jadi folder seperti `\new` akan salah dibaca. Pastikan juga folder itu tidak berada di dalam repositori, supaya Git tidak pernah melihat berkas `.sql`.
 
-## Membuat Backup Manual
+## Membuat backup manual
 
-Pastikan MySQL client tersedia dan perintah `mysqldump` bisa dipanggil dari terminal.
+Pasang dulu program klien MySQL, supaya terminal mengenal perintah `mysqldump`. Lalu jalankan:
 
-```powershell
+```sh
 pnpm db:backup:mysql
 ```
 
-Output berupa file:
+Hasilnya berkas dengan waktu UTC (waktu universal) di namanya:
 
 ```text
 solar_tank_mysql_YYYYMMDDTHHMMSSZ.sql
 ```
 
-## Backup Otomatis ke Google Drive Desktop
+## Backup otomatis dengan Google Drive Desktop
 
-Cara ini paling mudah untuk Windows karena Google Drive Desktop yang mengurus upload otomatis ke Google Drive.
+Cara ini paling mudah di Windows karena Google Drive Desktop mengunggah berkasnya sendiri.
 
-1. Install MySQL client sampai command `mysqldump` bisa dipanggil dari PowerShell.
-2. Install Google Drive Desktop dan login memakai akun Google Drive operasional.
-3. Buat folder Drive khusus, misalnya `SolarTank Backups\mysql`.
-4. Isi `.env.local` lokal/server dengan `MYSQL_BACKUP_OUTPUT_DIR` mengarah ke folder Drive tersebut.
-5. Jalankan sekali:
+1. Pasang program klien MySQL sampai PowerShell mengenal perintah `mysqldump`.
+2. Pasang Google Drive Desktop dan masuk memakai akun Google yang khusus untuk operasional.
+3. Buat folder Drive khusus, misalnya `SolarTank Backups/mysql`.
+4. Di `.env.local` server, arahkan `MYSQL_BACKUP_OUTPUT_DIR` ke folder itu.
+5. Jalankan `pnpm db:backup:mysql` sekali.
+6. Pastikan berkas `solar_tank_mysql_YYYYMMDDTHHMMSSZ.sql` muncul di folder Drive.
+7. Tunggu sampai Google Drive Desktop melaporkan berkasnya sudah tersinkron.
+8. Baru sesudah itu buat jadwalnya di Task Scheduler Windows.
 
-```powershell
-pnpm db:backup:mysql
-```
-
-6. Pastikan file `solar_tank_mysql_YYYYMMDDTHHMMSSZ.sql` muncul di folder Drive.
-7. Tunggu status Google Drive Desktop sampai file selesai tersinkron.
-8. Baru jadwalkan otomatis lewat Task Scheduler.
-
-Gunakan script ini untuk Task Scheduler:
+Task Scheduler memakai skrip ini:
 
 ```text
 scripts/run-mysql-backup-task.ps1
 ```
 
-Contoh Task Scheduler Windows:
+Contoh isian Task Scheduler:
 
 ```text
 Program/script:
@@ -94,72 +91,65 @@ D:\path\solar-tank-monitoring-system
 
 Jadwal yang disarankan:
 
-- tanggal 1 pukul 02.00;
-- tanggal 15 pukul 02.00;
-- jalankan ulang manual sebelum migration besar, reset massal, atau cleanup data besar.
+- tanggal 1 pukul 02:00;
+- tanggal 15 pukul 02:00;
+- ditambah manual sebelum migrasi besar, sebelum menghapus banyak bacaan, atau sebelum pembersihan besar.
 
-Log backup otomatis akan dibuat di:
+Setiap kali berjalan, skrip menulis berkas log. Bila backup gagal, skrip berhenti dengan kode galat, dan Task Scheduler menampilkannya sebagai gagal:
 
 ```text
 backups/logs/mysql_backup_YYYYMMDDTHHMMSSZ.log
 ```
 
-## Backup Otomatis ke Google Drive via rclone
+## Backup otomatis ke Google Drive dengan rclone
 
-Gunakan `rclone` jika backup dijalankan di server/headless tanpa Google Drive Desktop.
+Gunakan `rclone` bila backup berjalan di server tanpa Google Drive Desktop. Perintah di bagian ini belum dicoba ulang pada Desember 2026.
 
-1. Install `rclone`.
-2. Buat remote Google Drive:
+1. Pasang `rclone`.
+2. Buat sambungan ke Google Drive dengan `rclone config`.
+3. Isi folder lokal untuk berkasnya, misalnya `MYSQL_BACKUP_OUTPUT_DIR="backups/mysql"`.
+4. Jadwalkan backup, lalu salin hasilnya ke Drive:
 
-```powershell
-rclone config
-```
-
-3. Buat folder output lokal, misalnya:
-
-```env
-MYSQL_BACKUP_OUTPUT_DIR="backups/mysql"
-```
-
-4. Jadwalkan backup, lalu sync hasilnya ke Drive:
-
-```powershell
+```sh
 pnpm db:backup:mysql
-rclone copy ".\backups\mysql" "gdrive:SolarTank Backups/mysql" --include "solar_tank_mysql_*.sql" --drive-use-trash=false
+rclone copy ./backups/mysql "gdrive:SolarTank Backups/mysql" --include "solar_tank_mysql_*.sql" --drive-use-trash=false
 ```
 
-Jika memakai Linux server, gunakan cron:
+Di server Linux, gunakan cron:
 
-```cron
+```text
 0 2 1,15 * * cd /srv/solar-tank-monitoring-system && pnpm db:backup:mysql && rclone copy ./backups/mysql "gdrive:SolarTank Backups/mysql" --include "solar_tank_mysql_*.sql" --drive-use-trash=false
 ```
 
-## Cek Backup Berhasil
+## Memeriksa bahwa backup berhasil
 
-Backup belum dianggap aman hanya karena file `.sql` ada. Minimal cek:
+Backup belum aman hanya karena berkas `.sql` ada. Periksa minimal ini:
 
-- file baru muncul sesuai jadwal;
-- ukuran file masuk akal dan tidak `0 bytes`;
-- Google Drive Desktop/rclone sudah selesai upload;
-- file lama terhapus sesuai retention;
-- restore drill pernah sukses di database lokal/staging;
-- file backup tidak masuk `git status`.
+- berkas baru muncul di setiap waktu yang dijadwalkan;
+- ukuran berkasnya masuk akal dan bukan 0 byte;
+- Google Drive Desktop atau rclone sudah selesai mengunggah;
+- berkas lama terhapus sesudah jumlah hari yang dipilih;
+- pemulihan pernah berhasil minimal sekali di database lokal atau database uji;
+- berkas backup tidak muncul di `git status`.
 
-## Restore Drill
+## Latihan pemulihan
 
-Jangan restore langsung ke database production sebelum diuji.
+Jangan pernah memulihkan langsung ke database produksi sebelum dicoba di tempat lain.
 
-Contoh restore ke database lokal/staging:
+Contoh ini memulihkan ke database baru yang kosong di komputer sendiri. Perintahnya berlaku di PowerShell dan di terminal macOS atau Linux. Ganti `root`, port, dan nama berkasnya dengan milik sendiri:
 
-```powershell
-mysql -h 127.0.0.1 -P 3306 -u solar_tank_app -p solar_tank_restore < .\backups\mysql\solar_tank_mysql_YYYYMMDDTHHMMSSZ.sql
+```sh
+mysql -h 127.0.0.1 -P 3306 -u root -p -e "CREATE DATABASE solar_tank_restore CHARACTER SET utf8mb4"
+mysql -h 127.0.0.1 -P 3306 -u root -p solar_tank_restore -e "source backups/mysql/solar_tank_mysql_YYYYMMDDTHHMMSSZ.sql"
 ```
 
-Checklist restore:
+PowerShell tidak menerima bentuk yang sering terlihat, dengan tanda `<` sebelum nama berkas.
 
-- aplikasi bisa login;
-- `/api/ready` tidak error;
-- registry site/tank/device terbaca;
+Sesudah pemulihan, arahkan salinan lokal FTM ke database ini dan periksa:
+
+- bisa masuk;
+- `/api/ready` tidak menampilkan galat;
+- daftar lokasi, tangki, dan perangkat terbaca;
 - dashboard tampil;
-- riwayat reading sesuai backup;
-- tidak ada credential backup yang masuk git.
+- riwayat bacaan sesuai dengan backup;
+- tidak ada kata sandi backup yang masuk Git.
