@@ -48,16 +48,16 @@ Istilah teknis seperti API, branch, dan firmware dijelaskan di [cara kerja FTM](
 
 ## Acuan teknis
 
-| Dokumen                                       | Isi                                                                   | Status                                                                  | Diperiksa   |
-| --------------------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------- | ----------- |
-| [architecture.md](architecture.md)            | Kedua program, modul, lapisan, alur data, penyimpangan yang masih ada | Terkini                                                                 | 22 Des 2026 |
-| [api-contract.md](../api-contract.md)         | Alamat API dan bentuk datanya, termasuk kontrak perangkat v1          | Perlu diperbarui: belum memuat pemisahan web dan backend API (Des 2026) | 31 Okt 2026 |
-| [device-ingestion.md](../device-ingestion.md) | Cara data perangkat masuk, diperiksa, dan dirapikan                   | Perlu diperbarui: belum memuat pemisahan web dan backend API (Des 2026) | 31 Okt 2026 |
-| [firmware-v2.md](../firmware-v2.md)           | Firmware v2: aturan kirim, paket, uji, batas                          | Terkini                                                                 | 22 Des 2026 |
-| [data-model.md](../data-model.md)             | Tabel dan hubungan data                                               | Perlu diperbarui: belum memuat tabel dari migrasi 011 (Des 2026)        | 31 Okt 2026 |
-| [domain-model.md](../domain-model.md)         | Rumus volume, status, dan sisa jam genset                             | Terkini                                                                 | 31 Okt 2026 |
-| [system-boundaries.md](system-boundaries.md)  | Yang masuk dan tidak masuk repositori                                 | Terkini                                                                 | 22 Des 2026 |
-| [decisions/](../decisions/README.md)          | Catatan keputusan arsitektur (ADR)                                    | Terkini                                                                 | 31 Okt 2026 |
+| Dokumen                                      | Isi                                                                                | Status                                                           | Diperiksa   |
+| -------------------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ----------- |
+| [architecture.md](architecture.md)           | Kedua program, modul, lapisan, alur data, penyimpangan yang masih ada              | Terkini                                                          | 22 Des 2026 |
+| [api-contract.md](api-contract.md)           | Alamat API, data dan galatnya, dan batas permintaan, termasuk kontrak perangkat v1 | Terkini                                                          | 22 Des 2026 |
+| [device-ingestion.md](device-ingestion.md)   | Cara bacaan masuk, diperiksa, dan disimpan; simulator dan skrip uji                | Terkini                                                          | 22 Des 2026 |
+| [firmware-v2.md](../firmware-v2.md)          | Firmware v2: aturan kirim, paket, uji, batas                                       | Terkini                                                          | 22 Des 2026 |
+| [data-model.md](../data-model.md)            | Tabel dan hubungan data                                                            | Perlu diperbarui: belum memuat tabel dari migrasi 011 (Des 2026) | 31 Okt 2026 |
+| [domain-model.md](../domain-model.md)        | Rumus volume, status, dan sisa jam genset                                          | Terkini                                                          | 31 Okt 2026 |
+| [system-boundaries.md](system-boundaries.md) | Yang masuk dan tidak masuk repositori                                              | Terkini                                                          | 22 Des 2026 |
+| [decisions/](../decisions/README.md)         | Catatan keputusan arsitektur (ADR)                                                 | Terkini                                                          | 31 Okt 2026 |
 
 ## Untuk yang mengoperasikan FTM
 

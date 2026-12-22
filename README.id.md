@@ -239,7 +239,7 @@ Selalu beri simulator `--base-url` dengan alamat **backend**. Tanpa itu, simulat
 
 Untuk perangkat sungguhan dibutuhkan NodeMCU dengan ESP8266, sensor ultrasonik HC-SR04, Arduino IDE, dan backend yang bisa dijangkau perangkat di alamat yang diawali `https://`. Cara lokal di atas tidak cukup, karena backendnya hanya mendengarkan komputer sendiri.
 
-Singkatnya: seseorang mengajukan perangkat di situs web, admin menyetujuinya, lalu FTM mengirim tautan ke berkas ZIP berisi program khusus untuk perangkat itu. Isi jaringan Wi-Fi-nya dan unggah programnya lewat USB. Bacaan pertama yang valid mengaktifkan perangkat itu.
+Singkatnya: seseorang mengajukan perangkat di situs web, admin menyetujuinya, lalu FTM mengirim tautan ke berkas ZIP berisi program khusus untuk perangkat itu. Isi jaringan Wi-Fi-nya dan unggah programnya lewat USB. Bacaan pertama dengan kunci yang benar mengaktifkan perangkat itu.
 
 [Menyambungkan perangkat](docs/id/connect-a-device.md) menjelaskan setiap langkah, firmware mana yang dipilih, dan satu angka yang harus diukur sendiri.
 
@@ -325,12 +325,12 @@ Dokumentasi sedang dipindahkan ke bahasa Inggris, dengan versi Indonesia yang le
 - [Memeriksa FTM di komputer sendiri](docs/id/reviewer-quickstart.md): halaman, akses, simulator, dan tes
 - [Batasan dan keselamatan](docs/id/safety-and-limitations.md)
 - [Arsitektur](docs/id/architecture.md), dan [batas sistem](docs/id/system-boundaries.md)
+- [Kontrak API](docs/id/api-contract.md), dan [cara bacaan masuk](docs/id/device-ingestion.md)
 - Untuk yang mengoperasikan FTM: [memasang FTM di server](docs/id/deployment.md), [Vercel dan PC sendiri](docs/id/deploy-pc-vercel.md), dan [backup database](docs/id/database-backup.md)
 - Untuk kontributor: [CONTRIBUTING](docs/id/CONTRIBUTING.md), [SUPPORT](docs/id/SUPPORT.md), [SECURITY](docs/id/SECURITY.md), [kode etik](docs/id/CODE_OF_CONDUCT.md), dan aturan teknis singkat ([AGENTS.md](docs/id/AGENTS.md))
 
 Dokumen berikut masih berbahasa Indonesia saja:
 
-- [Kontrak API](docs/api-contract.md) dan [cara bacaan diterima](docs/device-ingestion.md)
 - [Model data](docs/data-model.md), serta [model domain dan perhitungan](docs/domain-model.md)
 - [Firmware v2](docs/firmware-v2.md)
 - [Catatan keputusan](docs/decisions/README.md)
