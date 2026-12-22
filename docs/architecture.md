@@ -252,22 +252,25 @@ The brand colors (`brand-*`) are in `apps/web/src/app/globals.css`. The sizes of
 
 All pages under `/dashboard` use one frame (menu on the left, header at the top). It is applied once, in `apps/web/src/app/dashboard/layout.tsx`. A page does not make its own header or menu.
 
-| File in `src/components/dashboard/`                        | Content                                                                                         |
-| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `dashboard-navigation.ts`                                  | The only list of the menu: groups, items, icons, roles, and the addresses of subpages           |
-| `dashboard-shell.tsx`                                      | The frame: menu, header, content; it can fold on wide screens and slides in on narrow ones      |
-| `dashboard-sidebar.tsx`                                    | FTM logo, menu by group, fold button, help card                                                 |
-| `dashboard-sidebar-waves.tsx`                              | The red waves (SVG)                                                                             |
-| `dashboard-topbar.tsx`                                     | The header: menu button, search, flag, bell, account menu                                       |
-| `dashboard-search.tsx`                                     | Search for menu items and pages that fit the role                                               |
-| `dashboard-notifications.tsx`                              | The bell: a reminder about Telegram, and a note that the notification center is being developed |
-| `dashboard-user-menu.tsx`                                  | The account button and its panel (profile, account security, sign out)                          |
-| `dashboard-language-switch.tsx`                            | The flags for Indonesian (active) and English (not available yet)                               |
-| `dashboard-page-nav.tsx`                                   | The row of jump links inside a page and the controls of that page                               |
-| `dashboard-footer.tsx`                                     | The footer                                                                                      |
-| `dashboard-route-loading.tsx`, `dashboard-route-error.tsx` | What a page shows while it loads, and when it fails                                             |
-| `dashboard-shell-content.ts`                               | All texts of the frame in one object                                                            |
-| `use-dashboard-popover.ts`                                 | The shared behavior of the panels in the header (click outside, Escape, change of page)         |
+| File in `src/components/dashboard/` | Content                                                                                         |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `dashboard-navigation.ts`           | The only list of the menu: groups, items, icons, roles, and the addresses of subpages           |
+| `dashboard-shell.tsx`               | The frame: menu, header, content; it can fold on wide screens and slides in on narrow ones      |
+| `dashboard-sidebar.tsx`             | FTM logo, menu by group, fold button, help card                                                 |
+| `dashboard-sidebar-waves.tsx`       | The red waves (SVG)                                                                             |
+| `dashboard-topbar.tsx`              | The header: menu button, search, flag, bell, account menu                                       |
+| `dashboard-search.tsx`              | Search for menu items and pages that fit the role                                               |
+| `dashboard-notifications.tsx`       | The bell: a reminder about Telegram, and a note that the notification center is being developed |
+| `dashboard-user-menu.tsx`           | The account button and its panel (profile, account security, sign out)                          |
+| `dashboard-language-switch.tsx`     | The flags for Indonesian (active) and English (not available yet)                               |
+| `dashboard-page.tsx`                | The width of a page, and its header with the title, the way back, and the buttons of that page  |
+| `brand-panel.tsx`                   | The dark blue panel with the Telkom mark, at most one per page                                  |
+| `dashboard-footer.tsx`              | The footer                                                                                      |
+| `dashboard-route-loading.tsx`       | What a page shows while it loads                                                                |
+| `dashboard-shell-content.ts`        | All texts of the frame in one object                                                            |
+| `use-dashboard-popover.ts`          | The shared behavior of the panels in the header (click outside, Escape, change of page)         |
+
+When a page fails, its `error.tsx` shows `src/components/ui/page-error.tsx`. When an address, a tank, or a request does not exist, `not-found.tsx` shows `src/components/ui/page-not-found.tsx`; without that file people see an English page of Next.js with no way back.
 
 The roles of a menu item must be the same as the guard of its page on the server (`requirePageUser` or `requirePageAdmin` in `apps/web/src/backend/guards.ts`). The menu only hides links that a person may not open; the protection stays on the server. The active item follows from the address of the page: exactly the same as `href`, or starting with one of the `matchPrefixes`. The search in the header reads the same list, plus the pages for the profile and the account security. The height of the header is in the CSS variable `--dashboard-header-height` (`globals.css`), which pages that fill the screen also use.
 
