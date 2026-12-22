@@ -402,7 +402,7 @@ export async function resetMonitoringDeviceDataAction(
       );
     }
 
-    const result = await resetMonitoringDeviceData();
+    const result = await resetMonitoringDeviceData(admin);
 
     revalidateMonitoringDevicePages();
 
@@ -452,7 +452,10 @@ export async function cleanupDeviceRequestsAction(
       throw new Error("Mode pembersihan perangkat tidak valid.");
     }
 
-    const result = await cleanupMonitoringDeviceRequests({ requestIds });
+    const result = await cleanupMonitoringDeviceRequests({
+      actor: admin,
+      requestIds,
+    });
 
     revalidateMonitoringDevicePages();
 

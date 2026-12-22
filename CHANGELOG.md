@@ -10,6 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Every deletion leaves an entry in the audit log: emptying the history of one or all tanks, deleting a tank, and deleting a device request. The entry says who did it, when, which sites and devices, how many rows of the history, and which time they covered, but nothing of the content of the readings. It is written together with the deletion, so nothing disappears without an entry.
+
 - An admin can download the newest package of a device request without the link in the email (`POST /api/device-packages/admin-download`). The link stays valid, and the download is written down with the name of the admin.
 
 - The chart of a tank can show its whole history. The new button **Semua** (all) draws one average per day since the first reading, so refills and longer interruptions of a whole year can be seen at a glance. The data is only loaded when the button is pressed: 13 months of readings took about half a second and 31 KB in a test. Its CSV file has one row per day. The new address is `GET /api/tanks/[tankId]/readings/daily`.
@@ -29,6 +31,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The template of firmware v2, which "sends only when needed", next to v1 (`firmware/templates/solartank-esp8266-ultrasonic-v2/`). The device still measures every 20 seconds, but only sends when it starts, when the volume changes, for 5 minutes after a change, and a heartbeat every 2 minutes (simulation of a stable day: 720 messages, 83% fewer than v1). A valid measurement needs at least 3 of 5 echoes, the settings can be stored in LittleFS, and OTA needs a password. The content of a message is exactly the same as in v1, so the server does not change. The dashboard still makes v1 packages, and v2 has not been tested on a physical device yet. New commands: `pnpm firmware:test` (tests and a simulation on the computer, also run by CI) and `pnpm firmware:compile` (compiles for the ESP8266 locally). Explained in [docs/firmware-v2.md](docs/firmware-v2.md).
 
 ### Changed
+
+- The page **Audit Keamanan** (security audit) shows names and plain sentences instead of technical names, internal numbers, and raw data. Entries can be shown by group: deletions, accounts, and signing in. Before, the newest 100 entries were mostly sign-ins, so that a rare but important one was soon out of sight.
 
 - The review of device requests was rebuilt. The list sorts requests by who has to act: to be reviewed, waiting for the installation, active, and closed. Each request has its own page with four steps (asked, approved, package downloaded, device sends), its data, and the actions that fit its state. The download button stays on the page after the approval. Rare or dangerous actions are in a small menu, and deleting an active device with its history asks for the code of the device. The link in a Telegram message opens the right request; before, it opened the whole list.
 

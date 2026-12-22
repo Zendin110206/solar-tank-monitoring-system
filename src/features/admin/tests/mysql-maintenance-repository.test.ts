@@ -28,6 +28,23 @@ import {
   resetMonitoringReadingsInMysql,
 } from "../server/repositories/mysql-maintenance-repository";
 
+const recordDeletion = vi.fn(async () => undefined);
+
+// Nama lokasi dan rentang riwayat yang dibaca untuk catatan audit.
+function answerSubjectQuery(statement: string) {
+  if (statement.includes("s.name AS site_name")) {
+    return [[{ device_code: "contoh-1", site_name: "STO Contoh" }]];
+  }
+
+  return statement.includes("MIN(received_at)")
+    ? [[{ newest: null, oldest: null }]]
+    : null;
+}
+
+function isSubjectQuery(statement: string): boolean {
+  return answerSubjectQuery(statement) !== null;
+}
+
 describe("mysql maintenance repository", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -38,6 +55,12 @@ describe("mysql maintenance repository", () => {
     let countIndex = 0;
 
     mocks.connection.query.mockImplementation(async (statement: string) => {
+      const subject = answerSubjectQuery(statement);
+
+      if (subject) {
+        return subject;
+      }
+
       if (statement.trim().startsWith("SELECT")) {
         return [[{ count: counts[countIndex++] }]];
       }
@@ -45,13 +68,17 @@ describe("mysql maintenance repository", () => {
       return [{ affectedRows: 1 }];
     });
 
-    const result = await resetMonitoringDeviceDataInMysql();
+    const result = await resetMonitoringDeviceDataInMysql(recordDeletion);
     const statements = mocks.connection.query.mock.calls.map(([statement]) =>
       String(statement).replace(/\s+/g, " ").trim(),
     );
 
     expect(result.totalRows).toBe(45);
-    expect(statements).toEqual([
+    expect(recordDeletion).toHaveBeenCalledWith(
+      mocks.connection,
+      expect.objectContaining({ readingRows: 6, totalRows: 45 }),
+    );
+    expect(statements.filter((item) => !isSubjectQuery(item))).toEqual([
       "SELECT COUNT(*) AS count FROM monitoring_ingest_events",
       "SELECT COUNT(*) AS count FROM monitoring_device_provisioning_events",
       "SELECT COUNT(*) AS count FROM monitoring_device_packages",
@@ -82,12 +109,26 @@ describe("mysql maintenance repository", () => {
   it("cleans selected device requests without touching shared auth or firmware tables", async () => {
     mocks.connection.query.mockImplementation(async (statement: string) => {
       const cleanStatement = statement.replace(/\s+/g, " ").trim();
+      const subject = answerSubjectQuery(cleanStatement);
+
+      if (subject) {
+        return subject;
+      }
 
       if (
         cleanStatement.startsWith("SELECT") &&
         cleanStatement.includes("FROM monitoring_device_requests WHERE id")
       ) {
-        return [[{ id: "request-1" }]];
+        return [
+          [
+            {
+              device_code: "contoh-1",
+              id: "request-1",
+              request_code: "DR-1",
+              site_name: "STO Contoh",
+            },
+          ],
+        ];
       }
 
       if (
@@ -108,6 +149,7 @@ describe("mysql maintenance repository", () => {
     });
 
     const result = await cleanupMonitoringDeviceRequestsInMysql({
+      recordDeletion,
       requestIds: ["request-1"],
     });
     const statements = mocks.connection.query.mock.calls.map(([statement]) =>
@@ -116,6 +158,15 @@ describe("mysql maintenance repository", () => {
 
     expect(result).toMatchObject({
       matchedRequestCount: 1,
+      totalRows: 9,
+    });
+    expect(recordDeletion).toHaveBeenCalledWith(mocks.connection, {
+      deviceCodes: ["contoh-1"],
+      newestReadingAt: null,
+      oldestReadingAt: null,
+      readingRows: 1,
+      requestCodes: ["DR-1"],
+      siteNames: ["STO Contoh"],
       totalRows: 9,
     });
     expect(statements.join(" ")).toContain("NOT EXISTS");
@@ -132,6 +183,11 @@ describe("mysql maintenance repository", () => {
   it("cleans dashboard tank data even when the site came from older monitoring records", async () => {
     mocks.connection.query.mockImplementation(async (statement: string) => {
       const cleanStatement = statement.replace(/\s+/g, " ").trim();
+      const subject = answerSubjectQuery(cleanStatement);
+
+      if (subject) {
+        return subject;
+      }
 
       if (
         cleanStatement.startsWith("SELECT") &&
@@ -160,6 +216,7 @@ describe("mysql maintenance repository", () => {
     });
 
     const result = await cleanupMonitoringTanksInMysql({
+      recordDeletion,
       tankIds: ["tank-1"],
     });
     const statements = mocks.connection.query.mock.calls.map(([statement]) =>
@@ -189,6 +246,11 @@ describe("mysql maintenance repository", () => {
   it("resets only readings for selected dashboard tanks", async () => {
     mocks.connection.query.mockImplementation(async (statement: string) => {
       const cleanStatement = statement.replace(/\s+/g, " ").trim();
+      const subject = answerSubjectQuery(cleanStatement);
+
+      if (subject) {
+        return subject;
+      }
 
       if (
         cleanStatement.startsWith("SELECT") &&
@@ -197,24 +259,11 @@ describe("mysql maintenance repository", () => {
         return [[{ id: "tank-1" }]];
       }
 
-      if (
-        cleanStatement.startsWith("SELECT COUNT(*)") &&
-        cleanStatement.includes("FROM monitoring_latest_readings")
-      ) {
-        return [[{ count: 1 }]];
-      }
-
-      if (
-        cleanStatement.startsWith("SELECT COUNT(*)") &&
-        cleanStatement.includes("FROM monitoring_readings")
-      ) {
-        return [[{ count: 3 }]];
-      }
-
       return [{ affectedRows: 3 }];
     });
 
     const result = await resetMonitoringReadingsInMysql({
+      recordDeletion,
       tankIds: ["tank-1"],
     });
     const statements = mocks.connection.query.mock.calls.map(([statement]) =>
@@ -223,23 +272,14 @@ describe("mysql maintenance repository", () => {
 
     expect(result).toEqual({
       matchedTankCount: 1,
-      readingRows: 4,
-      totalRows: 4,
+      readingRows: 6,
+      totalRows: 6,
     });
-    expect(statements).toContain(
-      "SELECT COUNT(*) AS count FROM monitoring_latest_readings WHERE tank_id IN (?)",
-    );
-    expect(statements).toContain(
-      "SELECT COUNT(*) AS count FROM monitoring_readings WHERE tank_id IN (?)",
-    );
-    expect(statements).toContain(
-      "DELETE FROM monitoring_readings WHERE tank_id IN (?)",
-    );
-    expect(statements).toContain(
+    // Hanya riwayat isi tangki itu yang dihapus; alat dan akun tidak disentuh.
+    expect(statements.filter((item) => item.startsWith("DELETE"))).toEqual([
       "DELETE FROM monitoring_latest_readings WHERE tank_id IN (?)",
-    );
-    expect(statements.join(" ")).not.toContain("monitoring_devices");
-    expect(statements.join(" ")).not.toContain("monitoring_tanks t");
+      "DELETE FROM monitoring_readings WHERE tank_id IN (?)",
+    ]);
     expect(statements.join(" ")).not.toContain("auth_");
     expect(mocks.connection.commit).toHaveBeenCalledTimes(1);
     expect(mocks.connection.rollback).not.toHaveBeenCalled();

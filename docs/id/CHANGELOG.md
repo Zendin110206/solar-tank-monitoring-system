@@ -13,6 +13,11 @@ dirilis ke `main`.
 
 ### Ditambahkan
 
+- Setiap penghapusan meninggalkan catatan di log audit: mengosongkan riwayat satu atau semua tangki, menghapus tangki, dan
+  menghapus pengajuan perangkat. Catatannya menyebutkan siapa yang melakukannya, kapan, lokasi dan perangkat yang mana,
+  berapa baris riwayat, dan rentang waktunya, tetapi tidak memuat isi bacaannya. Catatan itu ditulis bersama
+  penghapusannya, jadi tidak ada yang hilang tanpa catatan.
+
 - Admin bisa mengunduh paket terbaru sebuah pengajuan tanpa tautan di email
   (`POST /api/device-packages/admin-download`). Tautannya tetap berlaku, dan unduhannya dicatat beserta nama adminnya.
 
@@ -78,6 +83,10 @@ dirilis ke `main`.
   (kompilasi ESP8266 lokal). Penjelasan di [docs/id/firmware-v2.md](firmware-v2.md).
 
 ### Diubah
+
+- Halaman **Audit Keamanan** menampilkan nama dan kalimat biasa, bukan lagi nama teknis, nomor internal, dan data mentah.
+  Catatannya bisa ditampilkan per kelompok: penghapusan data, akun, dan masuk. Dulu 100 catatan terbaru kebanyakan berisi
+  kegiatan masuk, jadi catatan yang jarang tetapi penting cepat tidak terlihat.
 
 - Halaman tinjau pengajuan dibuat ulang. Daftarnya mengelompokkan pengajuan menurut siapa yang harus bertindak: perlu
   ditinjau, menunggu dipasang, aktif, dan selesai. Setiap pengajuan punya halamannya sendiri dengan empat langkah

@@ -7,6 +7,7 @@ import {
   listAuthUsersForAdmin,
   listPendingAccessRequests,
 } from "@/features/auth/server/user-admin-service";
+import { parseAuditEventGroup } from "@/features/auth/domain/audit-events";
 import { listAuthAuditEvents } from "@/features/auth/server/audit-service";
 import {
   getMonitoringReferenceData,
@@ -130,7 +131,7 @@ export async function executeWebQuery(name: string, args: unknown[]) {
         record(args[0] ?? {}) as Parameters<typeof listAuthUsersForAdmin>[0],
       );
     case "audit":
-      return listAuthAuditEvents();
+      return listAuthAuditEvents(parseAuditEventGroup(args[0]));
     default:
       throw new QueryAccessError(404);
   }

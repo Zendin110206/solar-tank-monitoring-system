@@ -238,7 +238,7 @@ There are 26 tables. A migration is a numbered script that changes the structure
 | `auth_access_requests`                  | Requests for access                                                                                          | 002           |
 | `auth_sessions`                         | Signed-in sessions, with the hash of their token                                                             | 002           |
 | `auth_otp_codes`                        | One-time codes, as a hash                                                                                    | 002           |
-| `auth_audit_events`                     | Audit log of the accounts                                                                                    | 002           |
+| `auth_audit_events`                     | Audit log of the accounts and of deletions                                                                   | 002           |
 | `auth_rate_limits`                      | Counters for the request limits                                                                              | 002           |
 | `auth_password_reset_tokens`            | Tokens for a new password, as a hash                                                                         | 003           |
 | `auth_email_verification_tokens`        | Tokens to confirm an email address, as a hash                                                                | 003           |
@@ -270,7 +270,7 @@ Deleting is meant for test data, for example to start the tests of a device agai
 | **Kosongkan riwayat bacaan** of one STO, on the dashboard        | `RESET READING STO`     | The snapshot and the whole history of the tank. The tank and the device stay                                                     |
 | **Kosongkan riwayat semua STO** (all), on the dashboard          | `RESET SEMUA READING`   | All snapshots and the whole history of all tanks. Sites, tanks, and devices stay                                                 |
 
-What is deleted is gone for good; only a [backup](database-backup.md) can bring it back. These actions are not written to the audit log.
+What is deleted is gone for good; only a [backup](database-backup.md) can bring it back. Each of these actions leaves an entry in the audit log: who did it, when, which sites, devices, and requests, how many rows of the history, and the time from the first to the last deleted reading. The content of the readings is not in the log. The entry is written in the same transaction as the deletion, so if it cannot be written, nothing is deleted.
 
 The forms to clean up several requests or all device data at once were taken off the page in July 2026. The server code for "all device data" still exists, but nothing uses it ([known deviations](architecture.md#known-deviations)). If everything has been deleted, the dashboard is empty until a new device is approved or the registry is filled again.
 

@@ -62,7 +62,7 @@ Checked against the code on the branch `dev` on 22 December 2026:
 - Every device has its own key. A new device is not active before its first reading arrives with the right key.
 - Firmware packages are stored encrypted. They are downloaded with a token that is limited in time and in the number of downloads.
 - The Telegram webhook is checked with a secret header.
-- Sign-ins, account changes, and admin actions on accounts are written to an audit log. Device requests and firmware packages have a log of their own.
+- Sign-ins, account changes, admin actions on accounts, and every deletion of readings, tanks, or device requests are written to an audit log. Device requests and firmware packages have a log of their own.
 
 These parts are also on `dev`, but not in release 0.4.0:
 
@@ -77,7 +77,6 @@ This summary leaves out technical details that could be misused. State on 22 Dec
 - `pnpm audit --prod` finds no known security hole in the production libraries on `dev`. Release 0.4.0, of 10 November 2026, still has older versions of some libraries. The newer versions are listed in the [CHANGELOG](CHANGELOG.md) and come with the next release. Such a check of the libraries does not replace a security test of the application.
 - FTM does not make backups by itself: the backup script has to be run or scheduled. Since 19 December 2026 the server of the pilot has a daily schedule for backups. Restoring one is not tested regularly yet.
 - Access to data is not limited per site: every active account sees all sites.
-- When an admin deletes readings or cleans up test data, that action is not written to the audit log.
 - Firmware v1, which the installed devices use, does not check the certificate of the server and cannot be updated over the internet. Firmware v2 closes both gaps, but it is not on the installed devices yet.
 - The security headers for browsers are not complete.
 
