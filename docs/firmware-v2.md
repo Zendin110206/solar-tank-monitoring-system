@@ -7,10 +7,11 @@ lengkap (lihat [Paket v2 dari dashboard](#paket-v2-dari-dashboard)). Pilihan baw
 Perangkat yang sudah aktif bisa dipindah ke v2 tanpa didaftarkan ulang (lihat
 [Ganti firmware perangkat yang sudah aktif](#ganti-firmware-perangkat-yang-sudah-aktif)).
 v2 sudah dikompilasi dan diuji di komputer. Pada 22 Desember 2026 ESP8266 sungguhan pertama dengan v2
-tersambung ke server uji. Bacaannya diterima, dan alat itu memakai setelan baru yang dikirim lewat
-internet. **Belum terbukti di alat sungguhan:** pembaruan jarak jauh, pemakaian memori, dan kestabilan
-jangka panjang. Kalimat "belum diuji di
-alat" di bagian lain dokumen ini ditulis sebelum tanggal itu.
+tersambung ke server uji. Bacaannya diterima, alat itu memakai setelan baru yang dikirim lewat
+internet, dan memasang satu pembaruan program bertanda tangan. Pembaruan itu butuh lebih dari tiga
+jam, karena sambungannya lama terdiam. **Belum terbukti di alat sungguhan:** pemakaian memori,
+pembaruan lewat sambungan yang lemah, dan kestabilan jangka panjang. Kalimat "belum diuji di alat" dan
+"belum terbukti" di bagian lain dokumen ini ditulis sebelum tanggal itu.
 
 Sejak 20 Desember 2026, v2 juga **memeriksa sertifikat server** sebelum mengirim lewat
 `https://` (lihat [Pemeriksaan sertifikat server](#pemeriksaan-sertifikat-server-tls)), dan

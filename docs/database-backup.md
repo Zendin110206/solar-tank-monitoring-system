@@ -2,7 +2,7 @@
 
 **English** | [Bahasa Indonesia](id/database-backup.md)
 
-> **Compared with `scripts/backup-mysql.mjs` and `scripts/run-mysql-backup-task.ps1` on 22 December 2026.** On that day the backup, the scheduled script, and the restore were tried with example data on Windows 11 and MySQL 8.4: all 26 tables came back the same. For the pilot, neither a scheduled backup nor a practiced restore was in place in November 2026.
+> **Compared with `scripts/backup-mysql.mjs` and `scripts/run-mysql-backup-task.ps1` on 22 December 2026.** On that day the backup, the scheduled script, and the restore were tried with example data on Windows 11 and MySQL 8.4: all 26 tables came back the same. The server of the pilot has had a daily schedule for backups since 19 December 2026, and a backup of the pilot was restored into a separate test database on 7 and 19 December 2026. Regular practice of a restore is not in place yet.
 
 Set up a backup before you use FTM for real work. FTM does not make backups by itself.
 

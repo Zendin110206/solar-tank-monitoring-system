@@ -37,7 +37,7 @@ What exists:
 - a check of the pilot registry from a local file that is not committed;
 - a test script that sends one reading in the format of a real device;
 - tests of the formulas and rules;
-- on the branch `dev`, not in release 0.4.0: settings and signed program updates for one device over the internet. On 22 December 2026 new settings worked on one real device with a test server; program updates are not yet proven on real hardware.
+- on the branch `dev`, not in release 0.4.0: settings and signed program updates for one device over the internet. On 22 December 2026 new settings and one program update worked on one real device with a test server. One device is not enough proof for the field.
 
 What does not exist yet:
 
