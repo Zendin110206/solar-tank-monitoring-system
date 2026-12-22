@@ -74,7 +74,8 @@ dirilis ke `main`.
 - README dibaca ulang dari atas ke bawah dan dicocokkan dengan kode dan dengan keadaan 22 Desember 2026. Daftar dokumennya
   sudah selesai dan dikelompokkan menurut pembaca, dan tidak ada lagi halaman yang menulis bahwa terjemahannya masih
   berjalan. README kini juga menulis bahwa aplikasi web pilot berjalan di Vercel, dan bahwa penyambungan perangkat yang
-  sudah terpasang ke server baru belum selesai.
+  sudah terpasang ke server baru belum selesai. Halaman firmware v2 memuat satu batas lagi (alat hanya memakai satu
+  alamat server) dan menjelaskan lebih tepat kapan sebuah alat tampil offline.
 
 - Changelog ini kini tersedia lengkap dalam bahasa Inggris (`CHANGELOG.md`) dan Indonesia (`docs/id/CHANGELOG.md`), dengan
   setiap versi dan setiap catatan. Mulai sekarang setiap catatan baru ditulis dalam kedua bahasa.

@@ -51,5 +51,5 @@ If the owner of the service provides a managed platform.
 The proposal above is not changed and has not been approved yet. What is different now:
 
 - Since 19 December 2026 the database and the backend of the pilot run on a self-managed server on site. The web application runs on Vercel, a cloud hosting service.
-- Connecting the installed devices to the new server is not finished yet, because the old address is built into their firmware.
+- Connecting the installed devices to the new server is not finished yet. The old address is built into their firmware.
 - The repository has no container image for FTM yet. Its only Docker file starts the local database and the mail catcher for development.

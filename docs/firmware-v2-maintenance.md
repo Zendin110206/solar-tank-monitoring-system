@@ -70,7 +70,7 @@ A simulation of 24 hours in `pnpm firmware:test` proves this. With the older rul
 2. The device receives them at a check-in and checks the limits.
 3. If they pass, they are stored in LittleFS (`/ftm-settings.txt`, with the `config_id`). New settings are **only used after they were stored successfully**. A fixed threshold in liters from the serial command `CHANGE` goes back to 0 (automatic).
 4. At the next check-in (at once), the device reports the settings that are running.
-5. The server marks them as **applied** only if the ID and all three reported values are exactly the same. At that moment the interval for the online/offline status on the server also changes to the new heartbeat.
+5. The server marks them as **applied** only if the ID and all three reported values are exactly the same. At that moment the interval for the online/offline status on the server also changes to the new heartbeat. So a short heartbeat makes a device appear offline sooner: with 30 seconds, the main dashboard shows **Offline** after 60 seconds without a message.
 
 The device refuses settings outside the limits, or settings that it cannot store. It keeps the old ones and reports the refusal (`config_rejected`, reason `invalid` or `storage`).
 

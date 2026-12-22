@@ -51,5 +51,5 @@ Bila pemilik layanan menyediakan platform terkelola.
 Usulan di atas tidak diubah dan belum disetujui. Yang sekarang berbeda:
 
 - Sejak 19 Desember 2026 database dan backend pilot berjalan di server yang dikelola sendiri di lokasi. Aplikasi webnya berjalan di Vercel, sebuah layanan hosting awan.
-- Penyambungan perangkat terpasang ke server baru belum selesai, karena alamat lama tertanam di firmware-nya.
+- Penyambungan perangkat terpasang ke server baru belum selesai. Alamat lama tertanam di firmware-nya.
 - Repositori belum punya image kontainer untuk FTM. Satu-satunya berkas Docker menyalakan database lokal dan penangkap email untuk pengembangan.

@@ -93,7 +93,8 @@ tidak pernah check-in lagi.
 4. Di check-in berikutnya (segera), alat melapor setelan yang sedang berjalan.
 5. Server menandai **applied** hanya bila id dan ketiga nilai yang dilaporkan sama persis.
    Saat itu juga interval status online/offline di server ikut berganti ke interval tanda
-   hidup yang baru.
+   hidup yang baru. Jadi tanda hidup yang pendek membuat alat lebih cepat tampil offline: dengan
+   30 detik, dashboard utama menampilkan **Offline** setelah 60 detik tanpa kiriman.
 
 Setelan di luar batas, atau yang gagal disimpan, ditolak alat. Setelan lama tetap dipakai, dan
 penolakannya dilaporkan (`config_rejected`, alasan `invalid` atau `storage`).

@@ -26,7 +26,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
-- The README was read again from top to bottom and compared with the code and with the state of 22 December 2026. Its list of documents is finished and grouped by reader, and no page says anymore that the translation is still going on. The README now also says that the web application of the pilot runs on Vercel, and that connecting the installed devices to the new server is not finished yet.
+- The README was read again from top to bottom and compared with the code and with the state of 22 December 2026. Its list of documents is finished and grouped by reader, and no page says anymore that the translation is still going on. The README now also says that the web application of the pilot runs on Vercel, and that connecting the installed devices to the new server is not finished yet. The pages about firmware v2 name one more limit (the device only uses one address of the server) and say more exactly when a device appears offline.
 
 - This changelog is now complete in English (`CHANGELOG.md`) and in Indonesian (`docs/id/CHANGELOG.md`), with every version and every entry. From now on every new entry is written in both languages.
 

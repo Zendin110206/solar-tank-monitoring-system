@@ -63,7 +63,7 @@ In simple words:
 
 Safety rules:
 
-- An invalid measurement is never sent, not even when a heartbeat is due. If the sensor stays broken, the device is silent, and the dashboard shows it as late and then as offline.
+- An invalid measurement is never sent, not even when a heartbeat is due. If the sensor stays broken, the device is silent. The website then shows it as late and later as offline. The main dashboard only knows online and offline, so a late device is already offline there.
 - A BOOT or CHANGE that was not sent yet (it failed, was held back, or waits for its next attempt) is tried again at the next valid measurement, with the newest numbers. A heartbeat that was not sent is tried again by itself, because its time was not renewed. A failed FAST message is not repeated; the next measurement sends newer numbers.
 
 ## Settings and their usual values
@@ -165,6 +165,7 @@ With 20 seconds, a healthy v2 device would appear offline between two heartbeats
 - **Failed messages are not stored in a file**, because the server does not store late readings correctly yet ([why there is no queue for messages yet](firmware-v2-connection.md#why-there-is-no-queue-for-messages-yet)). While the server is down, only the last BOOT or CHANGE is remembered (in the memory, with the newest numbers). A missed heartbeat is not sent again, and all of it is lost if the power fails before it was sent.
 - **The limit of 5 seconds for each network step has not been measured on a device.** If the TLS handshake on an ESP8266 takes longer, https messages keep failing until the limit is raised. A server that needs more than 5 seconds to answer also counts as failed.
 - **The DNS cache is assumed to be filled.** The device finds the server address itself (limit 2 seconds), so that the TLS library does not have to wait up to 10 seconds for DNS. If the DNS cache of the device is empty again between these two steps, one attempt can take longer than [its worst case](firmware-v2-connection.md#when-the-network-has-problems).
+- **It uses only one address of the server.** If the name of the server leads to several addresses, the device uses the one that it got when it looked up the name (DNS). When this address does not answer, the device does not try another one by itself, and its messages wait, even if the other addresses work.
 - **During one network operation, updates over the local Wi-Fi, the local page, and the serial commands wait** (at most 27 seconds with a server that delays every step, usually about 2 seconds).
 - The battery voltage is always sent as 3.70 V, and the speed of sound is always 29.1 µs per cm, the same as in v1.
 - The RSSI is read once for each message and used for all three RSSI columns. In v1 it is read three times, so the columns can differ a little.
