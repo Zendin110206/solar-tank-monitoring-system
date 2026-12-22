@@ -69,7 +69,7 @@ The file `README_LANGKAH_UPLOAD.md` in the package repeats these steps (in Indon
 
 ## Check that it works
 
-The first valid reading switches the device on in FTM. From then on it appears in the dashboard. Compare the level with a real measurement at the tank, at more than one level if you can.
+The first reading with the right key switches the device on in FTM. From then on it appears in the dashboard. Compare the level with a real measurement at the tank, at more than one level if you can.
 
 These are the answers you may see from the server:
 
@@ -81,7 +81,7 @@ These are the answers you may see from the server:
 | `404`  | FTM does not know the device, or the address belongs to the website instead of the backend.     |
 | `429`  | Too many readings: more than 120 in one minute.                                                 |
 
-All answers are listed in the [API contract](api-contract.md#post-apiingest) (in Indonesian).
+All answers are listed in the [API contract](api-contract.md#post-apiingest).
 
 ## Which firmware should you choose?
 

@@ -69,6 +69,12 @@ dirilis ke `main`.
 
 ### Diubah
 
+- Kontrak API dan penjelasan cara bacaan masuk kini tersedia lengkap dalam bahasa Inggris dan Indonesia. Jawaban contohnya
+  dihasilkan kode yang sebenarnya. Yang dikoreksi: perangkat mengirim ke backend, bukan ke aplikasi web; firmware memang
+  ikut mengirim nama wilayah dan koordinat, tetapi server tidak memakainya; dan contoh `curl` untuk masuk butuh header
+  `Origin`. Yang baru: alamat pemeliharaan perangkat, tabel batas permintaan, dan pilihan simulator. Kontraknya sendiri
+  tidak berubah.
+
 - Dokumen arsitektur dan batas sistem kini tersedia lengkap dalam bahasa Inggris dan Indonesia, dan ditulis ulang sesuai
   kode: dua program (aplikasi web dan backend API), siapa yang boleh berbicara dengan backend, modul `devices` dan
   `admin`, cara perangkat aktif diubah, serta daftar penyimpangan dan berkas panjang yang diperiksa ulang pada

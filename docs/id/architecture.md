@@ -197,7 +197,7 @@ Layanan lain dengan pola yang sama:
 
 ### Bentuk jawaban
 
-Route handler menjawab lewat `src/lib/http/json-response.ts`: `jsonOk` (`{ ok: true, data }`), `jsonError` (`{ ok: false, error }`), `jsonTooManyRequests` (429 dengan `Retry-After`), dan `jsonCaughtError` (pesan aman untuk galat yang ditangkap). Alamat berikut menjawab dengan bentuk lain: `/api/ready`, `/api/dashboard/overview`, dua alamat internal untuk aplikasi web, unduhan (paket firmware, CSV), dua alamat perangkat untuk pemeliharaan (teks biasa dan potongan program), dan konfirmasi alamat email, yang mengalihkan browser ke halaman masuk. [Kontrak API](../api-contract.md) menjelaskannya.
+Route handler menjawab lewat `src/lib/http/json-response.ts`: `jsonOk` (`{ ok: true, data }`), `jsonError` (`{ ok: false, error }`), `jsonTooManyRequests` (429 dengan `Retry-After`), dan `jsonCaughtError` (pesan aman untuk galat yang ditangkap). Alamat berikut menjawab dengan bentuk lain: `/api/ready`, `/api/dashboard/overview`, dua alamat internal untuk aplikasi web, unduhan (paket firmware, CSV), dua alamat perangkat untuk pemeliharaan (teks biasa dan potongan program), dan konfirmasi alamat email, yang mengalihkan browser ke halaman masuk. [Kontrak API](api-contract.md) menjelaskannya.
 
 ## Bagian bersama
 
@@ -352,7 +352,7 @@ sequenceDiagram
 - **Ringkasan 5 menit** (`monitoring_readings`): satu baris per perangkat per 5 menit, dengan rata-rata berjalan, nilai terendah dan tertinggi, dan jumlah bacaan. Waktu **saat server menerima** kiriman menentukan 5 menitnya. Grafik dan ekspor memakainya.
 - Pengaturan tangki di kiriman dibandingkan dengan registry. Bila terlalu berbeda, angka dari perangkat diabaikan, dan server menghitungnya lagi dengan registry.
 
-Format ini adalah **kontrak perangkat v1**. Formatnya dibekukan (lihat [kontrak API](../api-contract.md) dan [ADR 0006](../decisions/0006-kontrak-perangkat-berversi.md)).
+Format ini adalah **kontrak perangkat v1**. Formatnya dibekukan (lihat [kontrak API](api-contract.md) dan [ADR 0006](../decisions/0006-kontrak-perangkat-berversi.md)).
 
 ## Cara perangkat baru dipasang
 

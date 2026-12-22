@@ -1,38 +1,33 @@
-# Ingest Data Device
+# Cara bacaan masuk
 
-> **Status dokumen:** dicocokkan dengan kode pada 31 Oktober 2026. Kontrak perangkat v1
-> (alamat, header, bentuk kiriman, dan balasan) dibekukan dan dikunci tes
-> `ingest-route-contract.test.ts`.
+[English](../device-ingestion.md) | **Bahasa Indonesia**
 
-Dokumen ini menjelaskan cara data dari device atau simulator masuk ke aplikasi.
+> **Dicocokkan dengan kode di branch `dev` pada 22 Desember 2026.** Kontrak perangkat v1 (alamat, header, bentuk kiriman, dan jawabannya) dibekukan dan dikunci tes `ingest-route-contract.test.ts`.
 
-## Konsep Dasar
+Halaman ini menjelaskan cara data dari perangkat atau simulator masuk ke FTM: apa isi kirimannya, bagaimana diperiksa dan dirapikan, dan cara mencobanya.
 
-Device tidak mengirim liter secara ajaib. Biasanya sensor membaca jarak.
+## Konsep dasar
 
-Alur data:
+Sensor tidak mengukur liter. Sensor mengukur jarak, dan semua yang lain dihitung dari situ:
 
 ```text
-jarak sensor
-  -> tinggi bahan bakar
-  -> volume liter
-  -> persen isi
-  -> runtime
+jarak ke permukaan solar
+  -> tinggi solar
+  -> volume dalam liter
+  -> isi dalam persen
+  -> sisa jam
   -> status
 ```
 
-Pada mode development, simulator bisa langsung mengirim `raw.volume` dan
-`raw.percent` agar alur API mudah diuji. Untuk pilot, device atau smoke test
-dapat mengirim payload real-format yang membawa config tangki seperti bentuk,
-kapasitas, dimensi, dan konsumsi per jam.
+Firmware di perangkat sudah menghitung tinggi, liter, dan persennya. Semuanya dikirim bersama jaraknya dan pengaturan tangkinya. FTM mencocokkannya dengan hitungannya sendiri, dan sisa jam selalu dihitung FTM. [Model domain dan perhitungan](../domain-model.md) memuat rumusnya.
 
-## Endpoint
+## Alamat dan header
 
 ```http
 POST /api/ingest
 ```
 
-## Header
+Perangkat mengirim ke **backend**. Di komputer sendiri itu `http://127.0.0.1:3001`. Aplikasi web (`http://localhost:3000`) tidak menerima bacaan dan menjawab HTTP `404`.
 
 Header wajib:
 
@@ -42,26 +37,26 @@ X-Device-Id: demo-tph-01
 X-Api-Key: demo-tph-key
 ```
 
-Alternatif:
+Sebagai pengganti `X-Api-Key` boleh dipakai:
 
 ```http
 X-Device-Key: demo-tph-key
 ```
 
-Key demo yang tersedia:
+Data contoh berisi empat perangkat. Kuncinya hanya untuk pekerjaan lokal:
 
-| Device        | Key demo       |
-| ------------- | -------------- |
-| `demo-tph-01` | `demo-tph-key` |
-| `demo-nja-01` | `demo-nja-key` |
-| `demo-jto-01` | `demo-jto-key` |
-| `demo-skp-01` | `demo-skp-key` |
+| Perangkat     | Kunci          | Tangki          |
+| ------------- | -------------- | --------------- |
+| `demo-tph-01` | `demo-tph-key` | `tank-tph-main` |
+| `demo-nja-01` | `demo-nja-key` | `tank-nja-main` |
+| `demo-jto-01` | `demo-jto-key` | `tank-jto-main` |
+| `demo-skp-01` | `demo-skp-key` | `tank-skp-main` |
 
-Fallback `local-development-key` masih bisa dipakai untuk latihan awal jika `SOLAR_TANK_ALLOW_GLOBAL_DEVICE_KEY_FALLBACK` tidak dimatikan. Untuk mode yang lebih dekat pilot, gunakan key per device dan set fallback global ke `false`.
+Ada juga kunci bersama, `local-development-key`, untuk percobaan awal. Kunci itu hanya berlaku selama `SOLAR_TANK_ALLOW_GLOBAL_DEVICE_KEY_FALLBACK` bukan `false`. Untuk hal yang lebih dekat ke pilot, pakai satu kunci per perangkat dan isi pengaturan itu dengan `false`.
 
-## Payload yang Didukung
+## Isi kiriman
 
-Payload CAT-like:
+Bentuk pendeknya:
 
 ```json
 {
@@ -78,29 +73,28 @@ Payload CAT-like:
 }
 ```
 
-Penjelasan:
+| Isian           | Arti                                                                                            |
+| --------------- | ----------------------------------------------------------------------------------------------- |
+| `device`        | Nama perangkat                                                                                  |
+| `ts`            | Waktu pengukuran; `0` berarti: pakai waktu server                                               |
+| `distance`      | Tinggi **ruang kosong** dalam cm: dari garis tangki penuh ke permukaan solar. `0` berarti penuh |
+| `voltage`       | Tegangan perangkat                                                                              |
+| `raw.H_cm`      | Tinggi solar dalam cm                                                                           |
+| `raw.volume`    | Volume dalam liter                                                                              |
+| `raw.percent`   | Isi dalam persen                                                                                |
+| `raw.wifi_rssi` | Kekuatan sinyal Wi-Fi dalam dBm; makin dekat ke 0 makin baik                                    |
 
-| Field           | Arti                                                                 |
-| --------------- | -------------------------------------------------------------------- |
-| `device`        | kode device                                                          |
-| `ts`            | timestamp dari device, boleh `0` untuk fallback waktu server         |
-| `distance`      | tinggi ruang kosong: jarak sensor di atas tangki ke permukaan cairan |
-| `voltage`       | tegangan device                                                      |
-| `raw.H_cm`      | tinggi cairan                                                        |
-| `raw.volume`    | volume liter                                                         |
-| `raw.percent`   | persen isi                                                           |
-| `raw.wifi_rssi` | sinyal WiFi                                                          |
+Sensor biasanya tergantung sedikit di atas garis tangki penuh. Firmware mengurangkan bagian ini dari jarak yang terukur sebelum mengirim `distance`. Ukuran aslinya dikirim sebagai `raw.distance_raw_cm`; FTM menyimpannya, tetapi tidak menghitung dengannya.
 
-Catatan timestamp:
+Tentang waktunya:
 
-- Kirim `measuredAt`/`ts_iso` dalam format ISO UTC jika firmware sudah punya waktu yang benar.
-- Jika hanya punya Unix timestamp, kirim `ts` dalam detik atau milidetik.
-- Jika waktu device belum dipercaya, kirim `ts: 0`; server akan memakai waktu terima.
-- Bila waktu dari perangkat tidak valid atau berselisih lebih dari 24 jam dari waktu server,
-  server memakai waktu terima dan menambahkan peringatan di `warnings`.
-- Dashboard menampilkan jam operasional dalam WIB, tetapi data API tetap disimpan sebagai UTC agar konsisten antara lokal, Vercel, dan server kantor.
+- Bila firmware tahu waktu yang benar, firmware mengirim `measuredAt` atau `ts_iso` dalam format ISO dan UTC (waktu universal).
+- Bila hanya punya waktu Unix (detik sejak 1970), firmware mengirim `ts` dalam detik atau milidetik.
+- Bila waktu perangkatnya belum bisa dipercaya, firmware mengirim `ts: 0`, dan server memakai waktu saat kirimannya tiba.
+- Bila waktunya tidak valid, atau berselisih lebih dari 24 jam dari waktu server, server memakai waktunya sendiri dan menambahkan peringatan di `warnings`.
+- Dashboard menampilkan waktu Jakarta. API dan database selalu memakai UTC, supaya waktunya sama di setiap server.
 
-Payload real-format untuk pilot:
+Perangkat sungguhan mengirim jauh lebih banyak. Isian terpentingnya:
 
 ```json
 {
@@ -128,148 +122,133 @@ Payload real-format untuk pilot:
 }
 ```
 
-API tetap memakai registry sebagai identitas resmi site/tangki/device. Config dari payload dibaca sebagai snapshot. Jika snapshot payload berbeda jauh dari registry, response ingest membawa `needsReview=true` dan dashboard/detail menampilkan status review.
+**Registry yang menentukan siapa dan di mana sebuah perangkat.** Registry adalah daftar lokasi, tangki, dan perangkat milik FTM sendiri. Pengaturan tangki di kiriman hanya dibandingkan dengannya. Bila jauh berbeda, jawabannya memuat `needsReview: true`, dan halaman untuk admin menunjukkan bahwa ada yang perlu dilihat.
 
-Regional, Wilayah, dan Area tidak perlu dikirim berulang kali setiap 20 detik.
-Ketiganya disimpan pada registry lokasi, lalu server menggabungkannya dengan
-reading berdasarkan device yang mengirim. Cara ini membuat payload perangkat
-lebih kecil dan mencegah nama lokasi berubah hanya karena salah isi firmware.
+Firmware juga mengirim nama lokasi, wilayahnya (**Regional**, **Wilayah**, dan area), koordinatnya, dan alamat jaringan lokal perangkat. Untuk perangkat terdaftar FTM tidak memakainya. Wilayah dan titik di peta selalu diambil dari registry. Koordinat di kiriman pun diketik manual ke dalam programnya: perangkatnya tidak punya GPS. Jadi nilai yang salah di firmware tidak bisa memindahkan lokasi.
 
-Untuk fase pilot peta, posisi marker peta dashboard tetap berasal dari `latitude` dan
-`longitude` pada registry site. Payload device boleh membawa `lat`/`lng` jika
-suatu saat tersedia, tetapi nilai itu belum dipakai untuk memindahkan titik STO.
-Alasannya, perangkat saat ini tidak memakai modul GPS dan lokasi STO harus
-diisi manual berdasarkan data yang sudah disetujui.
+## Yang diperiksa FTM
 
-## Validasi yang Dilakukan
+Dengan urutan ini:
 
-API mengecek:
+1. jumlah kiriman: lebih dari 120 per menit untuk satu perangkat dan alamat menghasilkan HTTP `429` (hanya dengan MySQL);
+2. isinya JSON yang valid;
+3. header `X-Device-Id` dan `X-Api-Key` (atau `X-Device-Key`) ada;
+4. isinya sebuah objek JSON;
+5. perangkatnya terdaftar. Perangkat yang sudah disetujui tetapi belum pernah mengirim diaktifkan pada saat ini, bila kuncinya benar. Perangkat lain yang tidak dikenal hanya dibuat otomatis bila itu dinyalakan dan header `X-Provisioning-Key` berisi kunci yang benar;
+6. perangkatnya aktif;
+7. kuncinya cocok dengan hash kunci perangkat yang tersimpan, kunci baru dari ganti firmware yang sudah disiapkan, atau kunci bersama untuk pengembangan bila masih diizinkan;
+8. nama perangkat di isi sama dengan di header;
+9. perangkatnya punya tangki.
 
-- batas jumlah kiriman: lebih dari 120 kiriman per menit per perangkat dan alamat ditolak
-  dengan HTTP `429` (hanya saat storage MySQL);
-- body berupa JSON valid;
-- header `X-Device-Id` ada dan kunci perangkat (`X-Api-Key` atau `X-Device-Key`) ada;
-- payload berupa JSON object;
-- perangkat terdaftar. Perangkat yang belum terdaftar hanya dibuat otomatis bila pembuatan
-  perangkat otomatis diaktifkan dan kunci provisioning cocok;
-- perangkat aktif, atau perangkat hasil pengajuan yang sedang menunggu kiriman valid pertama
-  (kiriman itu mengaktifkannya);
-- kunci cocok dengan hash kunci perangkat, atau dengan kunci cadangan development yang masih
-  diizinkan;
-- identitas perangkat di payload tidak bertentangan dengan header;
-- tangki untuk perangkat ditemukan;
-- config payload tidak dipakai diam-diam bila berbeda jauh dari registry.
+Sesudah itu angkanya dirapikan. Pengaturan tangki yang terlalu berbeda dari registry tidak dipakai. Kode status semua kegagalan ada di [kontrak API](api-contract.md#galat-apiingest).
 
-Kode status tiap kegagalan ada di [kontrak API](api-contract.md#post-apiingest).
+Tiga hal ditulis apa adanya, karena tes sengaja menguncinya:
 
-Perilaku yang dicatat apa adanya: kiriman tanpa jarak (`distance`/`distance_cm`) tetap
-diterima dan jaraknya dibaca **0 cm**, sehingga tangki terbaca penuh. Peringatan dicatat di
-`warnings`, tetapi kiriman tidak ditolak.
+- Kiriman **tanpa jarak** diterima. Jaraknya dihitung **0 cm**, jadi tangkinya terlihat penuh. Ada peringatan di `warnings`, tetapi kirimannya tidak ditolak.
+- Perangkat yang disetujui diaktifkan di langkah 5, jadi sebelum isinya diperiksa. Kiriman pertama dengan nama yang salah di isinya ditolak, tetapi perangkatnya aktif sejak saat itu.
+- Kiriman yang **tiba paling akhir** ditampilkan sebagai keadaan sekarang, walaupun diukur lebih awal.
 
-Jika semua lolos, payload dinormalisasi dan disimpan ke storage aktif. Default
-development memakai memory store. Pada mode MySQL, satu transaksi meng-upsert
-snapshot terbaru per device untuk dashboard live dan bucket agregat 5 menit
-untuk history. Row agregat menyimpan mean, min, max, dan jumlah sampel; raw
-payload lengkap tidak ditumpuk pada setiap row history baru.
+## Yang disimpan FTM
 
-## Simulator
+Dengan MySQL, satu transaksi menulis dua hal: snapshot terbaru perangkat untuk tampilan langsung, dan ringkasan 5 menit untuk riwayat. Satu baris ringkasan berisi rata-rata, nilai terendah dan tertinggi, dan jumlah bacaan. Waktu saat server menerima kiriman menentukan 5 menitnya. Bila perangkat mengirim pengukuran yang sama sekali lagi, karena tidak mendapat jawaban, ringkasannya hanya menghitungnya sekali.
 
-Jalankan dev server:
+Kiriman terakhir sebuah perangkat disimpan lengkap di snapshot. Kiriman lengkap itu tidak disimpan lagi untuk setiap baris riwayat.
 
-```powershell
-pnpm dev
+Untuk pengembangan, yang biasa dipakai adalah penyimpanan di memori. Semuanya dilupakan saat programnya berhenti.
+
+## Mencoba dengan simulator
+
+Nyalakan backend (`pnpm dev:backend`), seperti di [README](../../README.id.md#menjalankan-secara-lokal). Selalu beri simulator alamat backend, karena alamat bawaannya adalah alamat aplikasi web, yang menolak bacaan.
+
+Satu bacaan:
+
+```sh
+pnpm simulate:device --base-url http://127.0.0.1:3001 --once
 ```
 
-Kirim satu data:
+Tangki yang hampir kosong:
 
-```powershell
-pnpm simulate:device --once
+```sh
+pnpm simulate:device --base-url http://127.0.0.1:3001 --critical --once
 ```
 
-Kirim kondisi kritis:
+Perangkat lain:
 
-```powershell
-pnpm simulate:device --critical --once
+```sh
+pnpm simulate:device --base-url http://127.0.0.1:3001 --device demo-nja-01 --once
 ```
 
-Kirim device tertentu:
+Semua pilihannya (juga tampil dengan `--help`):
 
-```powershell
-pnpm simulate:device --device demo-nja-01 --once
+| Pilihan              | Bila tidak diisi        | Arti                                                      |
+| -------------------- | ----------------------- | --------------------------------------------------------- |
+| `--base-url`         | `http://localhost:3000` | Alamat backend; selalu isi dengan `http://127.0.0.1:3001` |
+| `--endpoint`         | `/api/ingest`           | Path alamatnya                                            |
+| `--device`           | `demo-tph-01`           | Nama perangkat                                            |
+| `--key`              | kunci contohnya         | Kunci perangkat; juga dibaca dari `SOLAR_TANK_DEVICE_KEY` |
+| `--interval-ms`      | `5000`                  | Milidetik di antara dua bacaan                            |
+| `--start-percent`    | `84`                    | Isi tangki di awal                                        |
+| `--step-percent`     | `1.5`                   | Berapa isinya turun setiap bacaan                         |
+| `--min-percent`      | `5`                     | Isinya tidak turun di bawah ini                           |
+| `--capacity-liter`   | `5000`                  | Kapasitas tangki                                          |
+| `--sensor-height-cm` | `150`                   | Tinggi tangki yang dipakai simulator untuk menghitung     |
+| `--battery`          | `3.86`                  | Tegangan                                                  |
+| `--rssi`             | `-55`                   | Kekuatan sinyal Wi-Fi                                     |
+| `--once`             | mengirim terus          | Mengirim satu bacaan lalu berhenti                        |
+| `--critical`         |                         | Mulai dari 9% dan tetap di sana                           |
+
+## Mencoba format perangkat sungguhan
+
+Skrip uji mengirim satu kiriman dengan format perangkat sungguhan, tanpa perangkatnya. Untuk komputer sendiri:
+
+```sh
+pnpm pilot:smoke --base-url http://127.0.0.1:3001 --device demo-tph-01 --key demo-tph-key --allow-config-review
 ```
 
-## Smoke Test Pilot
+Tangki di kiriman ini berbeda dari tangki perangkat contoh, jadi `needsReview: true` di jawabannya wajar. Pilihan `--allow-config-review` membuat skrip menganggapnya berhasil. Skrip mengharapkan penyimpanannya MySQL; dengan penyimpanan di memori, tambahkan `--expect-storage memory`.
 
-Untuk menguji payload real-format tanpa menunggu device fisik, jalankan aplikasi secara lokal
-lalu kirim ke alamat lokal memakai device contoh:
+Hanya pemelihara yang berwenang yang menjalankan skrip ini ke alamat pilot, dengan perangkat yang memang disepakati untuk tes.
 
-```powershell
-$env:PILOT_API_BASE_URL="http://localhost:3000"
-$env:PILOT_DEVICE_ID="demo-tph-01"
-$env:PILOT_DEVICE_KEY="demo-tph-key"
-pnpm pilot:smoke --allow-config-review
-```
+Untuk melihat kirimannya tanpa mengirim:
 
-Payload ini membawa config tangki yang berbeda dari device contoh, jadi balasannya wajar
-memuat `needsReview=true`; opsi `--allow-config-review` membuat skrip tetap menganggapnya
-berhasil. Smoke test ke alamat pilot hanya dijalankan pemelihara yang berwenang, memakai
-device yang memang disepakati untuk tes.
-
-Jika ingin melihat payload tanpa mengirim:
-
-```powershell
+```sh
 pnpm pilot:smoke --dry-run
 ```
 
-Jika smoke test gagal:
+Bila tesnya gagal:
 
-| Status             | Arti                                                       |
-| ------------------ | ---------------------------------------------------------- |
-| `401`              | key salah atau hash di registry tidak cocok                |
-| `404`              | device belum ada di registry aktif                         |
-| `429`              | terlalu banyak kiriman dalam satu menit                    |
-| `500`              | gagal menyimpan ke storage aktif (misalnya MySQL mati)     |
-| `needsReview=true` | payload masuk, tetapi config payload berbeda dari registry |
+| Jawaban             | Arti                                                                    |
+| ------------------- | ----------------------------------------------------------------------- |
+| `401`               | Kuncinya salah, atau hash-nya di registry tidak cocok                   |
+| `404`               | Perangkatnya tidak ada di registry, atau alamatnya alamat aplikasi web  |
+| `429`               | Terlalu banyak kiriman dalam satu menit                                 |
+| `500`               | Bacaannya gagal disimpan, misalnya karena MySQL mati                    |
+| `needsReview: true` | Kirimannya tersimpan, tetapi pengaturan tangkinya berbeda dari registry |
 
-## Device Contoh yang Tersedia
+## Yang sudah tetap dan yang belum
 
-| Device        | Tangki          |
-| ------------- | --------------- |
-| `demo-tph-01` | `tank-tph-main` |
-| `demo-nja-01` | `tank-nja-main` |
-| `demo-jto-01` | `tank-jto-main` |
-| `demo-skp-01` | `tank-skp-main` |
+Sudah tetap (keadaan per 22 Desember 2026):
 
-## Yang Sudah Dikunci dan yang Belum
-
-Sudah dikunci (per Oktober 2026):
-
-- format kiriman dan alamat `/api/ingest` (kontrak perangkat v1, firmware v1);
-- kunci per perangkat, disimpan sebagai hash di database;
-- tinggi, volume, dan persen isi memakai nilai dari perangkat bila dikirim; bila tidak, server
-  menghitungnya dari jarak sensor dan config tangki (lihat [model domain](domain-model.md)).
+- bentuk kiriman dan alamat `/api/ingest` (kontrak perangkat v1). Firmware v1 dan firmware v2 sama-sama memakainya;
+- satu kunci per perangkat, disimpan di database sebagai hash;
+- tinggi, volume, dan persen dari perangkat dipakai bila dikirim dan pengaturan tangkinya cocok; kalau tidak, server menghitungnya dari jarak.
 
 Belum final:
 
-- interval kirim yang baku (perangkat pilot sekitar 20 detik; firmware v2 yang hemat kirim
-  memakai kontrak yang sama, lihat [firmware v2](firmware-v2.md));
-- metode kalibrasi dan posisi sensor per lokasi;
-- cara rotasi kunci bila perangkat diganti atau kunci bocor.
+- satu jeda kirim yang seragam. Perangkat terpasang mengirim kira-kira setiap 20 detik. Firmware v2 mengukur setiap 20 detik, tetapi hanya mengirim saat ada yang berubah dan selebihnya setiap 2 menit ([firmware v2](../firmware-v2.md));
+- cara mengalibrasi sensor, dan posisinya di setiap lokasi;
+- cara mengganti kunci perangkat yang masih memakai firmware v1, saat perangkatnya ditukar atau kuncinya bocor.
 
-## Catatan Keamanan
+## Keamanan
 
-Jangan menaruh key production di kode.
+Jangan pernah menaruh kunci produksi di kode.
 
-Sejak 21 Desember 2026, satu perangkat aktif bisa sementara punya dua kunci yang sah: kunci
-yang sedang dipakai, dan kunci baru dari paket ganti firmware yang sudah diunduh. Kiriman pertama
-dengan kunci baru mengganti kunci perangkat, dan sejak itu kunci lama ditolak (401). Jalur, header,
-isi kiriman, kode status, dan jawaban `/api/ingest` tidak berubah. Rinciannya di
-[firmware v2](firmware-v2.md#aturan-kunci-perangkat).
+Sejak 21 Desember 2026 (di `dev`), perangkat aktif bisa sementara punya dua kunci yang berlaku: kunci yang sekarang, dan kunci baru dari ganti firmware yang disiapkan dan paketnya sudah diunduh. Sesudah kiriman pertama dengan kunci baru tersimpan, kunci baru menggantikan yang lama, dan yang lama ditolak dengan HTTP `401`. Alamat, header, isi, kode status, dan jawaban `/api/ingest` tidak berubah. Rinciannya ada di [firmware v2](../firmware-v2.md#aturan-kunci-perangkat).
 
 Yang sudah berjalan: hash kunci per perangkat di database, HTTPS, dan batas jumlah kiriman.
 
-Yang tetap perlu dijaga di production:
+Yang masih dibutuhkan produksi:
 
-- matikan kunci cadangan global (`SOLAR_TANK_ALLOW_GLOBAL_DEVICE_KEY_FALLBACK="false"`);
-- rotasi kunci bila perangkat hilang atau kunci bocor;
-- catatan audit untuk kiriman perangkat belum ada.
+- kunci bersama dimatikan (`SOLAR_TANK_ALLOW_GLOBAL_DEVICE_KEY_FALLBACK="false"`);
+- kunci baru bila perangkat hilang atau kuncinya bocor;
+- catatan kiriman yang ditolak atau tidak biasa. Tabelnya sudah ada, tetapi belum ada yang menulis ke sana.

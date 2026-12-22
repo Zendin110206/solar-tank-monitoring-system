@@ -69,7 +69,7 @@ Berkas `README_LANGKAH_UPLOAD.md` di dalam paket mengulang langkah-langkah ini.
 
 ## Periksa hasilnya
 
-Bacaan pertama yang valid mengaktifkan perangkat di FTM. Sejak itu perangkatnya tampil di dashboard. Cocokkan isinya dengan pengukuran sungguhan di tangki, sebaiknya pada lebih dari satu ketinggian.
+Bacaan pertama dengan kunci yang benar mengaktifkan perangkat di FTM. Sejak itu perangkatnya tampil di dashboard. Cocokkan isinya dengan pengukuran sungguhan di tangki, sebaiknya pada lebih dari satu ketinggian.
 
 Ini jawaban yang mungkin muncul dari server:
 
@@ -81,7 +81,7 @@ Ini jawaban yang mungkin muncul dari server:
 | `404`   | FTM tidak mengenal perangkat itu, atau alamatnya milik situs web, bukan backend.  |
 | `429`   | Terlalu banyak bacaan: lebih dari 120 dalam satu menit.                           |
 
-Semua jawaban tercantum di [kontrak API](../api-contract.md#post-apiingest).
+Semua jawaban tercantum di [kontrak API](api-contract.md#post-apiingest).
 
 ## Firmware mana yang dipilih?
 

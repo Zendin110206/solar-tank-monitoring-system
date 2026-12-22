@@ -197,7 +197,7 @@ Other services with the same pattern:
 
 ### Shape of the answers
 
-Route handlers answer through `src/lib/http/json-response.ts`: `jsonOk` (`{ ok: true, data }`), `jsonError` (`{ ok: false, error }`), `jsonTooManyRequests` (429 with `Retry-After`), and `jsonCaughtError` (a safe message for a caught error). These addresses answer differently: `/api/ready`, `/api/dashboard/overview`, the two internal addresses for the web application, the downloads (firmware package, CSV), the two device addresses for maintenance (plain text and a part of a program), and the confirmation of an email address, which sends the browser on to the sign-in page. The [API contract](api-contract.md) (in Indonesian) describes them.
+Route handlers answer through `src/lib/http/json-response.ts`: `jsonOk` (`{ ok: true, data }`), `jsonError` (`{ ok: false, error }`), `jsonTooManyRequests` (429 with `Retry-After`), and `jsonCaughtError` (a safe message for a caught error). These addresses answer differently: `/api/ready`, `/api/dashboard/overview`, the two internal addresses for the web application, the downloads (firmware package, CSV), the two device addresses for maintenance (plain text and a part of a program), and the confirmation of an email address, which sends the browser on to the sign-in page. The [API contract](api-contract.md) describes them.
 
 ## Shared building blocks
 
@@ -352,7 +352,7 @@ sequenceDiagram
 - **5-minute summary** (`monitoring_readings`): one row for each device and each 5 minutes, with the running average, the lowest and highest value, and the number of readings. The time **when the server received** a message decides its 5 minutes. The charts and the export use it.
 - The tank settings in a message are compared with the registry. When they differ too much, the numbers of the device are ignored, and the server calculates them again with the registry.
 
-This format is **device contract v1**. It is frozen (see the [API contract](api-contract.md) and [ADR 0006](decisions/0006-kontrak-perangkat-berversi.md), both in Indonesian).
+This format is **device contract v1**. It is frozen (see the [API contract](api-contract.md) and [ADR 0006](decisions/0006-kontrak-perangkat-berversi.md), in Indonesian).
 
 ## How a new device is installed
 
