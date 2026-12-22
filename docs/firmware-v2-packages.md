@@ -25,7 +25,7 @@ Content of the v2 package (all inside the folder `solar_tank_firmware/`, so that
 | `device_config.h`                             | Made by the server: the same content as in a v1 package (address, ID, device key, tank), plus the v2 part |
 | `hardware_profile.h`                          | Made by the server, the same as in a v1 package                                                           |
 | `public.key`                                  | Only if the server has a public key for signatures (`FTM_FIRMWARE_SIGNING_PUBLIC_KEY`)                    |
-| `README_LANGKAH_UPLOAD.md`                    | Short notes for the installation (in Indonesian)                                                          |
+| `README_LANGKAH_UPLOAD.md`                    | Short notes for the installation, for Indonesian readers                                                  |
 | `manifest.json`                               | Summary of the package (without the device key and without the OTA password)                              |
 
 With `public.key` there are 21 files. The email with the download link only names the five files of a v1 package; that does not mean that the package is wrong.

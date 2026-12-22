@@ -2,10 +2,9 @@
 
 [English](../README.md) | **Bahasa Indonesia**
 
-Halaman ini memuat semua dokumen di folder ini: isinya, seberapa bisa dipercaya, dan kapan terakhir diperiksa. Di sini juga ada arti kata-kata yang akan sering ditemui, beserta padanan Inggrisnya.
+Halaman ini memuat semua dokumen FTM: isinya, seberapa bisa dipercaya, dan kapan terakhir diperiksa. Di sini juga ada arti kata-kata yang akan sering ditemui, beserta padanan Inggrisnya.
 
-Per 22 Desember 2026 dokumentasi FTM sedang dipindahkan ke bahasa Inggris sebagai versi utama, dengan
-versi Indonesia yang sama lengkapnya di folder `id/`. Dokumen yang masih berbahasa Indonesia saja diberi keterangan di bawah.
+Setiap dokumen lengkap dalam bahasa Inggris dan bahasa Indonesia. Bahasa Inggris adalah versi utama, dan versi Indonesianya ada di folder `id/`. Baris pertama di bawah judul membuka bahasa yang lain. Satu-satunya pengecualian adalah [panduan pengguna](#panduan-pengguna).
 
 ## Kata yang akan sering ditemui
 
@@ -86,11 +85,12 @@ Istilah teknis seperti API, branch, dan firmware dijelaskan di [cara kerja FTM](
 
 ## Panduan pengguna
 
-| Dokumen                                                                                                                   | Isi                             | Status                  | Diperiksa   |
-| ------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | ----------------------- | ----------- |
-| [panduan-user-manual-ftm.pdf](../panduan-user-manual-ftm.pdf) / [.html](../panduan-user-manual-ftm.html) (Indonesia saja) | Panduan bagi pengguna dashboard | Terkini (lihat catatan) | 31 Okt 2026 |
+| Dokumen                                                                                                  | Isi                             | Status                  | Diperiksa   |
+| -------------------------------------------------------------------------------------------------------- | ------------------------------- | ----------------------- | ----------- |
+| [panduan-user-manual-ftm.pdf](../panduan-user-manual-ftm.pdf) / [.html](../panduan-user-manual-ftm.html) | Panduan bagi pengguna dashboard | Terkini (lihat catatan) | 31 Okt 2026 |
 
-Catatan panduan pengguna: label, rumus, dan alur di versi 1.3 dicocokkan dengan teks tampilan dan
+Catatan panduan pengguna: panduan ini berbahasa Indonesia, karena menjelaskan layar dashboard yang
+berbahasa Indonesia. Label, rumus, dan alur di versi 1.3 dicocokkan dengan teks tampilan dan
 kode pada 31 Oktober 2026. Contoh lokasinya fiktif. PDF dicetak dari berkas HTML, jadi perubahan isi
 ditulis di HTML lalu PDF-nya dicetak ulang. Panduan belum memuat tangkapan layar.
 

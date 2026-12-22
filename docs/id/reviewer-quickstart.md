@@ -166,8 +166,8 @@ batas jumlah permintaan, dan apa persisnya yang dihapus saat bacaan direset.
 ## 7. Bila pemeriksaan gagal
 
 - Simulator tidak bisa mengirim: periksa alamat dan port backend, data perangkat lokal,
-  dan kunci contohnya. `pnpm simulate:device --help` memuat semua pilihan.
-  Jangan melonggarkan pemeriksaan kunci.
+  dan kunci contohnya. [Tabel semua pilihan](device-ingestion.md#mencoba-dengan-simulator)
+  menjelaskan arti masing-masing. Jangan melonggarkan pemeriksaan kunci.
 - Dashboard tidak terbuka: pastikan MySQL berjalan dan migrasi akun sudah diterapkan. Lalu masuk
   dengan akun lokal yang aktif dan perannya sesuai.
 - `/api/ready` membalas `401`: baca aturan akses di atas. Jika `503`, baca

@@ -66,9 +66,9 @@ State on 22 December 2026:
 | Topic                | State                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Stage                | A pilot with real devices in the field: 9 registered sites and 8 active devices, counted on 11 October 2026. It is not ready for full production use; the list above shows the main gaps.                                                                                                                                                                                                                                                                                                                                                                                       |
-| Server               | Since 19 December 2026 the database and the backend of the pilot run on a self-managed server on site. The managed cloud database was retired.                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Devices in the field | They run firmware v1, which sends a reading about every 20 seconds and cannot be updated over the internet. Moving them to firmware v2 waits for more tests on real hardware.                                                                                                                                                                                                                                                                                                                                                                                                   |
-| Latest release       | 0.4.0, on the branch `main`. Only approved releases go there.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Server               | Since 19 December 2026 the database and the backend of the pilot run on a self-managed server on site. The web application runs on Vercel. The managed cloud database was retired.                                                                                                                                                                                                                                                                                                                                                                                              |
+| Devices in the field | They run firmware v1, which sends a reading about every 20 seconds and cannot be updated over the internet. Connecting them to the new server is not finished yet. Moving them to firmware v2 waits for more tests on real hardware.                                                                                                                                                                                                                                                                                                                                            |
+| Latest release       | 0.4.0 of 10 November 2026, on the branch `main`. Only approved releases go there. The [CHANGELOG](CHANGELOG.md) shows what changed.                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Not released yet     | On the branch `dev`: the split into a web application and a backend API, and firmware v2 with remote settings and remote updates. On 22 December 2026 the first real ESP8266 with firmware v2 connected to a test server. Its readings were accepted, it took over new settings that were sent over the internet, and it installed one signed program update in the same way. That update took more than three hours, because the connection was silent for long periods. Not yet proven on real hardware: memory use, updates over a weak connection, and long-term stability. |
 
 [Operational status](docs/current-operational-truth.md) has more details, with the date of every fact. The reasons behind the big choices are in the [decision records](docs/decisions/README.md).
@@ -231,7 +231,7 @@ Other things to try:
 
 - Leave out `--once`. The simulator then sends a reading every 5 seconds, each one a little lower (1.5% of the tank). Stop it with `Ctrl+C`.
 - Add `--device demo-nja-01 --critical`. This sends an almost empty tank (9%) for **STO Contoh B**. The page **Analisis Teknis** (technical analysis) marks it as **Kritis** (critical).
-- Run `pnpm simulate:device --help` to see all options (in Indonesian).
+- Read about [all options of the simulator](docs/device-ingestion.md#try-it-with-the-simulator), or run `pnpm simulate:device --help`.
 
 Always give the simulator `--base-url` with the address of the **backend**. Without it, the simulator tries the web application, which does not accept readings and answers `HTTP 404`.
 
@@ -316,26 +316,43 @@ The tests check the logic. They do not check the calibration of a sensor or the 
 
 ## Documentation
 
-The documentation is moving to English, with a complete Indonesian version of every document. On 22 December 2026 these pages are finished:
+Every document is complete in English and in Indonesian. The first line under a title opens the other language.
 
-- [Index of all documents](docs/README.md), with the date of the last check and the Indonesian words you will meet
+The [index of all documents](docs/README.md) shows when each one was last checked, and explains the Indonesian words you will meet.
+
+**Start here**
+
 - [How FTM works](docs/how-ftm-works.md), without programming terms
+- [Check FTM on your own computer](docs/reviewer-quickstart.md): pages, access, simulator, and tests
+- [Commands and folders](docs/commands.md)
+- [Limits and safety](docs/safety-and-limitations.md)
+- [Operational status](docs/current-operational-truth.md): what really runs in the pilot today
+
+**Devices**
+
 - [Connect a device](docs/connect-a-device.md), step by step
 - [Firmware v2](docs/firmware-v2.md), the newer program for the device, with five pages of details
-- [Commands and folders](docs/commands.md)
-- [Check FTM on your own computer](docs/reviewer-quickstart.md): pages, access, simulator, and tests
-- [Limits and safety](docs/safety-and-limitations.md), and the [operational status](docs/current-operational-truth.md) of the pilot
+
+**How FTM is built**
+
 - [Architecture](docs/architecture.md), and [what belongs in FTM and what does not](docs/system-boundaries.md)
 - [API contract](docs/api-contract.md), and [how readings arrive](docs/device-ingestion.md)
 - [Data model](docs/data-model.md), and [domain model and calculations](docs/domain-model.md)
 - [Decision records](docs/decisions/README.md): why the big choices were made
-- For the people who run FTM: [put FTM online](docs/deployment.md), [Vercel and your own PC](docs/deploy-pc-vercel.md), and [back up the database](docs/database-backup.md)
-- For contributors: [CONTRIBUTING](CONTRIBUTING.md), [SUPPORT](SUPPORT.md), [SECURITY](SECURITY.md), the [code of conduct](CODE_OF_CONDUCT.md), and the technical rules in short ([AGENTS.md](AGENTS.md))
+
+**For the people who run FTM**
+
+- [Put FTM online](docs/deployment.md)
+- [The web application on Vercel, and the backend on your own PC](docs/deploy-pc-vercel.md)
+- [Back up the database](docs/database-backup.md)
+
+**For contributors**
+
+- [CONTRIBUTING](CONTRIBUTING.md), and the technical rules in short ([AGENTS.md](AGENTS.md))
 - [CHANGELOG](CHANGELOG.md): what changed, release by release
+- [SUPPORT](SUPPORT.md), [SECURITY](SECURITY.md), and the [code of conduct](CODE_OF_CONDUCT.md)
 
-Only this document is in Indonesian:
-
-- [User manual (PDF)](docs/panduan-user-manual-ftm.pdf), which stays in Indonesian only
+The [user manual](docs/panduan-user-manual-ftm.pdf) for the dashboard (PDF) is the only exception. It is in Indonesian, like the dashboard itself.
 
 ## Contributing
 

@@ -66,9 +66,9 @@ Keadaan per 22 Desember 2026:
 | Hal                   | Keadaan                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Tahap                 | Pilot dengan perangkat sungguhan di lapangan: 9 lokasi terdaftar dan 8 perangkat aktif, dihitung pada 11 Oktober 2026. Belum siap untuk produksi penuh; kekurangan utamanya ada di daftar di atas.                                                                                                                                                                                                                                                                                                                                                                                                           |
-| Server                | Sejak 19 Desember 2026 database dan backend pilot berjalan di server yang dikelola sendiri di lokasi. Database awan terkelola yang lama sudah dihentikan.                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Perangkat di lapangan | Memakai firmware v1, yang mengirim bacaan kira-kira setiap 20 detik dan tidak bisa diperbarui lewat internet. Pemindahan ke firmware v2 menunggu uji lanjutan di alat sungguhan.                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Rilis terbaru         | 0.4.0, di branch `main`. Hanya rilis yang sudah disetujui yang masuk ke sana.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Server                | Sejak 19 Desember 2026 database dan backend pilot berjalan di server yang dikelola sendiri di lokasi. Aplikasi webnya berjalan di Vercel. Database awan terkelola yang lama sudah dihentikan.                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Perangkat di lapangan | Memakai firmware v1, yang mengirim bacaan kira-kira setiap 20 detik dan tidak bisa diperbarui lewat internet. Penyambungannya ke server baru belum selesai. Pemindahan ke firmware v2 menunggu uji lanjutan di alat sungguhan.                                                                                                                                                                                                                                                                                                                                                                               |
+| Rilis terbaru         | 0.4.0 dari 10 November 2026, di branch `main`. Hanya rilis yang sudah disetujui yang masuk ke sana. [CHANGELOG](docs/id/CHANGELOG.md) memuat apa yang berubah.                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | Belum dirilis         | Di branch `dev`: pemisahan menjadi aplikasi web dan backend API, serta firmware v2 dengan pengaturan jarak jauh dan pembaruan jarak jauh. Pada 22 Desember 2026 ESP8266 sungguhan pertama dengan firmware v2 tersambung ke server uji. Bacaannya diterima, alat itu memakai pengaturan baru yang dikirim lewat internet, dan memasang satu pembaruan program bertanda tangan dengan cara yang sama. Pembaruan itu butuh lebih dari tiga jam, karena sambungannya lama terdiam. Yang belum terbukti di alat sungguhan: pemakaian memori, pembaruan lewat sambungan yang lemah, dan kestabilan jangka panjang. |
 
 [Kondisi operasional](docs/id/current-operational-truth.md) memuat rincian lebih banyak, dengan tanggal setiap faktanya. Alasan di balik pilihan-pilihan besar ada di [catatan keputusan](docs/id/decisions/README.md).
@@ -231,7 +231,7 @@ Hal lain yang bisa dicoba:
 
 - Hilangkan `--once`. Simulator lalu mengirim bacaan setiap 5 detik, masing-masing sedikit lebih rendah (1,5% dari tangki). Hentikan dengan `Ctrl+C`.
 - Tambahkan `--device demo-nja-01 --critical`. Ini mengirim tangki yang hampir kosong (9%) untuk **STO Contoh B**. Halaman **Analisis Teknis** menandainya **Kritis**.
-- Jalankan `pnpm simulate:device --help` untuk melihat semua pilihan.
+- Baca tentang [semua pilihan simulator](docs/id/device-ingestion.md#mencoba-dengan-simulator), atau jalankan `pnpm simulate:device --help`.
 
 Selalu beri simulator `--base-url` dengan alamat **backend**. Tanpa itu, simulator mencoba aplikasi web, yang tidak menerima bacaan dan menjawab `HTTP 404`.
 
@@ -316,26 +316,43 @@ Tes memeriksa logika. Tes tidak memeriksa kalibrasi sensor atau keamanan pemasan
 
 ## Dokumentasi
 
-Dokumentasi sedang dipindahkan ke bahasa Inggris, dengan versi Indonesia yang lengkap untuk setiap dokumen. Per 22 Desember 2026 halaman berikut sudah selesai:
+Setiap dokumen lengkap dalam bahasa Inggris dan bahasa Indonesia. Baris pertama di bawah judul membuka bahasa yang lain.
 
-- [Indeks semua dokumen](docs/id/README.md), beserta tanggal terakhir diperiksa dan arti kata yang akan sering ditemui
+[Indeks semua dokumen](docs/id/README.md) menunjukkan kapan masing-masing terakhir diperiksa, dan menjelaskan kata-kata yang akan sering ditemui.
+
+**Mulai di sini**
+
 - [Cara kerja FTM](docs/id/cara-kerja-ftm.md), tanpa istilah pemrograman
+- [Memeriksa FTM di komputer sendiri](docs/id/reviewer-quickstart.md): halaman, akses, simulator, dan tes
+- [Perintah dan folder](docs/id/commands.md)
+- [Batasan dan keselamatan](docs/id/safety-and-limitations.md)
+- [Kondisi operasional](docs/id/current-operational-truth.md): apa yang sungguh berjalan di pilot sekarang
+
+**Perangkat**
+
 - [Menyambungkan perangkat](docs/id/connect-a-device.md), langkah demi langkah
 - [Firmware v2](docs/id/firmware-v2.md), program yang lebih baru untuk perangkat, dengan lima halaman rincian
-- [Perintah dan folder](docs/id/commands.md)
-- [Memeriksa FTM di komputer sendiri](docs/id/reviewer-quickstart.md): halaman, akses, simulator, dan tes
-- [Batasan dan keselamatan](docs/id/safety-and-limitations.md), dan [kondisi operasional](docs/id/current-operational-truth.md) pilotnya
-- [Arsitektur](docs/id/architecture.md), dan [batas sistem](docs/id/system-boundaries.md)
+
+**Susunan FTM**
+
+- [Arsitektur](docs/id/architecture.md), dan [apa yang termasuk FTM dan apa yang tidak](docs/id/system-boundaries.md)
 - [Kontrak API](docs/id/api-contract.md), dan [cara bacaan masuk](docs/id/device-ingestion.md)
-- [Model data](docs/id/data-model.md), serta [model domain dan perhitungan](docs/id/domain-model.md)
+- [Model data](docs/id/data-model.md), dan [model domain dan perhitungan](docs/id/domain-model.md)
 - [Catatan keputusan](docs/id/decisions/README.md): alasan di balik pilihan-pilihan besar
-- Untuk yang mengoperasikan FTM: [memasang FTM di server](docs/id/deployment.md), [Vercel dan PC sendiri](docs/id/deploy-pc-vercel.md), dan [backup database](docs/id/database-backup.md)
-- Untuk kontributor: [CONTRIBUTING](docs/id/CONTRIBUTING.md), [SUPPORT](docs/id/SUPPORT.md), [SECURITY](docs/id/SECURITY.md), [kode etik](docs/id/CODE_OF_CONDUCT.md), dan aturan teknis singkat ([AGENTS.md](docs/id/AGENTS.md))
+
+**Untuk yang mengoperasikan FTM**
+
+- [Memasang FTM di server](docs/id/deployment.md)
+- [Aplikasi web di Vercel, dan backend di PC sendiri](docs/id/deploy-pc-vercel.md)
+- [Backup database](docs/id/database-backup.md)
+
+**Untuk kontributor**
+
+- [CONTRIBUTING](docs/id/CONTRIBUTING.md), dan aturan teknis singkat ([AGENTS.md](docs/id/AGENTS.md))
 - [CHANGELOG](docs/id/CHANGELOG.md): yang berubah, rilis demi rilis
+- [SUPPORT](docs/id/SUPPORT.md), [SECURITY](docs/id/SECURITY.md), dan [kode etik](docs/id/CODE_OF_CONDUCT.md)
 
-Hanya dokumen ini yang berbahasa Indonesia saja:
-
-- [Panduan pengguna (PDF)](docs/panduan-user-manual-ftm.pdf), yang tetap berbahasa Indonesia saja
+[Panduan pengguna](docs/panduan-user-manual-ftm.pdf) untuk dashboard (PDF) adalah satu-satunya pengecualian. Panduan itu berbahasa Indonesia, seperti dashboardnya sendiri.
 
 ## Kontribusi
 

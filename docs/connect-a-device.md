@@ -65,7 +65,7 @@ Do not enter `0` either. FTM treats it as "not filled in" and uses the height of
 4. Choose **NodeMCU 1.0 (ESP-12E Module)** and the right USB port, then click **Upload**.
 5. Open the Serial Monitor at 115200 baud. The device shows its measurements and the answer of the server.
 
-The file `README_LANGKAH_UPLOAD.md` in the package repeats these steps (in Indonesian).
+The file `README_LANGKAH_UPLOAD.md` in the package repeats these steps for Indonesian readers.
 
 ## Check that it works
 

@@ -74,7 +74,8 @@ Penjelasan sederhana:
 Aturan pengaman:
 
 - Pengukuran yang tidak valid tidak pernah dikirim, termasuk saat tanda hidup sudah waktunya.
-  Bila sensor rusak terus, alat diam dan dashboard menampilkannya terlambat lalu offline.
+  Bila sensor rusak terus, alat diam. Situs web lalu menampilkannya terlambat dan kemudian offline. Dashboard
+  utama hanya mengenal online dan offline, jadi alat yang terlambat sudah tampil offline di sana.
 - Kiriman BOOT atau CHANGE yang belum terkirim (gagal, ditahan, atau menunggu giliran percobaan
   ulang) dicoba lagi pada pengukuran valid berikutnya, dengan angka terbaru. Tanda hidup yang
   belum terkirim otomatis dicoba lagi karena waktunya belum diperbarui. Kiriman FAST yang gagal
@@ -181,6 +182,7 @@ Dengan nilai 20 detik, alat v2 yang sehat akan tampil offline di antara dua tand
 - **Kiriman yang gagal tidak disimpan di berkas**, karena server belum menyimpan bacaan susulan dengan benar ([kenapa belum ada antrean kiriman](firmware-v2-connection.md#kenapa-belum-ada-antrean-kiriman)). Selama server mati, hanya kiriman BOOT atau CHANGE terakhir yang diingat (di RAM, dengan angka terbaru). Tanda hidup yang terlewat tidak dikirim ulang, dan semuanya hilang bila listrik padam sebelum terkirim.
 - **Batas 5 detik per langkah jaringan belum diukur di alat.** Bila jabat tangan TLS di ESP8266 ternyata lebih lama, kiriman https gagal terus sampai batasnya dinaikkan. Server yang butuh lebih dari 5 detik untuk menjawab juga dianggap gagal.
 - **Cache DNS dianggap terisi.** Alat mencari alamat server sendiri (batas 2 detik) supaya pustaka TLS tidak perlu menunggu DNS sampai 10 detik. Bila cache DNS alat kosong lagi di antara dua langkah itu, satu percobaan bisa lebih lama dari [angka terburuknya](firmware-v2-connection.md#saat-jaringan-bermasalah).
+- **Alat hanya memakai satu alamat server.** Bila nama server menuju beberapa alamat, alat memakai alamat yang didapatnya saat mencari nama itu (DNS). Bila alamat itu tidak menjawab, alat tidak mencoba alamat lain dengan sendirinya, dan kirimannya tertunda, walau alamat yang lain berfungsi.
 - **Selama satu operasi jaringan, pembaruan lewat Wi-Fi lokasi, halaman lokal, dan perintah serial menunggu** (paling lama 27 detik pada server yang menahan setiap langkah, biasanya sekitar 2 detik).
 - Tegangan baterai tetap dikirim 3,70 V dan kecepatan suara tetap 29,1 µs per cm, sama dengan v1.
 - RSSI dibaca sekali per kiriman dan dipakai untuk ketiga kolom RSSI. Di v1 nilainya dibaca tiga kali, jadi bisa sedikit berbeda antarkolom.
