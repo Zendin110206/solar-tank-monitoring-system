@@ -235,7 +235,7 @@ Remove an entry when `pnpm audit` stays clean without it.
 
 ## Architecture and layers
 
-FTM has one code base, divided into modules in `src/features/`. It runs as two Next.js programs: the backend API in the main folder, and the web application in `apps/web`. The reasons are in [architecture](docs/architecture.md) and [ADR 0002](docs/decisions/0002-satu-repositori-modular-monolith.md) (both in Indonesian).
+FTM has one code base, divided into modules in `src/features/`. It runs as two Next.js programs: the backend API in the main folder, and the web application in `apps/web`. The reasons are in [architecture](docs/architecture.md) and in [ADR 0002](docs/decisions/0002-satu-repositori-modular-monolith.md) (in Indonesian).
 
 - Pages are in `apps/web/src/app`. They get and change data through the adapters in `apps/web/src/backend`, which call the backend over HTTP. ESLint refuses an import of backend code there; only its types may be imported. `pnpm build:web` also fails when `mysql2`, `argon2`, or `nodemailer` gets into the web application.
 - Route handlers in `src/app`, and the queries and actions for the web application in `src/backend`, are kept thin and call the services of the modules. ESLint refuses an import of a repository, a database connection, or `mysql2` from `src/app` (ADR 0011).

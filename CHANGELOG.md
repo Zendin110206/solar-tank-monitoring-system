@@ -69,6 +69,11 @@ dirilis ke `main`.
 
 ### Diubah
 
+- Dokumen arsitektur dan batas sistem kini tersedia lengkap dalam bahasa Inggris dan Indonesia, dan ditulis ulang sesuai
+  kode: dua program (aplikasi web dan backend API), siapa yang boleh berbicara dengan backend, modul `devices` dan
+  `admin`, cara perangkat aktif diubah, serta daftar penyimpangan dan berkas panjang yang diperiksa ulang pada
+  22 Desember 2026.
+
 - Panduan bagi yang mengoperasikan FTM kini tersedia lengkap dalam bahasa Inggris dan Indonesia: memasang FTM di server,
   aplikasi web di Vercel dengan backend di PC sendiri, dan backup database. Isinya dicocokkan ulang dengan kode: migrasi
   001–011 satu per satu tanpa data contoh, pengaturan untuk kedua program, dan alamat pemeliharaan perangkat. Backup dan

@@ -304,7 +304,7 @@ Lepaskan satu baris bila `pnpm audit` tetap bersih tanpa baris itu.
 
 FTM punya satu basis kode yang dibagi per modul di `src/features/`. Basis kode itu berjalan sebagai
 dua program Next.js: backend API di folder utama, dan aplikasi web di `apps/web`. Alasannya ada di
-[arsitektur](../architecture.md) dan [ADR 0002](../decisions/0002-satu-repositori-modular-monolith.md).
+[arsitektur](architecture.md) dan [ADR 0002](../decisions/0002-satu-repositori-modular-monolith.md).
 
 - Halaman ada di `apps/web/src/app`. Halaman membaca dan mengubah data lewat adaptor di
   `apps/web/src/backend`, yang memanggil backend lewat HTTP. ESLint menolak impor kode backend di

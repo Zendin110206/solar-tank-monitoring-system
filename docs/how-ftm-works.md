@@ -4,7 +4,7 @@
 
 Status: **current**, compared with the code on the branch `dev` on 22 December 2026.
 
-This page is for readers who do not write code: managers, reviewers, and new members of the team. It explains what FTM does, which parts it has, and which safety rails keep the code in order. The technical details are in [architecture](architecture.md) and in the [decision records](decisions/README.md) (both in Indonesian).
+This page is for readers who do not write code: managers, reviewers, and new members of the team. It explains what FTM does, which parts it has, and which safety rails keep the code in order. The technical details are in [architecture](architecture.md) and in the [decision records](decisions/README.md) (in Indonesian).
 
 ## FTM in one paragraph
 

@@ -46,16 +46,16 @@ Technical words such as API, branch, and firmware are explained in [how FTM work
 
 ## Technical reference
 
-| Document                                                     | About                                                      | Status                                                                                | Checked     |
-| ------------------------------------------------------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------------- | ----------- |
-| [architecture.md](architecture.md) (in Indonesian)           | Architecture, modules, layers, flow of the data            | Needs an update: the split into web application and backend API is missing (Dec 2026) | 31 Oct 2026 |
-| [api-contract.md](api-contract.md) (in Indonesian)           | API addresses and their data, including device contract v1 | Needs an update: the split into web application and backend API is missing (Dec 2026) | 31 Oct 2026 |
-| [device-ingestion.md](device-ingestion.md) (in Indonesian)   | How device data arrives, is checked, and is tidied up      | Needs an update: the split into web application and backend API is missing (Dec 2026) | 31 Oct 2026 |
-| [firmware-v2.md](firmware-v2.md) (in Indonesian)             | Firmware v2: sending rules, packages, tests, limits        | Current                                                                               | 22 Dec 2026 |
-| [data-model.md](data-model.md) (in Indonesian)               | Tables and how they belong together                        | Needs an update: the tables of migration 011 are missing (Dec 2026)                   | 31 Oct 2026 |
-| [domain-model.md](domain-model.md) (in Indonesian)           | Formulas for volume, status, and remaining runtime         | Current                                                                               | 31 Oct 2026 |
-| [system-boundaries.md](system-boundaries.md) (in Indonesian) | What belongs in this repository and what does not          | Current                                                                               | 31 Oct 2026 |
-| [decisions/](decisions/README.md) (in Indonesian)            | Architecture decision records (ADR)                        | Current                                                                               | 31 Oct 2026 |
+| Document                                                   | About                                                                 | Status                                                                                | Checked     |
+| ---------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ----------- |
+| [architecture.md](architecture.md)                         | The two programs, modules, layers, flow of the data, known deviations | Current                                                                               | 22 Dec 2026 |
+| [api-contract.md](api-contract.md) (in Indonesian)         | API addresses and their data, including device contract v1            | Needs an update: the split into web application and backend API is missing (Dec 2026) | 31 Oct 2026 |
+| [device-ingestion.md](device-ingestion.md) (in Indonesian) | How device data arrives, is checked, and is tidied up                 | Needs an update: the split into web application and backend API is missing (Dec 2026) | 31 Oct 2026 |
+| [firmware-v2.md](firmware-v2.md) (in Indonesian)           | Firmware v2: sending rules, packages, tests, limits                   | Current                                                                               | 22 Dec 2026 |
+| [data-model.md](data-model.md) (in Indonesian)             | Tables and how they belong together                                   | Needs an update: the tables of migration 011 are missing (Dec 2026)                   | 31 Oct 2026 |
+| [domain-model.md](domain-model.md) (in Indonesian)         | Formulas for volume, status, and remaining runtime                    | Current                                                                               | 31 Oct 2026 |
+| [system-boundaries.md](system-boundaries.md)               | What belongs in this repository and what does not                     | Current                                                                               | 22 Dec 2026 |
+| [decisions/](decisions/README.md) (in Indonesian)          | Architecture decision records (ADR)                                   | Current                                                                               | 31 Oct 2026 |
 
 ## For the people who run FTM
 

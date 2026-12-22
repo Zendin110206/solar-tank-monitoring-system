@@ -92,4 +92,4 @@ The last three commands below work with **whatever database or address is set at
     └── lib/              # shared helpers: formats, settings, database connection, HTTP
 ```
 
-Why the code is divided like this is explained in [architecture](architecture.md) (in Indonesian).
+Why the code is divided like this is explained in [architecture](architecture.md).

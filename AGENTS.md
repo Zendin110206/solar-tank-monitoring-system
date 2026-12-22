@@ -2,7 +2,7 @@
 
 **English** | [Bahasa Indonesia](docs/id/AGENTS.md)
 
-This file sums up the technical rules for everyone who changes this repository, including automatic coding tools. The full explanation is in [CONTRIBUTING.md](CONTRIBUTING.md) and in [docs/architecture.md](docs/architecture.md) (in Indonesian).
+This file sums up the technical rules for everyone who changes this repository, including automatic coding tools. The full explanation is in [CONTRIBUTING.md](CONTRIBUTING.md) and in [docs/architecture.md](docs/architecture.md).
 
 ## The project in short
 

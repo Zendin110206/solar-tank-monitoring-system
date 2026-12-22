@@ -4,7 +4,7 @@
 
 Berkas ini merangkum aturan teknis yang wajib diikuti siapa pun yang mengubah
 repositori ini, termasuk alat bantu pemrograman otomatis. Penjelasan lengkap ada
-di [CONTRIBUTING.md](CONTRIBUTING.md) dan [docs/architecture.md](../architecture.md).
+di [CONTRIBUTING.md](CONTRIBUTING.md) dan [docs/id/architecture.md](architecture.md).
 
 ## Ringkasan proyek
 

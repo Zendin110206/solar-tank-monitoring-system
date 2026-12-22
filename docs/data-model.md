@@ -187,7 +187,7 @@ mulai ulang pengujian perangkat. Per Oktober 2026, halaman admin hanya menyediak
 pembersihan **satu** pengajuan (dengan mengetik `BERSIHKAN ITEM DEVICE`). Formulir
 "bersihkan pengajuan terpilih" dan "bersihkan semua data perangkat" sudah dicabut dari
 halaman pada Juli 2026; kode server di belakangnya masih ada tanpa pemakai (lihat
-penyimpangan di [arsitektur](architecture.md)). Pembersihan hanya menyentuh data
+penyimpangan di [arsitektur](id/architecture.md)). Pembersihan hanya menyentuh data
 operasional monitoring, bukan data akun.
 
 Tabel yang termasuk data operasional monitoring:

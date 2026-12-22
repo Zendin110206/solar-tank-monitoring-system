@@ -7,7 +7,7 @@ Status: **terkini**, dicocokkan dengan kode di branch `dev` pada 22 Desember 202
 Dokumen ini untuk pembaca yang tidak menulis kode: pengelola, peninjau, atau anggota
 tim baru. Isinya menjelaskan apa yang dikerjakan FTM, bagian-bagiannya, dan pagar
 pengaman yang menjaga kode tetap rapi. Rincian teknis ada di
-[arsitektur](../architecture.md) dan [catatan keputusan](../decisions/README.md).
+[arsitektur](architecture.md) dan [catatan keputusan](../decisions/README.md).
 
 ## FTM dalam satu paragraf
 
