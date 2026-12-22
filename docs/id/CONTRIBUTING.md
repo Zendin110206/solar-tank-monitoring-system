@@ -1,41 +1,46 @@
 # Panduan Kontribusi FTM
 
+[English](../../CONTRIBUTING.md) | **Bahasa Indonesia**
+
 Panduan ini menjaga agar setiap perubahan jelas, aman bagi pilot yang sedang
 berjalan, mudah ditinjau, dan tidak menimpa pekerjaan orang lain.
 
+**Issue dan pull request boleh ditulis dalam bahasa Inggris atau bahasa Indonesia.** Bagi yang bukan anggota tim, satu bahasa sudah cukup. Hanya judul pull request yang harus berbahasa Inggris, karena judul itu menjadi judul commit. Saat pull request digabung, orang yang menggabungkannya menulis pesan commit akhirnya dalam kedua bahasa. Formulir issue berbahasa Indonesia; [SUPPORT.md](SUPPORT.md) menjelaskan setiap isiannya.
+
 ## Prinsip dasar
 
-1. **`main` adalah produksi.** Setiap commit di `main` langsung terpasang ke
-   aplikasi pilot yang dipakai tim lapangan. `main` hanya menerima rilis dari
-   `dev` yang sudah disetujui pemilik repositori.
+1. **`main` adalah produksi.** Isinya versi yang sudah dirilis, yaitu versi untuk
+   pilot dan tim lapangan. Perlakukan setiap commit di `main` seperti commit yang
+   langsung dipakai orang sungguhan. `main` hanya menerima rilis dari `dev` yang
+   sudah disetujui pemilik repositori.
 2. **Semua pekerjaan lewat pull request ke `dev`.** Tidak ada commit langsung ke
    `dev` maupun `main`.
 3. **Satu perubahan, satu tujuan.** Jangan mencampur perapian format, penggantian
    nama, dan perubahan logika dalam satu commit.
 4. **Perilaku tidak berubah tanpa disengaja.** Perapian kode (_refactor_) dan
-   pembaruan dependensi harus membuktikan bahwa angka, status, pesan, respons API,
+   pembaruan versi pustaka harus membuktikan bahwa angka, status, pesan, respons API,
    dan tampilan tetap sama.
 5. **Kontrak perangkat v1 dibekukan.** Alamat `/api/ingest`, header, isi kiriman,
    kode status, isi balasan, dan paket firmware v1 tidak boleh berubah. Perangkat
-   yang terpasang tidak bisa diperbarui dari jauh.
-6. **Seluruh diff dibaca sebelum commit.**
+   yang terpasang tidak bisa diperbarui lewat internet.
+6. **Seluruh diff dibaca sebelum commit.** Diff adalah daftar semua baris yang diubah.
 7. **Riwayat yang sudah dibagikan tidak ditulis ulang.** Tidak ada _force push_.
 
 ## Menyiapkan repositori
 
-```powershell
-git clone https://github.com/Zendin110206/solar-tank-monitoring-system.git
+```sh
+git clone --branch dev https://github.com/Zendin110206/solar-tank-monitoring-system.git
 cd solar-tank-monitoring-system
 corepack enable
 pnpm install --frozen-lockfile
 pnpm check
 ```
 
-Di Windows, `corepack enable` butuh terminal Administrator. Tanpa hak itu, pasang pnpm dengan
-`npm install -g pnpm@9.15.3` dan lewati `corepack enable`.
+Di Windows, `corepack enable` butuh terminal yang dibuka sebagai Administrator. Tanpa hak itu,
+lewati perintah itu dan pasang pnpm dengan `npm install -g pnpm@9.15.3`.
 
 Untuk menjalankan aplikasi dengan database lokal, ikuti bagian
-[Menjalankan secara lokal](README.id.md#menjalankan-secara-lokal) di README. Laptop
+[Menjalankan secara lokal](../../README.id.md#menjalankan-secara-lokal) di README. Komputer
 pengembang **tidak pernah** diarahkan ke database atau alamat produksi.
 
 ## Alur kerja harian
@@ -43,22 +48,22 @@ pengembang **tidak pernah** diarahkan ke database atau alamat produksi.
 1. Ambil pembaruan terbaru: `git fetch origin`.
 2. Buat branch dari `dev` terbaru:
 
-   ```powershell
-   git switch -c docs/contoh-perubahan origin/dev
+   ```sh
+   git switch -c docs/example-change origin/dev
    ```
 
-   Bila beberapa orang atau alat bekerja bersamaan di satu laptop, pakai
+   Bila beberapa orang atau alat bekerja bersamaan di satu komputer, pakai
    `git worktree` (folder kerja terpisah untuk setiap branch) supaya perubahan
    tidak saling menimpa:
 
-   ```powershell
-   git worktree add ..\ftm-contoh -b docs/contoh-perubahan origin/dev
+   ```sh
+   git worktree add ../ftm-example -b docs/example-change origin/dev
    ```
 
 3. Kerjakan perubahan dalam commit kecil yang jelas.
 4. Sebelum push, ambil `dev` terbaru dan susun ulang branch di atasnya:
 
-   ```powershell
+   ```sh
    git fetch origin
    git rebase origin/dev
    ```
@@ -69,9 +74,11 @@ pengembang **tidak pernah** diarahkan ke database atau alamat produksi.
    digabung dengan **squash merge** (semua commit digabung menjadi satu, memakai
    judul pull request), lalu branch dihapus.
 
+**Tidak punya izin menulis ke repositori ini?** Buat [fork](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/fork-a-repo) (salinan sendiri di GitHub), push branch ke sana, lalu buka pull request dari fork itu ke `dev`. Pada pull request pertama, pemelihara harus menjalankan pemeriksaan otomatisnya lebih dulu.
+
 ## Nama branch
 
-Huruf kecil dan tanda hubung, diawali jenis perubahan:
+Huruf kecil dan tanda hubung. Namanya diawali jenis perubahan:
 
 ```text
 feat/pengajuan-perangkat
@@ -83,7 +90,7 @@ chore/stack-lokal
 ci/audit-dependensi
 ```
 
-## Format commit
+## Pesan commit
 
 ```text
 type(scope): description
@@ -98,11 +105,10 @@ pembaca Inggris maupun Indonesia. Commit lama tidak ditulis ulang.
   akhir, dan tanpa singkatan yang sulit ditebak orang baru.
 - **Badan** menjelaskan apa yang berubah dan **mengapa**: satu sampai tiga kalimat Inggris
   yang mudah, satu baris kosong, lalu isi yang sama dalam bahasa Indonesia.
-- Baris judul paling panjang 100 karakter; baris badan juga paling panjang
-  100 karakter.
-- Jangan mengawali baris badan dengan pola `Kata:`, karena commitlint membacanya sebagai
-  catatan kaki (_footer_).
-- Aturan formatnya diperiksa otomatis oleh commitlint (`.commitlintrc.json`).
+- Baris judul paling panjang 100 karakter. Begitu juga setiap baris badan.
+- Jangan mengawali baris badan dengan pola seperti `Word:`, karena commitlint membacanya
+  sebagai catatan kaki (_footer_).
+- Formatnya diperiksa otomatis oleh commitlint (`.commitlintrc.json`).
 
 | Type       | Dipakai untuk                         |
 | ---------- | ------------------------------------- |
@@ -113,8 +119,8 @@ pembaca Inggris maupun Indonesia. Commit lama tidak ditulis ulang.
 | `test`     | Tes                                   |
 | `docs`     | Dokumentasi                           |
 | `style`    | Format kode tanpa perubahan arti      |
-| `build`    | Proses build dan dependensi           |
-| `ci`       | Pemeriksaan otomatis GitHub           |
+| `build`    | Proses build dan pustaka              |
+| `ci`       | Pemeriksaan otomatis di GitHub        |
 | `chore`    | Pemeliharaan lain (konfigurasi, alat) |
 | `revert`   | Membatalkan commit sebelumnya         |
 
@@ -141,38 +147,50 @@ Pembaca baru tidak bisa menyalakan FTM tanpa bantuan. Langkahnya sekarang berhas
 sampai akhir.
 ```
 
-Hindari pesan seperti `update`, `revisi`, `coba`, atau `fix lagi`.
+Hindari judul seperti `update`, `revision`, `try again`, atau `fix again`.
 
 ## Pemeriksaan sebelum push
 
-```powershell
-pnpm format         # rapikan format dengan Prettier
-pnpm check          # format, tipe TypeScript, lint, tes, build
-pnpm audit --prod   # kerentanan dependensi
-git diff --check    # spasi berlebih dan konflik yang tertinggal
+```sh
+pnpm format         # rapikan format semua berkas dengan Prettier
+pnpm check          # format, tipe TypeScript, aturan kode, tes, dan kedua build
+pnpm audit --prod   # celah yang sudah diketahui di pustaka yang dipakai aplikasi
+git diff --check    # spasi berlebih dan sisa konflik penggabungan
 git status
 ```
 
-`pnpm check` juga dijalankan GitHub Actions untuk setiap pull request ke `dev`
-dan `main`, dan wajib lulus sebelum digabung. GitHub Actions juga memeriksa
-format judul pull request dan menjalankan `pnpm audit --prod`; kerentanan tingkat
-tinggi atau kritis pada dependensi produksi membuat pull request gagal.
+GitHub Actions (pemeriksaan otomatis di GitHub) menjalankan lagi `pnpm check` untuk setiap pull
+request ke `dev` dan `main`. GitHub Actions juga menjalankan tes integrasi, memeriksa format judul,
+dan menjalankan `pnpm audit --prod`: celah tingkat tinggi atau kritis pada pustaka produksi membuat
+pemeriksaan itu gagal. Keempatnya wajib lulus sebelum pull request bisa digabung. Tes firmware v2
+juga dijalankan.
 
 ### Tes
 
-- `pnpm test`: tes unit dan tes karakterisasi (tes yang mengunci perilaku sekarang,
-  termasuk perilaku yang tercatat perlu diperbaiki; namanya menyebut nomor temuannya).
+- `pnpm test`: tes unit dan tes karakterisasi. Tes karakterisasi mengunci perilaku seperti
+  sekarang, termasuk perilaku yang sudah diketahui perlu diperbaiki. Namanya lalu menyebut
+  `mempertahankan perilaku saat ini` dan nomor temuannya bila ada, misalnya `FTM-010`.
 - `pnpm test:integration`: tes dengan MySQL sungguhan. Setiap berkas tes membuat
-  database sementara, menerapkan migrasi 001–011, lalu menghapusnya. Tes ini hanya
-  mau berjalan ke MySQL di `localhost`/`127.0.0.1`:
+  database sementara, menerapkan migrasi 001–011, lalu menghapus database itu di akhir. Tes ini
+  hanya menerima server MySQL di komputer sendiri (`localhost` atau `127.0.0.1`).
+
+  Di PowerShell:
 
   ```powershell
-  docker compose -f deploy/local/compose.yaml up -d
+  docker compose -f deploy/local/compose.yaml up -d --wait
   $env:FTM_TEST_MYSQL_URL="mysql://root:ftm-local-root@127.0.0.1:3307"
   pnpm test:integration
   ```
 
-  CI menjalankannya otomatis di job `Integration tests (MySQL)`.
+  Di terminal macOS atau Linux:
+
+  ```sh
+  docker compose -f deploy/local/compose.yaml up -d --wait
+  export FTM_TEST_MYSQL_URL="mysql://root:ftm-local-root@127.0.0.1:3307"
+  pnpm test:integration
+  ```
+
+  Di GitHub, job `Integration tests (MySQL)` menjalankannya otomatis.
 
 - Tes tidak boleh dihapus, dilewati, atau dilemahkan agar lulus. Bila perilaku
   memang sengaja diubah, ubah tes karakterisasinya di pull request yang sama dan
@@ -180,24 +198,25 @@ tinggi atau kritis pada dependensi produksi membuat pull request gagal.
 
 ### Hook git otomatis
 
-`pnpm install` memasang hook git lewat lefthook (alat yang menjalankan
-pemeriksaan otomatis saat commit dan push):
+`pnpm install` juga memasang hook git lewat lefthook (alat yang menjalankan
+pemeriksaan dengan sendirinya saat commit dan push):
 
-- sebelum commit: format Prettier dan ESLint untuk berkas yang di-_stage_;
-- saat menulis pesan commit: commitlint memeriksa format `type(scope): deskripsi`;
+- sebelum commit: Prettier memeriksa format dan ESLint memeriksa aturan kode pada berkas yang
+  sudah ditandai dengan `git add`;
+- saat menulis pesan commit: commitlint memeriksa format `type(scope): description`;
 - sebelum push: `pnpm typecheck` dan `pnpm test`.
 
-Pada klon kedua di laptop yang sama, pnpm memakai hasil pemasangan yang tersimpan sehingga hook
-tidak terpasang otomatis. Bila hook belum terpasang (tidak ada `pre-commit` di `.git/hooks`),
+Pada klon kedua di komputer yang sama, pnpm memakai hasil pemasangan yang pertama, sehingga hook
+tidak terpasang dengan sendirinya. Bila hook belum ada (tidak ada `pre-commit` di `.git/hooks`),
 jalankan `pnpm exec lefthook install`. Jangan melewati hook dengan `--no-verify`; perbaiki
 penyebab kegagalannya.
 
-Pastikan tidak ada yang ikut ter-commit:
+Pastikan tidak ada yang ikut ter-commit dari daftar ini:
 
-- file `.env` asli, kata sandi, token, kunci perangkat, atau sertifikat;
+- berkas `.env` asli, kata sandi, token, kunci perangkat, atau sertifikat;
 - data produksi, hasil backup, atau ekspor CSV;
 - data pribadi, kode lokasi nyata, atau koordinat;
-- catatan kerja lokal, path laptop, atau tangkapan layar berisi data internal.
+- catatan kerja lokal, path di komputer sendiri, atau tangkapan layar berisi data internal.
 
 ## Pull request
 
@@ -205,17 +224,17 @@ Judul pull request memakai format dan bahasa yang sama dengan judul commit (baha
 Inggris). Isinya ditulis lengkap dua kali: bagian `## English`, lalu bagian
 `## Bahasa Indonesia` dengan isi dan rincian yang sama. Pakai kata yang sangat mudah, yang
 bisa dipahami orang non-programmer. Komentar di pull request juga ditulis dalam bahasa
-Inggris, lalu bahasa Indonesia.
+Inggris, lalu bahasa Indonesia. Bagi yang bukan anggota tim, satu dari kedua bahasa itu sudah cukup.
 
-Pakai susunan [template pull request](.github/pull_request_template.md) untuk kedua bagian.
+Pakai susunan [template pull request](../../.github/pull_request_template.md) untuk kedua bagian.
 Yang perlu dijelaskan:
 
 - apa yang berubah dan mengapa;
 - yang sengaja tidak diubah;
-- **bukti paritas perilaku** untuk perapian kode dan pembaruan dependensi, yaitu
-  tes, perbandingan respons API, dan screenshot halaman yang tersentuh pada lebar
+- **bukti perilakunya tetap sama** untuk perapian kode atau pembaruan versi pustaka: tes,
+  perbandingan respons API, dan screenshot halaman yang tersentuh pada lebar
   1440, 820, dan 390 px;
-- cara verifikasi beserta hasilnya;
+- cara memeriksa perubahannya beserta hasilnya;
 - dampak terhadap kontrak perangkat, database, keamanan, dan produksi.
 
 Jelaskan istilah teknis singkat di tempat istilah itu muncul.
@@ -226,44 +245,51 @@ Jelaskan istilah teknis singkat di tempat istilah itu muncul.
 `Release source branch` menggagalkan pull request ke `main` yang berasal dari branch
 lain atau dari fork.
 
-Dependabot membuka pembaruan **keamanan** ke branch bawaan repositori (`main`), bukan ke
-`dev`; pengaturan `target-branch: dev` di `.github/dependabot.yml` hanya berlaku untuk
-pembaruan versi biasa. Pull request keamanan seperti itu jangan digabung. Buat ulang
-perubahannya di branch baru dari `dev` (naikkan versi paket yang sama, perbarui
-`pnpm-lock.yaml`, jalankan pemeriksaan), buka pull request ke `dev`, lalu tutup pull
-request Dependabot tadi dengan tautan ke pull request pengganti.
+Dependabot (alat GitHub yang mengusulkan versi pustaka yang lebih baru) membuka pembaruan
+**keamanan** ke branch bawaan repositori (`main`), bukan ke `dev`. Pengaturan
+`target-branch: dev` di `.github/dependabot.yml` hanya berlaku untuk pembaruan versi biasa.
+Pull request keamanan seperti itu jangan digabung. Buat ulang perubahannya di branch baru dari
+`dev` (naikkan versi paket yang sama, perbarui `pnpm-lock.yaml`, jalankan pemeriksaan), buka
+pull request ke `dev`, lalu tutup pull request Dependabot tadi dengan tautan ke pull request
+penggantinya.
 
-## Dependensi baru
+## Pustaka baru
 
 Sebelum menambah paket:
 
-1. pastikan kebutuhannya belum bisa dipenuhi Next.js, React, atau paket yang ada;
+1. pastikan kebutuhannya belum bisa dipenuhi Next.js, React, atau paket yang sudah ada;
 2. periksa pemeliharaan, lisensi, dan riwayat keamanannya;
 3. pastikan cocok dengan Node.js 24 (versi di `.nvmrc`);
 4. pakai pnpm dan perbarui `pnpm-lock.yaml`;
 5. tulis alasannya di pull request.
 
-Pembaruan dependensi dikerjakan per kelompok, satu pull request per kelompok,
-dan setiap pembaruan versi besar membaca catatan perubahan paketnya terlebih dulu.
+Pembaruan pustaka dikerjakan per kelompok, satu pull request per kelompok. Sebelum pindah ke
+versi besar yang baru, baca dulu catatan perubahan paketnya.
 
-Dependabot membuka pembaruan minor dan patch dalam dua kelompok: dependensi pengembangan
-(`dev-minor-and-patch`) dan dependensi produksi (`prod-minor-and-patch`). Kelompok produksi mengubah
-aplikasi yang berjalan di pilot, jadi baru digabung setelah perilakunya dibuktikan sama. Dependabot
+Dependabot membuka pembaruan minor dan patch dalam dua kelompok: pustaka pengembangan
+(`dev-minor-and-patch`) dan pustaka produksi (`prod-minor-and-patch`). Kelompok produksi mengubah
+aplikasi yang dipakai pilot, jadi baru digabung setelah perilakunya dibuktikan sama. Dependabot
 membaca pengaturan ini dari branch `main`, jadi perubahannya berlaku setelah dirilis.
 
 `pnpm.overrides` di `package.json` memaksa versi aman paket turunan (paket yang ditarik paket lain):
 
-- Paket turunan Next.js: `browserslist`, `baseline-browser-mapping`, `source-map-js`. Per 31 Oktober
+- Paket turunan Next.js: `browserslist`, `baseline-browser-mapping`, dan `source-map-js`. Per 31 Oktober
   2026 rentang versi dari Next.js sudah memilih versi aman tanpa paksaan, jadi paksaan ini bisa dilepas
-  saat Next.js diperbarui lagi, setelah `pnpm audit --prod` dicek.
+  saat Next.js diperbarui lagi, setelah dicek dengan `pnpm audit --prod`.
 - Paket turunan alat pengembangan (8 November 2026): `postcss` (dipakai Tailwind saat build), `js-yaml`,
-  `brace-expansion`, `minimatch`, dan `zod`. Setiap kunci hanya mengganti versi yang masih rentan dengan
-  versi pertama yang sudah ditambal, jadi versi yang lebih baru tidak terhalang. `minimatch` 10 dipaksa
-  ke 11 karena tambalannya hanya ada di 11; lint lulus dengan versi itu. Lepaskan paksaan setelah
-  `pnpm audit` tetap bersih tanpa paksaan tersebut.
+  `brace-expansion`, `minimatch`, dan `zod`. Setiap baris hanya mengganti versi yang masih punya celah
+  dengan versi pertama yang sudah ditambal, jadi versi yang lebih baru tidak terhalang. `minimatch` 10
+  dipaksa ke 11 karena tambalannya hanya ada di 11; aturan kode tetap lulus dengan versi itu.
+- Paket turunan dari keduanya (20 Desember 2026): `cross-spawn`, yang ditarik argon2 dan ESLint, serta
+  `semver`, yang ditarik Next.js dan alat pengembangan. `cross-spawn` dinaikkan ke 7.1.2, bukan 7.1.1,
+  karena 7.1.1 merusak pemasangan baru di Windows.
+
+Lepaskan satu baris bila `pnpm audit` tetap bersih tanpa baris itu.
 
 `vite` dicantumkan langsung di `devDependencies` karena vitest memakainya sebagai _peer dependency_
-(paket yang harus disediakan proyek). Dengan begitu versinya bisa dijaga di versi yang aman.
+(paket yang harus disediakan proyek sendiri). Dengan begitu versinya bisa dijaga di versi yang aman.
+
+`mysql2` sengaja dibatasi ke 3.25.x (22 Desember 2026). Mulai 3.26.0 pustaka itu menolak masuk dengan kata sandi tanpa TLS (sambungan terenkripsi) saat cache kata sandi server MySQL kosong, misalnya sesudah server dinyalakan ulang. Tes otomatis tidak menangkapnya, jadi hasil hijau tidak membuktikan versi yang lebih baru aman dipakai.
 
 ## Menjaga riwayat
 
@@ -276,12 +302,16 @@ membaca pengaturan ini dari branch `main`, jadi perubahannya berlaku setelah dir
 
 ## Arsitektur dan lapisan
 
-FTM adalah satu aplikasi Next.js yang dibagi per modul di `src/features/`
-(lihat [arsitektur](docs/architecture.md) dan
-[ADR 0002](docs/decisions/0002-satu-repositori-modular-monolith.md)).
+FTM punya satu basis kode yang dibagi per modul di `src/features/`. Basis kode itu berjalan sebagai
+dua program Next.js: backend API di folder utama, dan aplikasi web di `apps/web`. Alasannya ada di
+[arsitektur](../architecture.md) dan [ADR 0002](../decisions/0002-satu-repositori-modular-monolith.md).
 
-- Halaman, route handler, dan server action di `src/app` dibuat tipis dan
-  memanggil layanan modul. ESLint menolak impor repositori, koneksi database, atau
+- Halaman ada di `apps/web/src/app`. Halaman membaca dan mengubah data lewat adaptor di
+  `apps/web/src/backend`, yang memanggil backend lewat HTTP. ESLint menolak impor kode backend di
+  sana; hanya tipenya yang boleh diimpor. `pnpm build:web` juga gagal bila `mysql2`, `argon2`, atau
+  `nodemailer` masuk ke aplikasi web.
+- Route handler di `src/app`, serta kueri dan aksi untuk aplikasi web di `src/backend`, dibuat tipis
+  dan memanggil layanan modul. ESLint menolak impor repositori, koneksi database, atau
   `mysql2` dari `src/app` (ADR 0011).
 - Kueri SQL hanya ada di repositori modul. Layanan hanya memakai repositori modulnya
   sendiri; ESLint menolak repositori atau koneksi database modul lain.
@@ -292,17 +322,19 @@ FTM adalah satu aplikasi Next.js yang dibagi per modul di `src/features/`
   (cookie/header) diawali `import "server-only";`. Build gagal bila modul seperti ini
   terimpor ke komponen browser.
 - Pengaturan (variabel lingkungan) dibaca lewat `serverEnv` atau `publicEnv` di
-  `src/lib/config/`, bukan `process.env` langsung. Variabel baru didaftarkan di sana
-  beserta penjelasan singkat dan contoh nilainya di `.env.example`.
-- Keputusan struktur yang penting dicatat sebagai ADR di `docs/decisions/`.
+  `src/lib/config/`, bukan `process.env` langsung. Daftarkan variabel baru di sana beserta
+  penjelasan singkat, dan tulis contoh nilainya di `.env.example`. Bila aplikasi web juga
+  membutuhkannya, tambahkan pula ke `apps/web/.env.example`.
+- Keputusan struktur yang penting dicatat sebagai ADR (catatan keputusan singkat) di `docs/decisions/`.
 
 ## Database
 
-- Migrasi yang sudah dipakai produksi (001–009) tidak boleh diubah. Perubahan
-  skema dibuat sebagai migrasi bernomor baru yang bersifat menambah lebih dulu.
-- Seed dan data contoh hanya berisi data fiktif.
+- Migrasi yang sudah ada (001–011) tidak diubah. Produksi memakai 001–009; 010 dan 011 sudah ada di
+  `dev` dan ikut rilis berikutnya. Perubahan struktur dibuat sebagai migrasi baru dengan nomor
+  berikutnya, dan sifatnya menambah lebih dulu.
+- Seed dan data contoh hanya berisi data karangan.
 - Skrip yang menulis ke database (`db:*`, `auth:create-admin`, `pilot:*`) hanya
-  dijalankan setelah memastikan targetnya database lokal, kecuali oleh pemelihara
+  dijalankan setelah memastikan targetnya database lokal. Satu-satunya pengecualian adalah pemelihara
   yang berwenang dalam prosedur operasional.
 
 ## Dokumentasi
@@ -325,9 +357,9 @@ FTM adalah satu aplikasi Next.js yang dibagi per modul di `src/features/`
 - Perbarui `CHANGELOG.md` di setiap pull request yang mengubah sesuatu bagi
   pengguna, pengembang, atau operasi. Untuk sementara isinya berbahasa Indonesia. Setelah
   CHANGELOG diterjemahkan, setiap catatan baru ditulis dalam kedua bahasa.
-- Daftar dokumen ada di [docs/README.md](docs/README.md).
+- Daftar dokumen ada di [docs/README.md](../README.md).
 
 ## Keamanan
 
-Dugaan kerentanan dilaporkan secara privat sesuai [SECURITY.md](SECURITY.md),
+Dugaan celah keamanan dilaporkan secara privat sesuai [SECURITY.md](SECURITY.md),
 bukan lewat issue biasa.

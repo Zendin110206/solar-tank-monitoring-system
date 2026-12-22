@@ -66,7 +66,7 @@ ditulis di HTML lalu PDF-nya dicetak ulang. Panduan belum memuat tangkapan layar
 
 - Bahasa Inggris adalah versi utama. Setiap dokumen juga punya versi Indonesia yang sama lengkapnya, dan
   keduanya diubah di pull request yang sama. Aturan lengkapnya ada di
-  [CONTRIBUTING](../CONTRIBUTING.md#dokumentasi).
+  [CONTRIBUTING](id/CONTRIBUTING.md#dokumentasi).
 - Kalimatnya pendek dan wajar; istilah teknis dijelaskan singkat di tempat munculnya.
 - Setiap pernyataan tentang pilot menyebut tanggal ("per Oktober 2026").
 - Rencana tidak ditulis seolah sudah tercapai.

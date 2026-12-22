@@ -316,7 +316,13 @@ The tests check the logic. They do not check the calibration of a sensor or the 
 
 ## Documentation
 
-The documentation is moving to English, with a complete Indonesian version of every document. On 22 December 2026 three pages are done: this one, [connect a device](docs/connect-a-device.md), and [commands and folders](docs/commands.md). The documents below are still only in Indonesian:
+The documentation is moving to English, with a complete Indonesian version of every document. On 22 December 2026 these pages are finished:
+
+- [Connect a device](docs/connect-a-device.md), step by step
+- [Commands and folders](docs/commands.md)
+- For contributors: [CONTRIBUTING](CONTRIBUTING.md), [SUPPORT](SUPPORT.md), [SECURITY](SECURITY.md), the [code of conduct](CODE_OF_CONDUCT.md), and the technical rules in short ([AGENTS.md](AGENTS.md))
+
+These documents are still only in Indonesian:
 
 - [Index of all documents](docs/README.md), with the date of the last check
 - [How FTM works](docs/cara-kerja-ftm.md), without programming terms
@@ -330,11 +336,11 @@ The documentation is moving to English, with a complete Indonesian version of ev
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) (in Indonesian). In short: start a branch from `dev`, write commit messages as `type(scope): description`, open a pull request into `dev`, and make sure that the checks pass. The branch `main` only receives approved releases. Everyone who contributed is listed in the Git history and on the _Contributors_ page of GitHub.
+Read [CONTRIBUTING.md](CONTRIBUTING.md). In short: start a branch from `dev`, write commit messages as `type(scope): description`, open a pull request into `dev`, and make sure that the checks pass. The branch `main` only receives approved releases. Everyone who contributed is listed in the Git history and on the _Contributors_ page of GitHub.
 
 ## Security
 
-Did you find a possible security hole? Please report it privately with [Report a vulnerability](https://github.com/Zendin110206/solar-tank-monitoring-system/security/advisories/new) on GitHub, not in a public issue. [SECURITY.md](SECURITY.md) (in Indonesian) explains what to send.
+Did you find a possible security hole? Please report it privately with [Report a vulnerability](https://github.com/Zendin110206/solar-tank-monitoring-system/security/advisories/new) on GitHub, not in a public issue. [SECURITY.md](SECURITY.md) explains what to send. For everything else, [SUPPORT.md](SUPPORT.md) shows which form to use.
 
 ## License
 

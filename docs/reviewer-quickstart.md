@@ -23,7 +23,7 @@ Di Windows, `corepack enable` butuh terminal Administrator. Tanpa hak itu, pasan
 
 `--frozen-lockfile` mempertahankan versi dependensi (pustaka pendukung) yang sudah
 dicatat. Untuk mengubah kode, buat branch kerja dari `origin/dev` sesuai
-[panduan kontribusi](../CONTRIBUTING.md#alur-kerja-harian).
+[panduan kontribusi](id/CONTRIBUTING.md#alur-kerja-harian).
 
 Gunakan folder baru yang tidak memuat konfigurasi produksi. Jangan menyalin
 konfigurasi dari aplikasi pilot atau folder kerja orang lain. Alamat aplikasi,
@@ -145,7 +145,7 @@ Audit dependensi diperiksa terpisah; CI (pemeriksaan otomatis GitHub) menolak
 kerentanan tingkat tinggi atau kritis pada dependensi produksi.
 
 Tes integrasi MySQL dijalankan terpisah dari `pnpm check`. Ikuti
-[bagian Tes](../CONTRIBUTING.md#tes) untuk mengisi `FTM_TEST_MYSQL_URL` dengan
+[bagian Tes](id/CONTRIBUTING.md#tes) untuk mengisi `FTM_TEST_MYSQL_URL` dengan
 alamat MySQL lokal, lalu jalankan:
 
 ```powershell

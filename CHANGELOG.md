@@ -69,6 +69,12 @@ dirilis ke `main`.
 
 ### Diubah
 
+- Dokumen untuk kontributor kini tersedia lengkap dalam bahasa Inggris dan Indonesia: panduan kontribusi, kebijakan
+  keamanan, dukungan, kode etik, dan aturan kerja (`AGENTS.md`). Versi Indonesianya ada di `docs/id/`, dan template pull
+  request memuat kedua bahasa. Orang di luar tim boleh menulis issue dan pull request dalam satu bahasa saja. Isinya
+  dicocokkan ulang dengan kode: dua program (backend API dan aplikasi web) beserta cara menyalakannya, migrasi 001–011,
+  dan keadaan keamanan per 22 Desember 2026.
+
 - Status firmware v2 di README dan dokumen perangkat diperbarui. Pada 22 Desember 2026 ESP8266 sungguhan pertama
   dengan firmware v2 tersambung ke server uji, dan bacaannya diterima. Yang belum terbukti di alat sungguhan: setelan
   jarak jauh, pembaruan jarak jauh, pemakaian memori, dan kestabilan jangka panjang. Kalimat "belum diuji di alat fisik"
