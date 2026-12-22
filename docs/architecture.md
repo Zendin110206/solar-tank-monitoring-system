@@ -460,7 +460,7 @@ API penerimaan data. Login dan dashboard membutuhkan MySQL.
 Skrip di `scripts/` (registry pilot, smoke test, backup, pembuat admin) dijalankan
 dari terminal dan menulis ke database atau alamat yang sedang diatur. Cara
 pakainya ada di [kesiapan pilot](pilot-readiness.md) dan
-[pencadangan database](database-backup.md). Versi dokumen arsitektur sebelum
+[pencadangan database](id/database-backup.md). Versi dokumen arsitektur sebelum
 25 Oktober 2026 tetap tersedia di riwayat Git.
 
 ## Prinsip desain

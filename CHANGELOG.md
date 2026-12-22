@@ -69,6 +69,12 @@ dirilis ke `main`.
 
 ### Diubah
 
+- Panduan bagi yang mengoperasikan FTM kini tersedia lengkap dalam bahasa Inggris dan Indonesia: memasang FTM di server,
+  aplikasi web di Vercel dengan backend di PC sendiri, dan backup database. Isinya dicocokkan ulang dengan kode: migrasi
+  001–011 satu per satu tanpa data contoh, pengaturan untuk kedua program, dan alamat pemeliharaan perangkat. Backup dan
+  pemulihannya dicoba dengan data contoh; perintah pemulihan yang lama tidak bisa dijalankan di PowerShell dan sudah
+  diganti.
+
 - Panduan untuk memahami dan memeriksa FTM kini tersedia lengkap dalam bahasa Inggris dan Indonesia: indeks dokumen dengan
   arti kata Indonesia yang sering ditemui, cara kerja FTM (`docs/how-ftm-works.md`), pemeriksaan di komputer sendiri,
   batasan dan keselamatan, dan data contoh. Isinya dicocokkan ulang dengan kode. Dua hal sekarang ditulis apa adanya:

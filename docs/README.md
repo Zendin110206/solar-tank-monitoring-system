@@ -59,11 +59,11 @@ Technical words such as API, branch, and firmware are explained in [how FTM work
 
 ## For the people who run FTM
 
-| Document                                                   | About                                                 | Status                                                                                | Checked     |
-| ---------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------- | ----------- |
-| [deployment.md](deployment.md) (in Indonesian)             | Settings, migrations, readiness                       | Needs an update: the split into web application and backend API is missing (Dec 2026) | 31 Oct 2026 |
-| [deploy-pc-vercel.md](deploy-pc-vercel.md) (in Indonesian) | Web application on Vercel, backend API on your own PC | Needs an update: the addresses for device maintenance are missing (Dec 2026)          | 20 Dec 2026 |
-| [database-backup.md](database-backup.md) (in Indonesian)   | The backup script and the limits of a restore         | Current                                                                               | 31 Oct 2026 |
+| Document                                   | About                                                             | Status  | Checked     |
+| ------------------------------------------ | ----------------------------------------------------------------- | ------- | ----------- |
+| [deployment.md](deployment.md)             | What FTM needs on a server: database, settings, checks, checklist | Current | 22 Dec 2026 |
+| [deploy-pc-vercel.md](deploy-pc-vercel.md) | Web application on Vercel, backend on your own PC                 | Current | 22 Dec 2026 |
+| [database-backup.md](database-backup.md)   | Making a backup, a schedule, and practicing a restore             | Current | 22 Dec 2026 |
 
 ## For contributors
 

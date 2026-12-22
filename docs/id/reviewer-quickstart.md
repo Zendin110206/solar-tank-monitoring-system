@@ -100,7 +100,7 @@ Di Windows PowerShell yang lama, tulis `curl.exe`, bukan `curl`.
 
 Jangan mengisi token layanan sungguhan hanya untuk melihat status `ready`, dan jangan menyimpulkan darinya
 bahwa backup sudah teruji. Keterbatasan backup dijelaskan di
-[database-backup.md](../database-backup.md).
+[database-backup.md](database-backup.md).
 
 ## 5. Kirim satu pembacaan lokal dan periksa hasilnya
 

@@ -28,7 +28,7 @@ This repository has no wiring diagram yet.
 
 ## Give your backend an address that the device can reach
 
-A backend that you started with `pnpm dev:backend` listens only to your own computer, so no device can reach it. The guide [web application on Vercel, backend on a PC](deploy-pc-vercel.md) (in Indonesian) shows one way to get an address that starts with `https://`.
+A backend that you started with `pnpm dev:backend` listens only to your own computer, so no device can reach it. The guide [web application on Vercel, backend on your own PC](deploy-pc-vercel.md) shows one way to get an address that starts with `https://`.
 
 Put that address in the backend setting `DEVICE_INGEST_BASE_URL`, for example `https://api.example.test`, **before** you create a package. FTM writes it into the program of the device. Without this setting, the program gets the address of the website (`APP_BASE_URL`), and the website does not accept readings.
 
