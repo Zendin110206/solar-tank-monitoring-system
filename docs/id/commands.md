@@ -17,18 +17,19 @@ Halaman ini memuat semua perintah FTM dan menjelaskan isi setiap folder. Isinya 
 
 ## Memeriksa pekerjaan
 
-| Perintah                | Fungsi                                                                                                                                               |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm check`            | Menjalankan pemeriksaan lengkap: format, tipe, aturan kode, tes, dan build kedua program.                                                            |
-| `pnpm format`           | Merapikan semua berkas ke format yang disepakati dengan Prettier.                                                                                    |
-| `pnpm format:check`     | Hanya melaporkan berkas yang formatnya salah.                                                                                                        |
-| `pnpm typecheck`        | Memeriksa tipe TypeScript kedua program.                                                                                                             |
-| `pnpm lint`             | Memeriksa aturan kode dengan ESLint.                                                                                                                 |
-| `pnpm test`             | Menjalankan tes otomatis dengan Vitest.                                                                                                              |
-| `pnpm test:watch`       | Menjalankan tes lagi setiap kali sebuah berkas berubah.                                                                                              |
-| `pnpm test:integration` | Menjalankan tes yang membutuhkan server MySQL lokal sungguhan. Butuh `FTM_TEST_MYSQL_URL`; caranya ada di [CONTRIBUTING](CONTRIBUTING.md#tes).       |
-| `pnpm firmware:test`    | Menguji firmware v2 di komputer: aturannya, simulasi 24 jam, pemeriksaan sertifikat server, dan pemeriksaan tanda tangan. Butuh `g++` dan `openssl`. |
-| `pnpm firmware:compile` | Mengompilasi firmware v2 untuk NodeMCU dengan pengaturan contoh. Butuh `arduino-cli` dan paket ESP8266. Tidak ada yang diunggah ke alat.             |
+| Perintah                | Fungsi                                                                                                                                                     |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm check`            | Menjalankan pemeriksaan lengkap: format, dokumen, tipe, aturan kode, tes, dan build kedua program.                                                         |
+| `pnpm format`           | Merapikan semua berkas ke format yang disepakati dengan Prettier.                                                                                          |
+| `pnpm format:check`     | Hanya melaporkan berkas yang formatnya salah.                                                                                                              |
+| `pnpm docs:check`       | Memeriksa bahwa setiap tautan di dokumen ada tujuannya, dan bahwa halaman Inggris dan Indonesia punya judul, tabel, daftar, perintah, dan angka yang sama. |
+| `pnpm typecheck`        | Memeriksa tipe TypeScript kedua program.                                                                                                                   |
+| `pnpm lint`             | Memeriksa aturan kode dengan ESLint.                                                                                                                       |
+| `pnpm test`             | Menjalankan tes otomatis dengan Vitest.                                                                                                                    |
+| `pnpm test:watch`       | Menjalankan tes lagi setiap kali sebuah berkas berubah.                                                                                                    |
+| `pnpm test:integration` | Menjalankan tes yang membutuhkan server MySQL lokal sungguhan. Butuh `FTM_TEST_MYSQL_URL`; caranya ada di [CONTRIBUTING](CONTRIBUTING.md#tes).             |
+| `pnpm firmware:test`    | Menguji firmware v2 di komputer: aturannya, simulasi 24 jam, pemeriksaan sertifikat server, dan pemeriksaan tanda tangan. Butuh `g++` dan `openssl`.       |
+| `pnpm firmware:compile` | Mengompilasi firmware v2 untuk NodeMCU dengan pengaturan contoh. Butuh `arduino-cli` dan paket ESP8266. Tidak ada yang diunggah ke alat.                   |
 
 Jalankan ketiga perintah ini sebelum push:
 

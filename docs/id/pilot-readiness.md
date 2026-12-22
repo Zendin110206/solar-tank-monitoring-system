@@ -488,7 +488,7 @@ Header:
 ```http
 Content-Type: application/json
 X-Device-Id: pilot-contoh-a-01
-X-Device-Key: key-asli-device
+X-Device-Key: <kunci asli perangkat>
 ```
 
 Payload minimal yang disarankan:

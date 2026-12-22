@@ -303,12 +303,12 @@ Cerita yang sama tanpa istilah pemrograman ada di [cara kerja FTM](docs/id/cara-
 
 ## Perintah yang sering dipakai
 
-| Perintah                              | Fungsi                                                                         |
-| ------------------------------------- | ------------------------------------------------------------------------------ |
-| `pnpm dev:backend` dan `pnpm dev:web` | Menyalakan kedua program selama pengembangan                                   |
-| `pnpm simulate:device`                | Mengirim bacaan contoh                                                         |
-| `pnpm test`                           | Menjalankan tes otomatis                                                       |
-| `pnpm check`                          | Menjalankan semua pemeriksaan: format, tipe, aturan kode, tes, dan kedua build |
+| Perintah                              | Fungsi                                                                                  |
+| ------------------------------------- | --------------------------------------------------------------------------------------- |
+| `pnpm dev:backend` dan `pnpm dev:web` | Menyalakan kedua program selama pengembangan                                            |
+| `pnpm simulate:device`                | Mengirim bacaan contoh                                                                  |
+| `pnpm test`                           | Menjalankan tes otomatis                                                                |
+| `pnpm check`                          | Menjalankan semua pemeriksaan: format, dokumen, tipe, aturan kode, tes, dan kedua build |
 
 Tes memeriksa logika. Tes tidak memeriksa kalibrasi sensor atau keamanan pemasangan.
 

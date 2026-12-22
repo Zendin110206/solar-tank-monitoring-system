@@ -153,7 +153,7 @@ Hindari judul seperti `update`, `revision`, `try again`, atau `fix again`.
 
 ```sh
 pnpm format         # rapikan format semua berkas dengan Prettier
-pnpm check          # format, tipe TypeScript, aturan kode, tes, dan kedua build
+pnpm check          # format, dokumen, tipe TypeScript, aturan kode, tes, dan kedua build
 pnpm audit --prod   # celah yang sudah diketahui di pustaka yang dipakai aplikasi
 git diff --check    # spasi berlebih dan sisa konflik penggabungan
 git status
@@ -350,7 +350,9 @@ dua program Next.js: backend API di folder utama, dan aplikasi web di `apps/web`
   hanya ringkasan dari yang lain.
 - **Ubah kedua bahasa di pull request yang sama.** Bagian, tabel, langkah, perintah, contoh,
   dan peringatannya sama. Kalimatnya boleh berbeda, asal wajar menurut bahasanya
-  masing-masing.
+  masing-masing. `pnpm docs:check` membandingkan susunan, perintah, dan angkanya, serta menguji
+  setiap tautan; kalimatnya hanya bisa dibandingkan manusia. Halaman baru butuh pasangannya dan
+  baris berisi kedua bahasa di bawah judulnya.
 - Versi Inggris memakai nama berkas yang sudah ada, misalnya `docs/architecture.md`. Versi
   Indonesia ada di `docs/id/` dengan nama yang sama. Beberapa nama berbeda:
   versi Indonesia README adalah `README.id.md`, versi Indonesia `docs/how-ftm-works.md` adalah

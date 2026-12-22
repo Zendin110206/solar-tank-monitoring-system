@@ -13,6 +13,10 @@ dirilis ke `main`.
 
 ### Ditambahkan
 
+- `pnpm docs:check`, bagian dari `pnpm check` dan karenanya juga dari pemeriksaan di GitHub. Perintah ini gagal bila
+  sebuah tautan di dokumen tidak ada tujuannya, bila sebuah halaman tidak punya pasangan dalam bahasa lain, atau bila
+  judul, tabel, daftar, perintah, atau angka di halaman Inggris dan Indonesia berbeda.
+
 - Alamat yang tidak ada, atau tautan ke tangki maupun pengajuan perangkat yang sudah dihapus, kini membuka halaman
   berbahasa Indonesia dengan tombol kembali ke dashboard. Sebelumnya orang melihat tulisan Inggris "This page could not
   be found." tanpa jalan kembali.
@@ -610,7 +614,7 @@ atau perubahan kontrak perangkat.
 - Panduan pengguna (HTML dan PDF) menjadi versi 1.3: label `Unduh CSV`, `Kartu`, `Peta`,
   `Manajemen Tangki`, dan `Operator operasional` disamakan dengan tampilan, dan contoh lokasi
   diganti fiktif.
-- Perintah `pnpm <skrip> -- --opsi` di dokumen diganti `pnpm <skrip> --opsi` karena bentuk lama
+- Perintah `pnpm <skrip> -- --option` di dokumen diganti `pnpm <skrip> --option` karena bentuk lama
   ditolak skrip di pnpm 9. Contoh smoke test di `device-ingestion.md` dan panduan lapangan kini
   mengarah ke alamat lokal, bukan alamat pilot. Kode balasan saat penyimpanan gagal ditulis `500`,
   daftar perintah bot Telegram dilengkapi, jumlah rute di ADR 0001 dibetulkan, dan kontrol yang

@@ -303,12 +303,12 @@ The same story without programming terms is in [how FTM works](docs/how-ftm-work
 
 ## Useful commands
 
-| Command                               | What it does                                                       |
-| ------------------------------------- | ------------------------------------------------------------------ |
-| `pnpm dev:backend` and `pnpm dev:web` | Start the two programs while you work on them                      |
-| `pnpm simulate:device`                | Sends example readings                                             |
-| `pnpm test`                           | Runs the automatic tests                                           |
-| `pnpm check`                          | Runs all checks: format, types, code rules, tests, and both builds |
+| Command                               | What it does                                                                  |
+| ------------------------------------- | ----------------------------------------------------------------------------- |
+| `pnpm dev:backend` and `pnpm dev:web` | Start the two programs while you work on them                                 |
+| `pnpm simulate:device`                | Sends example readings                                                        |
+| `pnpm test`                           | Runs the automatic tests                                                      |
+| `pnpm check`                          | Runs all checks: format, documents, types, code rules, tests, and both builds |
 
 The tests check the logic. They do not check the calibration of a sensor or the safety of an installation.
 

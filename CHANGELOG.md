@@ -10,6 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `pnpm docs:check`, a part of `pnpm check` and therefore of the checks on GitHub. It fails when a link in a document leads nowhere, when a page has no counterpart in the other language, or when the English and the Indonesian page differ in their headings, tables, lists, commands, or numbers.
+
 - An address that does not exist, or a link to a tank or device request that was deleted, now opens a page in Indonesian with a button back to the dashboard. Before, people saw the English text "This page could not be found." and no way back.
 
 - `/api/ready` says when a migration was forgotten and names the command (check `mysql-migrations`). Without migration 010 or 011 the pages open and readings arrive, so the mistake could stay hidden until somebody approves a device.
