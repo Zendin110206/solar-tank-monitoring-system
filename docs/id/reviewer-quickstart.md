@@ -108,7 +108,7 @@ Setelah data contoh ada di MySQL dan kedua program berjalan, buka terminal lain 
 folder yang sama:
 
 ```sh
-pnpm simulate:device --base-url http://127.0.0.1:3001 --device demo-tph-01 --key demo-tph-key --start-percent 73 --once
+pnpm simulate:device --device demo-tph-01 --key demo-tph-key --start-percent 73 --once
 ```
 
 Nama dan kunci itu adalah contoh lokal dari data contoh. Simulator

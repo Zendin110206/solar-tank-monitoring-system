@@ -290,6 +290,12 @@ dirilis ke `main`.
 
 ### Diperbaiki
 
+- `pnpm simulate:device` dan `pnpm pilot:smoke` mengirim ke backend (`http://127.0.0.1:3001`) bila alamatnya tidak
+  disebut. Sejak aplikasi web dan backend menjadi dua program, alamat lamanya menuju aplikasi web, yang menolak bacaan
+  dengan HTTP 404. Teks bantuan `pnpm pilot:smoke` dan `pnpm pilot:registry` mencontohkan perintah yang berhasil, tanpa
+  tambahan `--`. Bila memori bebas tinggal sedikit, `pnpm test` menjalankan lebih sedikit berkas pada saat yang sama,
+  bukan gagal sebelum tes pertama.
+
 - Dashboard menemukan bacaan terbaru setiap tangki tanpa mengurutkan seluruh riwayatnya. Dengan 125.000 bacaan
   tersimpan, ini butuh 0,58 detik untuk setiap penyegaran di setiap halaman yang terbuka, dan bertambah setiap hari.
   Sekarang 0,05 detik, sepanjang apa pun riwayatnya.

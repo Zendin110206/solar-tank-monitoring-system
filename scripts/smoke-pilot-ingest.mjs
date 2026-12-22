@@ -3,7 +3,8 @@
 import process from "node:process";
 
 const DEFAULT_OPTIONS = {
-  baseUrl: process.env.PILOT_API_BASE_URL || "http://localhost:3000",
+  // Backend, bukan web: web tidak menerima bacaan alat (HTTP 404).
+  baseUrl: process.env.PILOT_API_BASE_URL || "http://127.0.0.1:3001",
   endpointPath: process.env.PILOT_INGEST_PATH || "/api/ingest",
   deviceId: process.env.PILOT_DEVICE_ID || "pilot-tph-01",
   deviceKey: process.env.PILOT_DEVICE_KEY || "",
@@ -55,10 +56,10 @@ Smoke test ingest pilot dengan payload real-format.
 
 Pemakaian:
   PILOT_DEVICE_KEY="key-real" pnpm pilot:smoke
-  pnpm pilot:smoke -- --base-url https://solar-tank-monitoring-system.vercel.app --device pilot-tph-01
+  pnpm pilot:smoke --base-url https://api.example.test --device pilot-contoh-a-01
 
 Opsi penting:
-  --base-url <url>                    Default: PILOT_API_BASE_URL atau http://localhost:3000
+  --base-url <url>                    Alamat backend. Default: PILOT_API_BASE_URL atau http://127.0.0.1:3001
   --device <id>                       Default: PILOT_DEVICE_ID atau pilot-tph-01
   --key <key>                         Default: PILOT_DEVICE_KEY
   --distance-cm <angka>               Default: 10.2 (dari garis penuh ke permukaan solar)

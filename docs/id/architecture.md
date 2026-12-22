@@ -306,7 +306,6 @@ Butir berikut diperiksa ulang pada 22 Desember 2026. Semuanya menunggu keputusan
 - Formulir pengajuan perangkat memakai contoh nama lokasi, nama kota, dan koordinat di sekitar pilot. Itu teks yang dilihat pengguna (FTM-028).
 - Nama teknis data contoh (`site-tph`, `tank-tph-main`, `demo-tph-01`) merujuk ke lokasi sungguhan. Nama itu dipakai seed, penyimpanan di memori, dan tes; menggantinya ikut mengubah alamat contoh (FTM-028).
 - `pnpm pilot:smoke` memakai nama perangkat dengan kode lokasi pilot bila `--device` dan `PILOT_DEVICE_ID` kosong.
-- Teks `--help` `pnpm pilot:smoke` dan `pnpm pilot:registry` masih menulis `pnpm <script> -- --option`. Skripnya menolak bentuk itu (`Argumen tidak dikenal: --`), karena pnpm 9 meneruskan tanda `--`. Bentuk yang benar `pnpm <script> --option`.
 - Formulir admin **Bersihkan semua data perangkat** dan **Bersihkan pengajuan terpilih** dicabut dari halaman pada Juli 2026. Aksi `resetMonitoringDeviceDataAction`, layanan, dan SQL di belakangnya masih ada, tetapi tidak ada yang memakainya.
 
 ### Berkas yang panjangnya di atas 400 baris

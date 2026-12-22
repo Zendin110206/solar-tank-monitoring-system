@@ -116,6 +116,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `pnpm simulate:device` and `pnpm pilot:smoke` send to the backend (`http://127.0.0.1:3001`) when no address is given. Since the web application and the backend became two programs, the old address led to the web application, which refuses readings with HTTP 404. The help texts of `pnpm pilot:smoke` and `pnpm pilot:registry` show commands that work, without the extra `--`. With little free memory `pnpm test` runs fewer files at the same time, instead of failing before the first test.
+
 - The dashboard finds the newest reading of each tank without sorting its whole history. With 125,000 stored readings this took 0.58 seconds for every refresh of every open page, and it grew with every day of use. Now it takes 0.05 seconds, however long the history is.
 
 - The settings of a device and the reason for refusing a request stay in the form when the server refuses them. Before, the old numbers came back without a word. When the server does not answer, all forms and dialogs of the dashboard now show a message instead of an error page.

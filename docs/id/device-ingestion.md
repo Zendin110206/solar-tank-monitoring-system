@@ -160,31 +160,31 @@ Untuk pengembangan, yang biasa dipakai adalah penyimpanan di memori. Semuanya di
 
 ## Mencoba dengan simulator
 
-Nyalakan backend (`pnpm dev:backend`), seperti di [README](../../README.id.md#menjalankan-secara-lokal). Selalu beri simulator alamat backend, karena alamat bawaannya adalah alamat aplikasi web, yang menolak bacaan.
+Nyalakan backend (`pnpm dev:backend`), seperti di [README](../../README.id.md#menjalankan-secara-lokal). Simulator mengirim ke `http://127.0.0.1:3001`. Bila backend-mu memakai port lain, tambahkan `--base-url` dengan alamatnya.
 
 Satu bacaan:
 
 ```sh
-pnpm simulate:device --base-url http://127.0.0.1:3001 --once
+pnpm simulate:device --once
 ```
 
 Tangki yang hampir kosong:
 
 ```sh
-pnpm simulate:device --base-url http://127.0.0.1:3001 --critical --once
+pnpm simulate:device --critical --once
 ```
 
 Perangkat lain:
 
 ```sh
-pnpm simulate:device --base-url http://127.0.0.1:3001 --device demo-nja-01 --once
+pnpm simulate:device --device demo-nja-01 --once
 ```
 
 Semua pilihannya (juga tampil dengan `--help`):
 
 | Pilihan            | Bila tidak diisi        | Arti                                                                                                                          |
 | ------------------ | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `--base-url`       | `http://localhost:3000` | Alamat backend; selalu isi dengan `http://127.0.0.1:3001`                                                                     |
+| `--base-url`       | `http://127.0.0.1:3001` | Alamat backend, bukan alamat aplikasi web                                                                                     |
 | `--endpoint`       | `/api/ingest`           | Path alamatnya                                                                                                                |
 | `--device`         | `demo-tph-01`           | Nama perangkat                                                                                                                |
 | `--key`            | kunci contohnya         | Kunci perangkat; juga dibaca dari `SOLAR_TANK_DEVICE_KEY`                                                                     |
@@ -204,7 +204,7 @@ Semua pilihannya (juga tampil dengan `--help`):
 Skrip uji mengirim satu kiriman dengan format perangkat sungguhan, tanpa perangkatnya. Untuk komputer sendiri:
 
 ```sh
-pnpm pilot:smoke --base-url http://127.0.0.1:3001 --device demo-tph-01 --key demo-tph-key --allow-config-review
+pnpm pilot:smoke --device demo-tph-01 --key demo-tph-key --allow-config-review
 ```
 
 Tangki di kiriman ini berbeda dari tangki perangkat contoh, jadi `needsReview: true` di jawabannya wajar. Pilihan `--allow-config-review` membuat skrip menganggapnya berhasil. Skrip mengharapkan penyimpanannya MySQL; dengan penyimpanan di memori, tambahkan `--expect-storage memory`.

@@ -222,7 +222,7 @@ Without Docker you can set `SOLAR_TANK_STORAGE_DRIVER="memory"`. FTM then keeps 
 The repository contains a simulator, a small program that sends readings the way a device does. Leave FTM running and open a third terminal in the main folder:
 
 ```sh
-pnpm simulate:device --base-url http://127.0.0.1:3001 --once
+pnpm simulate:device --once
 ```
 
 The simulator now plays the device `demo-tph-01` and sends one reading. `HTTP 201` in its answer means that the reading was saved. The dashboard loads new data by itself every minute; reload the page if you do not want to wait. **STO Contoh A** is now **Online** and shows `84%` and `4.200 dari 5.000 L`. Indonesian writes a dot in large numbers, so this is 4,200 of 5,000 liters. After 10 minutes without a new reading, the site is **Terlambat** (late), and after 20 minutes **Offline**.
@@ -233,7 +233,7 @@ Other things to try:
 - Add `--device demo-nja-01 --critical`. This sends an almost empty tank (9%) for **STO Contoh B**. The page **Analisis Teknis** (technical analysis) marks it as **Kritis** (critical).
 - Read about [all options of the simulator](docs/device-ingestion.md#try-it-with-the-simulator), or run `pnpm simulate:device --help`.
 
-Always give the simulator `--base-url` with the address of the **backend**. Without it, the simulator tries the web application, which does not accept readings and answers `HTTP 404`.
+The simulator sends to the **backend** at `http://127.0.0.1:3001`. If your backend uses another port, add `--base-url` with its address. The web application does not accept readings and answers `HTTP 404`.
 
 ## Connect an ESP8266
 

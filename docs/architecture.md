@@ -306,7 +306,6 @@ These points were checked again on 22 December 2026. All of them wait for a deci
 - The device request form uses examples for a site name, a town, and coordinates near the pilot. They are texts that users see (FTM-028).
 - The technical names of the example data (`site-tph`, `tank-tph-main`, `demo-tph-01`) refer to a real location. They are used by the seed, the storage in memory, and tests; changing them also changes example addresses (FTM-028).
 - `pnpm pilot:smoke` uses a device name with a pilot site code when `--device` and `PILOT_DEVICE_ID` are empty.
-- The `--help` text of `pnpm pilot:smoke` and `pnpm pilot:registry` still shows `pnpm <script> -- --option`. The scripts refuse that form (`Argumen tidak dikenal: --`, unknown argument), because pnpm 9 passes the `--` on. The right form is `pnpm <script> --option`.
 - The admin forms **Bersihkan semua data perangkat** (clean up all device data) and **Bersihkan pengajuan terpilih** (clean up the selected requests) were taken off the page in July 2026. The action `resetMonitoringDeviceDataAction`, its service, and the SQL behind it still exist, but nothing uses them.
 
 ### Files of more than 400 lines

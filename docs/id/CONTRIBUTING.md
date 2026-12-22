@@ -171,12 +171,13 @@ juga dijalankan.
   sekarang, termasuk perilaku yang sudah diketahui perlu diperbaiki. Namanya lalu menyebut
   `mempertahankan perilaku saat ini` dan nomor temuannya bila ada, misalnya `FTM-010`.
 
-  Bila memori bebas komputermu sedikit, tesnya bisa berhenti dengan `Failed to start forks worker`.
-  Jalankan lebih sedikit berkas pada saat yang sama; semua tes tetap berjalan. Di PowerShell:
-  `$env:VITEST_MAX_WORKERS="4"`. Di macOS atau Linux: `export VITEST_MAX_WORKERS=4`.
+  Bila memori bebas komputermu sedikit, lebih sedikit berkas berjalan pada saat yang sama; semua tes
+  tetap berjalan. Bila masih berhenti dengan `Failed to start forks worker`, pilih sendiri angka
+  yang lebih kecil. Di PowerShell: `$env:VITEST_MAX_WORKERS="2"`. Di macOS atau Linux:
+  `export VITEST_MAX_WORKERS=2`.
 
 - `pnpm test:integration`: tes dengan MySQL sungguhan. Setiap berkas tes membuat
-  database sementara, menerapkan migrasi 001–011, lalu menghapus database itu di akhir. Tes ini
+  database sementara, menerapkan semua migrasi, lalu menghapus database itu di akhir. Tes ini
   hanya menerima server MySQL di komputer sendiri (`localhost` atau `127.0.0.1`).
 
   Di PowerShell:

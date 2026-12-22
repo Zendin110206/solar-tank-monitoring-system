@@ -74,7 +74,7 @@ Do not fill in the token of a real service only to see the status `ready`, and d
 When the example data is in MySQL and both programs run, open another terminal in the same folder:
 
 ```sh
-pnpm simulate:device --base-url http://127.0.0.1:3001 --device demo-tph-01 --key demo-tph-key --start-percent 73 --once
+pnpm simulate:device --device demo-tph-01 --key demo-tph-key --start-percent 73 --once
 ```
 
 This name and this key are local examples that are part of the example data. The simulator (a program that sends data in place of a device) sends once and then stops. Make sure that the address stays local. Check that sending worked, then open the matching tank on the dashboard to see the newest reading and its history.
