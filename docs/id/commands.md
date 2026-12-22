@@ -92,4 +92,4 @@ Tiga perintah terakhir di bawah ini bekerja pada **database atau alamat mana pun
     └── lib/              # pembantu bersama: format, pengaturan, koneksi database, HTTP
 ```
 
-Alasan pembagian kode ini dijelaskan di [arsitektur](../architecture.md).
+Alasan pembagian kode ini dijelaskan di [arsitektur](architecture.md).

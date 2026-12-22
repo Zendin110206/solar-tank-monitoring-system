@@ -151,7 +151,7 @@ Aturan di `status.ts` (dipakai dashboard dan status gabungan):
 
 Catatan: dua halaman detail tangki memakai tabel ambang sisa jam sendiri (6 tingkat, batas
 `< 24`), sehingga tidak persis sama dengan tabel di atas. Perbedaan ini dicatat di
-[arsitektur](architecture.md) dan menunggu keputusan pemilik.
+[arsitektur](id/architecture.md) dan menunggu keputusan pemilik.
 
 ## Status Level
 

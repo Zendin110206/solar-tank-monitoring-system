@@ -299,7 +299,7 @@ Three things are good to know:
 - **Every reading is stored in two ways**, in one transaction (a group of changes that succeed or fail together): as the latest snapshot, with one row per device, and in the 5-minute summary, with the average, the minimum, the maximum, and the number of readings per device.
 - **An account has to be approved.** A person registers, confirms the email address, waits for an admin to approve, and signs in. Admins also need a one-time code, sent by email. Passwords are stored as an Argon2id hash, a scrambled form that cannot be turned back into the password.
 
-The same story without programming terms is in [how FTM works](docs/how-ftm-works.md), and the technical details are in [architecture](docs/architecture.md) (in Indonesian). To run the web application on Vercel and the backend on your own PC, follow [this guide](docs/deploy-pc-vercel.md) and set the Root Directory of the Vercel project to `apps/web`.
+The same story without programming terms is in [how FTM works](docs/how-ftm-works.md), and the technical details are in [architecture](docs/architecture.md). To run the web application on Vercel and the backend on your own PC, follow [this guide](docs/deploy-pc-vercel.md) and set the Root Directory of the Vercel project to `apps/web`.
 
 ## Useful commands
 
@@ -324,12 +324,12 @@ The documentation is moving to English, with a complete Indonesian version of ev
 - [Commands and folders](docs/commands.md)
 - [Check FTM on your own computer](docs/reviewer-quickstart.md): pages, access, simulator, and tests
 - [Limits and safety](docs/safety-and-limitations.md)
+- [Architecture](docs/architecture.md), and [what belongs in FTM and what does not](docs/system-boundaries.md)
 - For the people who run FTM: [put FTM online](docs/deployment.md), [Vercel and your own PC](docs/deploy-pc-vercel.md), and [back up the database](docs/database-backup.md)
 - For contributors: [CONTRIBUTING](CONTRIBUTING.md), [SUPPORT](SUPPORT.md), [SECURITY](SECURITY.md), the [code of conduct](CODE_OF_CONDUCT.md), and the technical rules in short ([AGENTS.md](AGENTS.md))
 
 These documents are still only in Indonesian:
 
-- [Architecture](docs/architecture.md)
 - [API contract](docs/api-contract.md) and [how readings arrive](docs/device-ingestion.md)
 - [Data model](docs/data-model.md), and [domain model and calculations](docs/domain-model.md)
 - [Firmware v2](docs/firmware-v2.md)
