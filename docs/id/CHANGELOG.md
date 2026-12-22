@@ -76,6 +76,15 @@ dirilis ke `main`.
 
 ### Diubah
 
+- Alamat utama `/` langsung membuka halaman masuk, dan dashboard bagi yang sudah masuk. Halaman depan lama beserta
+  gambar dan teksnya hilang. Logo perusahaan di halaman akun kini menuju halaman masuk, jadi tidak ada tautan yang
+  berputar.
+
+- Saat server tidak menjawab, halaman yang sudah terbuka tetap menampilkan angka terakhirnya dan menyebutkan sejak pukul
+  berapa angka itu lama. Dulu satu penyegaran yang gagal mengganti seluruh dashboard dengan halaman galat, dan
+  tidak pernah kembali. Halaman galat kini memakai kata yang sederhana dan mencoba lagi sendiri setiap 30 detik, jadi
+  layar yang dibiarkan terbuka pulih dengan sendirinya. Tab yang lama tidak dilihat langsung diperbarui saat dibuka lagi.
+
 - Semua grafik kini digambar dari bacaan yang tersimpan. Halaman **Analisis Teknis** dulu menampilkan batang
   "Pergerakan stok 24 jam" yang dihitung dari satu bacaan saja; sekarang halaman itu menampilkan riwayat nyata tangki
   yang dipilih. Rentang 24 jam, 7 hari, dan 30 hari berakhir sekarang, bukan di bacaan terbaru, dan waktu tanpa data
@@ -217,6 +226,13 @@ dirilis ke `main`.
   berubah, dan aplikasi yang dipakai pengguna tidak terpengaruh.
 
 ### Diperbaiki
+
+- Tombol **Coba lagi** di halaman galat berfungsi. Di 0.4.0 tombol itu tidak melakukan apa pun, karena sebuah fungsi
+  Next.js berganti nama. Sekarang dipakai tipe yang disediakan Next.js untuk halaman galat, jadi nama yang berubah
+  ketahuan saat pemeriksaan tipe.
+
+- **Keluar** baru membuka halaman masuk setelah server mengakhiri sesinya. Dulu halaman masuk juga dibuka saat server
+  tidak menjawab, padahal sesinya masih terbuka.
 
 - Jarak sensor ke garis penuh tidak bisa lagi salah isi tanpa ketahuan. Dulu formulir memberi contoh `60`, dan isian
   kosong diam-diam menjadi tinggi tangki; akibatnya tangki kosong bisa tampil 92%. Sekarang kolomnya menyebutkan apa yang

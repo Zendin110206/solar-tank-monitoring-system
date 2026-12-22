@@ -26,6 +26,15 @@ export function formatDateTimeJakarta(value: Date | string): string {
   }).format(typeof value === "string" ? new Date(value) : value);
 }
 
+// Jam Jakarta saja, contoh "22.06".
+export function formatClockTime(value: Date | number): string {
+  return new Intl.DateTimeFormat(LOCALE, {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: DISPLAY_TIME_ZONE,
+  }).format(value);
+}
+
 export function formatRuntimeHour(value: number | null) {
   if (value === null || !Number.isFinite(value)) {
     return "-";

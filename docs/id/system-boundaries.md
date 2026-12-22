@@ -9,7 +9,7 @@ Dokumen ini menjelaskan apa yang masuk ke repositori ini, apa yang tidak, dan pe
 
 ## Yang sudah ada
 
-- halaman depan;
+- halaman untuk masuk, lupa kata sandi, dan mengajukan akses; alamat utamanya membuka halaman masuk, atau dashboard bagi yang sudah masuk;
 - dashboard operasional, peta, filter lokasi, dan halaman detail tangki;
 - data contoh yang aman untuk umum, khusus untuk pengembangan;
 - API untuk membaca data dan untuk menerimanya;

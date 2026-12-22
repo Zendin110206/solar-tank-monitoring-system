@@ -45,6 +45,8 @@ export const DASHBOARD_SHELL_CONTENT = {
     security: "Keamanan Akun",
     signOut: "Keluar",
     signingOut: "Keluar...",
+    signOutFailed:
+      "Belum bisa keluar karena server tidak menjawab. Coba lagi sebentar lagi.",
   },
   helpCard: {
     title: "Butuh bantuan?",

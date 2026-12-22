@@ -8,7 +8,7 @@ This page says what belongs in this repository, what does not, and which stateme
 
 ## What is there
 
-- a front page;
+- pages for signing in, a forgotten password, and asking for access; the main address opens the sign-in page, or the dashboard for people who are signed in;
 - a dashboard for the operation, a map, filters for the sites, and pages with the details of a tank;
 - example data that is safe for the public, only for development;
 - an API for reading data and one for receiving it;

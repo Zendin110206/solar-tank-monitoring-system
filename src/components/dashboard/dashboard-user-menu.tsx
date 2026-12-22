@@ -40,6 +40,7 @@ export function DashboardUserMenu({ user }: DashboardUserMenuProps) {
   const panelId = useId();
   const { close, isOpen, rootRef, toggle, triggerRef } = useDashboardPopover();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [logoutFailed, setLogoutFailed] = useState(false);
   const avatarLabel = getAvatarLabel(user);
   const needsTelegramBinding = !user.telegramVerifiedAt;
 
@@ -49,18 +50,27 @@ export function DashboardUserMenu({ user }: DashboardUserMenuProps) {
     }
 
     setIsLoggingOut(true);
+    setLogoutFailed(false);
 
-    try {
-      await fetch("/api/auth/logout", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
-    } finally {
-      router.replace("/login");
-      router.refresh();
+    // Sesi baru berakhir bila server menjawab. 401 berarti sesinya sudah habis.
+    const isSignedOut = await fetch("/api/auth/logout", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+    }).then(
+      (response) => response.ok || response.status === 401,
+      () => false,
+    );
+
+    if (!isSignedOut) {
+      setIsLoggingOut(false);
+      setLogoutFailed(true);
+      return;
     }
+
+    router.replace("/login");
+    router.refresh();
   }
 
   const itemClass =
@@ -156,6 +166,11 @@ export function DashboardUserMenu({ user }: DashboardUserMenuProps) {
             <LogOut aria-hidden="true" className="size-4" />
             {isLoggingOut ? copy.signingOut : copy.signOut}
           </button>
+          {logoutFailed ? (
+            <p className="px-3 pb-1 text-sm text-red-700" role="alert">
+              {copy.signOutFailed}
+            </p>
+          ) : null}
         </div>
       ) : null}
     </div>

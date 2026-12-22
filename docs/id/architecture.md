@@ -149,7 +149,7 @@ Koneksi database bersama ada di `src/lib/database/mysql-connection.ts` karena di
 
 `devices` memakai tipe data dan rumus `monitoring` (tangki, lokasi, angka). `monitoring/server/ingest-telemetry.ts` mengaktifkan perangkat pada kiriman pertamanya lewat layanan `devices`, bukan langsung ke repositorinya. Impor dari modul lain selalu memakai alias `@/features/<module>/...`; impor di dalam modul memakai jalur relatif. ESLint menolak alias yang menunjuk ke modul sendiri.
 
-Komponen yang hanya dipakai satu halaman ada di folder `_components/` di samping `page.tsx` halaman itu, misalnya `apps/web/src/app/_components/` (bagian halaman depan) dan `apps/web/src/app/dashboard/tanks/[tankId]/_components/`. Karena awalan `_`, Next.js tidak menjadikannya alamat halaman (_private folder_). Komponen yang dipakai beberapa halaman tetap di folder `components/` modulnya atau di `src/components/`.
+Komponen yang hanya dipakai satu halaman ada di folder `_components/` di samping `page.tsx` halaman itu, misalnya `apps/web/src/app/dashboard/tanks/[tankId]/_components/`. Karena awalan `_`, Next.js tidak menjadikannya alamat halaman (_private folder_). Komponen yang dipakai beberapa halaman tetap di folder `components/` modulnya atau di `src/components/`.
 
 ## Lapisan dan arahnya
 
@@ -230,7 +230,7 @@ Halaman akun (`/login`, `/forgot-password`, `/reset-password`, `/register`) mema
 | ------------------------- | --------------------------------------------------------------------------------------- |
 | `auth-layout.tsx`         | `AuthLayout` (formulir di kiri, panel merek di kanan) dan `AuthNote` (kotak keterangan) |
 | `auth-content.ts`         | Semua teks keempat halaman dalam satu objek                                             |
-| `auth-brand-row.tsx`      | Logo perusahaan, sekaligus tautan ke halaman depan                                      |
+| `auth-brand-row.tsx`      | Logo perusahaan, sekaligus tautan ke halaman masuk                                      |
 | `auth-brand-panel.tsx`    | Foto, gelombang merah, logo dan nama FTM, serta slogannya                               |
 | `auth-photo.tsx`          | Foto latar; hanya dimuat di layar 1024 px atau lebih                                    |
 | `auth-form-classes.ts`    | Kelas label, input, petunjuk, tombol, dan tautan formulir                               |
@@ -292,8 +292,7 @@ Nilai dibaca saat dipakai, sama seperti membaca `process.env` langsung. ESLint (
 Butir berikut diperiksa ulang pada 22 Desember 2026. Semuanya menunggu keputusan pemilik, karena merapikannya mengubah tampilan atau perilaku:
 
 - Ambang sisa jam ditulis di dua tempat dengan kelas yang berbeda: `status.ts`, dan `runtime-levels.ts` untuk halaman tangki.
-- Halaman galat dashboard dan halaman tangki menampilkan petunjuk untuk pengembang kepada pengguna (`MYSQL_DATABASE_URL`, `.env.local`, `pnpm dev`).
-- Halaman depan menampilkan tiga kode lokasi pilot. Formulir pengajuan perangkat memakai contoh nama lokasi, nama kota, dan koordinat di sekitar pilot. Keduanya teks yang dilihat pengguna (FTM-028).
+- Formulir pengajuan perangkat memakai contoh nama lokasi, nama kota, dan koordinat di sekitar pilot. Itu teks yang dilihat pengguna (FTM-028).
 - Tempat lain juga merujuk ke lokasi sungguhan: nama kantor di halaman profil, dan titik tengah peta bila belum ada lokasi berkoordinat. Nama teknis data contoh (`site-tph`, `tank-tph-main`, `demo-tph-01`) dipakai seed, penyimpanan di memori, dan tes; menggantinya ikut mengubah alamat contoh (FTM-028).
 - `pnpm pilot:smoke` memakai nama perangkat dengan kode lokasi pilot bila `--device` dan `PILOT_DEVICE_ID` kosong.
 - Teks `--help` `pnpm pilot:smoke` dan `pnpm pilot:registry` masih menulis `pnpm <script> -- --option`. Skripnya menolak bentuk itu (`Argumen tidak dikenal: --`), karena pnpm 9 meneruskan tanda `--`. Bentuk yang benar `pnpm <script> --option`.
