@@ -29,6 +29,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "ftm_v2_config.h"
 #include "network_schedule.h"
 #include "report_policy.h"
 #include "settings_store.h"
@@ -54,9 +55,10 @@
 
 // Ukuran satu potongan unduhan. Potongan ditampung utuh di memori sebelum
 // ditulis ke flash, supaya potongan yang terputus di tengah tidak pernah
-// tertulis setengah.
+// tertulis setengah. Server menawarkan ukuran yang sama (4 KB); alat memakai
+// yang lebih kecil dari keduanya.
 #ifndef SOLARTANK_UPDATE_CHUNK_BYTES
-  #define SOLARTANK_UPDATE_CHUNK_BYTES 8192
+  #define SOLARTANK_UPDATE_CHUNK_BYTES 4096
 #endif
 
 static_assert(SOLARTANK_CHECKIN_INTERVAL_MS >= 900000UL && SOLARTANK_CHECKIN_INTERVAL_MS <= 86400000UL,
@@ -65,6 +67,9 @@ static_assert(SOLARTANK_REMOTE_OTA_ENABLED == 0 || SOLARTANK_REMOTE_OTA_ENABLED 
               "SOLARTANK_REMOTE_OTA_ENABLED harus 0 atau 1.");
 static_assert(SOLARTANK_UPDATE_CHUNK_BYTES >= 1024 && SOLARTANK_UPDATE_CHUNK_BYTES <= 16384,
               "SOLARTANK_UPDATE_CHUNK_BYTES harus 1024 sampai 16384.");
+// Server boleh mengirim satu potongan dan kepala jawabannya dalam satu rekaman TLS.
+static_assert(SOLARTANK_UPDATE_CHUNK_BYTES + 1024 <= SOLARTANK_TLS_FULL_RECEIVE_BUFFER,
+              "SOLARTANK_UPDATE_CHUNK_BYTES + 1024 harus muat di SOLARTANK_TLS_FULL_RECEIVE_BUFFER.");
 
 namespace ftm {
 
@@ -513,6 +518,29 @@ inline bool checkInTakesCycle(ReportReason reason, const CheckInSchedule &schedu
   return (uint32_t)(nowMs - schedule.nextDueMs) >= CHECKIN_TAKEOVER_AFTER_MS;
 }
 
+/* ---------------- Memori untuk pembaruan ---------------- */
+
+// Buffer Updater satu sektor flash, dipesan core saat pembaruan dimulai dan
+// dipegang sampai selesai.
+const uint32_t UPDATER_BUFFER_BYTES = 4096;
+
+struct UpdateMemoryNeed {
+  uint32_t freeHeap;      // memori bebas sebelum pembaruan dimulai
+  uint32_t largestBlock;  // blok utuh terbesar
+};
+
+// Yang harus muat bersamaan: satu koneksi TLS, satu potongan, buffer Updater,
+// dan cadangan. plan HARUS dari planTlsBuffersFor(), yaitu buffer yang memang
+// akan dipakai koneksinya.
+inline UpdateMemoryNeed updateMemoryNeed(bool usesTls, const TlsBufferPlan &plan, uint32_t chunkBytes,
+                                         uint32_t reserveBytes) {
+  const uint32_t receiveBlock = usesTls ? (uint32_t)plan.receiveBytes + TLS_RECEIVE_OVERHEAD_BYTES : 0;
+  UpdateMemoryNeed need;
+  need.freeHeap = (usesTls ? tlsHeapNeeded(plan) : 0) + chunkBytes + UPDATER_BUFFER_BYTES + reserveBytes;
+  need.largestBlock = chunkBytes > receiveBlock ? chunkBytes : receiveBlock;
+  return need;
+}
+
 /* ---------------- Keputusan mulai pembaruan ---------------- */
 
 enum UpdateRefusal : uint8_t {
@@ -532,8 +560,8 @@ struct UpdateEnvironment {
   uint32_t freeSketchSpace;
   uint32_t freeHeap;
   uint32_t maxFreeBlock;
-  uint32_t heapNeeded;   // TLS + buffer potongan + buffer Updater + cadangan
-  uint32_t blockNeeded;  // blok memori terbesar yang dibutuhkan (buffer potongan)
+  uint32_t heapNeeded;   // updateMemoryNeed().freeHeap
+  uint32_t blockNeeded;  // updateMemoryNeed().largestBlock
   uint8_t reportFailures;
 };
 

@@ -1,7 +1,12 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import {
   buildTargetStamp,
+  FIRMWARE_CHUNK_MAX_BYTES,
+  FIRMWARE_CHUNK_OFFER_BYTES,
   findTargetStamps,
   imageContainsDeviceKey,
   formatCheckInReply,
@@ -93,6 +98,53 @@ describe("setelan jarak jauh", () => {
     expect(parsePercentTenths("3.55")).toBeNull();
     expect(parsePercentTenths("-1")).toBeNull();
     expect(parsePercentTenths("")).toBeNull();
+  });
+});
+
+describe("ukuran potongan pembaruan", () => {
+  const template = path.join(
+    process.cwd(),
+    "firmware/templates/solartank-esp8266-ultrasonic-v2",
+  );
+  const compiledDefault = (file: string, name: string) => {
+    const source = readFileSync(path.join(template, file), "utf8");
+    const match = source.match(new RegExp(`#define ${name} (\\d+)`));
+    return Number(match?.[1]);
+  };
+
+  it("server menawarkan ukuran yang sama dengan bawaan firmware v2", () => {
+    expect(
+      compiledDefault("remote_maintenance.h", "SOLARTANK_UPDATE_CHUNK_BYTES"),
+    ).toBe(FIRMWARE_CHUNK_OFFER_BYTES);
+  });
+
+  it("satu potongan dan kepala jawabannya muat di buffer terima alat", () => {
+    const receiveBuffer = compiledDefault(
+      "ftm_v2_config.h",
+      "SOLARTANK_TLS_FULL_RECEIVE_BUFFER",
+    );
+    expect(FIRMWARE_CHUNK_OFFER_BYTES + 1024).toBeLessThanOrEqual(
+      receiveBuffer,
+    );
+  });
+
+  it("pemeriksaan memori sebelum unduhan memakai buffer yang sama dengan koneksinya", () => {
+    const source = (file: string) =>
+      readFileSync(path.join(template, file), "utf8");
+    const maintenance = source("remote_maintenance.ino");
+    // Satu fungsi untuk rencana buffer; menghitung sendiri di sini pernah
+    // membuat unduhan dimulai walaupun tidak muat.
+    expect(maintenance).toContain("httpsConnection.bufferPlan(");
+    expect(maintenance).not.toMatch(/planTlsBuffers(For)?\(/);
+    expect(source("network_report.ino")).not.toMatch(/planTlsBuffers(For)?\(/);
+    expect(source("https_connection.h")).toMatch(
+      /bool prepare\([\s\S]*?TlsBufferPlan plan = bufferPlan\(url\);/,
+    );
+  });
+
+  it("permintaan lebih besar dari alat versi lama tetap boleh", () => {
+    // 2.2.0 meminta sampai 8 KB bila server menawarkan lebih.
+    expect(FIRMWARE_CHUNK_MAX_BYTES).toBeGreaterThanOrEqual(8192);
   });
 });
 

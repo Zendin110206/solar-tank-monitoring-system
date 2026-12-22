@@ -345,6 +345,47 @@ inline void testUpdateDecision() {
   CHECK_EQ(std::string(updateRefusalCode(UPDATE_REFUSE_FLASH)), std::string("flash"));
 }
 
+// Memori: dengan setelan bawaan, pembaruan lewat server tanpa rekaman TLS kecil
+// harus muat di alat. Heap program ini 44.296 B; setelah tumpukan TLS dan
+// sertifikat akar dipesan, paling banyak sekitar 34.500 B yang tersisa.
+inline void testUpdateMemory() {
+  const uint32_t mostFreeHeap = 34500;
+  const uint32_t reserve = SOLARTANK_TLS_HEAP_RESERVE_BYTES;
+  TlsRecordState server;
+  resetTlsRecordState(server);
+  const TlsBufferPlan plan = planTlsBuffersFor(server, SOLARTANK_TLS_FULL_RECEIVE_BUFFER);
+  const UpdateMemoryNeed need = updateMemoryNeed(true, plan, SOLARTANK_UPDATE_CHUNK_BYTES, reserve);
+  CHECK_EQ(need.freeHeap, 25826u);
+  CHECK(need.freeHeap <= mostFreeHeap);
+  CHECK_EQ(need.largestBlock, 6144u + TLS_RECEIVE_OVERHEAD_BYTES);
+  // Setelan 2.2.0 (16 KB + 8 KB) memang tidak pernah muat.
+  CHECK_EQ(updateMemoryNeed(true, planTlsBuffers(false, 16384), 8192, reserve).freeHeap, 40162u);
+
+  // Selama mengunduh hanya buffer Updater yang dipegang terus. Bacaan tetap
+  // harus muat, karena bacaan selalu didahulukan.
+  CHECK(enoughHeapForTls(plan, mostFreeHeap - UPDATER_BUFFER_BYTES, 14000, reserve));
+
+  // Server dengan rekaman besar: pembaruan ditolak sebelum mulai mengunduh,
+  // bukan gagal di tengah jalan.
+  noteRecordTooLarge(server, SOLARTANK_TLS_FULL_RECEIVE_BUFFER);
+  const UpdateMemoryNeed large = updateMemoryNeed(
+    true, planTlsBuffersFor(server, SOLARTANK_TLS_FULL_RECEIVE_BUFFER), SOLARTANK_UPDATE_CHUNK_BYTES, reserve);
+  CHECK(large.freeHeap > mostFreeHeap);
+  CheckInReply offer;
+  CHECK(parseCheckInReply(fullReply().c_str(), offer));
+  UpdateEnvironment env = {true, "device-contoh-1", "nodemcu-hcsr04-rectangular-v1", 600000, mostFreeHeap, 30000,
+                           large.freeHeap, large.largestBlock, 0};
+  CHECK_EQ(decideUpdateStart(offer, env), UPDATE_REFUSE_HEAP);
+  env.heapNeeded = need.freeHeap;
+  env.blockNeeded = need.largestBlock;
+  CHECK_EQ(decideUpdateStart(offer, env), UPDATE_START_OK);
+
+  // Lewat http lab tidak ada buffer TLS, dan blok terbesar = potongan.
+  const UpdateMemoryNeed plain = updateMemoryNeed(false, plan, 4096, reserve);
+  CHECK_EQ(plain.freeHeap, 4096u + 4096u + reserve);
+  CHECK_EQ(plain.largestBlock, 4096u);
+}
+
 inline void testDownloadSession() {
   CheckInReply offer;
   CHECK(parseCheckInReply(fullReply().c_str(), offer));
@@ -472,6 +513,7 @@ inline void runAll() {
   testReportFormat();
   testTargetStamp();
   testUpdateDecision();
+  testUpdateMemory();
   testDownloadSession();
   testUpdateNote();
   testFinalChecksBeforeLastWrite();

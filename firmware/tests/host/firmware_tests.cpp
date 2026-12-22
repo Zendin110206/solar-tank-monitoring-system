@@ -520,7 +520,7 @@ void testTlsBuffersAndMemory() {
   TlsBufferPlan small = planTlsBuffers(true, SOLARTANK_TLS_FULL_RECEIVE_BUFFER);
   CHECK_EQ(small.receiveBytes, 512);
   CHECK_EQ(small.sendBytes, 512);
-  TlsBufferPlan full = planTlsBuffers(false, SOLARTANK_TLS_FULL_RECEIVE_BUFFER);
+  TlsBufferPlan full = planTlsBuffers(false, TLS_LARGEST_RECORD_BYTES);
   CHECK_EQ(full.receiveBytes, 16384);
   CHECK_EQ(full.sendBytes, 512);
 
@@ -539,6 +539,50 @@ void testTlsBuffersAndMemory() {
   // dengan rekaman kecil, tetapi tidak untuk server tanpa rekaman kecil.
   CHECK(enoughHeapForTls(small, 30000, 14000, reserve));
   CHECK(!enoughHeapForTls(full, 30000, 14000, reserve));
+  // Buffer bawaan memuat rekaman terbesar yang pernah terukur (4.740 B) dari
+  // server tanpa rekaman kecil, dan muat di blok 14 KB itu.
+  TlsBufferPlan medium = planTlsBuffers(false, SOLARTANK_TLS_FULL_RECEIVE_BUFFER);
+  CHECK(medium.receiveBytes >= 4740u + 1024u);
+  CHECK(enoughHeapForTls(medium, 30000, 14000, reserve));
+}
+
+// Satu aturan buffer untuk bacaan, check-in, potongan, dan pemeriksaan awal.
+void testTlsRecordState() {
+  const uint16_t medium = SOLARTANK_TLS_FULL_RECEIVE_BUFFER;
+  TlsRecordState state;
+  resetTlsRecordState(state);
+  CHECK_EQ(planTlsBuffersFor(state, medium).receiveBytes, medium);
+  state.smallRecords = true;
+  CHECK_EQ(planTlsBuffersFor(state, medium).receiveBytes, 512);
+
+  // Rekaman yang tidak muat menaikkan buffer satu tingkat, lalu berhenti.
+  CHECK(noteRecordTooLarge(state, medium));
+  CHECK_EQ(planTlsBuffersFor(state, medium).receiveBytes, medium);
+  CHECK(noteRecordTooLarge(state, medium));
+  CHECK_EQ(planTlsBuffersFor(state, medium).receiveBytes, 16384);
+  CHECK(!noteRecordTooLarge(state, medium));
+  CHECK_EQ(planTlsBuffersFor(state, medium).receiveBytes, 16384);
+
+  // Memori kurang untuk 16 KB: setelah tiga kali ditahan, kembali ke buffer
+  // sedang supaya alat tidak diam selamanya.
+  CHECK(!noteMemoryCheck(state, false));
+  CHECK(!noteMemoryCheck(state, false));
+  CHECK(noteMemoryCheck(state, false));
+  CHECK_EQ(planTlsBuffersFor(state, medium).receiveBytes, medium);
+  // Buffer sedang yang ditahan karena memori tidak mengubah apa pun.
+  for (int i = 0; i < 10; i++) CHECK(!noteMemoryCheck(state, false));
+  CHECK_EQ(planTlsBuffersFor(state, medium).receiveBytes, medium);
+  // Memori yang cukup di antaranya mengulang hitungan.
+  noteRecordTooLarge(state, medium);
+  noteMemoryCheck(state, false);
+  noteMemoryCheck(state, false);
+  CHECK(!noteMemoryCheck(state, true));
+  CHECK(!noteMemoryCheck(state, false));
+  CHECK_EQ(planTlsBuffersFor(state, medium).receiveBytes, 16384);
+
+  // Bila buffer sengaja diisi 16 KB saat kompilasi, tidak ada tingkat lagi.
+  resetTlsRecordState(state);
+  CHECK(!noteRecordTooLarge(state, TLS_LARGEST_RECORD_BYTES));
 }
 
 void testTlsErrorHints() {
@@ -737,6 +781,7 @@ int main(int argc, char **argv) {
   testClockBlockKeepsPendingReports();
   testUrlHostPort();
   testTlsBuffersAndMemory();
+  testTlsRecordState();
   testTlsErrorHints();
   testTrustAnchorsHeader();
   testOtaPolicy();

@@ -122,10 +122,14 @@ static_assert(SOLARTANK_WIFI_RETRY_INTERVAL_MS >= 5000,
   #define SOLARTANK_CLOCK_MIN_EPOCH 1796083200UL
 #endif
 
-// Buffer terima TLS untuk server yang tidak mendukung rekaman kecil (MFLN).
-// 16 KB adalah ukuran rekaman TLS terbesar, jadi selalu cukup.
+// Buffer terima TLS untuk server yang tidak mendukung rekaman kecil (MFLN),
+// misalnya server di belakang tunnel HTTPS. Rekaman terbesar yang pernah
+// terukur dari server seperti itu 4.740 B. Dengan 6 KB, pembaruan program
+// lewat internet masih muat di memori alat; dengan 16 KB tidak. Bila server
+// ternyata mengirim rekaman yang lebih besar, alat naik sendiri ke 16 KB
+// (TlsRecordState di security_policy.h) dan menuliskannya di Serial.
 #ifndef SOLARTANK_TLS_FULL_RECEIVE_BUFFER
-  #define SOLARTANK_TLS_FULL_RECEIVE_BUFFER 16384
+  #define SOLARTANK_TLS_FULL_RECEIVE_BUFFER 6144
 #endif
 
 // Cadangan memori yang harus tetap tersisa di luar kebutuhan TLS itu sendiri

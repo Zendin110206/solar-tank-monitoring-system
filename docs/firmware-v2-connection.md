@@ -44,9 +44,11 @@ Certificates have dates, so the check needs the right time. The clock of an ESP8
 
 ### Size of the TLS buffers, and memory
 
-TLS sends data in "records" (pieces). The device has to be able to hold one complete record from the server. Some servers agree to small records when they are asked (MFLN, _Maximum Fragment Length Negotiation_). With such a server, a receive buffer of 512 B is enough. Other servers, for example those that use the TLS library of the language Go (common for HTTPS tunnels), do not support MFLN and send their certificate chain in one large record, so the receive buffer has to be 16 KB.
+TLS sends data in "records" (pieces). The device has to be able to hold one complete record from the server. Some servers agree to small records when they are asked (MFLN, _Maximum Fragment Length Negotiation_). With such a server, a receive buffer of 512 B is enough. Other servers, for example those that use the TLS library of the language Go (common for HTTPS tunnels), do not support MFLN. Their largest record is usually the one with the certificate chain, about 3 to 5 KB; the largest one that was measured had 4,740 B. For these servers v2 uses a receive buffer of 6 KB.
 
-v1 always uses 512 B, so it only works with servers that support small records. v2 asks each server address once (with one short connection), and then uses 512 B or 16 KB. It asks again after a failed message.
+v1 always uses 512 B, so it only works with servers that support small records. v2 asks each server address once (with one short connection), and then uses 512 B or 6 KB. It asks again after a failed message.
+
+**When a record does not fit.** If a server sends a record that is larger than the buffer, the connection fails and the serial output says so. The next attempt uses the next larger buffer: 512 B, then 6 KB, then 16 KB, which is the largest record that TLS allows. If the memory is not enough for 16 KB three times in a row, the device goes back to 6 KB, so one large record can never silence it forever. All of this follows the normal distance between attempts, so the device does not repeat anything without a pause. As long as it needs 16 KB, it refuses program updates (`heap`), because both do not fit at the same time.
 
 Running out of memory while TLS starts could make the device crash. That is why v2:
 
@@ -54,13 +56,13 @@ Running out of memory while TLS starts could make the device crash. That is why 
 - checks before each connection that the largest block of memory is big enough for the receive buffer, and that the remaining memory is enough for everything TLS needs plus a reserve of 4,096 B. If not, the message is held back and tried again later;
 - prints the free memory, the largest block, and the use of the TLS stack before and after each connection, so that the numbers can be measured on the device.
 
-| What one connection needs (estimated from the size of the structures in the ESP8266 core 3.1.2) | Server with small records | Server without small records |
-| ----------------------------------------------------------------------------------------------- | ------------------------: | ---------------------------: |
-| Receive buffer (with the overhead of the protocol)                                              |                     837 B |                     16,709 B |
-| Send buffer (with the overhead of the protocol)                                                 |                     597 B |                        597 B |
-| TLS context and the part that checks certificates                                               |                   6,472 B |                      6,472 B |
-| Required reserve                                                                                |                   4,096 B |                      4,096 B |
-| **Free memory needed before a connection**                                                      |              **12,002 B** |                 **27,874 B** |
+| What one connection needs (estimated from the size of the structures in the ESP8266 core 3.1.2) | Server with small records | Server without small records | Server that sends very large records |
+| ----------------------------------------------------------------------------------------------- | ------------------------: | ---------------------------: | -----------------------------------: |
+| Receive buffer (with the overhead of the protocol)                                              |                     837 B |                      6,469 B |                             16,709 B |
+| Send buffer (with the overhead of the protocol)                                                 |                     597 B |                        597 B |                                597 B |
+| TLS context and the part that checks certificates                                               |                   6,472 B |                      6,472 B |                              6,472 B |
+| Required reserve                                                                                |                   4,096 B |                      4,096 B |                              4,096 B |
+| **Free memory needed before a connection**                                                      |              **12,002 B** |                 **17,634 B** |                         **27,874 B** |
 
 Two things are reserved once at the start and never released: the TLS stack of 6,200 B and the list of root certificates (about 3.5 KB). The real free memory can only be measured on a device: see the lines `Memori setelah persiapan` (memory after the preparation) and `Memori sebelum TLS` (memory before TLS) in the serial output.
 
@@ -71,17 +73,18 @@ Two things are reserved once at the start and never released: the TLS stack of 6
 
 ### Serial messages about it
 
-| Message                                                                     | Meaning                                                                                                               |
-| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `Sertifikat akar dimuat: 3 dari 3`                                          | The list of root certificates is ready (at the start)                                                                 |
-| `Kirim ditahan: jam alat belum disetel lewat NTP ...`                       | Waits for NTP; tries again at the next measurement                                                                    |
-| `Server ... mendukung rekaman TLS kecil` / `tidak mendukung ...`            | Result of asking for the record size (supports it / does not support it); decides between a buffer of 512 B and 16 KB |
-| `Memori sebelum TLS: bebas ... B, blok terbesar ... B`                      | Free memory and largest block, for a test on a table                                                                  |
-| `Kirim ditahan: memori tidak cukup untuk TLS ...`                           | Not enough memory: the connection is not started, so that the device does not crash                                   |
-| `TLS gagal (kode 62) ...` / `Artinya: sertifikat server tidak berujung ...` | The certificate of the server is not trusted: a fake server, or an outdated list of roots                             |
-| `TLS gagal (kode 56) ...`                                                   | The name of the server does not match its certificate                                                                 |
-| `TLS gagal (kode 54) ...`                                                   | The certificate is outside its dates, or the clock of the device is wrong                                             |
-| `PERINGATAN: kiriman ini memakai ...`                                       | Warning: the lab mode or `http://` is in use                                                                          |
+| Message                                                                                                     | Meaning                                                                                                       |
+| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `Sertifikat akar dimuat: 3 dari 3`                                                                          | The list of root certificates is ready (at the start)                                                         |
+| `Kirim ditahan: jam alat belum disetel lewat NTP ...`                                                       | Waits for NTP; tries again at the next measurement                                                            |
+| `Server ... mendukung rekaman TLS kecil: buffer terima 512 B` / `tidak mendukung ...: buffer terima 6144 B` | Result of asking for the record size (supports it / does not support it), with the size of the receive buffer |
+| `Rekaman TLS server tidak muat di buffer ...`                                                               | The server sent a larger record than the buffer; the next attempt uses a larger one                           |
+| `Memori sebelum TLS: bebas ... B, blok terbesar ... B`                                                      | Free memory and largest block, for a test on a table                                                          |
+| `Kirim ditahan: memori tidak cukup untuk TLS ...`                                                           | Not enough memory: the connection is not started, so that the device does not crash                           |
+| `TLS gagal (kode 62) ...` / `Artinya: sertifikat server tidak berujung ...`                                 | The certificate of the server is not trusted: a fake server, or an outdated list of roots                     |
+| `TLS gagal (kode 56) ...`                                                                                   | The name of the server does not match its certificate                                                         |
+| `TLS gagal (kode 54) ...`                                                                                   | The certificate is outside its dates, or the clock of the device is wrong                                     |
+| `PERINGATAN: kiriman ini memakai ...`                                                                       | Warning: the lab mode or `http://` is in use                                                                  |
 
 ## When the network has problems
 

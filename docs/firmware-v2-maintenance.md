@@ -173,13 +173,14 @@ The device only starts a download if **all** these conditions are met (otherwise
 | `update_device` = the ID of this device                                                          | refused (`target`)                     |
 | `update_profile` = the hardware profile of this device                                           | refused (`board`)                      |
 | There is enough free flash memory                                                                | refused (`flash`)                      |
-| There is enough free memory for TLS + a piece of 8 KB + the Updater buffer of 4 KB + the reserve | refused (`heap`)                       |
+| There is enough free memory for TLS + a piece of 4 KB + the Updater buffer of 4 KB + the reserve | refused (`heap`)                       |
 | The last reading was sent successfully                                                           | postponed, without using up an attempt |
 
 The course of a download:
 
-- It loads **one piece of 8 KB in each free cycle**. A program of 529 KB needs 65 pieces, about 30 minutes in the simulation. On a real device, one update on 22 December 2026 took more than three hours, because the connection was silent for long periods.
+- It loads **one piece of 4 KB in each free cycle**. A program of 529 KB needs 130 pieces, about one hour in the simulation. On a real device, one update on 22 December 2026 took more than three hours, because the connection was silent for long periods.
 - Each piece is first received completely into the memory. Only then its SHA-256 is calculated, the stamp is searched for, and it is written to the flash memory. A piece that was cut off is never half written.
+- The memory for a piece is only reserved while that piece is loaded. **A reading always goes first:** if a reading does not fit into the memory during a download, the download is cancelled (`heap`), and the reading is sent.
 - A failed piece is tried again in the next cycle. After 5 failures in a row, the download is cancelled safely (`download`).
 - As long as the network does not meet the conditions (for example because the server is down), the device does not ask for pieces. It goes on when the network is back.
 
@@ -206,25 +207,25 @@ A result that has not been reported yet is stored in `/ftm-update.txt`, so it is
 
 An update needs more free memory than a reading, because a piece of the program and the buffer of the installer have to fit at the same time as the TLS connection. If the server does not support small TLS records (common behind an HTTPS tunnel), the calculation is:
 
-| What has to fit at the same time    | Usual settings |
-| ----------------------------------- | -------------: |
-| One TLS connection with its reserve |       27,874 B |
-| One piece of the program            |        8,192 B |
-| Buffer of the installer (Updater)   |        4,096 B |
-| **Sum**                             |   **40,162 B** |
+| What has to fit at the same time    | Usual settings now | Usual settings of 2.2.0 |
+| ----------------------------------- | -----------------: | ----------------------: |
+| One TLS connection with its reserve |           17,634 B |                27,874 B |
+| One piece of the program            |            4,096 B |                 8,192 B |
+| Buffer of the installer (Updater)   |            4,096 B |                 4,096 B |
+| **Sum**                             |       **25,826 B** |            **40,162 B** |
 
-By calculation, program 2.2.0 leaves at most about 34,500 B before the Wi-Fi starts. So with the usual settings an update does **not fit** with such a server. This number is calculated from the size of the program and has not been measured on a device.
+By calculation, the program leaves at most about 34,500 B before the Wi-Fi starts, so an update fits with the usual settings. This number is calculated from the size of the program and has not been measured on a device. On 22 December 2026 one update with the same sizes worked on one device.
 
-One mistake in the program makes this harder to see. The check of the memory before a download always calculates with the small buffer (`startDownload()` in `remote_maintenance.ino`), so a download can start although it does not fit. The pieces and also the readings are then held back, until the download is cancelled after 5 failures (`download`).
+The check before a download uses exactly the buffer that the connection will use. If the memory is not enough, the device refuses the update before the download starts (`heap`), and the serial output shows how much memory is free and how much is needed.
 
-Until that is repaired, smaller values can be entered in `device_config.h` before the device is installed with a USB cable:
+**Devices that were installed with 2.2.0.** Their usual settings need 40,162 B, so an update over the internet does not fit when the server does not support small TLS records. The server now offers them pieces of 4 KB, but that alone is not enough (36,066 B). Only a device that was installed with these two lines in its `device_config.h` can be updated over the internet:
 
 ```cpp
 #define SOLARTANK_TLS_FULL_RECEIVE_BUFFER 6144
 #define SOLARTANK_UPDATE_CHUNK_BYTES 4096
 ```
 
-With these values one message needs 17,634 B and one update 25,826 B. The smaller receive buffer only works if the largest record of the server fits into it, so check the server first. The update image has to be made from a folder with the same values. On 22 December 2026 one update with pieces of 4,096 B worked on one device.
+Every other device with 2.2.0 needs the new program once with a USB cable. A new package does not need these lines anymore, because they are now the usual settings.
 
 ## Check this before you send an update
 
@@ -266,15 +267,15 @@ The upload uses an admin address of its own, `/api/device-maintenance/images`, w
 
 ## Switches for compiling
 
-| Switch                           | Usual value | Meaning                                                                                  |
-| -------------------------------- | ----------- | ---------------------------------------------------------------------------------------- |
-| `SOLARTANK_FIRMWARE_RELEASE`     | `"2.2.0"`   | program version that is reported and stamped                                             |
-| `SOLARTANK_UPDATE_IMAGE`         | 0           | 1 = update image: the identity MUST be empty (the compiler refuses a filled-in one)      |
-| `SOLARTANK_UPDATE_TARGET_DEVICE` | `""`        | code of the device for the target stamp of an update image (filled in by the script)     |
-| `SOLARTANK_CHECKIN_INTERVAL_MS`  | 3600000     | distance between routine check-ins                                                       |
-| `SOLARTANK_REMOTE_OTA_ENABLED`   | 1           | 0 = refuse all updates over the internet                                                 |
-| `SOLARTANK_LOCAL_OTA_ENABLED`    | 1           | 0 = no local OTA (ArduinoOTA), even with `public.key`; packages from the dashboard use 0 |
-| `SOLARTANK_UPDATE_CHUNK_BYTES`   | 8192        | size of a piece of a download (1024–16384)                                               |
+| Switch                           | Usual value | Meaning                                                                                                                                            |
+| -------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SOLARTANK_FIRMWARE_RELEASE`     | `"2.2.0"`   | program version that is reported and stamped                                                                                                       |
+| `SOLARTANK_UPDATE_IMAGE`         | 0           | 1 = update image: the identity MUST be empty (the compiler refuses a filled-in one)                                                                |
+| `SOLARTANK_UPDATE_TARGET_DEVICE` | `""`        | code of the device for the target stamp of an update image (filled in by the script)                                                               |
+| `SOLARTANK_CHECKIN_INTERVAL_MS`  | 3600000     | distance between routine check-ins                                                                                                                 |
+| `SOLARTANK_REMOTE_OTA_ENABLED`   | 1           | 0 = refuse all updates over the internet                                                                                                           |
+| `SOLARTANK_LOCAL_OTA_ENABLED`    | 1           | 0 = no local OTA (ArduinoOTA), even with `public.key`; packages from the dashboard use 0                                                           |
+| `SOLARTANK_UPDATE_CHUNK_BYTES`   | 4096        | size of a piece of a download (1024–16384); together with 1 KB for the header of the answer it has to fit into `SOLARTANK_TLS_FULL_RECEIVE_BUFFER` |
 
 Remote maintenance needs a `SOLARTANK_HTTP_STEP_TIMEOUT_MS` of at least 2500 (usually 5000): the compiler refuses a smaller value, so that the last piece still has time to be read and checked.
 

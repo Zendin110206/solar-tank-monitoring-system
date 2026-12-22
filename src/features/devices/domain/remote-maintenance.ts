@@ -18,7 +18,14 @@ export const REMOTE_SETTINGS_LIMITS = {
 // kompilasinya sendiri bila jawaban di luar batas yang ia terima.
 export const CHECK_IN_INTERVAL_SEC = 3600;
 export const CHECK_IN_TEXT_MAX_BYTES = 2048;
+// Potongan image terbesar yang dilayani. Alat versi lama boleh meminta sampai
+// ukuran ini.
 export const FIRMWARE_CHUNK_MAX_BYTES = 16384;
+// Ukuran potongan yang ditawarkan di jawaban check-in; alat memakai yang lebih
+// kecil antara tawaran ini dan batasnya sendiri. Sama dengan nilai bawaan
+// firmware v2 (SOLARTANK_UPDATE_CHUNK_BYTES), karena potongan yang lebih besar
+// tidak muat di memori alat bersama satu koneksi TLS.
+export const FIRMWARE_CHUNK_OFFER_BYTES = 4096;
 export const FIRMWARE_UPDATE_MAX_ATTEMPTS = 3;
 // Jeda sebelum percobaan pembaruan berikutnya: 1 jam x jumlah percobaan.
 export const FIRMWARE_UPDATE_RETRY_STEP_SEC = 3600;
