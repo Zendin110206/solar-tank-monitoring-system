@@ -45,7 +45,7 @@ update_installed=upd_...    (atau update_failed=upd_... dan update_reason=...)
 Server menjawab `ftm_check_in=1`, `check_in_sec`, lalu bila ada: setelan baru (`config_id`,
 `sample_sec`, `heartbeat_sec`, `change_percent`) dan tawaran pembaruan (`update_id`,
 `update_release`, `update_size`, `update_sha256`, `update_profile`, `update_device`,
-`update_chunk`). Jawaban yang rusak atau tidak lengkap ditolak seluruhnya: alat tidak memakai
+`update_chunk`, `update_layout`). Jawaban yang rusak atau tidak lengkap ditolak seluruhnya: alat tidak memakai
 setelan atau pembaruan setengah.
 
 Jawaban server dibaca ke penampung yang dibatasi ukuran (1 KB untuk check-in, tepat satu potongan
@@ -121,7 +121,7 @@ Skrip itu:
 2. mengosongkan identitas di `device_config.h` dan menyalakan `SOLARTANK_UPDATE_IMAGE 1`
    (kode alat hanya dipakai sebagai cap target);
 3. mengompilasi;
-4. memeriksa bahwa cap jenis `update` untuk alat itu ada, dan kunci serta Wi-Fi asli **tidak** ada
+4. memeriksa bahwa cap jenis `update` untuk alat itu ada, tata letak flash-nya yang biasa, dan kunci serta Wi-Fi asli **tidak** ada
    di program;
 5. menandatangani, lalu mencetak ukuran dan SHA-256 untuk diisi admin.
 
@@ -143,6 +143,7 @@ Server menolak program yang:
 - capnya bukan untuk alat, profil, dan versi yang didaftarkan;
 - capnya bukan jenis `update`;
 - memuat sesuatu yang berbentuk kunci perangkat (`stk_` + 43 karakter);
+- tidak punya tanda tata letak flash, atau tandanya berisi tata letak selain yang biasa;
 - ditujukan ke alat yang masih melapor versi di bawah `2.2.0`.
 
 Syarat versi ini juga diperiksa saat pembaruan **ditawarkan** dan saat potongan diunduh. Alat yang
@@ -214,14 +215,16 @@ Isi berkas diapit `v=2` dan `crc=` (CRC32). Saat membaca:
 
 Alat mulai mengunduh hanya bila **semua** syarat ini terpenuhi (selain itu, pembaruan ditolak dan dilaporkan):
 
-| Syarat                                                                        | Bila tidak terpenuhi            |
-| ----------------------------------------------------------------------------- | ------------------------------- |
-| Alat dikompilasi dengan `public.key` dan `SOLARTANK_REMOTE_OTA_ENABLED 1`     | ditolak (`signature`)           |
-| `update_device` = ID alat ini                                                 | ditolak (`target`)              |
-| `update_profile` = profil hardware alat ini                                   | ditolak (`board`)               |
-| Ruang flash kosong cukup                                                      | ditolak (`flash`)               |
-| Memori bebas cukup untuk TLS + potongan 4 KB + buffer Updater 4 KB + cadangan | ditolak (`heap`)                |
-| Kiriman bacaan terakhir sukses                                                | ditunda tanpa memakai percobaan |
+| Syarat                                                                                                           | Bila tidak terpenuhi            |
+| ---------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| Alat dikompilasi dengan `public.key` dan `SOLARTANK_REMOTE_OTA_ENABLED 1`                                        | ditolak (`signature`)           |
+| `update_device` = ID alat ini                                                                                    | ditolak (`target`)              |
+| `update_profile` = profil hardware alat ini                                                                      | ditolak (`board`)               |
+| `update_layout` = tata letak flash program yang sedang berjalan (bila server mengirimnya)                        | ditolak (`layout`)              |
+| Identitas (Wi-Fi, ID, kunci, alamat server) dibaca ulang dari penyimpanan, lengkap, dan sama dengan yang dipakai | ditolak (`identity`)            |
+| Ruang flash kosong cukup                                                                                         | ditolak (`flash`)               |
+| Memori bebas cukup untuk TLS + potongan 4 KB + buffer Updater 4 KB + cadangan                                    | ditolak (`heap`)                |
+| Kiriman bacaan terakhir sukses                                                                                   | ditunda tanpa memakai percobaan |
 
 Alur unduhan:
 
@@ -236,20 +239,22 @@ Alur unduhan:
 - Selama jaringan tidak memenuhi syarat (misalnya server mati), alat tidak meminta potongan, lalu
   melanjutkan setelah jaringan pulih.
 
-Program baru dipasang hanya bila tiga pemeriksaan ini lolos:
+Program baru dipasang hanya bila empat pemeriksaan ini lolos:
 
 1. SHA-256 seluruh program sama dengan `update_sha256`.
-2. Cap target untuk **alat ini** dan versi itu ditemukan di dalam program.
-3. `Update.end()` di core ESP8266 mencocokkan tanda tangan dengan `public.key` yang dikompilasi.
+2. Cap target untuk **alat ini** dan versi itu, dan tanda dengan **tata letak flash yang sama**,
+   ditemukan di dalam program.
+3. Identitas alat masih bisa dibaca dari penyimpanan, dan sama dengan yang sedang dipakai.
+4. `Update.end()` di core ESP8266 mencocokkan tanda tangan dengan `public.key` yang dikompilasi.
 
-Pemeriksaan 1 dan 2 dilakukan **sebelum potongan terakhir ditulis** ke flash. Alasannya ada di
+Pemeriksaan 1 sampai 3 dilakukan **sebelum potongan terakhir ditulis** ke flash. Alasannya ada di
 `Updater.cpp` core 3.1.2:
 
 - Updater yang belum menerima semua byte selalu dibuang oleh `Update.end(false)`.
 - Updater yang sudah lengkap justru dipasang, bila tanda tangannya sah, walaupun programnya
   bukan untuk alat ini.
 
-Jadi program yang gagal di pemeriksaan 1 atau 2 dibuang selagi byte terakhirnya belum ditulis.
+Jadi program yang gagal di salah satu pemeriksaan ini dibuang selagi byte terakhirnya belum ditulis.
 
 Bila semuanya lolos, alat menyala ulang dengan program baru. Pembaruan baru dianggap **berhasil**
 di server ketika check-in program baru melaporkan versi target.
@@ -286,10 +291,18 @@ Alat 2.2.0 lainnya perlu dipasangi program baru sekali lewat kabel USB. Paket ba
 
 ## Periksa sebelum mengirim pembaruan
 
-Alat memeriksa tanda tangan, target, papan, ruang flash, dan memori. Dua hal **tidak** diperiksanya. Bila salah satunya salah, alat kehilangan Wi-Fi dan kuncinya sesudah pembaruan, dan hanya bisa dipulihkan lewat kabel USB. Karena itu pastikan sendiri:
+Image pembaruan tidak membawa Wi-Fi dan kunci. Dua kesalahan bisa membuat alat lupa keduanya, dan sesudah itu hanya kabel USB yang menolong. Sekarang alat memeriksa keduanya sendiri, sebelum mengunduh apa pun dan sekali lagi sebelum memasang programnya:
 
-1. **Identitas alat sungguh tersimpan.** Image pembaruan tidak membawa Wi-Fi dan kunci. Saat alat dipasang lewat kabel USB, Serial Monitor tidak boleh menulis `PERINGATAN: identitas gagal disimpan ...`. Lalu kirim satu setelan jarak jauh, dan tunggu sampai statusnya **Terpasang (dilaporkan alat)**. Itu membuktikan bahwa penyimpanan di alat bekerja.
-2. **Flash Size sama.** Program baru harus dikompilasi dengan Flash Size yang sama dengan program yang terpasang (bawaannya 4 MB dengan 2 MB untuk penyimpanan). Dengan ukuran lain, program baru mencari penyimpanan di tempat lain dan memformatnya.
+1. **Identitasnya sungguh tersimpan.** Alat membaca ulang `/ftm-identity.txt` dan membandingkannya dengan yang sedang dipakai. Bila berkasnya tidak ada atau rusak, atau Wi-Fi diganti lewat kabel serial tanpa `SAVE`, alat menolak pembaruan (`identity`).
+2. **Flash Size sama.** Pilihan ini di Arduino IDE menentukan di mana penyimpanan alat dimulai. Program yang dibuat dengan Flash Size lain mencari penyimpanan di tempat lain dan memformatnya. Setiap program sekarang membawa tanda berisi dua alamat penyimpanannya, yang ditulis linker. Skrip pembuat image, server, dan alat membandingkan tanda ini. Bila berbeda, pembaruan ditolak (`layout`).
+
+Admin melihat alasannya dalam kata biasa di halaman alat itu. Perbaikannya sama untuk keduanya: pasang program sekali lewat kabel USB, dengan paket dari dashboard dan **Tools → Flash Size → 4MB (FS:2MB OTA:~1019KB)**, yaitu pilihan bawaannya. Alat yang dikompilasi dengan Flash Size lain sudah menuliskannya di Serial Monitor saat menyala, jadi teknisi bisa memperbaikinya sebelum pulang.
+
+**Alat yang masih menjalankan 2.2.0 tidak memeriksa dua hal ini.** Sebelum mengirim pembaruan ke alat seperti itu:
+
+- saat alat dipasang, Serial Monitor tidak boleh menulis `PERINGATAN: identitas gagal disimpan ...`;
+- kirim satu setelan jarak jauh, dan tunggu sampai statusnya **Terpasang (dilaporkan alat)**. Itu membuktikan bahwa penyimpanan di alat bekerja;
+- program di alat harus dikompilasi dengan Flash Size bawaan.
 
 Selama mengunduh, alat tidak check-in. Setelan baru yang disimpan pada saat itu baru diambil sesudah unduhannya selesai atau dibatalkan.
 

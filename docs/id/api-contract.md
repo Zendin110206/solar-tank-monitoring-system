@@ -434,13 +434,13 @@ Kedua alamat perangkat memakai header yang sama dengan `/api/ingest`: `X-Device-
 
 **`POST /api/device-maintenance/check-in`** membaca dan mengembalikan teks biasa, satu `name=value` per baris, paling besar 2.048 byte.
 
-| Arah                   | Nama                                                                                                                              |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Perangkat, wajib       | `release`, `profile`, `remote_ota` (`0` atau `1`), `sample_sec`, `heartbeat_sec`, `change_percent`                                |
-| Perangkat, bila sesuai | `change_liter`, `config_id`, `config_rejected` dengan `config_reason`, `update_installed`, `update_failed` dengan `update_reason` |
-| Server, selalu         | `ftm_check_in=1`, `check_in_sec` (biasanya `3600`)                                                                                |
-| Server, setelan baru   | `config_id`, `sample_sec`, `heartbeat_sec`, `change_percent`                                                                      |
-| Server, program baru   | `update_id`, `update_release`, `update_size`, `update_sha256`, `update_profile`, `update_device`, `update_chunk`                  |
+| Arah                   | Nama                                                                                                                                                                                 |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Perangkat, wajib       | `release`, `profile`, `remote_ota` (`0` atau `1`), `sample_sec`, `heartbeat_sec`, `change_percent`                                                                                   |
+| Perangkat, bila sesuai | `change_liter`, `config_id`, `config_rejected` dengan `config_reason`, `update_installed`, `update_failed` dengan `update_reason` dan, untuk alasan yang lebih baru, `update_detail` |
+| Server, selalu         | `ftm_check_in=1`, `check_in_sec` (biasanya `3600`)                                                                                                                                   |
+| Server, setelan baru   | `config_id`, `sample_sec`, `heartbeat_sec`, `change_percent`                                                                                                                         |
+| Server, program baru   | `update_id`, `update_release`, `update_size`, `update_sha256`, `update_profile`, `update_device`, `update_chunk`, `update_layout`                                                    |
 
 Server hanya menerima setelan di dalam batas ini: mengukur setiap 5 sampai 300 detik, tanda hidup setiap 30 sampai 600 detik dan minimal 2 kali interval ukur, dan ambang perubahan 1,0 sampai 20,0 persen kapasitas.
 

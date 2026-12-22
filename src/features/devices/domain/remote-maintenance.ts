@@ -156,7 +156,16 @@ export const DEVICE_REASON_CODES = [
   "begin",
   "end",
 ] as const;
-export type DeviceReasonCode = (typeof DEVICE_REASON_CODES)[number];
+
+// Alasan yang lebih baru. Alat mengirimnya di baris update_detail, bersama kode
+// lama yang paling dekat di update_reason, supaya server versi lama (yang
+// menolak seluruh laporan bila kodenya asing) tetap menerima check-in.
+export const DEVICE_DETAIL_CODES = ["identity", "layout"] as const;
+
+// Kode dari alat yang lebih baru daripada server ini tetap diterima dan
+// ditampilkan apa adanya: satu alasan asing tidak boleh memutus check-in.
+const REASON_PATTERN = /^[a-z][a-z0-9_]{0,15}$/;
+export type DeviceReasonCode = string;
 
 const RELEASE_PATTERN = /^\d{1,3}\.\d{1,3}\.\d{1,3}$/;
 const ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
@@ -213,9 +222,7 @@ function optionalReason(
 ): DeviceReasonCode | null | undefined {
   const value = values.get(key);
   if (value === undefined || value === "") return null;
-  return (DEVICE_REASON_CODES as readonly string[]).includes(value)
-    ? (value as DeviceReasonCode)
-    : undefined;
+  return REASON_PATTERN.test(value) ? value : undefined;
 }
 
 function wholeNumber(value: string | undefined): number | null {
@@ -260,6 +267,8 @@ export function parseCheckInReport(text: string): CheckInReportParse {
   const installedUpdateId = optionalId(values, "update_installed");
   const failedUpdateId = optionalId(values, "update_failed");
   const failedReason = optionalReason(values, "update_reason");
+  // Baris tambahan; isi yang rusak diabaikan, laporannya tetap dipakai.
+  const failedDetail = optionalReason(values, "update_detail") ?? null;
 
   if (
     appliedConfigId === undefined ||
@@ -294,7 +303,7 @@ export function parseCheckInReport(text: string): CheckInReportParse {
       installedUpdateId,
       failedUpdate:
         failedUpdateId && failedReason
-          ? { id: failedUpdateId, reason: failedReason }
+          ? { id: failedUpdateId, reason: failedDetail ?? failedReason }
           : null,
     },
   };
@@ -313,6 +322,8 @@ export type CheckInReply = {
     hardwareProfileCode: string;
     deviceCode: string;
     chunkBytes: number;
+    // Alat lama mengabaikan baris ini; alat baru bisa menolak sebelum mengunduh.
+    flashLayout: string;
   } | null;
 };
 
@@ -338,6 +349,7 @@ export function formatCheckInReply(reply: CheckInReply): string {
       ["update_profile", reply.update.hardwareProfileCode],
       ["update_device", reply.update.deviceCode],
       ["update_chunk", String(reply.update.chunkBytes)],
+      ["update_layout", reply.update.flashLayout],
     );
   }
   return formatKeyValueText(entries);
@@ -419,6 +431,48 @@ export function findTargetStamps(image: Buffer): TargetStamp[] {
   return stamps;
 }
 
+/* ---------------- Tata letak flash di dalam image ---------------- */
+
+// Firmware v2 (mulai 2.3.0) menaruh tanda ini di dalam programnya: teks tetap
+// 20 byte, lalu alamat awal dan akhir penyimpanan alat (LittleFS) sebagai dua
+// angka 32 bit little-endian yang diisi linker dari pilihan Flash Size.
+// Program dengan tata letak lain mencari penyimpanan di alamat lain dan
+// memformatnya, sehingga alat kehilangan Wi-Fi dan kuncinya. Lihat
+// remote_maintenance.h di templat firmware v2.
+const FLASH_LAYOUT_LABEL = Buffer.from("FTM-FLASH-LAYOUT|\0\0\0", "latin1");
+
+// NodeMCU 1.0 dengan Flash Size "4MB (FS:2MB OTA:~1019KB)", pilihan bawaan.
+export const STANDARD_FLASH_LAYOUT = "40400000-405fa000";
+
+// Tanda sebagai byte, untuk membuat image contoh di tes.
+export function buildFlashLayoutMark(layout: string): Buffer {
+  const addresses = Buffer.alloc(8);
+  const [start, end] = layout.split("-");
+  addresses.writeUInt32LE(Number.parseInt(start, 16), 0);
+  addresses.writeUInt32LE(Number.parseInt(end, 16), 4);
+  return Buffer.concat([FLASH_LAYOUT_LABEL, addresses]);
+}
+
+// Semua tata letak yang tertulis di image. Image yang sah punya tepat satu.
+export function findFlashLayouts(image: Buffer): string[] {
+  const layouts: string[] = [];
+  let index = image.indexOf(FLASH_LAYOUT_LABEL);
+
+  while (index >= 0) {
+    const addresses = index + FLASH_LAYOUT_LABEL.length;
+    if (addresses + 8 <= image.length) {
+      layouts.push(
+        [image.readUInt32LE(addresses), image.readUInt32LE(addresses + 4)]
+          .map((address) => address.toString(16).padStart(8, "0"))
+          .join("-"),
+      );
+    }
+    index = image.indexOf(FLASH_LAYOUT_LABEL, addresses);
+  }
+
+  return layouts;
+}
+
 /* ---------------- Label untuk halaman admin ---------------- */
 
 const REASON_LABELS: Record<string, string> = {
@@ -436,6 +490,10 @@ const REASON_LABELS: Record<string, string> = {
   write: "alat gagal menulis flash",
   begin: "alat tidak bisa memulai pemasangan",
   end: "pemasangan gagal di akhir",
+  identity:
+    "Wi-Fi dan kunci alat belum terbukti tersimpan di alat; pasang ulang sekali lewat kabel USB",
+  layout:
+    "Flash Size program tidak sama dengan yang terpasang di alat; pasang ulang sekali lewat kabel USB dengan Flash Size 4MB (FS:2MB OTA:~1019KB)",
   release_mismatch: "versi setelah dipasang bukan versi target",
   replaced: "diganti target baru",
   cancelled: "dibatalkan admin",
@@ -443,7 +501,7 @@ const REASON_LABELS: Record<string, string> = {
 
 export function describeMaintenanceReason(code: string | null): string {
   if (!code) return "";
-  return REASON_LABELS[code] ?? code;
+  return REASON_LABELS[code] ?? `alasan lain dari alat (${code})`;
 }
 
 export const CONFIG_STATUS_LABELS: Record<string, string> = {

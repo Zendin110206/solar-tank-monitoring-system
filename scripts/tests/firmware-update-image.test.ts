@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { toUpdateImageConfig } from "../firmware-update-image.mjs";
+import {
+  STANDARD_FLASH_LAYOUT,
+  flashLayoutProblem,
+  readFlashLayouts,
+  toUpdateImageConfig,
+} from "../firmware-update-image.mjs";
 
 // Skrip pembuat image pembaruan: identitas dikosongkan, mode image pembaruan
 // dinyalakan, dan versi di bawah 2.2.0 ditolak.
@@ -49,6 +54,23 @@ describe("firmware-update-image", () => {
         "wifi-uji",
       ]),
     );
+  });
+
+  it("menolak program dengan Flash Size lain atau tanpa tandanya", () => {
+    const mark = (start: number, end: number) => {
+      const bytes = Buffer.alloc(28);
+      bytes.write("FTM-FLASH-LAYOUT|", 0, "latin1");
+      bytes.writeUInt32LE(start, 20);
+      bytes.writeUInt32LE(end, 24);
+      return Buffer.concat([Buffer.alloc(101, 0x7a), bytes, Buffer.alloc(9)]);
+    };
+    const usual = mark(0x40400000, 0x405fa000);
+    expect(readFlashLayouts(usual)).toEqual([STANDARD_FLASH_LAYOUT]);
+    expect(flashLayoutProblem(usual)).toBe("");
+    expect(flashLayoutProblem(mark(0x40500000, 0x405fa000))).toMatch(
+      /Flash Size lain/,
+    );
+    expect(flashLayoutProblem(Buffer.alloc(4096))).toMatch(/tidak memuat/);
   });
 
   it("menolak versi di bawah 2.2.0 dan versi yang tidak sah", () => {

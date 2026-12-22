@@ -4,9 +4,15 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+  DEVICE_DETAIL_CODES,
+  DEVICE_REASON_CODES,
+  STANDARD_FLASH_LAYOUT,
+  buildFlashLayoutMark,
   buildTargetStamp,
+  describeMaintenanceReason,
   FIRMWARE_CHUNK_MAX_BYTES,
   FIRMWARE_CHUNK_OFFER_BYTES,
+  findFlashLayouts,
   findTargetStamps,
   imageContainsDeviceKey,
   formatCheckInReply,
@@ -217,6 +223,83 @@ describe("teks kunci=nilai", () => {
       "ftm_check_in=1\ncheck_in_sec=3600\nconfig_id=cfg_abcdefgh\nsample_sec=30\nheartbeat_sec=300\nchange_percent=4.5\n",
     );
     expect(parseKeyValueText(text).ok).toBe(true);
+  });
+});
+
+describe("alasan dari alat", () => {
+  const failed = (lines: string) =>
+    parseCheckInReport(`${BASE_REPORT}\nupdate_failed=upd_abcdefgh\n${lines}`);
+
+  it("alasan baru dibaca dari baris tambahan", () => {
+    const result = failed("update_reason=storage\nupdate_detail=identity");
+    expect(result.ok && result.report.failedUpdate).toEqual({
+      id: "upd_abcdefgh",
+      reason: "identity",
+    });
+  });
+
+  it("alasan dari alat yang lebih baru tidak memutus check-in", () => {
+    const result = failed("update_reason=alasan_baru");
+    expect(result.ok && result.report.failedUpdate?.reason).toBe("alasan_baru");
+    // Baris tambahan yang rusak diabaikan, laporannya tetap dipakai.
+    const broken = failed("update_reason=flash\nupdate_detail=TIDAK SAH!");
+    expect(broken.ok).toBe(false); // spasi memang tidak pernah boleh di berkas ini
+    const odd = failed("update_reason=flash\nupdate_detail=BUKAN-KODE");
+    expect(odd.ok && odd.report.failedUpdate?.reason).toBe("flash");
+  });
+
+  it("setiap alasan punya penjelasan dalam kata biasa", () => {
+    for (const code of [...DEVICE_REASON_CODES, ...DEVICE_DETAIL_CODES]) {
+      expect(describeMaintenanceReason(code)).not.toContain(code + ")");
+      expect(describeMaintenanceReason(code)).not.toBe(code);
+    }
+    expect(describeMaintenanceReason("identity")).toMatch(/kabel USB/);
+    expect(describeMaintenanceReason("layout")).toMatch(/Flash Size/);
+    expect(describeMaintenanceReason("alasan_baru")).toBe(
+      "alasan lain dari alat (alasan_baru)",
+    );
+    expect(describeMaintenanceReason(null)).toBe("");
+  });
+});
+
+describe("tata letak flash image", () => {
+  it("dibaca dari alamat yang ditulis linker", () => {
+    const image = Buffer.concat([
+      Buffer.alloc(777, 0x41),
+      buildFlashLayoutMark(STANDARD_FLASH_LAYOUT),
+      Buffer.alloc(33),
+    ]);
+    expect(findFlashLayouts(image)).toEqual([STANDARD_FLASH_LAYOUT]);
+    // Flash Size 4MB (FS:1MB): penyimpanan dimulai di alamat lain.
+    expect(findFlashLayouts(buildFlashLayoutMark("40500000-405fa000"))).toEqual(
+      ["40500000-405fa000"],
+    );
+  });
+
+  it("program lama tanpa tanda, atau tanda terpotong, tidak punya tata letak", () => {
+    expect(findFlashLayouts(Buffer.alloc(64))).toEqual([]);
+    expect(
+      findFlashLayouts(
+        buildFlashLayoutMark(STANDARD_FLASH_LAYOUT).subarray(0, 24),
+      ),
+    ).toEqual([]);
+  });
+
+  it("sama dengan nilai di firmware dan di skrip pembuat image", () => {
+    const read = (file: string) =>
+      readFileSync(path.join(process.cwd(), file), "utf8");
+    const firmware = read(
+      "firmware/templates/solartank-esp8266-ultrasonic-v2/remote_maintenance.h",
+    );
+    const match = firmware.match(
+      /STANDARD_FLASH_LAYOUT = \{0x([0-9A-F]+)UL, 0x([0-9A-F]+)UL\}/,
+    );
+    expect(`${match?.[1]}-${match?.[2]}`.toLowerCase()).toBe(
+      STANDARD_FLASH_LAYOUT,
+    );
+    expect(read("scripts/firmware-update-image.mjs")).toContain(
+      `STANDARD_FLASH_LAYOUT = "${STANDARD_FLASH_LAYOUT}"`,
+    );
   });
 });
 

@@ -239,6 +239,18 @@ inline IdentityLoad parseIdentityFile(char *text, DeviceIdentity &out) {
   return IDENTITY_LOADED;
 }
 
+// true bila identitas yang BARU DIBACA dari penyimpanan sama dengan yang sedang
+// dipakai alat. Dipakai sebelum pembaruan program: yang dihitung adalah isi
+// berkasnya sekarang, bukan dugaan bahwa penyimpanan saat menyala berhasil.
+// Wi-Fi atau kunci yang diganti lewat serial tanpa SAVE juga tertangkap di sini.
+inline bool storedIdentityMatches(IdentityLoad load, const DeviceIdentity &stored, const char *ssid,
+                                  const char *pass, const char *deviceId, const char *deviceKey,
+                                  const char *apiUrl) {
+  return load == IDENTITY_LOADED && identityComplete(stored) && strcmp(stored.wifiSsid, ssid) == 0 &&
+         strcmp(stored.wifiPass, pass) == 0 && strcmp(stored.deviceId, deviceId) == 0 &&
+         strcmp(stored.deviceKey, deviceKey) == 0 && strcmp(stored.apiUrl, apiUrl) == 0;
+}
+
 /* ---------------- Memilih identitas saat menyala ---------------- */
 
 enum IdentitySource : uint8_t {

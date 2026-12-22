@@ -36,6 +36,7 @@ const char *rejectedConfigReason = "";
 uint8_t *chunkBuffer = nullptr;  // hanya dipesan selama satu permintaan potongan
 br_sha256_context downloadHash;
 ftm::StampMatcher downloadStamp;
+ftm::FlashLayoutMatcher downloadLayout;
 char downloadSha256[ftm::MAINT_SHA256_HEX + 1] = "";
 
 bool remoteOtaReady() { return SOLARTANK_REMOTE_OTA_ENABLED == 1 && updateSigningReady; }
@@ -307,6 +308,8 @@ void startDownload(const ftm::CheckInReply &offer) {
   ftm::UpdateEnvironment env = {remoteOtaReady(),
                                 deviceIdActive.c_str(),
                                 SOLARTANK_HARDWARE_PROFILE_CODE,
+                                runningFlashLayout(),
+                                storedIdentityVerified(),
                                 (uint32_t)ESP.getFreeSketchSpace(),
                                 (uint32_t)ESP.getFreeHeap(),
                                 (uint32_t)ESP.getMaxFreeBlockSize(),
@@ -339,6 +342,9 @@ void startDownload(const ftm::CheckInReply &offer) {
     recordUpdateFailure(offer.updateId, "target");
     return;
   }
+  char layoutMark[ftm::FLASH_LAYOUT_MARK_BYTES];
+  memcpy_P(layoutMark, &FTM_FLASH_LAYOUT_MARK, sizeof(layoutMark));
+  ftm::startStreamMatcher(downloadLayout, layoutMark, sizeof(layoutMark));
   if (!Update.begin(offer.updateSize)) {
     recordUpdateFailure(offer.updateId, "begin");
     return;
@@ -368,17 +374,20 @@ void startDownload(const ftm::CheckInReply &offer) {
   Serial.println(F(" B, satu potongan per siklus ukur yang tidak mengirim bacaan."));
 }
 
-// SHA-256 seluruh program (sampai potongan yang sedang diperiksa) dan cap target.
-// br_sha256_out tidak mengubah hitungan berjalan.
+// SHA-256 seluruh program (sampai potongan yang sedang diperiksa), cap target,
+// tata letak flash, dan identitas tersimpan. br_sha256_out tidak mengubah
+// hitungan berjalan. Identitas dibaca ulang di sini juga, karena unduhan bisa
+// berlangsung berjam-jam sejak pemeriksaan pertama.
 const char *checkDownloadedImage() {
   uint8_t digest[32];
   br_sha256_out(&downloadHash, digest);
   char hex[ftm::MAINT_SHA256_HEX + 1];
   for (int i = 0; i < 32; i++) snprintf(hex + i * 2, 3, "%02x", digest[i]);
-  return ftm::finalCheckFailure(hex, downloadSha256, downloadStamp.found);
+  return ftm::finalCheckFailure(hex, downloadSha256, downloadStamp.found, downloadLayout.found,
+                                storedIdentityVerified());
 }
 
-// Semua byte sudah ditulis dan sudah lolos SHA-256 + cap target.
+// Semua byte sudah ditulis dan sudah lolos semua pemeriksaan di atas.
 void finishDownload() {
   freeChunkBuffer();
   // Update.end() memeriksa tanda tangan dengan public.key yang dikompilasi.
@@ -394,7 +403,7 @@ void finishDownload() {
   note.state = ftm::NOTE_INSTALLED;
   strcpy(note.updateId, download.updateId);
   saveUpdateNote(note);
-  Serial.println(F("Program baru lolos SHA-256, cap target, dan tanda tangan. Alat menyala ulang."));
+  Serial.println(F("Program baru lolos SHA-256, cap target, tata letak flash, dan tanda tangan. Alat menyala ulang."));
   delay(200);
   ESP.restart();
 }
@@ -469,8 +478,9 @@ bool downloadChunkToBuffer(ftm::ConnectionMode mode, uint32_t epochNow) {
   if (!ok) return false;
 
   br_sha256_update(&downloadHash, chunkBuffer, length);
-  ftm::feedStampMatcher(downloadStamp, chunkBuffer, length);
-  // Byte terakhir hanya ditulis setelah SHA-256 dan cap target cocok.
+  ftm::feedStreamMatcher(downloadStamp, chunkBuffer, length);
+  ftm::feedStreamMatcher(downloadLayout, chunkBuffer, length);
+  // Byte terakhir hanya ditulis setelah semua pemeriksaan lolos.
   if (ftm::isFinalChunk(download, length)) {
     const char *failure = checkDownloadedImage();
     if (failure != nullptr) {
@@ -548,6 +558,10 @@ void printRemoteMaintenance() {
   Serial.println(SOLARTANK_FIRMWARE_RELEASE);
   Serial.print(F("  Cap target: "));
   Serial.println(FPSTR(FTM_TARGET_STAMP));
+  char layoutText[ftm::FLASH_LAYOUT_TEXT_MAX];
+  ftm::formatFlashLayout(runningFlashLayout(), layoutText, sizeof(layoutText));
+  Serial.print(F("  Tata letak flash: "));
+  Serial.println(layoutText);
   Serial.print(F("  Check-in tiap: "));
   Serial.print(checkInSchedule.intervalMs / 60000UL);
   Serial.println(F(" menit"));

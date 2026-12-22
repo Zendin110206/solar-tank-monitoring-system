@@ -19,7 +19,11 @@ import {
   downloadDevicePackage,
   submitDeviceRequest,
 } from "../../server/device-request-service";
-import { buildTargetStamp } from "../../domain/remote-maintenance";
+import {
+  STANDARD_FLASH_LAYOUT,
+  buildFlashLayoutMark,
+  buildTargetStamp,
+} from "../../domain/remote-maintenance";
 import {
   insertFictionalUser,
   type TestDatabase,
@@ -65,6 +69,7 @@ export function makeImage({
   sizeBytes = 40_000,
   kind = "update",
   extraText = "",
+  flashLayout = STANDARD_FLASH_LAYOUT,
 }: {
   deviceCode: string;
   release: string;
@@ -73,6 +78,7 @@ export function makeImage({
   sizeBytes?: number;
   kind?: "update" | "usb";
   extraText?: string;
+  flashLayout?: string | null;
 }): Buffer {
   const body = Buffer.alloc(sizeBytes);
   for (let index = 0; index < body.length; index++) {
@@ -83,6 +89,7 @@ export function makeImage({
     `${buildTargetStamp({ deviceCode, hardwareProfileCode, release, kind })}\0${extraText}\0`,
     "ascii",
   ).copy(body, 1024);
+  if (flashLayout) buildFlashLayoutMark(flashLayout).copy(body, 2048);
   return signImage(body, privateKey);
 }
 

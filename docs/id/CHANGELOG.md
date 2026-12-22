@@ -187,6 +187,15 @@ dirilis ke `main`.
 
 ### Diperbaiki
 
+- Alat dengan firmware v2 tidak bisa lagi kehilangan Wi-Fi dan kuncinya karena pembaruan lewat internet. Sebelum
+  mengunduh dan sekali lagi sebelum memasang, alat membaca ulang identitas yang tersimpan dan membandingkannya dengan
+  yang dipakai, dan hanya menerima program yang dibuat dengan Flash Size yang sama. Setiap program sekarang membawa
+  tanda tata letak flash-nya; skrip pembuat image dan server juga memeriksanya. Halaman admin menjelaskan dua alasan
+  baru itu dalam kata biasa, beserta apa yang harus dilakukan. Alat mengirim alasan baru dengan cara yang diterima
+  server lama, dan server tidak lagi menolak check-in karena alasan yang tidak dikenalnya. Alat yang dikompilasi dengan
+  Flash Size lain, atau dengan pilihan TLS yang tidak mungkin berfungsi, mengatakannya saat dipasang. Dibuktikan dengan
+  tes dan kompilasi; belum dicoba di alat.
+
 - Pembaruan program lewat internet kini muat di memori alat dengan firmware v2, tanpa baris tambahan di
   konfigurasinya. Buffer terima bawaan untuk server tanpa rekaman TLS kecil sekarang 6 KB, bukan 16 KB, dan programnya
   datang dalam potongan 4 KB, bukan 8 KB, jadi satu pembaruan butuh 25.826 byte memori bebas, bukan 40.162.

@@ -34,7 +34,10 @@ import {
   type TestKeys,
 } from "./remote-maintenance-fixture";
 import { createPublicKey } from "node:crypto";
-import { FIRMWARE_CHUNK_OFFER_BYTES } from "../../domain/remote-maintenance";
+import {
+  FIRMWARE_CHUNK_OFFER_BYTES,
+  STANDARD_FLASH_LAYOUT,
+} from "../../domain/remote-maintenance";
 
 // Tes integrasi pembaruan program jarak jauh (MySQL lokal, route asli, folder
 // image sementara). Setiap penolakan memeriksa bahwa tidak ada baris dan tidak
@@ -284,6 +287,23 @@ describe("pembaruan program jarak jauh (integrasi)", () => {
         }),
       ),
     ).rejects.toThrow(/memuat kunci perangkat/);
+    // Program dengan Flash Size lain (atau dari paket lama tanpa tandanya)
+    // membuat alat memformat penyimpanannya: tidak pernah didaftarkan.
+    for (const [flashLayout, message] of [
+      ["40500000-405fa000", /Flash Size lain/],
+      [null, /tidak memuat tanda tata letak flash/],
+    ] as const) {
+      await expect(
+        register(
+          makeImage({
+            deviceCode: device.deviceCode,
+            release: "2.2.1",
+            privateKey: signing.privateKey,
+            flashLayout,
+          }),
+        ),
+      ).rejects.toThrow(message);
+    }
     await expect(
       register(
         makeImage({
@@ -355,6 +375,7 @@ describe("pembaruan program jarak jauh (integrasi)", () => {
     expect(offered.values.get("update_chunk")).toBe(
       String(FIRMWARE_CHUNK_OFFER_BYTES),
     );
+    expect(offered.values.get("update_layout")).toBe(STANDARD_FLASH_LAYOUT);
     // Ditawarkan saja belum berarti berjalan.
     expect((await updates())[0]!.status).toBe("pending");
 
@@ -572,15 +593,21 @@ describe("pembaruan program jarak jauh (integrasi)", () => {
       attempt_count: 1,
     });
 
-    // Percobaan 2: perangkat menolak sebelum mengunduh (memori kurang).
+    // Percobaan 2: perangkat menolak sebelum mengunduh. Alasan yang lebih baru
+    // datang bersama kode lama terdekatnya; yang disimpan alasan sebenarnya.
     await checkIn(
       device.deviceCode,
       device.deviceKey,
-      report({ update_failed: updateId, update_reason: "heap" }),
+      report({
+        update_failed: updateId,
+        update_reason: "storage",
+        update_detail: "identity",
+      }),
     );
     expect((await updates()).at(-1)).toMatchObject({
       status: "pending",
       attempt_count: 2,
+      last_error: "identity",
     });
 
     // Percobaan 3: tanda tangan ditolak di perangkat → gagal permanen.
