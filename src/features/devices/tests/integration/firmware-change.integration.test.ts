@@ -56,6 +56,12 @@ let deviceId: string;
 let tankId: string;
 let oldKey: string;
 let newKey: string;
+
+// Waktu ukur dimulai 10 menit sebelum tes berjalan, lalu maju 20 detik per
+// kiriman. Waktunya harus dekat dengan sekarang: bila selisihnya lebih dari
+// 24 jam, server memakai jamnya sendiri. Dua kiriman yang datang bersamaan
+// lalu bisa mendapat milidetik yang sama dan hanya dihitung satu kali.
+const FIRST_MEASURED_AT_SEC = Math.floor(Date.now() / 1000) - 600;
 let secondsCounter = 0;
 
 async function rows<T>(sql: string, params: unknown[] = []): Promise<T[]> {
@@ -74,7 +80,7 @@ async function post(deviceKey: string, distanceCm = 40) {
   >;
   payload.device = deviceCode;
   payload.device_id = deviceCode;
-  payload.ts = 1798160000 + secondsCounter;
+  payload.ts = FIRST_MEASURED_AT_SEC + secondsCounter;
   for (const key of ["dist_cm", "distance_cm", "dist", "distance"]) {
     payload[key] = distanceCm;
   }
