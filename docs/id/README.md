@@ -81,6 +81,7 @@ Istilah teknis seperti API, branch, dan firmware dijelaskan di [cara kerja FTM](
 | [SUPPORT.md](SUPPORT.md)                             | Tempat melaporkan masalah, usulan, atau pertanyaan            | Terkini | 22 Des 2026 |
 | [SECURITY.md](SECURITY.md)                           | Melaporkan celah keamanan, perlindungan, keterbatasan         | Terkini | 22 Des 2026 |
 | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)             | Cara kita memperlakukan satu sama lain                        | Terkini | 22 Des 2026 |
+| [CHANGELOG.md](CHANGELOG.md)                         | Yang berubah, rilis demi rilis                                | Terkini | 22 Des 2026 |
 | [database/seeds/README.md](database/seeds/README.md) | Data contoh untuk pekerjaan lokal                             | Terkini | 22 Des 2026 |
 
 ## Panduan pengguna

@@ -1,5 +1,7 @@
 # Changelog
 
+[English](../../CHANGELOG.md) | **Bahasa Indonesia**
+
 Semua perubahan penting pada FTM dicatat di sini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
@@ -65,9 +67,12 @@ dirilis ke `main`.
   valid butuh minimal 3 dari 5 pantulan, pengaturan bisa disimpan di LittleFS, dan OTA wajib bersandi. Isi kiriman sama
   persis dengan v1, jadi server tidak berubah. Pembuat paket firmware masih v1, dan v2 belum diuji di alat fisik.
   Perintah baru: `pnpm firmware:test` (tes dan simulasi di komputer, juga dijalankan CI) dan `pnpm firmware:compile`
-  (kompilasi ESP8266 lokal). Penjelasan di [docs/firmware-v2.md](docs/firmware-v2.md).
+  (kompilasi ESP8266 lokal). Penjelasan di [docs/id/firmware-v2.md](firmware-v2.md).
 
 ### Diubah
+
+- Changelog ini kini tersedia lengkap dalam bahasa Inggris (`CHANGELOG.md`) dan Indonesia (`docs/id/CHANGELOG.md`), dengan
+  setiap versi dan setiap catatan. Mulai sekarang setiap catatan baru ditulis dalam kedua bahasa.
 
 - Keempat halaman rincian firmware v2 (paket, pemeliharaan jarak jauh, tanda tangan, tes) kini juga tersedia dalam bahasa
   Inggris. Tabel simulasinya diperbarui untuk versi 2.2.0, termasuk check-in dan pembaruan program, dan ukuran programnya

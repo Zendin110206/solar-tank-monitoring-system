@@ -331,10 +331,10 @@ The documentation is moving to English, with a complete Indonesian version of ev
 - [Decision records](docs/decisions/README.md): why the big choices were made
 - For the people who run FTM: [put FTM online](docs/deployment.md), [Vercel and your own PC](docs/deploy-pc-vercel.md), and [back up the database](docs/database-backup.md)
 - For contributors: [CONTRIBUTING](CONTRIBUTING.md), [SUPPORT](SUPPORT.md), [SECURITY](SECURITY.md), the [code of conduct](CODE_OF_CONDUCT.md), and the technical rules in short ([AGENTS.md](AGENTS.md))
+- [CHANGELOG](CHANGELOG.md): what changed, release by release
 
-These documents are still only in Indonesian:
+Only this document is in Indonesian:
 
-- [CHANGELOG](CHANGELOG.md)
 - [User manual (PDF)](docs/panduan-user-manual-ftm.pdf), which stays in Indonesian only
 
 ## Contributing

@@ -128,7 +128,7 @@ Example data, data of the pilot, and other real data stay apart.
 | 11 October 2026    | The database had 9 registered sites and 8 active devices                                                                                                    |
 | 25 October 2026    | Changes started to arrive through pull requests into `dev`                                                                                                  |
 | 8 November 2026    | Releases 0.2.0 and 0.2.1 (commit `2ac4593`), on Node.js 24. On that day `pnpm audit` found no known vulnerabilities on `main`, and there were 0 open alerts |
-| 9–10 November 2026 | Releases 0.3.0 and 0.4.0. What changed is in the [CHANGELOG](../CHANGELOG.md) (in Indonesian)                                                               |
+| 9–10 November 2026 | Releases 0.3.0 and 0.4.0. What changed is in the [CHANGELOG](../CHANGELOG.md)                                                                               |
 | 19 December 2026   | The database and the backend moved to a self-managed server on site                                                                                         |
 | 22 December 2026   | The first real ESP8266 with firmware v2 connected to a test server, took over new settings from there, and installed one program update                     |
 

@@ -103,5 +103,5 @@ pnpm check
 - [ ] `pnpm check` passes. (`pnpm check` lulus.)
 - [ ] The behavior does not change, except for what is described above. (Tidak ada perubahan perilaku selain yang disebut di atas.)
 - [ ] Device contract v1 is unchanged, or the change is explained and approved. (Kontrak perangkat v1 tidak berubah, atau perubahannya dijelaskan dan disetujui.)
-- [ ] The documentation in both languages and `CHANGELOG.md` are updated where needed. (Dokumentasi dalam kedua bahasa dan `CHANGELOG.md` diperbarui bila perlu.)
+- [ ] The documentation and the changelog (`CHANGELOG.md` and `docs/id/CHANGELOG.md`) are updated in both languages where needed. (Dokumentasi dan changelog (`CHANGELOG.md` dan `docs/id/CHANGELOG.md`) diperbarui dalam kedua bahasa bila perlu.)
 - [ ] There are no secrets, no personal data, no operational data of a site, and no local notes. (Tidak ada rahasia, data pribadi, data operasional lokasi, atau catatan lokal.)

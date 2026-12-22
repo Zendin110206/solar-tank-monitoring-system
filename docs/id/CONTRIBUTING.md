@@ -361,9 +361,9 @@ dua program Next.js: backend API di folder utama, dan aplikasi web di `apps/web`
 - Setiap pernyataan tentang pilot menyebut tanggal.
 - Rencana tidak ditulis seolah sudah tercapai.
 - Teks di aplikasi, email, pesan Telegram, dan komentar kode tetap berbahasa Indonesia.
-- Perbarui `CHANGELOG.md` di setiap pull request yang mengubah sesuatu bagi
-  pengguna, pengembang, atau operasi. Untuk sementara isinya berbahasa Indonesia. Setelah
-  CHANGELOG diterjemahkan, setiap catatan baru ditulis dalam kedua bahasa.
+- Perbarui changelog di setiap pull request yang mengubah sesuatu bagi pengguna, pengembang,
+  atau operasi. Setiap catatan ditulis dalam kedua bahasa dengan isi yang sama: di
+  `CHANGELOG.md` (Inggris) dan di `docs/id/CHANGELOG.md` (Indonesia).
 - Daftar dokumen ada di [docs/id/README.md](README.md).
 
 ## Keamanan

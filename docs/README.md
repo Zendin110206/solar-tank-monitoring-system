@@ -79,6 +79,7 @@ Technical words such as API, branch, and firmware are explained in [how FTM work
 | [SUPPORT.md](../SUPPORT.md)                             | Where to report a problem, an idea, or a question            | Current | 22 Dec 2026 |
 | [SECURITY.md](../SECURITY.md)                           | Reporting a security hole, protection, known limits          | Current | 22 Dec 2026 |
 | [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md)             | How we treat each other                                      | Current | 22 Dec 2026 |
+| [CHANGELOG.md](../CHANGELOG.md)                         | What changed, release by release                             | Current | 22 Dec 2026 |
 | [database/seeds/README.md](../database/seeds/README.md) | The example data for local work                              | Current | 22 Dec 2026 |
 
 ## User manual
