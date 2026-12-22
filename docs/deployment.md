@@ -47,11 +47,12 @@ pnpm db:migrate:auth-telegram
 pnpm db:migrate:site-taxonomy
 pnpm db:migrate:firmware-v2
 pnpm db:migrate:remote-maintenance
+pnpm db:migrate:user-photos
 ```
 
-These are the migrations 001–011 in the right order. Lines that say `object sudah ada, statement dilewati` (already there, skipped) are normal, also in a new database.
+These are the migrations 001–012 in the right order. Lines that say `object sudah ada, statement dilewati` (already there, skipped) are normal, also in a new database.
 
-A database of release 0.4.0 already has 001–009. Before you start the version from `dev` with it, apply the last two: `pnpm db:migrate:firmware-v2` and `pnpm db:migrate:remote-maintenance`.
+A database of release 0.4.0 already has 001–009. Before you start the version from `dev` with it, apply the last three: `pnpm db:migrate:firmware-v2`, `pnpm db:migrate:remote-maintenance`, and `pnpm db:migrate:user-photos`.
 
 `pnpm db:migrate:auth-telegram` makes sure that one Telegram chat belongs to only one FTM account. If an older database has one chat linked to several accounts, the link that was confirmed last is kept, and the removal of the others is written to the audit log. `/api/ready` checks this rule.
 

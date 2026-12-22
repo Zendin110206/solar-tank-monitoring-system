@@ -2,7 +2,7 @@
 
 [English](../data-model.md) | **Bahasa Indonesia**
 
-> **Dicocokkan dengan migrasi 001–011, tipe data (`src/features/monitoring/types/monitoring.ts`), dan repositori pada 22 Desember 2026.** Rilis 0.4.0 punya migrasi 001–009; 010 dan 011 ada di `dev`.
+> **Dicocokkan dengan migrasi 001–012, tipe data (`src/features/monitoring/types/monitoring.ts`), dan repositori pada 22 Desember 2026.** Rilis 0.4.0 punya migrasi 001–009; 010, 011, dan 012 ada di `dev`.
 
 Halaman ini menjelaskan data apa yang disimpan FTM, arti isian pentingnya, dan di tabel mana letaknya.
 
@@ -217,34 +217,35 @@ Ambangnya ada di [Model domain dan perhitungan](domain-model.md#status-sisa-jam)
 
 Ada 26 tabel. Migrasi adalah skrip bernomor yang mengubah struktur database.
 
-| Tabel                                   | Isi                                                                                            | Migrasi       |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------- |
-| `monitoring_sites`                      | Lokasi, dengan wilayah dan koordinatnya                                                        | 001, 009      |
-| `monitoring_tanks`                      | Tangki dan pengaturannya                                                                       | 001           |
-| `monitoring_devices`                    | Perangkat, aktif atau disiapkan, dengan hash kuncinya                                          | 001           |
-| `monitoring_readings`                   | Riwayat: bacaan tunggal yang lama dan ringkasan 5 menit                                        | 001, 007      |
-| `monitoring_latest_readings`            | Snapshot terbaru, satu baris per perangkat, dengan kiriman terakhir yang lengkap               | 007           |
-| `monitoring_firmware_templates`         | Firmware v1 dan v2, dengan jeda kirimnya (`expected_report_interval_sec`; v2: 120 detik)       | 004, 010      |
-| `monitoring_hardware_profiles`          | Jenis perangkat keras: model ESP8266, sensor, dan pin                                          | 004           |
-| `monitoring_device_requests`            | Pengajuan perangkat                                                                            | 004, 005, 009 |
-| `monitoring_device_packages`            | Paket firmware, terenkripsi                                                                    | 004, 010      |
-| `monitoring_device_provisioning_events` | Peristiwa pengajuan, paket, email, dan pemeliharaan jarak jauh                                 | 004           |
-| `monitoring_ingest_events`              | Disiapkan untuk kiriman yang tidak biasa; belum ada yang menulis ke sana                       | 004           |
-| `monitoring_device_maintenance_state`   | Laporan terakhir sebuah perangkat: program dan setelannya                                      | 011           |
-| `monitoring_device_config_changes`      | Setelan jarak jauh yang diminta admin, dan apakah perangkat sudah mengonfirmasi                | 011           |
-| `monitoring_firmware_images`            | Program bertanda tangan untuk satu perangkat. Berkasnya terenkripsi di folder di luar database | 011           |
-| `monitoring_device_firmware_updates`    | Pembaruan program: keadaan, percobaan, dan alasan kegagalannya                                 | 011           |
-| `auth_users`                            | Akun                                                                                           | 002, 003, 008 |
-| `auth_access_requests`                  | Pengajuan akses                                                                                | 002           |
-| `auth_sessions`                         | Sesi yang sudah masuk, dengan hash tokennya                                                    | 002           |
-| `auth_otp_codes`                        | Kode sekali pakai, berupa hash                                                                 | 002           |
-| `auth_audit_events`                     | Log audit akun dan penghapusan                                                                 | 002           |
-| `auth_rate_limits`                      | Penghitung untuk batas permintaan                                                              | 002           |
-| `auth_password_reset_tokens`            | Token untuk kata sandi baru, berupa hash                                                       | 003           |
-| `auth_email_verification_tokens`        | Token untuk mengonfirmasi alamat email, berupa hash                                            | 003           |
-| `auth_telegram_bind_tokens`             | Token untuk menghubungkan Telegram, berupa hash                                                | 003           |
-| `helpdesk_sessions`                     | Sesi jendela bantuan                                                                           | 006           |
-| `helpdesk_messages`                     | Pesan di sesi itu                                                                              | 006           |
+| Tabel                                   | Isi                                                                                                                              | Migrasi       |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| `monitoring_sites`                      | Lokasi, dengan wilayah dan koordinatnya                                                                                          | 001, 009      |
+| `monitoring_tanks`                      | Tangki dan pengaturannya                                                                                                         | 001           |
+| `monitoring_devices`                    | Perangkat, aktif atau disiapkan, dengan hash kuncinya                                                                            | 001           |
+| `monitoring_readings`                   | Riwayat: bacaan tunggal yang lama dan ringkasan 5 menit                                                                          | 001, 007      |
+| `monitoring_latest_readings`            | Snapshot terbaru, satu baris per perangkat, dengan kiriman terakhir yang lengkap                                                 | 007           |
+| `monitoring_firmware_templates`         | Firmware v1 dan v2, dengan jeda kirimnya (`expected_report_interval_sec`; v2: 120 detik)                                         | 004, 010      |
+| `monitoring_hardware_profiles`          | Jenis perangkat keras: model ESP8266, sensor, dan pin                                                                            | 004           |
+| `monitoring_device_requests`            | Pengajuan perangkat                                                                                                              | 004, 005, 009 |
+| `monitoring_device_packages`            | Paket firmware, terenkripsi                                                                                                      | 004, 010      |
+| `monitoring_device_provisioning_events` | Peristiwa pengajuan, paket, email, dan pemeliharaan jarak jauh                                                                   | 004           |
+| `monitoring_ingest_events`              | Disiapkan untuk kiriman yang tidak biasa; belum ada yang menulis ke sana                                                         | 004           |
+| `monitoring_device_maintenance_state`   | Laporan terakhir sebuah perangkat: program dan setelannya                                                                        | 011           |
+| `monitoring_device_config_changes`      | Setelan jarak jauh yang diminta admin, dan apakah perangkat sudah mengonfirmasi                                                  | 011           |
+| `monitoring_firmware_images`            | Program bertanda tangan untuk satu perangkat. Berkasnya terenkripsi di folder di luar database                                   | 011           |
+| `monitoring_device_firmware_updates`    | Pembaruan program: keadaan, percobaan, dan alasan kegagalannya                                                                   | 011           |
+| `auth_users`                            | Akun                                                                                                                             | 002, 003, 008 |
+| `auth_user_photos`                      | Foto profil: satu JPEG kecil (320 x 320 piksel, paling besar 60 KB) untuk setiap orang yang punya; ikut terhapus bersama akunnya | 012           |
+| `auth_access_requests`                  | Pengajuan akses                                                                                                                  | 002           |
+| `auth_sessions`                         | Sesi yang sudah masuk, dengan hash tokennya                                                                                      | 002           |
+| `auth_otp_codes`                        | Kode sekali pakai, berupa hash                                                                                                   | 002           |
+| `auth_audit_events`                     | Log audit akun dan penghapusan                                                                                                   | 002           |
+| `auth_rate_limits`                      | Penghitung untuk batas permintaan                                                                                                | 002           |
+| `auth_password_reset_tokens`            | Token untuk kata sandi baru, berupa hash                                                                                         | 003           |
+| `auth_email_verification_tokens`        | Token untuk mengonfirmasi alamat email, berupa hash                                                                              | 003           |
+| `auth_telegram_bind_tokens`             | Token untuk menghubungkan Telegram, berupa hash                                                                                  | 003           |
+| `helpdesk_sessions`                     | Sesi jendela bantuan                                                                                                             | 006           |
+| `helpdesk_messages`                     | Pesan di sesi itu                                                                                                                | 006           |
 
 Setiap saat sebuah perangkat punya paling banyak satu setelan jarak jauh yang menunggu dan satu pembaruan program yang aktif. Databasenya sendiri yang menjamin ini.
 

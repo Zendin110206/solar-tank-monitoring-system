@@ -6,6 +6,7 @@ import { ChevronDown, KeyRound, LogOut, UserRound } from "lucide-react";
 import { useId, useState } from "react";
 
 import { UserAvatar } from "@/features/auth/components/user-avatar";
+import { getPhotoUrl } from "@/features/auth/domain/profile-photo";
 import { getRoleLabel } from "@/features/auth/domain/role-label";
 import type { AuthSafeUser } from "@/features/auth/types/auth";
 import { forgetHelpdesk } from "@/features/helpdesk/components/helpdesk-events";
@@ -14,16 +15,25 @@ import { useDashboardPopover } from "./use-dashboard-popover";
 
 const copy = DASHBOARD_SHELL_CONTENT.account;
 
+export type DashboardUser = Pick<
+  AuthSafeUser,
+  | "email"
+  | "fullName"
+  | "id"
+  | "photoVersion"
+  | "role"
+  | "telegramVerifiedAt"
+  | "username"
+>;
+
 type DashboardUserMenuProps = {
-  user: Pick<
-    AuthSafeUser,
-    "email" | "fullName" | "role" | "telegramVerifiedAt" | "username"
-  >;
+  user: DashboardUser;
 };
 
-// Tombol akun di header: lingkaran inisial, nama, dan panah. Panelnya berisi
+// Tombol akun di header: foto atau inisial, nama, dan panah. Panelnya berisi
 // identitas, tautan profil dan keamanan akun, serta tombol keluar.
 export function DashboardUserMenu({ user }: DashboardUserMenuProps) {
+  const photoUrl = getPhotoUrl(user);
   const router = useRouter();
   const panelId = useId();
   const { close, isOpen, rootRef, toggle, triggerRef } = useDashboardPopover();
@@ -78,6 +88,7 @@ export function DashboardUserMenu({ user }: DashboardUserMenuProps) {
         <UserAvatar
           className="ring-2 ring-white shadow-[0_0_0_3px_rgb(12_28_55/0.15)]"
           name={user.fullName || user.username}
+          photoUrl={photoUrl}
         />
         <span className="hidden max-w-[12.5rem] truncate text-[0.95rem] font-bold lg:block">
           {user.fullName}
@@ -94,7 +105,10 @@ export function DashboardUserMenu({ user }: DashboardUserMenuProps) {
           id={panelId}
         >
           <div className="flex items-center gap-3 px-2 pb-3 pt-2">
-            <UserAvatar name={user.fullName || user.username} />
+            <UserAvatar
+              name={user.fullName || user.username}
+              photoUrl={photoUrl}
+            />
             <span className="min-w-0">
               <span className="block truncate text-sm font-semibold text-brand-ink">
                 {user.fullName}

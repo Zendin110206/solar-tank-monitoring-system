@@ -7,7 +7,7 @@ import { SECONDARY_BUTTON_CLASS } from "@/components/ui/button-class";
 import { Card, CardTitle } from "@/components/ui/card";
 import type { AuthSessionSummary } from "@/features/auth/types/auth";
 import { formatDateTimeJakarta } from "@/lib/format";
-import { getProblem, requestJson } from "./request-json";
+import { getProblem, postJson } from "../../request-json";
 import { type Result, ResultText } from "./result-text";
 
 export function SessionsCard({ sessions }: { sessions: AuthSessionSummary[] }) {
@@ -20,7 +20,7 @@ export function SessionsCard({ sessions }: { sessions: AuthSessionSummary[] }) {
     setResult(null);
 
     try {
-      await requestJson("/api/auth/sessions/revoke", { sessionId });
+      await postJson("/api/auth/sessions/revoke", { sessionId });
       setResult({ message: "Sesi itu sudah dikeluarkan.", status: "success" });
       router.refresh();
     } catch (cause) {

@@ -10,11 +10,11 @@ import {
   useState,
 } from "react";
 
-import type { AuthSafeUser } from "@/features/auth/types/auth";
 import { getNavGroupsForRole } from "./dashboard-navigation";
 import { DASHBOARD_SHELL_CONTENT } from "./dashboard-shell-content";
 import { DASHBOARD_SIDEBAR_ID, DashboardSidebar } from "./dashboard-sidebar";
 import { DashboardTopbar } from "./dashboard-topbar";
+import type { DashboardUser } from "./dashboard-user-menu";
 
 const copy = DASHBOARD_SHELL_CONTENT;
 const DESKTOP_QUERY = "(min-width: 68rem)";
@@ -25,10 +25,7 @@ const FOCUSABLE =
 type DashboardShellProps = {
   children: ReactNode;
   footer: ReactNode;
-  user: Pick<
-    AuthSafeUser,
-    "email" | "fullName" | "role" | "telegramVerifiedAt" | "username"
-  >;
+  user: DashboardUser;
 };
 
 // Kerangka semua halaman dashboard: sidebar kiri, header atas, isi halaman.

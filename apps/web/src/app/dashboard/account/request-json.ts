@@ -3,20 +3,13 @@ const UNREACHABLE = "Server belum menjawab. Coba lagi sebentar lagi.";
 // Memanggil API akun. Galatnya selalu berupa kalimat yang bisa ditampilkan.
 export async function requestJson<T>(
   path: string,
-  body?: Record<string, unknown>,
+  init?: RequestInit,
 ): Promise<T> {
-  const response = await fetch(path, {
-    cache: "no-store",
-    ...(body
-      ? {
-          body: JSON.stringify(body),
-          headers: { "Content-Type": "application/json" },
-          method: "POST",
-        }
-      : {}),
-  }).catch(() => {
-    throw new Error(UNREACHABLE);
-  });
+  const response = await fetch(path, { cache: "no-store", ...init }).catch(
+    () => {
+      throw new Error(UNREACHABLE);
+    },
+  );
   const payload = (await response.json().catch(() => null)) as {
     data?: T;
     error?: string;
@@ -28,6 +21,17 @@ export async function requestJson<T>(
   }
 
   return payload.data as T;
+}
+
+export function postJson<T>(
+  path: string,
+  body: Record<string, unknown> = {},
+): Promise<T> {
+  return requestJson<T>(path, {
+    body: JSON.stringify(body),
+    headers: { "Content-Type": "application/json" },
+    method: "POST",
+  });
 }
 
 export function getProblem(cause: unknown): string {

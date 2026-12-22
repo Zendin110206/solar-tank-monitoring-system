@@ -7,7 +7,7 @@ import { FIELD_CLASS } from "@/components/ui/field-class";
 import {
   type ProfileActionState,
   updateCurrentUserProfileAction,
-} from "./actions";
+} from "../actions";
 
 const IDLE: ProfileActionState = { message: "", status: "idle" };
 

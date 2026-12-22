@@ -29,6 +29,8 @@ export default async function DashboardLayout({
       user={{
         email: user.email,
         fullName: user.fullName,
+        id: user.id,
+        photoVersion: user.photoVersion,
         role: user.role,
         telegramVerifiedAt: user.telegramVerifiedAt,
         username: user.username,

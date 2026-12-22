@@ -11,7 +11,7 @@ import {
 import { Card, CardTitle } from "@/components/ui/card";
 import type { AuthSessionUser } from "@/features/auth/types/auth";
 import { formatDateTimeJakarta } from "@/lib/format";
-import { getProblem, requestJson } from "./request-json";
+import { getProblem, postJson, requestJson } from "../../request-json";
 import { type Result, ResultText } from "./result-text";
 
 type BindingStart = { deepLink?: string | null; token?: string };
@@ -43,9 +43,7 @@ export function TelegramCard({
 
   const start = () =>
     run(async () => {
-      setBinding(
-        await requestJson<BindingStart>("/api/auth/telegram/bind/start", {}),
-      );
+      setBinding(await postJson<BindingStart>("/api/auth/telegram/bind/start"));
     });
   const check = () =>
     run(async () => {

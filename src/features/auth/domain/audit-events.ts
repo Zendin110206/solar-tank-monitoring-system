@@ -41,6 +41,14 @@ const EVENTS: Record<string, { group: AuditEventGroup; label: string }> = {
     group: "accounts",
     label: "Mengirim tautan kata sandi baru",
   },
+  auth_user_photo_changed: {
+    group: "accounts",
+    label: "Mengganti foto profil",
+  },
+  auth_user_photo_removed: {
+    group: "accounts",
+    label: "Menghapus foto profil",
+  },
   auth_user_profile_updated: { group: "accounts", label: "Mengubah profil" },
   auth_user_role_changed: { group: "accounts", label: "Mengubah peran" },
   auth_user_sessions_revoked: {

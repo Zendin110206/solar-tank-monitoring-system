@@ -47,11 +47,12 @@ pnpm db:migrate:auth-telegram
 pnpm db:migrate:site-taxonomy
 pnpm db:migrate:firmware-v2
 pnpm db:migrate:remote-maintenance
+pnpm db:migrate:user-photos
 ```
 
-Itu migrasi 001–011 dalam urutan yang benar. Baris bertuliskan `object sudah ada, statement dilewati` itu wajar, juga di database baru.
+Itu migrasi 001–012 dalam urutan yang benar. Baris bertuliskan `object sudah ada, statement dilewati` itu wajar, juga di database baru.
 
-Database rilis 0.4.0 sudah punya 001–009. Sebelum menyalakan versi dari `dev` dengannya, terapkan dua yang terakhir: `pnpm db:migrate:firmware-v2` dan `pnpm db:migrate:remote-maintenance`.
+Database rilis 0.4.0 sudah punya 001–009. Sebelum menyalakan versi dari `dev` dengannya, terapkan tiga yang terakhir: `pnpm db:migrate:firmware-v2`, `pnpm db:migrate:remote-maintenance`, dan `pnpm db:migrate:user-photos`.
 
 `pnpm db:migrate:auth-telegram` memastikan satu chat Telegram hanya milik satu akun FTM. Bila di database lama satu chat tersambung ke beberapa akun, sambungan yang paling akhir dikonfirmasi dipertahankan, dan pelepasan yang lain dicatat di log audit. `/api/ready` memeriksa aturan ini.
 

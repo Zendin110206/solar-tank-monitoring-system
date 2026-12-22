@@ -13,6 +13,13 @@ dirilis ke `main`.
 
 ### Ditambahkan
 
+- Setiap orang bisa punya foto profil. Di halaman **Profil** kamu memilih berkasnya, lalu menggeser, memperbesar, dan
+  memutarnya sampai pas di lingkaran; bisa juga dengan dua jari atau dengan papan ketik. Fotonya tampil di header dan
+  di manajemen pengguna, dan hanya bisa dilihat pemiliknya dan admin. Sebelum dikirim, browser memotongnya menjadi
+  persegi kecil, jadi data tersembunyi di berkasnya, misalnya tempat pemotretan, tetap di perangkatmu. Fotonya butuh
+  migrasi baru `012_add_user_photos_mysql.sql` (satu tabel baru). Tanpa itu semua yang lain tetap berjalan, dan yang
+  tampil inisial nama.
+
 - Setiap penghapusan meninggalkan catatan di log audit: mengosongkan riwayat satu atau semua tangki, menghapus tangki, dan
   menghapus pengajuan perangkat. Catatannya menyebutkan siapa yang melakukannya, kapan, lokasi dan perangkat yang mana,
   berapa baris riwayat, dan rentang waktunya, tetapi tidak memuat isi bacaannya. Catatan itu ditulis bersama

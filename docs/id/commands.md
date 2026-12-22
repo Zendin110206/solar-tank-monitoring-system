@@ -71,7 +71,7 @@ Tiga perintah terakhir di bawah ini bekerja pada **database atau alamat mana pun
 ├── apps/web/             # aplikasi web: halaman, gambar (public/), perantara ke backend API
 ├── config/               # contoh daftar lokasi, aman dipublikasikan
 ├── database/
-│   ├── migrations/       # migrasi MySQL berurutan: 001–009 ada di rilis 0.4.0, 010 dan 011 baru di dev
+│   ├── migrations/       # migrasi MySQL berurutan: 001–009 ada di rilis 0.4.0, 010 sampai 012 baru di dev
 │   └── seeds/            # data contoh, hanya untuk pengembangan
 ├── deploy/local/         # MySQL dan penangkap email untuk komputer sendiri
 ├── docs/                 # dokumentasi; versi Indonesia ada di docs/id/

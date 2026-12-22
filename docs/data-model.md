@@ -2,7 +2,7 @@
 
 **English** | [Bahasa Indonesia](id/data-model.md)
 
-> **Compared with the migrations 001–011, the data types (`src/features/monitoring/types/monitoring.ts`), and the repositories on 22 December 2026.** Release 0.4.0 has the migrations 001–009; 010 and 011 are on `dev`.
+> **Compared with the migrations 001–012, the data types (`src/features/monitoring/types/monitoring.ts`), and the repositories on 22 December 2026.** Release 0.4.0 has the migrations 001–009; 010, 011, and 012 are on `dev`.
 
 This page explains which data FTM keeps, what the important fields mean, and in which table they are.
 
@@ -217,34 +217,35 @@ The limits are in [Domain model and calculations](domain-model.md#status-of-the-
 
 There are 26 tables. A migration is a numbered script that changes the structure of the database.
 
-| Table                                   | Content                                                                                                      | Migration     |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------- |
-| `monitoring_sites`                      | Sites, with their region and coordinates                                                                     | 001, 009      |
-| `monitoring_tanks`                      | Tanks and their settings                                                                                     | 001           |
-| `monitoring_devices`                    | Devices, active or prepared, with the hash of their key                                                      | 001           |
-| `monitoring_readings`                   | History: older single readings and the 5-minute summaries                                                    | 001, 007      |
-| `monitoring_latest_readings`            | Newest snapshot, one row for each device, with the complete last message                                     | 007           |
-| `monitoring_firmware_templates`         | Firmware v1 and v2, with the interval that belongs to them (`expected_report_interval_sec`; v2: 120 seconds) | 004, 010      |
-| `monitoring_hardware_profiles`          | Kinds of hardware: ESP8266 model, sensor, and pins                                                           | 004           |
-| `monitoring_device_requests`            | Device requests                                                                                              | 004, 005, 009 |
-| `monitoring_device_packages`            | Firmware packages, encrypted                                                                                 | 004, 010      |
-| `monitoring_device_provisioning_events` | Events of requests, packages, emails, and remote maintenance                                                 | 004           |
-| `monitoring_ingest_events`              | Meant for unusual messages; nothing writes to it yet                                                         | 004           |
-| `monitoring_device_maintenance_state`   | Last check-in of a device: its program and settings                                                          | 011           |
-| `monitoring_device_config_changes`      | Remote settings that an admin asked for, and whether the device confirmed them                               | 011           |
-| `monitoring_firmware_images`            | Signed programs for one device. The file itself is encrypted in a folder outside the database                | 011           |
-| `monitoring_device_firmware_updates`    | Program updates: state, attempts, and the reason of a failure                                                | 011           |
-| `auth_users`                            | Accounts                                                                                                     | 002, 003, 008 |
-| `auth_access_requests`                  | Requests for access                                                                                          | 002           |
-| `auth_sessions`                         | Signed-in sessions, with the hash of their token                                                             | 002           |
-| `auth_otp_codes`                        | One-time codes, as a hash                                                                                    | 002           |
-| `auth_audit_events`                     | Audit log of the accounts and of deletions                                                                   | 002           |
-| `auth_rate_limits`                      | Counters for the request limits                                                                              | 002           |
-| `auth_password_reset_tokens`            | Tokens for a new password, as a hash                                                                         | 003           |
-| `auth_email_verification_tokens`        | Tokens to confirm an email address, as a hash                                                                | 003           |
-| `auth_telegram_bind_tokens`             | Tokens to link Telegram, as a hash                                                                           | 003           |
-| `helpdesk_sessions`                     | Sessions of the help window                                                                                  | 006           |
-| `helpdesk_messages`                     | Messages in these sessions                                                                                   | 006           |
+| Table                                   | Content                                                                                                                      | Migration     |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| `monitoring_sites`                      | Sites, with their region and coordinates                                                                                     | 001, 009      |
+| `monitoring_tanks`                      | Tanks and their settings                                                                                                     | 001           |
+| `monitoring_devices`                    | Devices, active or prepared, with the hash of their key                                                                      | 001           |
+| `monitoring_readings`                   | History: older single readings and the 5-minute summaries                                                                    | 001, 007      |
+| `monitoring_latest_readings`            | Newest snapshot, one row for each device, with the complete last message                                                     | 007           |
+| `monitoring_firmware_templates`         | Firmware v1 and v2, with the interval that belongs to them (`expected_report_interval_sec`; v2: 120 seconds)                 | 004, 010      |
+| `monitoring_hardware_profiles`          | Kinds of hardware: ESP8266 model, sensor, and pins                                                                           | 004           |
+| `monitoring_device_requests`            | Device requests                                                                                                              | 004, 005, 009 |
+| `monitoring_device_packages`            | Firmware packages, encrypted                                                                                                 | 004, 010      |
+| `monitoring_device_provisioning_events` | Events of requests, packages, emails, and remote maintenance                                                                 | 004           |
+| `monitoring_ingest_events`              | Meant for unusual messages; nothing writes to it yet                                                                         | 004           |
+| `monitoring_device_maintenance_state`   | Last check-in of a device: its program and settings                                                                          | 011           |
+| `monitoring_device_config_changes`      | Remote settings that an admin asked for, and whether the device confirmed them                                               | 011           |
+| `monitoring_firmware_images`            | Signed programs for one device. The file itself is encrypted in a folder outside the database                                | 011           |
+| `monitoring_device_firmware_updates`    | Program updates: state, attempts, and the reason of a failure                                                                | 011           |
+| `auth_users`                            | Accounts                                                                                                                     | 002, 003, 008 |
+| `auth_user_photos`                      | Profile photos: one small JPEG (320 x 320 pixels, at most 60 KB) for each person who has one; it is deleted with the account | 012           |
+| `auth_access_requests`                  | Requests for access                                                                                                          | 002           |
+| `auth_sessions`                         | Signed-in sessions, with the hash of their token                                                                             | 002           |
+| `auth_otp_codes`                        | One-time codes, as a hash                                                                                                    | 002           |
+| `auth_audit_events`                     | Audit log of the accounts and of deletions                                                                                   | 002           |
+| `auth_rate_limits`                      | Counters for the request limits                                                                                              | 002           |
+| `auth_password_reset_tokens`            | Tokens for a new password, as a hash                                                                                         | 003           |
+| `auth_email_verification_tokens`        | Tokens to confirm an email address, as a hash                                                                                | 003           |
+| `auth_telegram_bind_tokens`             | Tokens to link Telegram, as a hash                                                                                           | 003           |
+| `helpdesk_sessions`                     | Sessions of the help window                                                                                                  | 006           |
+| `helpdesk_messages`                     | Messages in these sessions                                                                                                   | 006           |
 
 At any time a device has at most one remote setting that waits and one active program update. The database itself makes sure of this.
 
