@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronRight, Clock3, RotateCcw, Trash2 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 
 import { ActionMenu } from "@/components/ui/action-menu";
@@ -104,7 +105,22 @@ export function SimpleDashboardCards({
             className="absolute inset-0 z-10 rounded-xl focus-visible:outline-none"
             href={`/dashboard/ringkas/tanks/${site.tankId}`}
           />
-          <div className="flex min-w-0 items-start justify-between gap-3">
+          {/* Simbol Telkom di latar kartu. Diletakkan di kanan, di belakang
+              gambar tangki, supaya tidak mengganggu nama dan angkanya. */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl"
+          >
+            <Image
+              alt=""
+              className="absolute -right-9 top-7 size-44 opacity-[0.14]"
+              height={192}
+              src="/brand/telkom-simbol.svg"
+              unoptimized
+              width={192}
+            />
+          </span>
+          <div className="relative flex min-w-0 items-start justify-between gap-3">
             <div className="min-w-0">
               <h3
                 className="truncate text-base font-semibold text-zinc-950"
@@ -119,7 +135,7 @@ export function SimpleDashboardCards({
             <ConnectionBadge connection={site.connection} />
           </div>
 
-          <div className="mt-5 flex min-w-0 flex-1 items-start justify-between gap-4">
+          <div className="relative mt-5 flex min-w-0 flex-1 items-start justify-between gap-4">
             <TankReading site={site} />
             <TankLevelGlyph
               className="mt-1 h-[4.5rem] w-[6.5rem] shrink-0"
@@ -131,7 +147,7 @@ export function SimpleDashboardCards({
             />
           </div>
 
-          <div className="mt-5 flex min-h-8 items-center justify-between gap-3 border-t border-zinc-100 pt-3">
+          <div className="relative mt-5 flex min-h-8 items-center justify-between gap-3 border-t border-zinc-100 pt-3">
             <p className="flex min-w-0 items-center gap-1.5 text-xs text-zinc-500">
               <Clock3 aria-hidden="true" className="size-3.5 shrink-0" />
               <span className="truncate">{site.updateLabel}</span>
