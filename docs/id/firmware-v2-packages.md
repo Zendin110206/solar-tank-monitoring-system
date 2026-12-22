@@ -32,7 +32,7 @@ membuka dan mengompilasinya):
 | `README_LANGKAH_UPLOAD.md`               | Catatan pemasangan singkat: versi program, pilihan di menu **Tools** Arduino IDE, dan apa yang harus terlihat di serial |
 | `manifest.json`                          | Ringkasan paket dengan versi program (`programRelease`), tanpa kunci perangkat dan tanpa sandi OTA                      |
 
-Dengan `public.key` semuanya berjumlah 22 berkas. Email dengan tautan unduhnya hanya menyebut lima berkas paket v1; itu bukan tanda bahwa paketnya salah.
+Dengan `public.key` semuanya berjumlah 22 berkas. Email dengan tautan unduhnya menyebut firmware, jumlah berkas, dan folder paket ini.
 
 Bagian v2 di `device_config.h`:
 

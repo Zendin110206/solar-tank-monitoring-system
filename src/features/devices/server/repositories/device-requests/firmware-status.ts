@@ -20,9 +20,11 @@ type FirmwareStatusRow = RowDataPacket & {
   generated_at: Date | string;
   activated_at: Date | string | null;
   first_downloaded_at: Date | string | null;
+  package_filename: string;
 };
 
-// Firmware terpasang dan paket ganti firmware yang menunggu, per pengajuan.
+// Firmware terpasang, paket ganti firmware yang menunggu, dan paket yang bisa
+// diunduh, per pengajuan.
 // Hanya kolom kecil yang dibaca (tanpa isi ZIP terenkripsi).
 export async function listDeviceFirmwareStatusFromMysql(): Promise<
   DeviceFirmwareStatus[]
@@ -37,14 +39,11 @@ export async function listDeviceFirmwareStatusFromMysql(): Promise<
         ft.version AS firmware_version,
         p.generated_at,
         p.activated_at,
-        p.first_downloaded_at
+        p.first_downloaded_at,
+        p.package_filename
       FROM monitoring_device_packages p
       JOIN monitoring_firmware_templates ft ON ft.id = p.firmware_template_id
-      WHERE p.package_status = 'activated'
-         OR (
-           p.package_purpose = 'firmware_change'
-           AND p.package_status IN ('ready', 'downloaded')
-         )
+      WHERE p.package_status IN ('ready', 'downloaded', 'activated')
     `,
   );
 
@@ -60,6 +59,7 @@ export async function listDeviceFirmwareStatusFromMysql(): Promise<
       generatedAt: parseRequiredMysqlDateTimeAsUtc(row.generated_at),
       activatedAt: parseMysqlDateTimeAsUtc(row.activated_at),
       firstDownloadedAt: parseMysqlDateTimeAsUtc(row.first_downloaded_at),
+      filename: row.package_filename,
     })),
   );
 }

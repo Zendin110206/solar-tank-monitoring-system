@@ -23,6 +23,7 @@ export {
   listDeviceFirmwareStatusFromMysql,
   prepareFirmwareChangePackageInMysql,
   downloadDevicePackageByTokenFromMysql,
+  downloadDevicePackageForAdminFromMysql,
   rejectDeviceRequestInMysql,
 } from "./device-requests/index";
 export type {

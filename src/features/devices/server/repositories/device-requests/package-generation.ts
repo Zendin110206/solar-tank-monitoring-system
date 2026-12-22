@@ -84,7 +84,9 @@ export async function createPackageForRequest({
   return {
     downloadExpiresAt: downloadExpiresAt.toISOString(),
     downloadToken,
+    firmwareVersion: firmwareTemplate.version,
     package: devicePackage,
+    packagePaths: firmwarePackage.files.map((file) => file.path),
     request,
   };
 }

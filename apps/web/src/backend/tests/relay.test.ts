@@ -47,6 +47,28 @@ describe("frontend API relay", () => {
     expect(await status("/api/tanks/tank-1/readings/daily/extra")).toBe(404);
     expect(fetchMock).toHaveBeenCalledTimes(4);
   });
+  it("forwards both ways to download a device package", async () => {
+    fetchMock.mockImplementation(async () => new Response("zip"));
+    expect(
+      (
+        await relayApi(
+          new NextRequest(
+            "https://web.example.test/api/device-packages/download?token=dpt_x",
+          ),
+        )
+      ).status,
+    ).toBe(200);
+    const post = (origin: string) =>
+      relayApi(
+        new NextRequest(
+          "https://web.example.test/api/device-packages/admin-download",
+          { method: "POST", headers: { origin }, body: "x" },
+        ),
+      );
+    expect((await post("https://web.example.test")).status).toBe(200);
+    expect((await post("https://other.example.test")).status).toBe(403);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
   it("keeps device maintenance routes off the frontend", async () => {
     for (const path of [
       "/api/device-maintenance/check-in",

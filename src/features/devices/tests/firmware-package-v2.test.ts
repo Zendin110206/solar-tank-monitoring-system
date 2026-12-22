@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   createFirmwarePackageBundle,
+  listFirmwarePackagePaths,
   renderDeviceConfigHeader,
 } from "../server/firmware-package";
 import {
@@ -274,9 +275,21 @@ describe("interval lapor menurut firmware", () => {
   });
 });
 
+describe("daftar isi ZIP", () => {
+  it("membaca kembali semua nama berkas dari ZIP yang dibuat", async () => {
+    const bundle = await buildBundle();
+
+    expect(listFirmwarePackagePaths(bundle.zipBuffer)).toEqual(
+      bundle.files.map((file) => file.path),
+    );
+    expect(listFirmwarePackagePaths(Buffer.from("bukan zip"))).toEqual([]);
+  });
+});
+
 describe("ringkasan firmware per pengajuan", () => {
   const base = {
     activatedAt: null,
+    filename: "paket.zip",
     firstDownloadedAt: null,
     generatedAt: "2026-12-01T00:00:00.000Z",
     packagePurpose: "initial" as const,
@@ -323,9 +336,26 @@ describe("ringkasan firmware per pengajuan", () => {
           firmwareVersion: "v1",
           generatedAt: "2026-12-11T00:00:00.000Z",
         },
+        // Tombol unduh memberikan paket yang paling akhir dibuat.
+        package: {
+          filename: "paket.zip",
+          firmwareVersion: "v1",
+          generatedAt: "2026-12-11T00:00:00.000Z",
+          state: "downloaded",
+        },
         requestId: "req-1",
       },
-      { installedVersion: "v1", pendingChange: null, requestId: "req-2" },
+      {
+        installedVersion: "v1",
+        package: {
+          filename: "paket.zip",
+          firmwareVersion: "v1",
+          generatedAt: "2026-12-01T00:00:00.000Z",
+          state: "installed",
+        },
+        pendingChange: null,
+        requestId: "req-2",
+      },
     ]);
   });
 
@@ -334,8 +364,13 @@ describe("ringkasan firmware per pengajuan", () => {
       summarizeDeviceFirmware([
         { ...base, firmwareVersion: "v2", packageStatus: "downloaded" },
       ]),
-    ).toEqual([
-      { installedVersion: null, pendingChange: null, requestId: "req-1" },
+    ).toMatchObject([
+      {
+        installedVersion: null,
+        package: { firmwareVersion: "v2", state: "downloaded" },
+        pendingChange: null,
+        requestId: "req-1",
+      },
     ]);
   });
 });

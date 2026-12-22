@@ -11,6 +11,7 @@ export {
   approveDeviceRequestInMysql as approveDeviceRequest,
   createDeviceRequestInMysql as submitDeviceRequest,
   downloadDevicePackageByTokenFromMysql as downloadDevicePackage,
+  downloadDevicePackageForAdminFromMysql as downloadDevicePackageForAdmin,
   listDeviceFirmwareStatusFromMysql as listDeviceFirmwareStatus,
   listDeviceRequestsForAdminFromMysql as listDeviceRequestsForAdmin,
   listDeviceRequestsForUserFromMysql as listDeviceRequestsForUser,
@@ -24,6 +25,7 @@ export {
   revokeDeviceProvisioningInMysql as revokeDeviceProvisioning,
 } from "./repositories/mysql-device-request-repository";
 
+export type { DevicePackageAdminMutationResult } from "./repositories/device-requests/types";
 export type {
   ActivateApprovedDeviceResult,
   FirmwareChangeKeyCheck,

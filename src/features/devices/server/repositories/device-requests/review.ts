@@ -8,7 +8,7 @@ import { insertProvisioningEvent } from "./events";
 import { createPackageForRequest } from "./package-generation";
 import { findDeviceRequestById, findDeviceRequestForUpdate } from "./requests";
 import { formatMysqlDateTime } from "./shared";
-import type { ApprovedDeviceRequestPackageResult } from "./types";
+import type { DevicePackageAdminMutationResult } from "./types";
 import type { PoolConnection } from "mysql2/promise";
 
 function normalizeRejectionReason(value: string): string {
@@ -68,7 +68,7 @@ export async function approveDeviceRequestInMysql({
   appBaseUrl: string;
   firmwareTemplateId?: string;
   requestId: string;
-}): Promise<ApprovedDeviceRequestPackageResult> {
+}): Promise<DevicePackageAdminMutationResult> {
   const pool = getMysqlPool();
   const connection = await pool.getConnection();
   const reviewedAt = new Date();
@@ -138,7 +138,9 @@ export async function approveDeviceRequestInMysql({
     return {
       downloadExpiresAt: packageResult.downloadExpiresAt,
       downloadToken: packageResult.downloadToken,
+      firmwareVersion: packageResult.firmwareVersion,
       package: packageResult.package,
+      packagePaths: packageResult.packagePaths,
       request: updatedRequest,
     };
   } catch (error) {

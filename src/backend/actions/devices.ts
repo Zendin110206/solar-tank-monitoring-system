@@ -14,6 +14,7 @@ import {
   rejectDeviceRequest,
   reissueDevicePackage,
   revokeDeviceProvisioning,
+  type DevicePackageAdminMutationResult,
 } from "@/features/devices/server/device-request-service";
 import {
   cancelFirmwareUpdate,
@@ -153,35 +154,21 @@ export async function approveDeviceRequestAction(
       firmwareTemplateId: getOptionalFormValue(formData, "firmwareTemplateId"),
       requestId,
     });
-    const downloadUrl = buildDevicePackageDownloadUrl(approval.downloadToken);
-    const delivery = await sendDevicePackageReadyEmail({
-      deviceCode: approval.request.deviceCode,
-      downloadExpiresAt: approval.downloadExpiresAt,
-      downloadUrl,
-      email: approval.request.requesterEmail,
-      requestCode: approval.request.requestCode,
-      siteName: approval.request.siteName,
-    });
-
-    await recordDevicePackageEmailDelivery({
+    const email = await sendPackageEmailAndRecord({
       adminUserId: admin.id,
-      delivered: delivery.delivered,
-      delivery: delivery.delivery,
-      errorReason: delivery.delivered ? undefined : delivery.reason,
-      packageId: approval.package.id,
-      requestId: approval.request.id,
-    }).catch(() => undefined);
+      result: approval,
+    });
 
     revalidatePath(ADMIN_DEVICE_REQUEST_PATH);
     revalidatePath(USER_DEVICE_REQUEST_PATH);
 
     return {
       ...getActionSuccess(
-        delivery.delivered
-          ? "Pengajuan disetujui dan link firmware sudah dikirim."
-          : "Pengajuan disetujui dan paket firmware dibuat, tetapi email belum terkirim.",
+        email.delivered
+          ? "Pengajuan disetujui. Tautan paketnya sudah dikirim ke email pengaju."
+          : "Pengajuan disetujui, tetapi emailnya belum terkirim. Unduh paketnya di sini, lalu berikan langsung kepada teknisi.",
       ),
-      downloadUrl,
+      downloadUrl: email.downloadUrl,
     };
   } catch (error) {
     return getActionError(error);
@@ -218,32 +205,23 @@ export async function rejectDeviceRequestAction(
 
 async function sendPackageEmailAndRecord({
   adminUserId,
-  downloadExpiresAt,
-  downloadToken,
-  packageId,
-  request,
+  result,
 }: {
   adminUserId: string;
-  downloadExpiresAt: string;
-  downloadToken: string;
-  packageId: string;
-  request: {
-    deviceCode: string;
-    id: string;
-    requesterEmail: string;
-    requestCode: string;
-    siteName: string;
-  };
+  result: DevicePackageAdminMutationResult;
 }): Promise<{
   delivered: boolean;
   downloadUrl: string;
 }> {
-  const downloadUrl = buildDevicePackageDownloadUrl(downloadToken);
-  const delivery = await sendDevicePackageReadyEmail({
+  const { request } = result;
+  const downloadUrl = buildDevicePackageDownloadUrl(result.downloadToken);
+  const delivery = await sendDevicePackageReadyEmail(request.requesterEmail, {
     deviceCode: request.deviceCode,
-    downloadExpiresAt,
+    downloadExpiresAt: result.downloadExpiresAt,
     downloadUrl,
-    email: request.requesterEmail,
+    firmwareVersion: result.firmwareVersion,
+    packagePaths: result.packagePaths,
+    purpose: result.package.packagePurpose,
     requestCode: request.requestCode,
     siteName: request.siteName,
   });
@@ -253,7 +231,7 @@ async function sendPackageEmailAndRecord({
     delivered: delivery.delivered,
     delivery: delivery.delivery,
     errorReason: delivery.delivered ? undefined : delivery.reason,
-    packageId,
+    packageId: result.package.id,
     requestId: request.id,
   }).catch(() => undefined);
 
@@ -280,10 +258,7 @@ export async function resendDevicePackageAction(
     });
     const email = await sendPackageEmailAndRecord({
       adminUserId: admin.id,
-      downloadExpiresAt: refresh.downloadExpiresAt,
-      downloadToken: refresh.downloadToken,
-      packageId: refresh.package.id,
-      request: refresh.request,
+      result: refresh,
     });
 
     revalidatePath(ADMIN_DEVICE_REQUEST_PATH);
@@ -292,8 +267,8 @@ export async function resendDevicePackageAction(
     return {
       ...getActionSuccess(
         email.delivered
-          ? "Link firmware baru sudah dikirim ke email pengaju."
-          : "Link firmware baru dibuat, tetapi email belum terkirim.",
+          ? "Tautan unduh yang baru sudah dikirim ke email pengaju."
+          : "Tautan unduh yang baru sudah dibuat, tetapi emailnya belum terkirim. Unduh paketnya di sini, lalu berikan langsung kepada teknisi.",
       ),
       downloadUrl: email.downloadUrl,
     };
@@ -320,10 +295,7 @@ export async function reissueDevicePackageAction(
     });
     const email = await sendPackageEmailAndRecord({
       adminUserId: admin.id,
-      downloadExpiresAt: reissue.downloadExpiresAt,
-      downloadToken: reissue.downloadToken,
-      packageId: reissue.package.id,
-      request: reissue.request,
+      result: reissue,
     });
 
     revalidatePath(ADMIN_DEVICE_REQUEST_PATH);
@@ -332,8 +304,8 @@ export async function reissueDevicePackageAction(
     return {
       ...getActionSuccess(
         email.delivered
-          ? "Paket firmware dan key baru sudah dibuat lalu dikirim ke email pengaju."
-          : "Paket firmware dan key baru sudah dibuat, tetapi email belum terkirim.",
+          ? "Paket dengan kunci baru sudah dibuat. Tautannya sudah dikirim ke email pengaju."
+          : "Paket dengan kunci baru sudah dibuat, tetapi emailnya belum terkirim. Unduh paketnya di sini, lalu berikan langsung kepada teknisi.",
       ),
       downloadUrl: email.downloadUrl,
     };
@@ -367,10 +339,7 @@ export async function prepareFirmwareChangePackageAction(
     });
     const email = await sendPackageEmailAndRecord({
       adminUserId: admin.id,
-      downloadExpiresAt: prepared.downloadExpiresAt,
-      downloadToken: prepared.downloadToken,
-      packageId: prepared.package.id,
-      request: prepared.request,
+      result: prepared,
     });
 
     revalidatePath(ADMIN_DEVICE_REQUEST_PATH);
@@ -378,8 +347,8 @@ export async function prepareFirmwareChangePackageAction(
     return {
       ...getActionSuccess(
         email.delivered
-          ? "Paket ganti firmware sudah dibuat dan link-nya dikirim ke email pengaju. Kunci lama tetap berlaku sampai firmware baru mengirim pertama kali."
-          : "Paket ganti firmware sudah dibuat, tetapi email belum terkirim. Kunci lama tetap berlaku sampai firmware baru mengirim pertama kali.",
+          ? "Paket ganti firmware sudah dibuat dan tautannya sudah dikirim ke email pengaju. Kunci lama tetap berlaku sampai firmware baru mengirim pertama kali."
+          : "Paket ganti firmware sudah dibuat, tetapi emailnya belum terkirim. Unduh paketnya di sini. Kunci lama tetap berlaku sampai firmware baru mengirim pertama kali.",
       ),
       downloadUrl: email.downloadUrl,
     };

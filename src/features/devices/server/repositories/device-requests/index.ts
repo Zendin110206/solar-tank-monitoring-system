@@ -25,6 +25,7 @@ export {
   refreshDevicePackageDownloadTokenInMysql,
   reissueDevicePackageInMysql,
   downloadDevicePackageByTokenFromMysql,
+  downloadDevicePackageForAdminFromMysql,
 } from "./packages";
 export { activateApprovedDeviceOnFirstPingFromMysql } from "./activation";
 export {
