@@ -23,18 +23,19 @@ Untuk setiap permintaan ke aplikasi web yang mengubah sesuatu, header `Origin` h
 
 Arti kolom "Akses": **publik** (tanpa masuk), **sesi** (user atau admin yang sudah masuk), **admin**, **perangkat** (kunci perangkat), **token** (token sekali pakai di alamat atau isinya), **Telegram** (rahasia yang hanya diketahui Telegram dan FTM).
 
-| Method        | Alamat                                | Akses            | Fungsi                                                |
-| ------------- | ------------------------------------- | ---------------- | ----------------------------------------------------- |
-| `GET`         | `/api/health`                         | publik           | Menunjukkan aplikasi hidup, tanpa database            |
-| `GET`         | `/api/ready`                          | admin atau token | Menunjukkan apakah penyimpanan dan pengaturannya siap |
-| `GET`         | `/api/dashboard/overview`             | sesi             | Ringkasan semua lokasi dan tangki                     |
-| `GET`         | `/api/tanks/[tankId]`                 | sesi             | Detail satu tangki                                    |
-| `GET`         | `/api/tanks/[tankId]/readings`        | sesi             | Bacaan terbaru satu tangki                            |
-| `GET`         | `/api/tanks/[tankId]/readings/export` | sesi             | Mengunduh bacaan satu tangki sebagai berkas CSV       |
-| `GET`         | `/api/device-packages/download`       | token            | Mengunduh paket firmware (ZIP) dari tautan di email   |
-| `POST`        | `/api/device-maintenance/images`      | admin            | Mengunggah pembaruan program untuk satu perangkat     |
-| `POST`        | `/api/helpdesk/session`               | publik           | Membuka atau melanjutkan sesi helpdesk                |
-| `GET`, `POST` | `/api/helpdesk/messages`              | publik           | Membaca dan mengirim pesan helpdesk                   |
+| Method        | Alamat                                | Akses            | Fungsi                                                     |
+| ------------- | ------------------------------------- | ---------------- | ---------------------------------------------------------- |
+| `GET`         | `/api/health`                         | publik           | Menunjukkan aplikasi hidup, tanpa database                 |
+| `GET`         | `/api/ready`                          | admin atau token | Menunjukkan apakah penyimpanan dan pengaturannya siap      |
+| `GET`         | `/api/dashboard/overview`             | sesi             | Ringkasan semua lokasi dan tangki                          |
+| `GET`         | `/api/tanks/[tankId]`                 | sesi             | Detail satu tangki                                         |
+| `GET`         | `/api/tanks/[tankId]/readings`        | sesi             | Bacaan terbaru satu tangki                                 |
+| `GET`         | `/api/tanks/[tankId]/readings/daily`  | sesi             | Memberikan satu rata-rata per tanggal sejak bacaan pertama |
+| `GET`         | `/api/tanks/[tankId]/readings/export` | sesi             | Mengunduh bacaan satu tangki sebagai berkas CSV            |
+| `GET`         | `/api/device-packages/download`       | token            | Mengunduh paket firmware (ZIP) dari tautan di email        |
+| `POST`        | `/api/device-maintenance/images`      | admin            | Mengunggah pembaruan program untuk satu perangkat          |
+| `POST`        | `/api/helpdesk/session`               | publik           | Membuka atau melanjutkan sesi helpdesk                     |
+| `GET`, `POST` | `/api/helpdesk/messages`              | publik           | Membaca dan mengirim pesan helpdesk                        |
 
 Alamat untuk perangkat, hanya di backend:
 
@@ -168,8 +169,7 @@ Jawaban (dipotong):
     "priorityRows": [],
     "latestRow": null,
     "healthCards": [],
-    "healthSegments": [],
-    "trendBars": []
+    "healthSegments": []
   },
   "meta": {
     "storage": {
@@ -192,7 +192,6 @@ Jawaban (dipotong):
 - `meta.storage` menunjukkan apakah bacaannya berasal dari MySQL atau dari memori, dan `meta.registry` menunjukkan hal yang sama untuk daftar lokasi, tangki, dan perangkat.
 - Dengan MySQL yang belum punya bacaan, jawabannya tetap dari MySQL. Lokasi di registry tampil tanpa bacaan.
 - Dengan MySQL, snapshot terbaru sebuah perangkat dan entri terbarunya di riwayat dibandingkan, dan yang `receivedAt`-nya lebih baru dipakai.
-- **`trendBars` bukan data terukur.** Kesembilan nilainya dihitung hanya dari bacaan terbaru. Jangan memakainya sebagai riwayat.
 
 ## GET /api/tanks/[tankId]
 
@@ -255,19 +254,47 @@ Jawaban:
 }
 ```
 
+## GET /api/tanks/[tankId]/readings/daily
+
+Memberikan seluruh riwayat satu tangki sebagai satu rata-rata per tanggal menurut waktu Jakarta, mulai dari bacaan pertama. Butuh sesi. Tombol **Semua** di grafik memakainya.
+
+```json
+{
+  "ok": true,
+  "data": {
+    "generatedAt": "2026-12-22T18:45:00.000Z",
+    "items": [
+      {
+        "receivedAt": "2026-06-30T17:00:00.000Z",
+        "sampleCount": 4320,
+        "volumeLiter": 812.4
+      }
+    ],
+    "tankId": "tank-tph-main"
+  }
+}
+```
+
+- `receivedAt` adalah awal tanggal itu (pukul 00.00 di Jakarta) dalam UTC, dan `sampleCount` jumlah bacaan pada tanggal itu.
+- Tanggal tanpa bacaan tidak punya entri. Tangki tanpa bacaan memberi daftar kosong.
+- Tangki yang tidak dikenal memberi HTTP `404`.
+
 ## GET /api/tanks/[tankId]/readings/export
 
 Mengunduh bacaan satu tangki sebagai berkas CSV (tabel yang bisa dibuka di Excel). Butuh sesi.
 
-| Parameter | Nilai                  | Bila tidak diisi | Arti                                     |
-| --------- | ---------------------- | ---------------- | ---------------------------------------- |
-| `range`   | `day`, `week`, `month` | `day`            | 1, 7, atau 30 hari menurut waktu Jakarta |
+| `range` | Periode, sama dengan grafiknya                               | Baris                               |
+| ------- | ------------------------------------------------------------ | ----------------------------------- |
+| `day`   | 24 jam terakhir. Ini yang dipakai bila `range` tidak diisi   | Satu untuk setiap 5 menit           |
+| `week`  | 7 tanggal terakhir menurut waktu Jakarta, termasuk hari ini  | Satu untuk setiap 5 menit           |
+| `month` | 30 tanggal terakhir menurut waktu Jakarta, termasuk hari ini | Satu untuk setiap 5 menit           |
+| `all`   | Semuanya sejak bacaan pertama                                | Satu rata-rata untuk setiap tanggal |
 
-Nama lain ini juga berlaku: `1d`, `24h`, `daily`, dan `harian` untuk `day`; `7d`, `weekly`, dan `mingguan` untuk `week`; `30d`, `monthly`, dan `bulanan` untuk `month`.
+Nama lain ini juga berlaku: `1d`, `24h`, `daily`, dan `harian` untuk `day`; `7d`, `weekly`, dan `mingguan` untuk `week`; `30d`, `monthly`, dan `bulanan` untuk `month`; `semua` untuk `all`.
 
-**Periodenya berakhir di hari bacaan terbaru**, bukan hari ini. Bila perangkat sudah diam seminggu, berkasnya menampilkan hari-hari terakhirnya.
+**Periodenya berakhir sekarang**, bukan di bacaan terbaru. Bila perangkat sudah diam seminggu, berkas untuk `day` hanya berisi baris nama kolom.
 
-Berkasnya punya 28 kolom dengan nama Indonesia. Isinya waktu dalam UTC dan waktu Jakarta, nilai-nilainya, resolusi, batas setiap 5 menit, jumlah bacaan, serta volume dan persen terendah dan tertinggi. Nilai utama satu baris 5 menit adalah rata-ratanya. Bacaan tunggal yang lama tampil berdampingan dengan baris 5 menit, dengan resolusi `raw`. Nama berkasnya memuat lokasi, tangki, rentang, dan tanggalnya:
+Berkas untuk `all` punya 4 kolom: tanggal, volume rata-rata, persentase rata-rata, dan jumlah bacaan. Berkas lainnya punya 28 kolom dengan nama Indonesia. Isinya waktu dalam UTC dan waktu Jakarta, nilai-nilainya, resolusi, batas setiap 5 menit, jumlah bacaan, serta volume dan persen terendah dan tertinggi. Nilai utama satu baris 5 menit adalah rata-ratanya. Bacaan tunggal yang lama tampil berdampingan dengan baris 5 menit, dengan resolusi `raw`. Nama berkasnya memuat lokasi, tangki, rentang, dan tanggalnya:
 
 ```text
 solartank_contoh-a_tangki-utama_reading_7-hari_2026-07-01_sampai_2026-07-07.csv
@@ -278,7 +305,7 @@ Tangki yang tidak dikenal menghasilkan HTTP `404`. `range` yang tidak dikenal me
 ```json
 {
   "ok": false,
-  "error": "Range export tidak dikenal. Gunakan day, week, atau month."
+  "error": "Range export tidak dikenal. Gunakan day, week, month, atau all."
 }
 ```
 

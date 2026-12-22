@@ -276,7 +276,7 @@ Small helpers that used to be copied now exist once:
 - `src/lib/http/form-data.ts`: `getRequiredFormValue` for form actions;
 - `src/lib/database/row-values.ts`: `toNumber`, `toBoolean` for repositories.
 
-In the module `monitoring`, the calculation that both maps share is in `components/map-tiles.ts`, the helpers of the view models in `domain/view-model-helpers.ts`, the calculation of a day on the screen (time zone Jakarta) in `domain/display-day.ts`, and the tank shape from a database column in `domain/tank-shape.ts`.
+In the module `monitoring`, the calculation of the map tiles is in `components/map-tiles.ts`, the helpers of the view models in `domain/view-model-helpers.ts`, the calculation of a day on the screen (time zone Jakarta) in `domain/display-day.ts`, and the tank shape from a database column in `domain/tank-shape.ts`.
 
 ### Settings
 
@@ -291,18 +291,13 @@ A value is read when it is used, just like reading `process.env` directly. ESLin
 
 These points were checked again on 22 December 2026. All of them wait for a decision of the owner, because tidying them up changes how something looks or behaves:
 
-- The limits for the remaining hours are written in three places with different classes (`status.ts` and the `runtime-levels.ts` of the two tank pages).
-- The bars under **Pergerakan stok 24 jam** (movement of the stock over one day) on `/dashboard/detail` are not measured data. `buildTrendBars` in `dashboard-view-model.ts` makes them from the newest reading only: 2 percentage points more for every step back in time. The label **data stabil** (stable data) next to it is a fixed text.
-- The cards with numbers on the tank pages and in the device request form are alike, but differ in size and order. Markup that was exactly the same already uses the UI kit.
-- The two tank pages (`/dashboard/tanks/[tankId]` and `/dashboard/ringkas/tanks/[tankId]`) share only 3 identical functions. Their limits, labels, and panels look different on purpose.
-- The two interactive maps (`operational-map.tsx` and `simple-dashboard-map.tsx`) contain the same formula for the map projection, except for one thing: only the simple map limits the latitude to ±85°.
+- The limits for the remaining hours are written in two places with different classes: `status.ts`, and `runtime-levels.ts` for the pages of a tank.
 - The error pages of the dashboard and the tank page show hints for developers to users (`MYSQL_DATABASE_URL`, `.env.local`, `pnpm dev`).
 - The front page shows three site codes of the pilot. The device request form uses examples for a site name, a town, and coordinates near the pilot. Both are texts that users see (FTM-028).
-- Other places also refer to real locations: an office name on the profile page, and the middle of both maps when no site has coordinates. The technical names of the example data (`site-tph`, `tank-tph-main`, `demo-tph-01`) are used by the seed, the storage in memory, and tests; changing them also changes example addresses (FTM-028).
+- Other places also refer to real locations: an office name on the profile page, and the middle of the map when no site has coordinates. The technical names of the example data (`site-tph`, `tank-tph-main`, `demo-tph-01`) are used by the seed, the storage in memory, and tests; changing them also changes example addresses (FTM-028).
 - `pnpm pilot:smoke` uses a device name with a pilot site code when `--device` and `PILOT_DEVICE_ID` are empty.
 - The `--help` text of `pnpm pilot:smoke` and `pnpm pilot:registry` still shows `pnpm <script> -- --option`. The scripts refuse that form (`Argumen tidak dikenal: --`, unknown argument), because pnpm 9 passes the `--` on. The right form is `pnpm <script> --option`.
 - The admin forms **Bersihkan semua data perangkat** (clean up all device data) and **Bersihkan pengajuan terpilih** (clean up the selected requests) were taken off the page in July 2026. The action `resetMonitoringDeviceDataAction`, its service, and the SQL behind it still exist, but nothing uses them.
-- Liters are written in two ways: `/dashboard/detail` (with its map) and `/dashboard/tanks/[tankId]` show up to 3 decimals. The main dashboard, `/dashboard/ringkas/tanks/[tankId]`, and the volume chart show whole numbers.
 
 ### Files of more than 400 lines
 
@@ -326,7 +321,7 @@ The rule of the project: a file of more than about 400 lines needs a written rea
 | `src/backend/actions/devices.ts`                                                                                                                                                                                                                                                                          | All form actions of one admin page. Each action is short                                                                                                                                   |
 | `dashboard/detail/page.tsx`, `dashboard/ringkas/tanks/[tankId]/page.tsx`, `dashboard/tanks/[tankId]/page.tsx`, `dashboard/admin/users/page.tsx`                                                                                                                                                           | One page each, with long markup. Parts that are used again are already separate; splitting more makes sense when the look is reworked                                                      |
 | `dashboard/devices/request/device-request-form.tsx`, `dashboard/admin/device-requests/` (`admin-device-requests-panel.tsx`, `admin-device-request-controls.tsx`, `remote-maintenance-section.tsx`), `dashboard/admin/users/admin-action-controls.tsx`, `dashboard/account/security/security-panel.tsx`    | One interactive part each, with its state. Splitting waits until the look is reworked, so that nothing changes without a visual test                                                       |
-| `monitoring/components/`: `simple-dashboard-cards.tsx`, `simple-tank-volume-chart.tsx`, `operational-map.tsx`, `simple-dashboard-map.tsx`, `tank-3d/horizontal-cylinder-scene.tsx`                                                                                                                        | The same reason as in the row above                                                                                                                                                        |
+| `monitoring/components/`: `simple-dashboard-cards.tsx`, `simple-tank-volume-chart.tsx`, `simple-dashboard-map.tsx`, `tank-3d/horizontal-cylinder-scene.tsx`                                                                                                                                               | The same reason as in the row above                                                                                                                                                        |
 
 ## How device data is received
 

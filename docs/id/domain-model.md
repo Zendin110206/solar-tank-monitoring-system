@@ -164,7 +164,7 @@ Aturan di `status.ts`, dipakai untuk halaman **Analisis Teknis** dan status kese
 |          `> 24` | **Aman panjang** (`safe`)     |
 | tidak diketahui | `unknown`                     |
 
-Kedua halaman tangki memakai tabelnya sendiri dengan 6 tingkat:
+Kedua halaman tangki memakai tabelnya sendiri dengan 6 tingkat (`domain/runtime-levels.ts`):
 
 |    Sisa jam | Label di halaman                                  |
 | ----------: | ------------------------------------------------- |

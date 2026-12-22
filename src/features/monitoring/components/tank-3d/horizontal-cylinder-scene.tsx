@@ -3,7 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { TankFallbackVisual } from "./tank-fallback-visual";
-import { createSafeWebGlRenderer, disposeObject } from "./three-helpers";
+import {
+  createSafeWebGlRenderer,
+  disposeObject,
+  frameTank,
+} from "./three-helpers";
 import { clamp } from "@/lib/math";
 
 type TankHorizontalCylinderScene3DProps = {
@@ -177,8 +181,7 @@ export function TankHorizontalCylinderScene3D({
     scene.background = new THREE.Color(0xf8fafc);
 
     const camera = new THREE.PerspectiveCamera(31, 1, 0.1, 100);
-    camera.position.set(5.2, 1.85, 7.2);
-    camera.lookAt(0, 0.05, 0);
+    const cameraDirection = new THREE.Vector3(5.2, 1.8, 7.2);
 
     const root = new THREE.Group();
     scene.add(root);
@@ -403,7 +406,10 @@ export function TankHorizontalCylinderScene3D({
     };
     const onPointerUp = (event: PointerEvent) => {
       pointerDown = false;
-      canvas.releasePointerCapture(event.pointerId);
+
+      if (canvas.hasPointerCapture(event.pointerId)) {
+        canvas.releasePointerCapture(event.pointerId);
+      }
     };
 
     canvas.addEventListener("pointerdown", onPointerDown);
@@ -415,8 +421,17 @@ export function TankHorizontalCylinderScene3D({
       const rect = container.getBoundingClientRect();
       const width = Math.max(rect.width, 1);
       const height = Math.max(rect.height, 1);
-      camera.aspect = width / height;
-      camera.updateProjectionMatrix();
+      frameTank(
+        camera,
+        cameraDirection,
+        {
+          halfLength: tankLength / 2,
+          halfWidth: tankRadius,
+          maxY: sensorY + 0.2,
+          minY: -tankRadius,
+        },
+        width / height,
+      );
       renderer.setSize(width, height, false);
     };
 
@@ -459,7 +474,7 @@ export function TankHorizontalCylinderScene3D({
       ) : (
         <canvas
           ref={canvasRef}
-          className="h-full w-full cursor-grab touch-none active:cursor-grabbing"
+          className="h-full w-full cursor-grab touch-pan-y active:cursor-grabbing"
           aria-label={`Visual 3D tangki silinder horizontal dengan isi ${displayFillPercent}%`}
         />
       )}

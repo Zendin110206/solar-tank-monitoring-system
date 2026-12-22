@@ -474,6 +474,75 @@ export async function listMonitoringReadingsForTankFromMysql(
   return rows.map(rowToReading).reverse();
 }
 
+// Hanya tiga kolom yang dibutuhkan grafik, tanpa isi kiriman mentah.
+export async function listTankVolumeSamplesFromMysql({
+  start,
+  tankId,
+}: {
+  start: Date;
+  tankId: string;
+}): Promise<
+  { receivedAt: string; sampleCount: number; volumeLiter: number }[]
+> {
+  const [rows] = await getMysqlPool().query<
+    (RowDataPacket & {
+      received_at: Date | string;
+      sample_count: number;
+      volume_liter: number | string;
+    })[]
+  >(
+    `
+      SELECT received_at, volume_liter, sample_count
+      FROM monitoring_readings
+      WHERE tank_id = ? AND received_at >= ?
+      ORDER BY received_at ASC
+    `,
+    [tankId, formatMysqlUtcDateTime(start.toISOString())],
+  );
+
+  return rows.map((row) => ({
+    receivedAt: parseMysqlDateTimeAsUtc(row.received_at),
+    sampleCount: toNumber(row.sample_count),
+    volumeLiter: toNumber(row.volume_liter),
+  }));
+}
+
+// Rata-rata per tanggal (WIB) sejak bacaan pertama, dihitung di database supaya
+// riwayat bertahun-tahun tetap dikirim sebagai satu baris per hari.
+export async function listTankDailyVolumesFromMysql(
+  tankId: string,
+): Promise<{ receivedAt: string; sampleCount: number; volumeLiter: number }[]> {
+  const [rows] = await getMysqlPool().query<
+    (RowDataPacket & {
+      display_date: string;
+      sample_count: number | string;
+      volume_liter: number | string;
+    })[]
+  >(
+    `
+      SELECT
+        DATE_FORMAT(DATE_ADD(received_at, INTERVAL 7 HOUR), '%Y-%m-%d') AS display_date,
+        SUM(GREATEST(sample_count, 1)) AS sample_count,
+        ROUND(
+          SUM(volume_liter * GREATEST(sample_count, 1))
+            / SUM(GREATEST(sample_count, 1)),
+          2
+        ) AS volume_liter
+      FROM monitoring_readings
+      WHERE tank_id = ?
+      GROUP BY display_date
+      ORDER BY display_date ASC
+    `,
+    [tankId],
+  );
+
+  return rows.map((row) => ({
+    receivedAt: new Date(`${row.display_date}T00:00:00+07:00`).toISOString(),
+    sampleCount: toNumber(row.sample_count),
+    volumeLiter: toNumber(row.volume_liter),
+  }));
+}
+
 export async function listMonitoringReadingsForTankInRangeFromMysql({
   end,
   start,

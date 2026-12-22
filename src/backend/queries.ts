@@ -14,6 +14,7 @@ import {
 } from "@/features/monitoring/server/monitoring-registry";
 import {
   getMonitoringStorageDriver,
+  getTankChartHistory,
   listLatestMonitoringReadingsByTankWithSource,
   listMonitoringReadingsForTank,
   listMonitoringReadingsForTankInRange,
@@ -72,6 +73,10 @@ export async function executeWebQuery(name: string, args: unknown[]) {
       return getMonitoringReferenceDataWithSource();
     case "latestReadings":
       return listLatestMonitoringReadingsByTankWithSource();
+    case "tankHistory":
+      return getTankChartHistory(text(args[0]));
+    // Dipakai situs web versi 0.4.0 yang mungkin masih terpasang saat backend
+    // sudah diperbarui. Versi sekarang memakai "tankHistory", yang jauh lebih kecil.
     case "readings": {
       const limit = args[1] === undefined ? undefined : Number(args[1]);
       if (

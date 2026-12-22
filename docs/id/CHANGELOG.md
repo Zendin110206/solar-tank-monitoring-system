@@ -13,6 +13,11 @@ dirilis ke `main`.
 
 ### Ditambahkan
 
+- Grafik tangki bisa menampilkan seluruh riwayatnya. Tombol baru **Semua** menggambar satu rata-rata per tanggal sejak
+  bacaan pertama, jadi isi ulang dan gangguan panjang selama setahun terlihat sekali pandang. Datanya baru dimuat saat
+  tombolnya ditekan: bacaan 13 bulan butuh sekitar setengah detik dan 31 KB dalam pengujian. Berkas CSV-nya berisi satu
+  baris per tanggal. Alamat barunya `GET /api/tanks/[tankId]/readings/daily`.
+
 - README kini tersedia lengkap dalam bahasa Inggris (`README.md`) dan Indonesia (`README.id.md`), dengan isi yang sama.
   Isinya dicocokkan ulang dengan kode dan dicoba dari awal: cara menjalankan secara lokal dengan perintah yang sama di
   semua sistem operasi, cara mencoba FTM tanpa perangkat, dan keadaan pilot per 22 Desember 2026. Logo yang sebelumnya
@@ -70,6 +75,21 @@ dirilis ke `main`.
   (kompilasi ESP8266 lokal). Penjelasan di [docs/id/firmware-v2.md](firmware-v2.md).
 
 ### Diubah
+
+- Semua grafik kini digambar dari bacaan yang tersimpan. Halaman **Analisis Teknis** dulu menampilkan batang
+  "Pergerakan stok 24 jam" yang dihitung dari satu bacaan saja; sekarang halaman itu menampilkan riwayat nyata tangki
+  yang dipilih. Rentang 24 jam, 7 hari, dan 30 hari berakhir sekarang, bukan di bacaan terbaru, dan waktu tanpa data
+  diberi garis miring, jadi alat yang diam tidak lagi terlihat seperti alat yang bekerja. Unduhan CSV memakai rentang yang
+  sama. Kolom `trendBars` yang berisi nilai karangan hilang dari `GET /api/dashboard/overview`.
+
+- Kedua halaman tangki dibuat ulang. Keduanya dimulai dengan isi tangki dalam persen, gambar tangkinya selalu muat di
+  bingkainya, dan grafiknya selebar halaman. Halaman untuk admin menampilkan ukuran tangki, alatnya, dan cara setiap angka
+  didapat. Halaman itu memberi peringatan bila jarak sensor ke garis penuh yang tersimpan tidak mungkin benar, juga untuk
+  alat yang sudah terpasang. Peta di halaman itu dulu hanya hiasan dengan jalan karangan; gantinya tautan ke peta
+  sungguhan. Di HP, gambar tangki tidak lagi menahan geseran halaman.
+
+- Halaman tangki memuat data jauh lebih sedikit: setiap penyegaran meminta sekitar 35 KB riwayat. Dulu sekitar 1.100 KB
+  dengan bacaan 8 hari dan 4.100 KB dengan riwayat panjang, setiap 20 detik.
 
 - Dashboard utama disusun ulang supaya yang penting terlihat lebih dulu. Setiap kartu menampilkan persen isi tangki,
   dengan gambar tangki yang terisi setinggi itu, dan tangki yang solarnya sedikit ada di paling atas. Kotak jumlah STO

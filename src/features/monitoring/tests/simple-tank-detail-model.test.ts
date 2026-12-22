@@ -1,247 +1,98 @@
 import { describe, expect, it } from "vitest";
+import type { ChartHistoryPoint } from "../domain/chart-history";
 import {
-  buildSimpleTankTrend,
   buildSimpleTankDetail,
-  sampleSimpleTankDetailChartPoints,
-  type SimpleTankDetailChartPoint,
+  buildSimpleTankTrend,
 } from "../domain/simple-tank-detail-model";
 import { buildTankDetail } from "../domain/tank-detail-view-model";
-import type { TankReadingPoint } from "../domain/tank-detail-view-model";
-import type { Reading } from "../types/monitoring";
 
-const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
-
-function createReadingPoint(
-  minute: number,
-  volumeLiter: number,
-): TankReadingPoint {
-  const receivedAt = new Date(Date.UTC(2026, 6, 2, 8, minute, 0)).toISOString();
-
-  return {
-    measuredAt: receivedAt,
-    receivedAt,
-    timeLabel: `${String(8).padStart(2, "0")}.${String(minute).padStart(
-      2,
-      "0",
-    )}`,
-    sensorDistanceCm: 10,
-    fuelHeightCm: 40,
-    volumeLiter,
-    fillPercent: 50,
-    runtimeHour: 10,
-    status: "received",
-  };
-}
-
-function createChartPoint({
-  day,
-  hour,
-  minute,
+const wib = (text: string) => new Date(`${text}+07:00`);
+const point = (time: string, volumeLiter: number): ChartHistoryPoint => ({
+  receivedAt: wib(`2026-07-02T${time}:00`).toISOString(),
+  sampleCount: 1,
   volumeLiter,
-}: {
-  day: number;
-  hour: number;
-  minute: number;
-  volumeLiter: number;
-}): SimpleTankDetailChartPoint {
-  const receivedAt = new Date(
-    Date.UTC(2026, 6, day, hour, minute, 0) - WIB_OFFSET_MS,
-  ).toISOString();
-
-  return {
-    fullTimeLabel: "",
-    receivedAt,
-    timeLabel: "",
-    volumeLiter,
-  };
-}
-
-function createRawReading(index: number, volumeLiter: number): Reading {
-  const receivedAt = new Date(
-    Date.UTC(2026, 6, 2, 3, 15, index * 15),
-  ).toISOString();
-
-  return {
-    id: `history-${index}`,
-    deviceId: "device-tph-main",
-    tankId: "tank-tph-main",
-    measuredAt: receivedAt,
-    receivedAt,
-    sensorDistanceCm: 24.2,
-    fuelHeightCm: 35.77,
-    volumeLiter,
-    fillPercent: 59,
-    runtimeHour: 12.69,
-  };
-}
+});
 
 describe("simple tank detail model", () => {
-  it("membuat detail ringkas dari detail tangki tanpa field teknis payload", () => {
-    const detail = buildTankDetail("tank-tph-main", {
-      now: new Date("2026-06-25T07:45:00.000Z"),
-    });
+  it("membuat detail ringkas dan grafik dari riwayat yang sudah diringkas", () => {
+    const now = new Date("2026-06-25T07:45:00.000Z");
+    const detail = buildTankDetail("tank-tph-main", { now });
 
     if (!detail) {
       throw new Error("Expected tank-tph-main detail.");
     }
 
-    expect(buildSimpleTankDetail(detail)).toMatchObject({
+    const simpleDetail = buildSimpleTankDetail(
+      detail,
+      {
+        day: [
+          {
+            receivedAt: "2026-06-25T07:40:00.000Z",
+            sampleCount: 15,
+            volumeLiter: 3900,
+          },
+        ],
+        month: [],
+        week: [],
+      },
+      now,
+    );
+
+    expect(simpleDetail).toMatchObject({
       siteCode: "CONTOH-A",
       deviceCode: "demo-tph-01",
       deviceStatusLabel: "Online",
       volumeLiter: 3900,
       capacityLiter: 5000,
-      chartPoints: expect.arrayContaining([
-        expect.objectContaining({
-          volumeLiter: 3900,
-        }),
-      ]),
     });
+    expect(simpleDetail.chartTrends.day.points).toEqual([
+      expect.objectContaining({ sampleCount: 15, volumeLiter: 3900 }),
+    ]);
+    expect(simpleDetail.chartTrends.week.points).toEqual([]);
   });
 
-  it("memakai raw history tank untuk grafik, bukan seri detail yang sudah dipotong", () => {
-    const detail = buildTankDetail("tank-tph-main", {
-      now: new Date("2026-06-25T07:45:00.000Z"),
-    });
-
-    if (!detail) {
-      throw new Error("Expected tank-tph-main detail.");
-    }
-
-    const history = Array.from({ length: 36 }, (_, index) =>
-      createRawReading(index, 300 + index),
-    );
-    const simpleDetail = buildSimpleTankDetail(detail, history);
-
-    expect(simpleDetail.chartPoints).toHaveLength(36);
-    expect(simpleDetail.chartPoints[0].volumeLiter).toBe(300);
-    expect(simpleDetail.chartPoints.at(-1)?.volumeLiter).toBe(335);
-  });
-
-  it("mengambil titik grafik minimal per lima menit dan tetap menjaga titik terbaru", () => {
-    const points = sampleSimpleTankDetailChartPoints(
-      [
-        createReadingPoint(0, 100),
-        createReadingPoint(1, 110),
-        createReadingPoint(4, 120),
-        createReadingPoint(5, 130),
-        createReadingPoint(6, 140),
-      ],
-      {
-        minIntervalMinutes: 5,
-      },
-    );
-
-    expect(points.map((point) => point.volumeLiter)).toEqual([100, 140]);
-  });
-
-  it("membatasi jumlah titik grafik dari sisi data terbaru", () => {
-    const points = sampleSimpleTankDetailChartPoints(
-      [
-        createReadingPoint(0, 100),
-        createReadingPoint(5, 150),
-        createReadingPoint(10, 200),
-      ],
-      {
-        maxPoints: 2,
-        minIntervalMinutes: 5,
-      },
-    );
-
-    expect(points.map((point) => point.volumeLiter)).toEqual([150, 200]);
-  });
-
-  it("membuat tren harian dari 00:00 sampai 23:59 dengan bucket lima menit", () => {
+  it("menggambar 24 jam terakhir dengan garis bantu di jam 00, 06, 12, dan 18", () => {
     const trend = buildSimpleTankTrend(
-      [
-        createChartPoint({
-          day: 2,
-          hour: 10,
-          minute: 22,
-          volumeLiter: 322,
-        }),
-      ],
+      [point("10:20", 322)],
       "day",
+      wib("2026-07-02T10:22:00"),
     );
 
-    expect(trend.totalSlots).toBe(288);
-    expect(trend.domainStart).toBe("2026-07-01T17:00:00.000Z");
-    expect(trend.domainEnd).toBe("2026-07-02T17:00:00.000Z");
-    expect(trend.range.bucketLabel).toBe("Bucket 5 menit");
+    expect(trend.domainStart).toBe(wib("2026-07-01T10:25:00").toISOString());
+    expect(trend.domainEnd).toBe(wib("2026-07-02T10:25:00").toISOString());
+    expect(trend.periodLabel).toBe("01 Jul, 10:25 sampai 02 Jul, 10:25");
+    expect(trend.range.label).toBe("24 jam");
     expect(trend.xTicks.map((tick) => tick.label)).toEqual([
-      "00:00",
-      "06:00",
       "12:00",
       "18:00",
-      "23:59",
+      "00:00",
+      "06:00",
     ]);
-    expect(trend.points[0]).toMatchObject({
-      sampleCount: 1,
-      timeLabel: "10:20",
-      volumeLiter: 322,
-    });
-    expect(trend.points[0].xRatio).toBeGreaterThan(0.42);
-    expect(trend.points[0].xRatio).toBeLessThan(0.44);
+    expect(
+      trend.xTicks.every((tick) => tick.xRatio > 0 && tick.xRatio < 1),
+    ).toBe(true);
+    // Bacaan terbaru ada di ujung kanan.
+    expect(trend.points[0]?.xRatio).toBeGreaterThan(0.99);
   });
 
-  it("menghitung tren lanjutan memakai bobot jumlah sampel rollup", () => {
+  it("memutus garis saat tidak ada data, dan tidak menggeser titik di luar rentang", () => {
     const trend = buildSimpleTankTrend(
       [
         {
-          ...createChartPoint({
-            day: 2,
-            hour: 10,
-            minute: 21,
-            volumeLiter: 100,
-          }),
-          sampleCount: 15,
+          receivedAt: wib("2026-06-30T10:00:00").toISOString(),
+          sampleCount: 1,
+          volumeLiter: 100,
         },
-        {
-          ...createChartPoint({
-            day: 2,
-            hour: 10,
-            minute: 24,
-            volumeLiter: 200,
-          }),
-          sampleCount: 5,
-        },
+        point("10:00", 320),
+        point("10:05", 321),
+        point("10:30", 322),
       ],
       "day",
-    );
-
-    expect(trend.points[0]).toMatchObject({
-      sampleCount: 20,
-      volumeLiter: 125,
-    });
-  });
-
-  it("memutus segmen tren jika ada jeda data melebihi batas offline", () => {
-    const trend = buildSimpleTankTrend(
-      [
-        createChartPoint({
-          day: 2,
-          hour: 10,
-          minute: 0,
-          volumeLiter: 320,
-        }),
-        createChartPoint({
-          day: 2,
-          hour: 10,
-          minute: 5,
-          volumeLiter: 321,
-        }),
-        createChartPoint({
-          day: 2,
-          hour: 10,
-          minute: 30,
-          volumeLiter: 322,
-        }),
-      ],
-      "day",
+      wib("2026-07-02T11:00:00"),
     );
 
     expect(trend.gapThresholdMinutes).toBe(15);
-    expect(trend.segments).toHaveLength(2);
+    expect(trend.points).toHaveLength(3);
     expect(trend.segments.map((segment) => segment.points.length)).toEqual([
       2, 1,
     ]);
@@ -252,31 +103,117 @@ describe("simple tank detail model", () => {
     });
   });
 
-  it("membuat tren bulanan sebagai rata-rata per tanggal", () => {
+  it("menandai bagian tanpa data, termasuk sejak bacaan terakhir sampai sekarang", () => {
     const trend = buildSimpleTankTrend(
-      [
-        createChartPoint({
-          day: 2,
-          hour: 8,
-          minute: 0,
-          volumeLiter: 300,
-        }),
-        createChartPoint({
-          day: 2,
-          hour: 20,
-          minute: 0,
-          volumeLiter: 500,
-        }),
-      ],
-      "month",
+      [point("04:00", 320), point("04:05", 321), point("06:00", 322)],
+      "day",
+      wib("2026-07-02T10:00:00"),
     );
 
-    expect(trend.totalSlots).toBe(30);
-    expect(trend.range.bucketLabel).toBe("Rata-rata per tanggal");
-    expect(trend.points).toHaveLength(1);
+    expect(trend.emptyRanges.map((range) => range.durationLabel)).toEqual([
+      // Rentangnya mulai 1 Juli 10.05.
+      "17 jam 55 menit",
+      "1 jam 50 menit",
+      "3 jam 55 menit",
+    ]);
+    expect(trend.longestEmptyLabel).toBe("17 jam 55 menit");
+    expect(trend.emptyRanges.at(-1)?.xEndRatio).toBeGreaterThan(0.99);
+  });
+
+  it("menampilkan seluruh rentang kosong bila tidak ada bacaan", () => {
+    const trend = buildSimpleTankTrend([], "day", wib("2026-07-02T10:00:00"));
+
+    expect(trend.points).toEqual([]);
+    expect(trend.emptyRanges).toHaveLength(1);
+    expect(trend.emptyRanges[0]?.xStartRatio).toBe(0);
+  });
+
+  it("tidak menganggap sisa hari ini yang belum terjadi sebagai data yang hilang", () => {
+    const trend = buildSimpleTankTrend(
+      [
+        {
+          receivedAt: wib("2026-07-02T10:00:00").toISOString(),
+          sampleCount: 1,
+          volumeLiter: 100,
+        },
+      ],
+      "week",
+      wib("2026-07-02T10:30:00"),
+    );
+
+    expect(trend.emptyRanges).toHaveLength(1);
+    expect(trend.emptyRanges[0]?.xStartRatio).toBe(0);
+  });
+
+  it("menulis tanggal saja untuk grafik 30 hari", () => {
+    const trend = buildSimpleTankTrend(
+      [point("00:00", 400)],
+      "month",
+      wib("2026-07-02T20:00:00"),
+    );
+
+    expect(trend.periodLabel).toBe("03 Jun sampai 02 Jul");
     expect(trend.points[0]).toMatchObject({
-      sampleCount: 2,
+      fullTimeLabel: "02 Jul",
       volumeLiter: 400,
     });
+    expect(trend.xTicks.at(-1)?.label).toBe("02 Jul");
+  });
+
+  it("menggambar seluruh riwayat per tanggal dengan label bulan", () => {
+    const now = new Date("2026-12-23T01:40:00+07:00");
+    const history = [
+      "2025-11-20",
+      "2025-11-21",
+      "2026-08-01",
+      "2026-12-23",
+    ].map((date) => ({
+      receivedAt: new Date(`${date}T00:00:00+07:00`).toISOString(),
+      sampleCount: 288,
+      volumeLiter: 600,
+    }));
+    const trend = buildSimpleTankTrend(history, "all", now);
+
+    expect(trend.periodLabel).toBe("20 Nov 2025 sampai 23 Des 2026");
+    expect(trend.points.map((point) => point.fullTimeLabel)).toEqual([
+      "20 Nov 2025",
+      "21 Nov 2025",
+      "01 Agu 2026",
+      "23 Des 2026",
+    ]);
+    // Tahun ditulis di label pertama dan saat berganti saja.
+    expect(trend.xTicks.map((tick) => tick.label)).toEqual([
+      "Des 2025",
+      "Mar 2026",
+      "Jun",
+      "Sep",
+      "Des",
+    ]);
+    expect(
+      trend.xTicks.every((tick) => tick.xRatio >= 0 && tick.xRatio < 1),
+    ).toBe(true);
+    expect(trend.segments).toHaveLength(3);
+    expect(trend.longestEmptyLabel).toBe("252 hari");
+  });
+
+  it("memakai label tanggal bila seluruh riwayatnya masih pendek", () => {
+    const trend = buildSimpleTankTrend(
+      [
+        {
+          receivedAt: "2026-07-01T17:00:00.000Z",
+          sampleCount: 1,
+          volumeLiter: 600,
+        },
+      ],
+      "all",
+      new Date("2026-07-02T11:00:00+07:00"),
+    );
+
+    expect(trend.xTicks.map((tick) => tick.label)).toEqual([
+      "26 Jun",
+      "28 Jun",
+      "30 Jun",
+      "02 Jul",
+    ]);
   });
 });

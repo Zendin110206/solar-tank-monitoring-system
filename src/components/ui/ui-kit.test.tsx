@@ -15,7 +15,7 @@ describe("kit UI", () => {
   it("Card sama dengan <section> kartu standar", () => {
     expect(html(<Card>isi</Card>)).toBe(
       html(
-        <section className="rounded-lg border border-zinc-200 bg-white p-5 shadow-sm">
+        <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
           isi
         </section>,
       ),
@@ -32,7 +32,7 @@ describe("kit UI", () => {
     ).toBe(
       html(
         <article
-          className="animate-soft-fade min-w-0 rounded-lg border border-zinc-200 bg-white p-5 shadow-sm"
+          className="animate-soft-fade min-w-0 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm"
           id="ringkasan"
         >
           isi

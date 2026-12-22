@@ -1,79 +1,128 @@
-import { Card } from "@/components/ui/card";
-import { STATUS_BADGE_CLASS } from "@/components/ui/status-tone";
-import { requirePageAdmin } from "@web/backend/guards";
-import { LiveRefreshControl } from "@/features/monitoring/components/live-refresh-control";
-import { getMonitoringRefreshIntervalMs } from "@/features/monitoring/components/refresh-interval";
-import { SimpleTankVolumeChart } from "@/features/monitoring/components/simple-tank-volume-chart";
-import { mergeMonitoringReadingsById } from "@/features/monitoring/domain/latest-reading";
-import { buildSimpleTankDetail } from "@/features/monitoring/domain/simple-tank-detail-model";
-import { buildTankDetail } from "@/features/monitoring/domain/tank-detail-view-model";
-import { getMonitoringReferenceData } from "@web/backend/registry";
-import { SectionHeader } from "@/components/ui/section-header";
-import {
-  listLatestMonitoringReadingsByTankWithSource,
-  listMonitoringReadingsForTank,
-} from "@web/backend/storage";
-import { type ReadingValueSource } from "@/features/monitoring/types/monitoring";
-import { formatNumber, formatRuntimeHour } from "@/lib/format";
-import {
-  Activity,
-  AlertTriangle,
-  ArrowLeft,
-  Battery,
-  Clock,
-  Database,
-  Fuel,
-  History,
-  Radio,
-  Wifi,
-  Zap,
-} from "lucide-react";
-import { type Metadata } from "next";
+import { CircleCheck, ExternalLink, TriangleAlert } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { ReadingTable } from "./_components/reading-table";
+import type { ReactNode } from "react";
+
 import {
-  type ParameterItem,
-  type TimelineItem,
-  toTankDetail,
-} from "./_components/tank-detail-data";
+  DashboardPage,
+  PageHeader,
+} from "@/components/dashboard/dashboard-page";
+import { SECONDARY_BUTTON_CLASS } from "@/components/ui/button-class";
+import { Card, CardTitle } from "@/components/ui/card";
+import { InfoList } from "@/components/ui/info-list";
+import { checkSensorReference } from "@/features/devices/domain/sensor-reference";
+import { ConnectionBadge } from "@/features/monitoring/components/connection-badge";
+import { LiveRefreshControl } from "@/features/monitoring/components/live-refresh-control";
+import { getMonitoringRefreshIntervalMs } from "@/features/monitoring/components/refresh-interval";
+import { SimpleTankVolumeChart } from "@/features/monitoring/components/simple-tank-volume-chart";
+import { getConnection } from "@/features/monitoring/domain/simple-dashboard-model";
+import { buildTankChartTrends } from "@/features/monitoring/domain/simple-tank-detail-model";
+import { buildTankDetail } from "@/features/monitoring/domain/tank-detail-view-model";
+import type {
+  ReadingValueSource,
+  TankConfigReview,
+} from "@/features/monitoring/types/monitoring";
+import { formatNumber } from "@/lib/format";
+import { requirePageAdmin } from "@web/backend/guards";
+import { getMonitoringReferenceData } from "@web/backend/registry";
 import {
-  formatConfigStatusLabel,
-  formatMeasurement,
-  statusMeta,
-} from "./_components/tank-detail-format";
-import { MetricCard, StatusBadge } from "./_components/tank-detail-ui";
-import {
-  ConfigReviewPanel,
-  LocationPanel,
-  ParameterList,
-  RuntimeParameterPanel,
-  TankConfigurationPanel,
-} from "./_components/tank-panels";
-import { TankVisual } from "./_components/tank-visual";
-import { DashboardPageNav } from "@/components/dashboard/dashboard-page-nav";
+  getTankChartHistory,
+  listLatestMonitoringReadingsByTankWithSource,
+} from "@web/backend/storage";
+import { ConfigTable } from "./_components/config-table";
+import { RecentReadings } from "./_components/recent-readings";
 
 export const metadata: Metadata = {
-  title: "Detail Tangki Bahan Bakar | FTM",
+  title: "Data Teknis Tangki | FTM",
   description:
-    "Halaman detail untuk membaca kondisi satu tangki bahan bakar, visual isi tangki, parameter perangkat, dan riwayat pembacaan.",
+    "Konfigurasi, bacaan mentah, dan keadaan alat satu tangki untuk admin.",
 };
 
 export const runtime = "nodejs";
 
-function formatSourceLabel(source: ReadingValueSource) {
-  const labels: Record<ReadingValueSource, string> = {
-    device: "perangkat",
-    backend: "backend",
-    server: "server",
-    unknown: "belum diketahui",
-  };
+const SOURCE_LABEL: Record<ReadingValueSource, string> = {
+  backend: "dihitung server",
+  device: "dari alat",
+  server: "dari server",
+  unknown: "belum diketahui",
+};
 
-  return labels[source];
+function formatInterval(seconds: number): string {
+  return seconds < 60
+    ? `${formatNumber(seconds, 0)} detik`
+    : `${formatNumber(seconds / 60, 1)} menit`;
 }
 
-export default async function TankDetailPage({
+function withUnit(value: number | null, unit: string): string {
+  return value === null ? "-" : `${formatNumber(value, 2)} ${unit}`;
+}
+
+function Notice({
+  children,
+  title,
+  tone,
+}: {
+  children?: ReactNode;
+  title: string;
+  tone: "ok" | "warning";
+}) {
+  const Icon = tone === "ok" ? CircleCheck : TriangleAlert;
+
+  return (
+    <div
+      className={`flex items-start gap-3 rounded-lg px-4 py-3 text-sm leading-6 ${
+        tone === "ok"
+          ? "bg-emerald-50 text-emerald-900"
+          : "bg-amber-50 text-amber-900"
+      }`}
+    >
+      <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
+      <div className="min-w-0">
+        <p className="font-semibold">{title}</p>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// Hasil membandingkan ukuran, lalu acuan sensor yang membuat isi tangki tampil
+// lebih banyak dari sebenarnya bila angkanya terlalu besar.
+function ConfigNotices({ review }: { review: TankConfigReview }) {
+  const config = review.appliedTankConfig;
+  const sensorReference = config.shape
+    ? checkSensorReference({ ...config, tankShape: config.shape })
+    : null;
+
+  return (
+    <>
+      <Notice
+        title={
+          review.payloadTankConfig
+            ? review.summaryLabel
+            : "Alat tidak mengirim ukuran tangki, jadi data FTM yang dipakai."
+        }
+        tone={
+          review.needsReview || review.status === "invalid_config"
+            ? "warning"
+            : "ok"
+        }
+      >
+        {review.issues.map((issue) => (
+          <p key={`${issue.field}-${issue.message}`}>{issue.message}</p>
+        ))}
+      </Notice>
+      {sensorReference && sensorReference.status !== "ok" ? (
+        <Notice title="Periksa jarak sensor ke garis penuh" tone="warning">
+          <p>{sensorReference.message}</p>
+        </Notice>
+      ) : null}
+    </>
+  );
+}
+
+export default async function TechnicalTankPage({
   params,
 }: {
   params: Promise<{ tankId: string }>;
@@ -84,422 +133,195 @@ export default async function TankDetailPage({
   await requirePageAdmin();
 
   const now = new Date();
-  const [latestReadingsResult, tankHistoryReadings, referenceData] =
-    await Promise.all([
+  const [latestReadingsResult, chartHistory, referenceData] = await Promise.all(
+    [
       listLatestMonitoringReadingsByTankWithSource(),
-      listMonitoringReadingsForTank(tankId),
+      getTankChartHistory(tankId),
       getMonitoringReferenceData(),
-    ]);
-  const tankView = buildTankDetail(tankId, {
+    ],
+  );
+  const tank = buildTankDetail(tankId, {
     now,
     sites: referenceData.sites,
     tanks: referenceData.tanks,
     devices: referenceData.devices,
-    readings: mergeMonitoringReadingsById(
-      latestReadingsResult.readings,
-      tankHistoryReadings,
-    ),
+    readings: latestReadingsResult.readings,
   });
 
-  if (!tankView) {
+  if (!tank) {
     notFound();
   }
 
-  const simpleTankDetail = buildSimpleTankDetail(tankView, tankHistoryReadings);
-  const tank = toTankDetail(tankView, simpleTankDetail.chartTrends);
-  const refreshIntervalMs = getMonitoringRefreshIntervalMs();
-
-  const status = statusMeta[tank.status];
-  const metrics = [
+  const trends = buildTankChartTrends(chartHistory, now);
+  const { latitude, longitude } = tank.coordinate;
+  const sources = tank.dataSources;
+  const steps = [
     {
-      label: "Volume saat ini",
-      value: tank.hasReading ? `${formatNumber(tank.volumeLiter)} L` : "-",
-      note: tank.hasReading
-        ? `${tank.fillPercent}% dari kapasitas konfigurasi ${formatNumber(tank.capacityLiter)} L, sumber volume ${formatSourceLabel(tank.dataSources.volumeSource)}`
-        : `menunggu pembacaan pertama dari perangkat, kapasitas konfigurasi ${formatNumber(tank.capacityLiter)} L`,
-      icon: Fuel,
-      tone: "bg-cyan-50 text-cyan-700 ring-cyan-100",
+      label: "Ruang kosong di atas solar",
+      source: "dari alat",
+      value: withUnit(tank.sensorDistanceCm, "cm"),
     },
     {
-      label: "Estimasi runtime",
-      value: tank.hasReading ? formatRuntimeHour(tank.runtimeHour) : "-",
-      note: tank.hasReading
-        ? `berdasarkan konsumsi ${tank.consumptionLiterPerHour} L/jam, dihitung ${formatSourceLabel(tank.dataSources.runtimeSource)}`
-        : `akan dihitung setelah volume terbaca, konsumsi konfigurasi ${tank.consumptionLiterPerHour} L/jam`,
-      icon: Clock,
-      tone: STATUS_BADGE_CLASS.success,
+      label: "Tinggi solar",
+      source: SOURCE_LABEL[sources.fuelHeightSource],
+      value: withUnit(tank.fuelHeightCm, "cm"),
     },
     {
-      label: "Status perangkat",
-      value: status.label,
-      note: `update terakhir ${tank.lastUpdateLabel}`,
-      icon: Wifi,
-      tone: `${status.soft} ${status.text} ${status.ring}`,
+      label: "Volume",
+      source: SOURCE_LABEL[sources.volumeSource],
+      value: withUnit(tank.volumeLiter, "liter"),
     },
     {
-      label: "Sinyal RSSI",
-      value: formatMeasurement(tank.rssiDbm, "dBm"),
-      note: "nilai dari data perangkat jika tersedia",
-      icon: Radio,
-      tone: STATUS_BADGE_CLASS.neutral,
-    },
-  ];
-  const deviceParameters: ParameterItem[] = [
-    {
-      label: "ID perangkat",
-      value: tank.deviceId,
-      note: "identitas perangkat untuk header X-Device-Id nanti",
-      icon: Database,
+      label: "Isi",
+      source: SOURCE_LABEL[sources.fillPercentSource],
+      value: `${formatNumber(tank.fillPercent, 2)}%`,
     },
     {
-      label: "Interval kirim",
-      value: `${tank.expectedIntervalMin} menit`,
-      note: "angka ini menjadi dasar status stale/offline",
-      icon: Activity,
-    },
-    {
-      label: "Tegangan",
-      value: formatMeasurement(tank.batteryVolt, "V"),
-      note: "nilai dari data perangkat jika tersedia",
-      icon: Battery,
-    },
-    {
-      label: "Waktu terima",
-      value: tank.receivedAtLabel,
-      note: "waktu server menerima data terakhir",
-      icon: History,
-    },
-  ];
-  const dataFlow: TimelineItem[] = [
-    {
-      label: "Tinggi ruang kosong terbaca",
-      value: tank.hasReading ? `${tank.sensorDistanceCm} cm` : "-",
-      detail: tank.hasReading
-        ? "jarak kosong dari titik sensor ke permukaan bahan bakar"
-        : "belum ada tinggi ruang kosong yang diterima",
-    },
-    {
-      label: "Tinggi bahan bakar dihitung",
-      value: tank.hasReading ? `${tank.fuelHeightCm} cm` : "-",
-      detail: tank.hasReading
-        ? `sumber tinggi bahan bakar ${formatSourceLabel(tank.dataSources.fuelHeightSource)}`
-        : "tinggi bahan bakar belum dihitung sebelum data masuk",
-    },
-    {
-      label: "Volume dan persen",
-      value: tank.hasReading
-        ? `${formatNumber(tank.volumeLiter)} L / ${tank.fillPercent}%`
-        : "-",
-      detail: tank.hasReading
-        ? `volume dari ${formatSourceLabel(tank.dataSources.volumeSource)}, persen dari ${formatSourceLabel(tank.dataSources.fillPercentSource)}`
-        : "dashboard tetap menampilkan STO sambil menunggu data pertama",
-    },
-    {
-      label: "Runtime operasional",
-      value: tank.hasReading ? `${tank.runtimeHour} jam` : "-",
-      detail: tank.hasReading
-        ? "perkiraan durasi genset dari konsumsi per jam"
-        : "runtime baru valid setelah volume bahan bakar tersedia",
+      label: "Cukup untuk",
+      source: SOURCE_LABEL[sources.runtimeSource],
+      value: withUnit(tank.runtimeHour, "jam"),
     },
   ];
 
   return (
-    <div className="overflow-x-hidden bg-[#f5faf8] text-zinc-950">
-      <div className="mx-auto max-w-[1540px] px-4 py-5 sm:px-6 lg:px-8">
-        <DashboardPageNav
-          controls={
-            <>
-              <LiveRefreshControl
-                intervalMs={refreshIntervalMs}
-                lastSyncedLabel={`Update ${tank.lastUpdateLabel}`}
-                className="hidden md:inline-flex"
-              />
-              <div className="hidden sm:block">
-                <StatusBadge status={tank.status} />
-              </div>
-            </>
-          }
-          items={[
-            { href: "#riwayat", label: "Riwayat" },
-            { href: "#lokasi", label: "Lokasi" },
-            { href: "#konfigurasi", label: "Konfigurasi" },
-            { href: "#data-perangkat", label: "Data perangkat" },
-          ]}
-        />
-        {/* Detail Toolbar */}
-        <section className="animate-soft-fade mb-5 rounded-lg border border-zinc-200 bg-white p-4 shadow-sm">
-          <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Link
-                  href="/dashboard"
-                  className="inline-flex items-center gap-2 rounded-full bg-zinc-100 px-3 py-1 text-xs font-semibold text-zinc-600 ring-1 ring-zinc-200 transition hover:bg-zinc-200"
-                >
-                  <ArrowLeft className="size-3.5" aria-hidden="true" />
-                  Kembali ke dashboard
-                </Link>
-                <span className="rounded-full bg-red-50 px-3 py-1 text-xs font-semibold text-red-600 ring-1 ring-red-100">
-                  detail tangki
-                </span>
-                <span className="rounded-full bg-zinc-100 px-3 py-1 text-xs font-semibold text-zinc-600 ring-1 ring-zinc-200">
-                  data operasional
-                </span>
-              </div>
+    <DashboardPage>
+      <PageHeader
+        actions={
+          <>
+            <ConnectionBadge
+              connection={getConnection(tank.statuses.deviceStatus)}
+            />
+            <LiveRefreshControl
+              className="flex"
+              intervalMs={getMonitoringRefreshIntervalMs()}
+              lastSyncedLabel={`Kiriman ${tank.lastUpdateLabel}`}
+            />
+            <Link
+              className={SECONDARY_BUTTON_CLASS}
+              href={`/dashboard/ringkas/tanks/${tank.id}`}
+            >
+              Ringkasan tangki
+            </Link>
+          </>
+        }
+        back={{ href: "/dashboard/detail", label: "Analisis Teknis" }}
+        description={`Data teknis untuk admin · ${tank.siteCode} · ${tank.tankName}`}
+        title={tank.siteName}
+      />
 
-              <h1 className="mt-3 max-w-4xl break-words text-[1.85rem] font-semibold leading-[1.08] tracking-normal text-zinc-950 sm:text-4xl lg:text-5xl">
-                {tank.tankName} {tank.siteName}
-              </h1>
-              <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-500 sm:text-base">
-                Detail ini menampilkan isi tangki, parameter sensor, estimasi
-                runtime, riwayat pembacaan, dan posisi STO berbasis koordinat
-                manual.
-              </p>
+      <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="grid min-w-0 gap-5">
+          <Card className="min-w-0 overflow-hidden">
+            <CardTitle>Ukuran tangki dan batasnya</CardTitle>
+            <div className="mt-4 grid gap-4">
+              <ConfigNotices review={tank.configReview} />
+              <ConfigTable review={tank.configReview} />
             </div>
-
-            <div className="grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-5 xl:w-[48rem]">
-              <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3">
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-400">
-                  Site
-                </p>
-                <p className="mt-1 text-lg font-semibold">{tank.siteCode}</p>
-              </div>
-              <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3">
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-400">
-                  Regional
-                </p>
-                <p className="mt-1 text-lg font-semibold">
-                  {tank.regionalLabel ?? "-"}
-                </p>
-              </div>
-              <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3">
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-400">
-                  Wilayah
-                </p>
-                <p className="mt-1 text-lg font-semibold">
-                  {tank.wilayahLabel ?? "-"}
-                </p>
-              </div>
-              <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3">
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-400">
-                  Area
-                </p>
-                <p className="mt-1 text-lg font-semibold">{tank.areaLabel}</p>
-              </div>
-              <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3">
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-400">
-                  Update
-                </p>
-                <p className="mt-1 text-lg font-semibold">
-                  {tank.lastUpdateLabel}
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Detail Metrics */}
-        <section className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {metrics.map((metric) => (
-            <MetricCard key={metric.label} {...metric} />
-          ))}
-        </section>
-
-        <ConfigReviewPanel tank={tank} />
-
-        <div className="grid min-w-0 gap-5 xl:grid-cols-[1.32fr_0.68fr]">
-          <div className="min-w-0 space-y-5">
-            {/* Tank Visual Section */}
-            <section id="visual">
-              <TankVisual tank={tank} />
-            </section>
-
-            {/* History Section */}
-            <Card id="riwayat" className="animate-soft-fade min-w-0">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                <SectionHeader
-                  limitDescriptionWidth
-                  label="Riwayat"
-                  title="Tren pembacaan"
-                  description="Pilih rentang grafik, lalu unduh CSV dengan periode data yang sama."
-                />
-              </div>
+          </Card>
+          <Card className="min-w-0">
+            <CardTitle>Riwayat isi tangki</CardTitle>
+            <div className="mt-4">
               <SimpleTankVolumeChart
                 capacityLiter={tank.capacityLiter}
-                exportHrefBase={`/api/tanks/${tank.id}/readings/export`}
-                trends={tank.chartTrends}
+                tankId={tank.id}
+                trends={trends}
               />
-              <ReadingTable tank={tank} />
-            </Card>
-          </div>
-
-          <aside className="min-w-0 space-y-5">
-            {/* Device Health Section */}
-            <Card className="animate-soft-fade">
-              <div className="flex items-start justify-between gap-4">
-                <SectionHeader
-                  limitDescriptionWidth
-                  label="Perangkat"
-                  title="Status sensor"
-                  description="Informasi ini disiapkan untuk health check perangkat saat data real mulai masuk."
-                />
-                <StatusBadge status={tank.status} />
-              </div>
-              <ParameterList items={deviceParameters} />
-            </Card>
-
-            {/* Runtime Parameter Section */}
-            <RuntimeParameterPanel tank={tank} />
-
-            {/* Tank Configuration Section */}
-            <TankConfigurationPanel tank={tank} />
-          </aside>
+            </div>
+          </Card>
         </div>
-
-        {/* Location Section */}
-        <section id="lokasi" className="mt-5 min-w-0">
-          <LocationPanel tank={tank} />
-        </section>
-
-        <div className="mt-5 grid min-w-0 gap-5 xl:grid-cols-3">
-          {/* Data Flow Section */}
-          <Card className="animate-soft-fade">
-            <SectionHeader
-              limitDescriptionWidth
-              label="Alur baca"
-              title="Dari sensor ke keputusan"
-              description="Urutan ini menjaga dashboard tidak salah memahami data mentah perangkat."
-            />
-
-            <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
-              {dataFlow.map((item, index) => (
-                <div key={item.label} className="flex gap-4">
-                  <div className="flex flex-col items-center">
-                    <span className="grid size-9 place-items-center rounded-full bg-red-50 text-sm font-semibold text-red-600 ring-1 ring-red-100">
-                      {index + 1}
+        <div className="grid min-w-0 gap-5">
+          <Card className="min-w-0">
+            <CardTitle>Alat</CardTitle>
+            <div className="mt-4">
+              <InfoList
+                items={[
+                  { label: "Kode", value: tank.deviceCode },
+                  { label: "Nama", value: tank.deviceLabel },
+                  {
+                    label: "Jeda kirim",
+                    value: formatInterval(tank.expectedIntervalSec),
+                  },
+                  { label: "Diukur", value: tank.measuredAtLabel },
+                  { label: "Diterima", value: tank.receivedAtLabel },
+                  {
+                    label: "Sinyal Wi-Fi",
+                    value: withUnit(tank.rssiDbm, "dBm"),
+                  },
+                  { label: "Tegangan", value: withUnit(tank.batteryVolt, "V") },
+                  {
+                    label: "Lokasi",
+                    value:
+                      latitude === null || longitude === null ? (
+                        "Koordinat belum diisi"
+                      ) : (
+                        <a
+                          className="inline-flex items-center gap-1 font-semibold text-brand-navy-deep underline-offset-4 hover:underline"
+                          href={`https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=16/${latitude}/${longitude}`}
+                          rel="noreferrer"
+                          target="_blank"
+                        >
+                          {tank.coordinate.label}
+                          <ExternalLink
+                            aria-hidden="true"
+                            className="size-3.5"
+                          />
+                        </a>
+                      ),
+                  },
+                ]}
+              />
+            </div>
+          </Card>
+          <Card className="min-w-0">
+            <CardTitle description="Urutan hitungan dari bacaan terakhir.">
+              Dari sensor ke angka
+            </CardTitle>
+            {tank.hasReading ? (
+              <ol className="mt-4 divide-y divide-zinc-100 text-sm">
+                {steps.map((step) => (
+                  <li
+                    className="flex items-baseline justify-between gap-4 py-2.5"
+                    key={step.label}
+                  >
+                    <span className="min-w-0 text-zinc-600">
+                      {step.label}
+                      <span className="block text-xs text-zinc-400">
+                        {step.source}
+                      </span>
                     </span>
-                    {index < dataFlow.length - 1 ? (
-                      <span className="mt-2 h-full min-h-10 border-l border-zinc-200 sm:hidden xl:block" />
-                    ) : null}
-                  </div>
-                  <div className="pb-2">
-                    <p className="font-semibold text-zinc-950">{item.label}</p>
-                    <p className="mt-1 text-xl font-semibold text-zinc-950">
-                      {item.value}
-                    </p>
-                    <p className="mt-1 text-sm leading-6 text-zinc-500">
-                      {item.detail}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Card>
-
-          {/* Device Data Section */}
-          <Card id="data-perangkat" className="animate-soft-fade">
-            <SectionHeader
-              limitDescriptionWidth
-              label="Data perangkat"
-              title="Field kompatibel CAT"
-              description="Nilai berikut menjadi jembatan dari format perangkat lama ke data internal yang lebih rapi."
-            />
-
-            <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
-              {[
-                [
-                  "distance",
-                  tank.hasReading ? `${tank.rawPayload.distance} cm` : "-",
-                ],
-                [
-                  "raw.H_cm",
-                  tank.hasReading ? `${tank.rawPayload.H_cm} cm` : "-",
-                ],
-                [
-                  "raw.volume",
-                  tank.hasReading
-                    ? `${formatNumber(tank.rawPayload.volume)} L`
-                    : "-",
-                ],
-                [
-                  "raw.percent",
-                  tank.hasReading ? `${tank.rawPayload.percent}%` : "-",
-                ],
-                [
-                  "raw.wifi_rssi",
-                  tank.hasReading
-                    ? formatMeasurement(tank.rawPayload.wifi_rssi, "dBm")
-                    : "-",
-                ],
-                [
-                  "config.status",
-                  formatConfigStatusLabel(tank.configReview.status),
-                ],
-                [
-                  "source.volume",
-                  formatSourceLabel(tank.dataSources.volumeSource),
-                ],
-                [
-                  "source.percent",
-                  formatSourceLabel(tank.dataSources.fillPercentSource),
-                ],
-              ].map(([key, value]) => (
-                <div
-                  key={key}
-                  className="flex items-center justify-between gap-4 rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-3"
-                >
-                  <code className="text-sm font-semibold text-zinc-700">
-                    {key}
-                  </code>
-                  <span className="text-sm font-semibold text-zinc-950">
-                    {value}
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-5 rounded-lg bg-zinc-950 p-4 text-sm text-white">
-              <div className="flex items-center gap-2 font-semibold">
-                <Zap className="size-4 text-cyan-300" aria-hidden="true" />
-                POST /api/ingest
-              </div>
-              <p className="mt-2 text-zinc-300">
-                Dashboard membaca data yang sudah dinormalisasi, bukan membaca
-                sensor secara langsung.
+                    <span className="shrink-0 font-medium tabular-nums text-zinc-900">
+                      {step.value}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="mt-4 text-sm leading-6 text-zinc-500">
+                Belum ada bacaan dari alat ini.
               </p>
-            </div>
-          </Card>
-
-          {/* Validation Notes Section */}
-          <Card className="animate-soft-fade">
-            <SectionHeader
-              limitDescriptionWidth
-              label="Validasi lapangan"
-              title="Data yang perlu dikonfirmasi"
-              description="Gunakan daftar ini untuk memastikan pembacaan perangkat, konfigurasi tangki, dan lokasi STO sudah sesuai kondisi lapangan sebelum dipakai sebagai acuan operasional."
-            />
-
-            <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
-              {[
-                "Dimensi tangki mengikuti pengukuran fisik terakhir.",
-                "Konsumsi bahan bakar per jam sesuai beban genset masing-masing STO.",
-                "Interval kirim data perangkat sesuai konfigurasi aktif.",
-                "Koordinat manual sudah disetujui penanggung jawab lokasi.",
-              ].map((note) => (
-                <div
-                  key={note}
-                  className="flex items-start gap-3 rounded-lg border border-zinc-200 bg-zinc-50 p-4"
-                >
-                  <AlertTriangle
-                    className="mt-0.5 size-4 shrink-0 text-red-600"
-                    aria-hidden="true"
-                  />
-                  <p className="text-sm leading-6 text-zinc-600">{note}</p>
-                </div>
-              ))}
-            </div>
+            )}
+            {sources.warnings.length > 0 ? (
+              <ul className="mt-3 grid gap-2 rounded-lg bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900">
+                {sources.warnings.map((warning) => (
+                  <li key={warning}>{warning}</li>
+                ))}
+              </ul>
+            ) : null}
           </Card>
         </div>
       </div>
-    </div>
+
+      <Card className="min-w-0 overflow-hidden">
+        <CardTitle description="Rata-rata per 5 menit, yang terbaru di atas. Data lengkapnya ada di berkas CSV.">
+          Bacaan satu jam terakhir
+        </CardTitle>
+        <div className="mt-4">
+          <RecentReadings
+            capacityLiter={tank.capacityLiter}
+            trend={trends.day}
+          />
+        </div>
+      </Card>
+    </DashboardPage>
   );
 }

@@ -38,7 +38,7 @@ flowchart TB
 | Remaining hours | Below 13 hours critical, below 16 hours a warning, up to 24 hours limited, more than 24 hours safe                                                                                                                                                                         |
 | Overall status  | On the page **Analisis Teknis**, which only admins can open: **Offline** when the device is offline, **Kritis** (critical) when the fuel level or the remaining hours are critical, **Waspada** (needs attention) when anything else is not safe, and otherwise **Online** |
 
-One chart does not show measured data yet: the bars under **Pergerakan stok 24 jam** (movement of the stock over one day) on the page **Analisis Teknis** are calculated from the newest reading only. The history charts on the pages of a single tank use stored readings.
+All charts are drawn from stored readings, never from an estimate. The periods **24 jam**, **7 hari**, and **30 hari** (24 hours, 7 days, 30 days) end now, and **Semua** (all) starts at the first reading and shows one average per day. Time without any data is marked with diagonal lines, so a device that stopped sending is visible right away.
 
 ## The parts of FTM, pictured as an office
 

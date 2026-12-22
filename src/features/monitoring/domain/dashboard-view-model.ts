@@ -12,7 +12,6 @@ import type {
   TankConfigStatus,
   Tank,
 } from "../types/monitoring";
-import { clampNumber } from "./number";
 import {
   compareRegistryVsPayloadConfig,
   resolveReviewedTankFromPayloadConfig,
@@ -25,6 +24,7 @@ import {
 } from "./status";
 import { buildMapPositionsFromCoordinates } from "./map-position";
 import { STATUS_DOT_CLASS } from "@/components/ui/status-tone";
+import { formatNumber } from "@/lib/format";
 import {
   DEFAULT_NOW,
   formatAgeLabel,
@@ -88,11 +88,6 @@ type HealthSegment = {
   tone: string;
 };
 
-type TrendBar = {
-  hour: string;
-  value: number;
-};
-
 export type DashboardOverview = {
   generatedAt: string;
   rows: DashboardMonitoringSite[];
@@ -101,7 +96,6 @@ export type DashboardOverview = {
   summary: DashboardSummary;
   healthCards: HealthCard[];
   healthSegments: HealthSegment[];
-  trendBars: TrendBar[];
 };
 
 type BuildDashboardOverviewInput = {
@@ -144,18 +138,20 @@ function toDashboardStatus(
   return "online";
 }
 
+// Satu kalimat: apa yang terjadi dan seberapa mendesak, dengan angka nyatanya.
 function buildStatusNote(row: {
   status: DashboardSiteStatus;
   hasReading: boolean;
   fillPercent: number;
   runtimeHour: number;
+  updateLabel: string;
   deviceStatus: DeviceStatus;
   configNeedsReview: boolean;
   configSummary: string;
   configReasons: string[];
 }): string {
   if (!row.hasReading) {
-    return "Belum ada pembacaan dari perangkat. Lokasi perlu dicek setelah perangkat aktif.";
+    return "Belum pernah mengirim data. Periksa Wi-Fi dan kunci alatnya.";
   }
 
   if (row.configNeedsReview) {
@@ -163,18 +159,24 @@ function buildStatusNote(row: {
   }
 
   if (row.status === "offline") {
-    return "Perangkat belum mengirim data dalam rentang yang diharapkan.";
+    return `Berhenti mengirim, terakhir ${row.updateLabel}.`;
   }
 
+  const level = `Isi ${formatNumber(row.fillPercent, 0)}%, cukup sekitar ${formatNumber(row.runtimeHour, 0)} jam.`;
+
   if (row.status === "critical") {
-    return `Level atau runtime masuk prioritas kritis. Runtime estimasi ${row.runtimeHour} jam.`;
+    return `${level} Segera isi ulang.`;
+  }
+
+  if (row.deviceStatus === "delayed") {
+    return `Kiriman terlambat, terakhir ${row.updateLabel}. ${level}`;
   }
 
   if (row.status === "warning") {
-    return `Perlu pantauan berkala. Isi ${row.fillPercent}% dan status perangkat ${row.deviceStatus}.`;
+    return `${level} Rencanakan isi ulang.`;
   }
 
-  return "Data terbaru stabil dan runtime masih berada di zona aman.";
+  return level;
 }
 
 function getPriorityRank(status: DashboardSiteStatus): number {
@@ -194,20 +196,6 @@ function getPercentWidth(value: number, total: number): string {
   }
 
   return `${Math.round((value / total) * 100)}%`;
-}
-
-function buildTrendBars(latestPercent: number): TrendBar[] {
-  const hours = ["06", "08", "10", "12", "14", "16", "18", "20", "22"];
-
-  return hours.map((hour, index) => {
-    const olderOffset = (hours.length - index - 1) * 2;
-    const value = clampNumber(latestPercent + olderOffset, 8, 96);
-
-    return {
-      hour,
-      value,
-    };
-  });
 }
 
 export function buildDashboardOverview({
@@ -412,6 +400,5 @@ export function buildDashboardOverview({
         tone: "bg-zinc-950",
       },
     ],
-    trendBars: latestRow ? buildTrendBars(latestRow.fillPercent) : [],
   };
 }

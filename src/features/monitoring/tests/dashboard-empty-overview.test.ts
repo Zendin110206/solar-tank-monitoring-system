@@ -14,7 +14,6 @@ describe("dashboard with no registered devices", () => {
     expect(overview.rows).toEqual([]);
     expect(overview.priorityRows).toEqual([]);
     expect(overview.latestRow).toBeNull();
-    expect(overview.trendBars).toEqual([]);
     expect(overview.summary).toMatchObject({
       totalSites: 0,
       totalTanks: 0,
@@ -30,12 +29,13 @@ describe("dashboard with no registered devices", () => {
       overview.healthSegments.every((segment) => segment.width === "0%"),
     ).toBe(true);
   });
-  it("keeps the latest registered site and existing trend for populated data", () => {
+  it("keeps the latest registered site and no fabricated trend for populated data", () => {
     const overview = buildDashboardOverview();
     expect(overview.rows.length).toBeGreaterThan(0);
     expect(overview.latestRow).not.toBeNull();
     expect(overview.rows).toContain(overview.latestRow);
-    expect(overview.trendBars).toHaveLength(9);
+    // Grafik memakai riwayat tersimpan, bukan angka karangan dari satu bacaan.
+    expect(overview).not.toHaveProperty("trendBars");
   });
   it("still rejects a partial registry that cannot produce a monitoring row", () => {
     expect(() =>

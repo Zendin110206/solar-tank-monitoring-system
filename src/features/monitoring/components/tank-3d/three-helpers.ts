@@ -42,6 +42,53 @@ export function createSafeWebGlRenderer(canvas: HTMLCanvasElement) {
   }
 }
 
+export type TankExtent = {
+  halfLength: number;
+  halfWidth: number;
+  maxY: number;
+  minY: number;
+};
+
+// Jarak kamera terpendek yang membuat seluruh tangki terlihat, dari sisi mana pun
+// tangkinya diputar dan berapa pun lebar serta tinggi kotaknya.
+export function frameTank(
+  camera: THREE.PerspectiveCamera,
+  direction: THREE.Vector3,
+  { halfLength, halfWidth, maxY, minY }: TankExtent,
+  aspect: number,
+) {
+  const MARGIN = 0.94;
+  const target = new THREE.Vector3(0, (minY + maxY) / 2, 0);
+  const toCamera = direction.clone().normalize();
+  const right = new THREE.Vector3(0, 1, 0).cross(toCamera).normalize();
+  const up = toCamera.clone().cross(right);
+  const tangentY = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * MARGIN;
+  const tangentX = tangentY * aspect;
+  const radius = Math.hypot(halfLength, halfWidth);
+  let distance = 0;
+
+  for (const y of [minY, maxY]) {
+    for (let step = 0; step < 24; step += 1) {
+      const angle = (Math.PI * 2 * step) / 24;
+      const point = new THREE.Vector3(
+        Math.cos(angle) * radius,
+        y,
+        Math.sin(angle) * radius,
+      ).sub(target);
+      const needed = Math.max(
+        Math.abs(point.dot(right)) / tangentX,
+        Math.abs(point.dot(up)) / tangentY,
+      );
+      distance = Math.max(distance, point.dot(toCamera) + needed);
+    }
+  }
+
+  camera.aspect = aspect;
+  camera.position.copy(target).addScaledVector(toCamera, distance);
+  camera.lookAt(target);
+  camera.updateProjectionMatrix();
+}
+
 export function disposeObject(object: THREE.Object3D) {
   object.traverse((child) => {
     if (child instanceof THREE.Mesh) {
