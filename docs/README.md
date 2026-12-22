@@ -86,13 +86,13 @@ Note on the user manual: the labels, formulas, and steps in version 1.3 were com
 
 ## History
 
-| Document                                                                 | About                                                                               | Status  | Date        |
-| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- | ------- | ----------- |
-| [decision-log.md](decision-log.md)                                       | Technical decisions of June–July 2026 (replaced by the [ADRs](decisions/README.md)) | History | 14 Jul 2026 |
-| [development-log.md](development-log.md)                                 | Notes on how the application grew                                                   | History | 14 Jul 2026 |
-| [roadmap.md](roadmap.md)                                                 | The plan of July with its phases                                                    | History | 14 Jul 2026 |
-| [pilot-readiness.md](pilot-readiness.md) (in Indonesian)                 | The plan to extend the pilot to 5 STO                                               | History | 14 Jul 2026 |
-| [field-pilot-5-sto-guide.md](field-pilot-5-sto-guide.md) (in Indonesian) | Field guide for that extension                                                      | History | 14 Jul 2026 |
+| Document                                                 | About                                                                               | Status  | Date        |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------- | ----------- |
+| [decision-log.md](decision-log.md)                       | Technical decisions of June–July 2026 (replaced by the [ADRs](decisions/README.md)) | History | 14 Jul 2026 |
+| [development-log.md](development-log.md)                 | Notes on how the application grew                                                   | History | 14 Jul 2026 |
+| [roadmap.md](roadmap.md)                                 | The plan of July with its phases                                                    | History | 14 Jul 2026 |
+| [pilot-readiness.md](pilot-readiness.md)                 | The plan to extend the pilot to 5 STO                                               | History | 14 Jul 2026 |
+| [field-pilot-5-sto-guide.md](field-pilot-5-sto-guide.md) | Field guide for that extension                                                      | History | 14 Jul 2026 |
 
 ## Rules for the documentation
 

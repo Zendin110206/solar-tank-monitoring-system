@@ -1,8 +1,8 @@
 # Panduan Perluasan Pilot Menuju 5 STO
 
-> **Status dokumen:** riwayat per 14 Juli 2026. Isinya tidak lagi diperbarui. Kondisi
-> terkini ada di [status operasional](id/current-operational-truth.md) dan arah
-> pengembangan di [catatan keputusan](id/decisions/README.md).
+[English](../field-pilot-5-sto-guide.md) | **Bahasa Indonesia**
+
+> **Catatan riwayat per 14 Juli 2026.** Halaman ini menggambarkan masa lalu dan tidak diperbarui lagi. Keadaan sekarang ada di [kondisi operasional](current-operational-truth.md), dan arah pengembangannya di [catatan keputusan](decisions/README.md). Beberapa langkah dan alamat di bawah ini sudah tidak berfungsi. Untuk langkah hari ini, baca [Memasang FTM di server](deployment.md) dan [Menyambungkan perangkat](connect-a-device.md).
 
 Dokumen ini menjelaskan cara memperluas uji lapangan menuju target awal 5 STO
 dari awal sampai data tampil di dashboard. Per 13–14 Juli 2026, kondisi yang

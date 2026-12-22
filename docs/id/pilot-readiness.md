@@ -1,8 +1,8 @@
 # Target Rollout Awal 5 STO
 
-> **Status dokumen:** riwayat per 14 Juli 2026. Isinya tidak lagi diperbarui. Kondisi
-> terkini ada di [status operasional](id/current-operational-truth.md) dan arah
-> pengembangan di [catatan keputusan](id/decisions/README.md).
+[English](../pilot-readiness.md) | **Bahasa Indonesia**
+
+> **Catatan riwayat per 14 Juli 2026.** Halaman ini menggambarkan masa lalu dan tidak diperbarui lagi. Keadaan sekarang ada di [kondisi operasional](current-operational-truth.md), dan arah pengembangannya di [catatan keputusan](decisions/README.md). Beberapa langkah dan alamat di bawah ini sudah tidak berfungsi. Untuk langkah hari ini, baca [Memasang FTM di server](deployment.md) dan [Menyambungkan perangkat](connect-a-device.md).
 
 Dokumen ini menjelaskan cara memperluas pilot operasional menuju target awal 5
 STO dengan data yang sudah disetujui. Per 13–14 Juli 2026, kondisi yang
@@ -167,7 +167,7 @@ setelah uji template firmware dan sebelum memasukkan data perangkat real.
 > Centang massal dan opsi reset semua dicabut dari halaman **Tinjau Pengajuan** pada Juli 2026.
 > Yang tersedia sekarang: **Hapus data** per pengajuan, lalu di kartu dashboard admin ikon
 > **Reset reading** dan **Hapus data monitoring** per STO, serta **Reset semua reading**. Lihat
-> [model data](id/data-model.md#yang-bisa-dihapus-admin).
+> [model data](data-model.md#yang-bisa-dihapus-admin).
 
 Langkah aman:
 
