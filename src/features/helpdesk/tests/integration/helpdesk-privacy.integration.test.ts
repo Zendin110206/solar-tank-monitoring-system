@@ -14,7 +14,7 @@ vi.mock("@/features/auth/server/auth-session", () => ({
   getRequestSessionUser: async () => session.user,
 }));
 
-import { GET } from "@/app/api/helpdesk/messages/route";
+import { GET, POST } from "@/app/api/helpdesk/messages/route";
 import {
   addUserHelpdeskMessage,
   getOrCreateHelpdeskSession,
@@ -107,5 +107,21 @@ describe("privasi obrolan bantuan di MySQL (integrasi)", () => {
 
     expect((await readAs(null, "token-karangan")).status).toBe(404);
     expect(await countSessions()).toBe(before);
+  });
+
+  it("menolak pesan kosong sebagai kesalahan pengirimnya, bukan server", async () => {
+    session.user = asUser("user-a");
+    const response = await POST(
+      new NextRequest("http://localhost/api/helpdesk/messages", {
+        body: JSON.stringify({ message: "   " }),
+        method: "POST",
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      error: "Pesan helpdesk tidak boleh kosong.",
+      ok: false,
+    });
   });
 });

@@ -499,7 +499,7 @@ Mengunduh paket firmware (ZIP) dengan token dari email:
 
 - Hanya berfungsi dengan MySQL; dengan penyimpanan di memori jawabannya HTTP `503`.
 - Berhasil: HTTP `200`, `Content-Type: application/zip`, `Cache-Control: no-store`, dan `X-Content-Type-Options: nosniff`.
-- Gagal, dengan jawaban `{ "error": "..." }`: `400` tokennya tidak valid, `404` paketnya tidak ada, `410` tautannya sudah tidak berlaku atau kedaluwarsa, `429` jatah unduhannya habis, `500` paketnya tidak bisa dibuka.
+- Gagal, dengan jawaban `{ "error": "..." }`: `400` tokennya tidak valid, `404` paketnya tidak ada, `410` tautannya sudah tidak berlaku atau kedaluwarsa, `429` jatah unduhannya habis, `500` paketnya tidak bisa dibuka, `503` databasenya belum siap. Orang yang membuka tautannya di browser (`Accept: text/html`) mendapat halaman kecil dengan status yang sama, yang menjelaskan langkah berikutnya.
 - Tautan yang kedaluwarsa hanya mengakhiri paket yang belum pernah diunduh siapa pun. Paket yang sudah diunduh tetap berlaku, karena teknisi mungkin sudah memasangnya, dan alatnya mungkin sebentar lagi mengirim untuk pertama kali.
 
 ## POST /api/device-packages/admin-download
@@ -516,7 +516,7 @@ Mengunduh paket terbaru yang masih berguna dari sebuah pengajuan, untuk admin. H
 
 - `POST /api/helpdesk/session` membuka sesi untuk jendela bantuan, atau melanjutkannya bila `sessionToken` dikirim. Jawabannya memuat sesi dan tokennya.
 - `GET /api/helpdesk/messages?sessionToken=<token>` membaca pesan satu sesi. Tanpa token jawabannya HTTP `400`; dengan token yang tidak dikenal HTTP `404`, dan tidak ada sesi yang dibuat.
-- `POST /api/helpdesk/messages` mengirim `message` (paling panjang 1.500 karakter) dengan `sessionToken`. Tanpa token, sesi baru dibuka. Pesan kosong atau sesi yang sudah ditutup menghasilkan HTTP `500` dengan penjelasannya.
+- `POST /api/helpdesk/messages` mengirim `message` (paling panjang 1.500 karakter) dengan `sessionToken`. Tanpa token, sesi baru dibuka. Pesan kosong atau sesi yang sudah ditutup menghasilkan HTTP `400` dengan penjelasannya.
 - Ketiganya publik, juga untuk orang yang tidak bisa masuk. Sesi yang dibuka orang yang sudah masuk hanya diberikan kepada orang itu; bagi orang lain tokennya dianggap tidak dikenal.
 
 ## Akun

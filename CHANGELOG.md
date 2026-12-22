@@ -108,6 +108,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- People no longer see the raw text of a database error, such as the name of a table. Errors of the database, the network, and the program are recognized by their code or kind and replaced by a plain sentence. Before, only some texts were recognized.
+
+- A technician who opens an old download link sees a page that says what to do, instead of raw JSON. Programs still get JSON.
+
+- An empty message in the help chat is answered with 400 instead of 500, because the server is not at fault.
+
 - The request form keeps everything that was typed when the server refuses it or does not answer. It marks the field that is wrong and goes to it. Before, the name of the site, the region, and the coordinates were lost.
 
 - The date in the code of a device request and of a help chat follows the calendar of Jakarta. Before, a request that was sent before 07:00 carried the date of the day before.

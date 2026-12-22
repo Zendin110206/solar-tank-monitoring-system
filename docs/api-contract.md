@@ -499,7 +499,7 @@ Downloads a firmware package (ZIP) with the token from the email:
 
 - It only works with MySQL; with the storage in memory the answer is HTTP `503`.
 - Success: HTTP `200`, `Content-Type: application/zip`, `Cache-Control: no-store`, and `X-Content-Type-Options: nosniff`.
-- Failure, with the answer `{ "error": "..." }`: `400` the token is not valid, `404` the package does not exist, `410` the link is no longer valid or has expired, `429` the number of downloads is used up, `500` the package cannot be opened.
+- Failure, with the answer `{ "error": "..." }`: `400` the token is not valid, `404` the package does not exist, `410` the link is no longer valid or has expired, `429` the number of downloads is used up, `500` the package cannot be opened, `503` the database is not ready. A person who opens the link in a browser (`Accept: text/html`) gets a small page with the same status, which says what to do.
 - A link that has expired only ends a package that nobody has downloaded yet. A package that was already downloaded stays valid, because a technician may have installed it, and its device may be about to send for the first time.
 
 ## POST /api/device-packages/admin-download
@@ -516,7 +516,7 @@ Downloads the newest usable package of a device request for an admin. Only for a
 
 - `POST /api/helpdesk/session` opens a session for the help window, or continues one if `sessionToken` is sent. The answer contains the session and its token.
 - `GET /api/helpdesk/messages?sessionToken=<token>` reads the messages of a session. Without a token the answer is HTTP `400`; with a token that is not known it is HTTP `404`, and no session is made.
-- `POST /api/helpdesk/messages` sends `message` (up to 1,500 characters) with the `sessionToken`. Without a token a new session is opened. An empty message or a closed session gives HTTP `500` with an explanation.
+- `POST /api/helpdesk/messages` sends `message` (up to 1,500 characters) with the `sessionToken`. Without a token a new session is opened. An empty message or a closed session gives HTTP `400` with an explanation.
 - All three are public, also for people who cannot sign in. A session that was opened by a signed-in person is only given to that person; for everybody else its token counts as not known.
 
 ## Accounts
