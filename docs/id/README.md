@@ -90,13 +90,13 @@ ditulis di HTML lalu PDF-nya dicetak ulang. Panduan belum memuat tangkapan layar
 
 ## Riwayat
 
-| Dokumen                                                     | Isi                                                                        | Status  | Tanggal     |
-| ----------------------------------------------------------- | -------------------------------------------------------------------------- | ------- | ----------- |
-| [decision-log.md](decision-log.md)                          | Keputusan teknis Juni–Juli 2026 (penggantinya: [ADR](decisions/README.md)) | Riwayat | 14 Jul 2026 |
-| [development-log.md](development-log.md)                    | Catatan perkembangan aplikasi                                              | Riwayat | 14 Jul 2026 |
-| [roadmap.md](roadmap.md)                                    | Rencana versi Juli beserta fasenya                                         | Riwayat | 14 Jul 2026 |
-| [pilot-readiness.md](../pilot-readiness.md)                 | Rencana perluasan pilot menuju 5 STO                                       | Riwayat | 14 Jul 2026 |
-| [field-pilot-5-sto-guide.md](../field-pilot-5-sto-guide.md) | Panduan lapangan perluasan itu                                             | Riwayat | 14 Jul 2026 |
+| Dokumen                                                  | Isi                                                                        | Status  | Tanggal     |
+| -------------------------------------------------------- | -------------------------------------------------------------------------- | ------- | ----------- |
+| [decision-log.md](decision-log.md)                       | Keputusan teknis Juni–Juli 2026 (penggantinya: [ADR](decisions/README.md)) | Riwayat | 14 Jul 2026 |
+| [development-log.md](development-log.md)                 | Catatan perkembangan aplikasi                                              | Riwayat | 14 Jul 2026 |
+| [roadmap.md](roadmap.md)                                 | Rencana versi Juli beserta fasenya                                         | Riwayat | 14 Jul 2026 |
+| [pilot-readiness.md](pilot-readiness.md)                 | Rencana perluasan pilot menuju 5 STO                                       | Riwayat | 14 Jul 2026 |
+| [field-pilot-5-sto-guide.md](field-pilot-5-sto-guide.md) | Panduan lapangan perluasan itu                                             | Riwayat | 14 Jul 2026 |
 
 ## Aturan dokumentasi
 

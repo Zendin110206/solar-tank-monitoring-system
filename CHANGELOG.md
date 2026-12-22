@@ -69,6 +69,10 @@ dirilis ke `main`.
 
 ### Diubah
 
+- Dua panduan pilot Juli 2026 (target 5 STO dan panduan lapangannya) kini tersedia lengkap dalam bahasa Inggris dan
+  Indonesia sebagai catatan riwayat. Keduanya memperingatkan bahwa beberapa langkah dan alamatnya sudah tidak berfungsi,
+  dan menunjuk ke panduan yang berlaku sekarang.
+
 - Catatan keputusan lama, catatan pengembangan, dan roadmap Juli 2026 kini tersedia lengkap dalam bahasa Inggris dan
   Indonesia. Ketiganya diberi tanda "catatan riwayat": isinya menggambarkan masa lalu dan tidak disesuaikan dengan
   keadaan sekarang.

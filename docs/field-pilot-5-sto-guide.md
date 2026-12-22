@@ -1,76 +1,73 @@
-# Panduan Perluasan Pilot Menuju 5 STO
+# Guide for extending the pilot to 5 STOs
 
-> **Status dokumen:** riwayat per 14 Juli 2026. Isinya tidak lagi diperbarui. Kondisi
-> terkini ada di [status operasional](id/current-operational-truth.md) dan arah
-> pengembangan di [catatan keputusan](id/decisions/README.md).
+**English** | [Bahasa Indonesia](id/field-pilot-5-sto-guide.md)
 
-Dokumen ini menjelaskan cara memperluas uji lapangan menuju target awal 5 STO
-dari awal sampai data tampil di dashboard. Per 13–14 Juli 2026, kondisi yang
-terverifikasi adalah 3 site, 3 tangki, dan 3 perangkat terdaftar. Bahasa sengaja
-dibuat pelan-pelan untuk pembaca non-IT.
+> **Historical record of 14 July 2026.** This page describes the past and is no longer updated. The present state is in [operational status](current-operational-truth.md), and the direction of the development in the [decision records](decisions/README.md). Several steps and addresses below no longer work. For today's steps, read [Put FTM online](deployment.md) and [Connect a device](connect-a-device.md).
 
-## Gambaran Paling Sederhana
+This document explains how to extend the test in the field to the first target of 5 STOs, from the beginning until the data appears on the dashboard. On 13–14 July 2026 the checked state is 3 sites, 3 tanks, and 3 registered devices. The text goes slowly on purpose, for readers outside IT.
 
-Alur yang ingin dicapai:
+## The simplest picture
+
+The flow to reach:
 
 ```text
-1. Data 5 STO dimasukkan ke database.
-2. Setiap STO punya satu tangki dan satu device.
-3. Setiap device punya key sendiri.
-4. Device mengirim data ke URL aplikasi.
-5. API mengecek device dan key.
-6. Data masuk MySQL.
-7. Dashboard menampilkan titik peta, status, volume, persen isi, runtime, dan update terakhir.
+1. The data of 5 STOs is entered into the database.
+2. Every STO has one tank and one device.
+3. Every device has a key of its own.
+4. The device sends data to the URL of the application.
+5. The API checks the device and its key.
+6. The data goes into MySQL.
+7. The dashboard shows the point on the map, the status, the volume, the fill level, the remaining hours, and the last update.
 ```
 
-Dashboard memakai peta berbasis koordinat. Titik peta tidak berasal dari GPS device, karena perangkat saat ini tidak memakai modul GPS. Titik peta berasal dari registry lokasi yang diisi manual dan disimpan di MySQL.
+The dashboard uses a map based on coordinates. A point on the map does not come from the GPS of a device, because the present devices have no GPS module. It comes from the registry of sites, which is filled in by hand and stored in MySQL.
 
-## Data yang Harus Disiapkan untuk 5 STO
+## Data to prepare for 5 STOs
 
-Siapkan tabel sederhana seperti ini sebelum menyentuh kode atau device.
+Prepare a simple table like this one before you touch code or a device.
 
-| Data           | Contoh              | Catatan                                                          |
-| -------------- | ------------------- | ---------------------------------------------------------------- |
-| Kode STO       | `CONTOH-A`          | Kode pendek yang mudah dibaca                                    |
-| Nama lokasi    | `STO Contoh A`      | Nama yang tampil di dashboard                                    |
-| Regional       | `TREG 5`            | Kelompok lokasi paling besar                                     |
-| Wilayah        | `TIF 3`             | Kelompok di bawah Regional                                       |
-| Area           | `Area Contoh`       | Label area kerja                                                 |
-| Latitude       | `0.0000000`         | Ganti dengan angka koordinat yang disetujui                      |
-| Longitude      | `0.0000000`         | Ganti dengan angka koordinat yang disetujui                      |
-| ID tangki      | `tank-tph-main`     | Gunakan format konsisten                                         |
-| Bentuk tangki  | `rectangular`       | Contoh awal memakai tangki balok                                 |
-| Kapasitas      | `540`               | Liter                                                            |
-| Panjang        | `150`               | cm                                                               |
-| Lebar          | `60`                | cm                                                               |
-| Tinggi         | `60`                | cm                                                               |
-| Tinggi sensor  | `60`                | cm dari dasar referensi                                          |
-| Batas rendah   | `30`                | persen                                                           |
-| Batas kritis   | `15`                | persen                                                           |
-| Konsumsi       | `25`                | liter per jam                                                    |
-| Kode device    | `pilot-contoh-a-01` | Harus sama dengan firmware                                       |
-| Interval kirim | `20`                | detik untuk monitoring live; history tetap diringkas per 5 menit |
-| Hash key       | `sha256:...`        | Bukan key asli                                                   |
+| Data                 | Example             | Note                                                                     |
+| -------------------- | ------------------- | ------------------------------------------------------------------------ |
+| Code of the STO      | `CONTOH-A`          | A short code that is easy to read                                        |
+| Name of the site     | `STO Contoh A`      | The name on the dashboard                                                |
+| Regional             | `TREG 5`            | The largest group of sites                                               |
+| Wilayah              | `TIF 3`             | The group below Regional                                                 |
+| Area                 | `Area Contoh`       | Label of the working area                                                |
+| Latitude             | `0.0000000`         | Replace it with the approved coordinate                                  |
+| Longitude            | `0.0000000`         | Replace it with the approved coordinate                                  |
+| ID of the tank       | `tank-tph-main`     | Use one format everywhere                                                |
+| Shape of the tank    | `rectangular`       | The first example uses a rectangular tank                                |
+| Capacity             | `540`               | Liters                                                                   |
+| Length               | `150`               | cm                                                                       |
+| Width                | `60`                | cm                                                                       |
+| Height               | `60`                | cm                                                                       |
+| Height of the sensor | `60`                | cm from the base of the reference                                        |
+| Low limit            | `30`                | percent                                                                  |
+| Critical limit       | `15`                | percent                                                                  |
+| Consumption          | `25`                | liters per hour                                                          |
+| Code of the device   | `pilot-contoh-a-01` | Must be the same as in the firmware                                      |
+| Sending interval     | `20`                | seconds for the live view; the history is still summarized per 5 minutes |
+| Hash of the key      | `sha256:...`        | Not the real key                                                         |
 
-## Cara Mengambil Koordinat
+## How to get the coordinates
 
-Koordinat boleh diambil dari aplikasi peta yang dipakai tim, misalnya Google Maps, lalu disalin ke registry.
+The coordinates may come from the map application that the team uses, for example Google Maps, and are then copied into the registry.
 
-Cara umum di browser:
+The usual way in a browser:
 
-1. Buka Google Maps.
-2. Cari lokasi STO atau titik genset.
-3. Klik kanan pada titik yang dianggap benar.
-4. Salin angka koordinat yang muncul.
-5. Pastikan formatnya seperti:
+1. Open Google Maps.
+2. Find the location of the STO or the point of the generator.
+3. Right-click the point that you consider the right one.
+4. Copy the coordinates that appear.
+5. Make sure that the format looks like this:
 
 ```text
 -0.123456, 100.123456
 ```
 
-Angka pertama adalah latitude. Angka kedua adalah longitude.
+The first number is the latitude. The second number is the longitude.
 
-Masukkan ke registry:
+Enter them into the registry:
 
 ```json
 {
@@ -80,28 +77,28 @@ Masukkan ke registry:
 }
 ```
 
-Penting:
+Important:
 
-- jangan memakai koordinat perkiraan jika akan demo real;
-- jangan commit koordinat sensitif ke GitHub;
-- titik peta sebaiknya sudah disetujui penanggung jawab lapangan;
-- jika titik masih ragu, jangan set `coordinateStatus` ke `approved`.
+- do not use estimated coordinates for a demo with real data;
+- do not commit sensitive coordinates to GitHub;
+- the point on the map should be approved by the person in charge in the field;
+- if you are not sure about a point, do not set `coordinateStatus` to `approved`.
 
-## Cara Menyiapkan Registry 5 STO
+## How to prepare the registry for 5 STOs
 
-Salin template:
+Copy the template:
 
 ```powershell
 Copy-Item config/pilot-registry.example.json config/pilot-registry.local.json
 ```
 
-Edit file lokal:
+Edit the local file:
 
 ```text
 config/pilot-registry.local.json
 ```
 
-Untuk setiap STO, isi:
+Fill in for each STO:
 
 - `id`;
 - `code`;
@@ -115,129 +112,128 @@ Untuk setiap STO, isi:
 - `tank`;
 - `device`.
 
-File `.local.json` ini tidak boleh di-commit.
+This `.local.json` file must not be committed.
 
-## Cara Membuat Key Device
+## How to make a device key
 
-Setiap device harus punya key sendiri.
+Every device must have a key of its own.
 
-Jalankan:
+Run:
 
 ```powershell
 pnpm pilot:hash-key
 ```
 
-Simpan dua hasilnya:
+Keep both results:
 
 ```text
 DEVICE_KEY_ASLI_SIMPAN_AMAN
 API_KEY_HASH_UNTUK_DATABASE
 ```
 
-Pembagian pemakaian:
+What each one is for:
 
 ```text
-Key asli      -> dipasang di firmware atau dipakai saat smoke test.
-Hash sha256   -> dimasukkan ke registry/database.
+Real key      -> goes into the firmware, or is used for a smoke test.
+sha256 hash   -> goes into the registry/database.
 ```
 
-Jangan membalik dua nilai ini.
+Do not mix up these two values.
 
-## Validasi dan Apply Registry
+## Check and apply the registry
 
-Validasi tanpa menulis database:
+Check without writing to the database:
 
 ```powershell
 pnpm pilot:registry --dry-run
 ```
 
-Jika masih error, berhenti dulu dan perbaiki file registry lokal.
+If there is still an error, stop and repair the local registry file first.
 
-Jika sudah sukses:
+If it works:
 
 ```powershell
 pnpm pilot:registry
 ```
 
-Setelah apply, cek readiness:
+After that, check the readiness:
 
 ```powershell
 curl.exe https://solar-tank-monitoring-system.vercel.app/api/ready
 ```
 
-Yang dicari:
+What to look for:
 
 ```text
 ok: true
 status: ready
 storageDriver: mysql
-Registry MySQL aktif: 5 site, 5 tangki, 5 device
+MySQL registry active: 5 sites, 5 tanks, 5 devices
 ```
 
-Jika jumlah site belum mencapai target, berarti registry 5 STO belum sepenuhnya
-masuk ke MySQL yang dipakai Vercel.
+If the number of sites is below the target, the registry of 5 STOs is not completely in the MySQL database that Vercel uses.
 
-## Cara Membaca Peta Dashboard
+## How to read the map of the dashboard
 
-Buka:
+Open:
 
 ```text
 https://solar-tank-monitoring-system.vercel.app/dashboard
 ```
 
-Bagian peta sekarang bisa:
+The map can now:
 
-- menampilkan peta real berbasis koordinat;
-- menampilkan marker per STO;
+- show a real map based on coordinates;
+- show a marker for each STO;
 - zoom in;
 - zoom out;
-- geser peta;
-- pusatkan ulang peta;
-- search STO, nama lokasi, Regional, Wilayah, Area, atau device;
-- filter Regional, Wilayah, dan Area untuk mempersempit lokasi yang tampil;
-- filter semua, online, waspada, kritis, atau offline;
-- hover, fokus keyboard, atau klik marker untuk mengganti kartu `Detail overview`;
-- klik tombol `Buka detail tangki` pada kartu detail untuk masuk ke halaman detail.
+- be moved;
+- be centered again;
+- search for an STO, the name of a site, a Regional, a Wilayah, an Area, or a device;
+- filter by Regional, Wilayah, and Area, to show fewer sites;
+- filter by all, online, needs attention, critical, or offline;
+- change the card `Detail overview` when you hover over a marker, focus it with the keyboard, or click it;
+- lead to the detail page with the button `Buka detail tangki` (open the tank details) on that card.
 
-Cara membaca peta:
+How to read the map:
 
-1. Cari STO melalui kolom pencarian jika jumlah titik sudah banyak.
-2. Pilih status jika hanya ingin melihat perangkat online, waspada, kritis, atau offline.
-3. Arahkan kursor ke marker untuk melihat ringkasan singkat.
-4. Klik marker jika ingin menjadikan STO tersebut sebagai pilihan aktif.
-5. Baca kartu `Detail overview` di sisi kanan atau di bawah peta pada layar ponsel.
-6. Klik `Buka detail tangki` jika perlu melihat sensor, konfigurasi tangki, payload, dan alur baca lebih lengkap.
+1. Find an STO with the search field if there are already many points.
+2. Choose a status if you only want to see devices that are online, need attention, are critical, or are offline.
+3. Point the cursor at a marker to see a short summary.
+4. Click a marker to make that STO the active choice.
+5. Read the card `Detail overview` on the right, or below the map on the screen of a phone.
+6. Click `Buka detail tangki` (open the tank details) if you need to see the sensor, the settings of the tank, the message, and the way of the reading in more detail.
 
-Jika marker tidak muncul:
+If a marker does not appear:
 
-1. Cek latitude dan longitude di registry.
-2. Cek `coordinateStatus` saat apply registry.
-3. Cek apakah registry sudah masuk ke MySQL yang dipakai Vercel.
-4. Cek koneksi internet browser, karena tile peta diambil dari OpenStreetMap.
+1. Check the latitude and the longitude in the registry.
+2. Check `coordinateStatus` when you apply the registry.
+3. Check whether the registry is already in the MySQL database that Vercel uses.
+4. Check the internet connection of the browser, because the map tiles come from OpenStreetMap.
 
-## Endpoint Device Real
+## Address for real devices
 
-Device mengirim ke:
+A device sends to:
 
 ```text
 POST https://solar-tank-monitoring-system.vercel.app/api/ingest
 ```
 
-Header:
+Headers:
 
 ```http
 Content-Type: application/json
 X-Device-Id: pilot-contoh-a-01
-X-Device-Key: key-asli-device
+X-Device-Key: real-device-key
 ```
 
-`X-Device-Id` harus sama dengan kode device di registry.
+`X-Device-Id` must be the same as the code of the device in the registry.
 
-`X-Device-Key` harus key asli yang hash-nya sudah dimasukkan ke database.
+`X-Device-Key` must be the real key whose hash has been entered into the database.
 
-## Payload yang Disarankan dari Device
+## Recommended message of a device
 
-Payload minimal:
+The smallest message:
 
 ```json
 {
@@ -265,86 +261,86 @@ Payload minimal:
 }
 ```
 
-Yang paling wajib:
+What is needed most:
 
-- device id;
-- jarak sensor;
-- config tangki;
-- battery jika ada;
-- RSSI jika ada.
+- the device ID;
+- the distance from the sensor;
+- the settings of the tank;
+- the battery, if there is one;
+- the RSSI, if it is known.
 
-Latitude dan longitude tidak wajib dari payload, karena lokasi peta diambil dari registry manual.
+The latitude and the longitude are not required in the message, because the location on the map comes from the registry, which is filled in by hand.
 
-## Yang Perlu Dicek di Firmware ESP8266/NodeMCU
+## What to check in the firmware of the ESP8266/NodeMCU
 
-Firmware perlu memastikan:
+The firmware has to make sure that:
 
-1. Device tersambung WiFi.
-2. Device tahu URL endpoint:
+1. The device is connected to the Wi-Fi.
+2. The device knows the URL:
 
 ```text
 https://solar-tank-monitoring-system.vercel.app/api/ingest
 ```
 
-3. Device mengirim metode `POST`.
-4. Device mengirim header:
+3. The device uses the method `POST`.
+4. The device sends the headers:
 
 ```text
 Content-Type: application/json
-X-Device-Id: kode-device
-X-Device-Key: key-asli-device
+X-Device-Id: device-code
+X-Device-Key: real-device-key
 ```
 
-5. Device mengirim body JSON.
-6. Device mengirim tiap interval yang disepakati. Profil operasional saat ini memakai 20 detik, sedangkan history database diringkas per 5 menit.
-7. Device mencatat response HTTP.
+5. The device sends a JSON body.
+6. The device sends at the agreed interval. The present operational profile uses 20 seconds, while the history in the database is summarized per 5 minutes.
+7. The device records the HTTP answer.
 
-Arti response umum:
+What the usual answers mean:
 
-| Response | Arti                            |
-| -------- | ------------------------------- |
-| `201`    | data diterima                   |
-| `400`    | payload rusak atau field kurang |
-| `401`    | key salah                       |
-| `404`    | device tidak ada di registry    |
-| `500`    | gagal menyimpan ke database     |
+| Answer | Meaning                                     |
+| ------ | ------------------------------------------- |
+| `201`  | the data was accepted                       |
+| `400`  | the message is broken or a field is missing |
+| `401`  | the key is wrong                            |
+| `404`  | the device is not in the registry           |
+| `500`  | storing in the database failed              |
 
-Catatan HTTPS:
+Notes about HTTPS:
 
-- endpoint Vercel memakai HTTPS;
-- ESP8266 perlu client HTTPS yang sesuai;
-- jangan menonaktifkan validasi sertifikat untuk penggunaan final tanpa persetujuan teknis;
-- kalau HTTPS di firmware bermasalah, uji dulu dengan smoke test agar tahu servernya sehat.
+- the Vercel address uses HTTPS;
+- an ESP8266 needs a suitable HTTPS client;
+- do not switch off the check of the certificate for final use without a technical approval;
+- if HTTPS causes trouble in the firmware, first do a smoke test, so that you know that the server works.
 
-## Cara Smoke Test Sebelum Device Real
+## Smoke test before a real device
 
-Smoke test lokal:
+A local smoke test:
 
 ```powershell
 $env:PILOT_API_BASE_URL="http://localhost:3000"
 $env:PILOT_DEVICE_ID="pilot-contoh-a-01"
-$env:PILOT_DEVICE_KEY="key-asli-device"
+$env:PILOT_DEVICE_KEY="real-device-key"
 pnpm pilot:smoke
 ```
 
-Jika smoke test sukses tetapi device gagal, kemungkinan masalah ada di firmware, jaringan device, header, key, atau format JSON.
+If the smoke test works but the device fails, the problem is probably in the firmware, the network of the device, a header, the key, or the JSON format.
 
-## Kalau Hari Uji Real Batal
+## If the day of the real test is cancelled
 
-Jangan mengirim data latihan ke database yang sedang dipakai demo resmi jika data itu bisa membingungkan.
+Do not send practice data to the database of an official demo if that data can confuse people.
 
-Pilihan aman:
+Safe choices:
 
-1. Pakai local development dengan storage `memory`.
-2. Pakai database staging/latihan.
-3. Pakai device khusus demo yang jelas bukan device lapangan.
-4. Tulis di laporan bahwa data tersebut adalah uji koneksi, bukan data operasional.
+1. Use local development with the storage `memory`.
+2. Use a staging or practice database.
+3. Use a device that is only for demos and clearly not a device in the field.
+4. Write in the report that this data is a connection test and not operational data.
 
-Jika tetap perlu smoke test ke Vercel, gunakan device pilot yang memang disepakati untuk test dan jangan mengklaim itu data operasional.
+If you still need a smoke test to Vercel, use a pilot device that was agreed on for tests, and do not claim that it is operational data.
 
-## Checklist Sebelum Demo 5 STO
+## Checklist before a demo with 5 STOs
 
-Sebelum demo:
+Before the demo:
 
 ```powershell
 curl.exe https://solar-tank-monitoring-system.vercel.app/api/health
@@ -352,35 +348,34 @@ curl.exe https://solar-tank-monitoring-system.vercel.app/api/ready
 curl.exe https://solar-tank-monitoring-system.vercel.app/api/dashboard/overview
 ```
 
-Pastikan:
+Make sure that:
 
-- `/api/health` sukses;
-- `/api/ready` sukses;
-- registry sudah 5 site, 5 tangki, 5 device;
-- dashboard menampilkan 5 titik;
-- setiap marker peta berada di lokasi yang benar;
-- search menemukan kode STO;
-- filter status bekerja;
-- smoke test minimal satu device sukses;
-- device real minimal satu device sukses;
-- tidak ada credential di layar;
-- data lokasi yang ditampilkan boleh dibagikan.
+- `/api/health` works;
+- `/api/ready` works;
+- the registry already has 5 sites, 5 tanks, and 5 devices;
+- the dashboard shows 5 points;
+- every marker on the map is in the right place;
+- the search finds the code of an STO;
+- the filter for the status works;
+- the smoke test of at least one device works;
+- at least one real device works;
+- no credential is on the screen;
+- the site data that is shown may be shared.
 
-## Batas Fase Pilot Ini
+## Limits of this pilot phase
 
-Fase ini memperluas pilot dari kondisi terverifikasi saat ini menuju 5 STO dari
-sisi dashboard dan alur data.
+This phase extends the pilot from the present checked state to 5 STOs, for the dashboard and the flow of the data.
 
-Namun fase ini belum membuat:
+But this phase does not make these yet:
 
-- konfigurasi SMTP dan Turnstile production final;
-- admin registry di browser;
-- latihan pemulihan backup secara rutin;
-- audit log khusus request ingest gagal;
-- perlindungan jaringan tambahan untuk endpoint ingest;
-- rotasi key otomatis;
+- the final SMTP and Turnstile settings for production;
+- an admin page for the registry in the browser;
+- a regular practice of restoring a backup;
+- an audit log only for failed ingest requests;
+- additional protection in the network for the ingest address;
+- replacing keys automatically;
 - MQTT;
 - RTU/Modbus;
-- firmware final.
+- the final firmware.
 
-Fokusnya adalah memastikan titik peta, registry, device payload, dan dashboard bisa dipakai untuk uji real awal.
+The goal is to make sure that the points on the map, the registry, the messages of the devices, and the dashboard can be used for the first real test.

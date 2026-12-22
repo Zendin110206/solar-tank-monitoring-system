@@ -180,7 +180,7 @@ batas jumlah permintaan, dan apa persisnya yang dihapus saat bacaan direset.
 Skrip `pilot:registry`, `pilot:smoke`, dan `db:backup:mysql` adalah alat
 operasional. Penjelasannya ada di [perintah dan folder](commands.md#untuk-yang-mengoperasikan-ftm), dan pemeriksaan lokal ini tidak
 membutuhkannya. Langkah registrasi pilot yang dahulu dimuat di sini
-tetap tersedia di [panduan lapangan Juli 2026](../field-pilot-5-sto-guide.md);
+tetap tersedia di [panduan lapangan Juli 2026](field-pilot-5-sto-guide.md);
 dokumen itu berstatus riwayat dan perlu diperiksa ulang sebelum dipakai.
 Pemeriksaan lokal tidak membuktikan kalibrasi sensor,
 keamanan instalasi fisik, pemulihan backup, atau kesiapan produksi penuh.

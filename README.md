@@ -334,7 +334,7 @@ The documentation is moving to English, with a complete Indonesian version of ev
 These documents are still only in Indonesian:
 
 - [Firmware v2](docs/firmware-v2.md)
-- [CHANGELOG](CHANGELOG.md), and two documents about the pilot of July 2026 in the part [History](docs/README.md#history) of the index
+- [CHANGELOG](CHANGELOG.md)
 - [User manual (PDF)](docs/panduan-user-manual-ftm.pdf), which stays in Indonesian only
 
 ## Contributing
