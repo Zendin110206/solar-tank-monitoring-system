@@ -250,24 +250,24 @@ During a download the device does not check in. New settings that are saved at t
 
 ## For admins: the page with the device requests
 
-Open the menu **Tinjau Pengajuan** (review of requests), and then **Tinjau** (review) at a device with the status **Perangkat aktif** (active device). The card **Pemeliharaan jarak jauh** (remote maintenance) shows:
+Open the menu **Tinjau Pengajuan** (review of requests), and then a device with the status **Perangkat aktif** (active device). The card **Perawatan jarak jauh** (remote care) shows:
 
-| Line                                                   | Meaning                                                                                                                                                                            |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Program version, last check-in                         | From the report of the last check-in ("Belum pernah check-in", never checked in, for older firmware)                                                                               |
-| **Setelan berjalan** (running settings)                | What the device is **using now**, according to the device itself                                                                                                                   |
-| **Interval status online**                             | The basis of the status online/late/offline on the server; it only changes when new settings are proven to be applied                                                              |
-| **Setelan terakhir diminta** (last settings asked for) | Waiting for the device / Applied (reported by the device) / Refused by the device (with the reason) / Replaced by newer settings                                                   |
-| **Pembaruan program** (program update)                 | Old version → target version, size, attempts, and: waiting for the device / the device is downloading / successful (reported by the device) / failed (with the reason) / cancelled |
+| Line                                                                    | Meaning                                                                                                                                                                     |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Versi program** (program version), **Terakhir melapor** (last report) | From the report of the last check-in ("Belum pernah melapor", never reported, for older firmware)                                                                           |
+| **Setelan yang dipakai alat** (settings that the device uses)           | What the device is **using now**, according to the device itself                                                                                                            |
+| **Kiriman yang diharapkan** (expected messages)                         | The basis of the status online/late/offline on the server; it only changes when new settings are proven to be applied                                                       |
+| **Setelan yang diminta** (settings asked for)                           | Waiting for the device / Applied (reported by the device) / Refused by the device (with the reason) / Replaced by newer settings                                            |
+| **Pembaruan program** (program update)                                  | Old version, target version, attempts, and: waiting for the device / the device is downloading / successful (reported by the device) / failed (with the reason) / cancelled |
 
-To change the settings: enter the three numbers and click **Simpan setelan untuk alat ini** (save the settings for this device). The device takes them at its next check-in: usually within about 1 hour, or later if the network or the server has problems.
+To change the settings: enter the three numbers and click **Simpan setelan** (save the settings). The device takes them at its next check-in: usually within about 1 hour, or later if the network or the server has problems.
 
 To send a program update:
 
-1. A developer makes an **update image** for this device with `scripts/firmware-update-image.mjs` (see [Program update over the internet](#program-update-over-the-internet)). The developer gives the admin the `.bin.signed` file, its version, and the SHA-256 value that the script printed.
-2. The admin chooses the file, enters the version and the SHA-256 value, and clicks **Unggah dan jadikan target** (upload and make it the target).
+1. A developer makes an **update image** for this device with `scripts/firmware-update-image.mjs` (see [Program update over the internet](#program-update-over-the-internet)) and gives the admin the `.bin.signed` file. The script also prints the version and the SHA-256 value, so that the admin can compare them.
+2. The admin chooses the file with **Pilih berkas** (choose a file). The page reads the version, the device, and the SHA-256 value from the file itself and shows them. A file for another device, or a program for the USB cable, is refused at once. Then the admin clicks **Kirim pembaruan** (send the update).
 3. The server refuses a program whose signature does not match its public key, whose stamp is for another device/hardware/version, whose SHA-256 is different, which is not an ESP8266 program, which is larger than the limit, or whose version is the same as the running one.
-4. An older target that is not finished is cancelled automatically. **Hentikan tawaran pembaruan** (stop offering the update) only stops the offer on the server. A program that is already installed on the device does **not** go back to the version before; to go back, send an update image of the old version with a new version number, or install it again with a USB cable.
+4. An older target that is not finished is cancelled automatically. **Hentikan pembaruan ini** (stop this update) only stops the offer on the server. A program that is already installed on the device does **not** go back to the version before; to go back, send an update image of the old version with a new version number, or install it again with a USB cable.
 
 The upload uses an admin address of its own, `/api/device-maintenance/images`, with its own size limit (1 MiB + 64 KB). All other addresses of the website stay limited to 64 KB, and the maintenance addresses for devices are not available through the website (devices talk to the backend directly).
 

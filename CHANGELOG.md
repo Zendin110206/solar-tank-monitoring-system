@@ -30,6 +30,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- The review of device requests was rebuilt. The list sorts requests by who has to act: to be reviewed, waiting for the installation, active, and closed. Each request has its own page with four steps (asked, approved, package downloaded, device sends), its data, and the actions that fit its state. The download button stays on the page after the approval. Rare or dangerous actions are in a small menu, and deleting an active device with its history asks for the code of the device. The link in a Telegram message opens the right request; before, it opened the whole list.
+
+- An admin no longer types the version and the SHA-256 value of a program update. The page reads them from the file, and refuses a file for another device or for the USB cable before it is sent. The server and the device check everything again as before.
+
 - The email with a device package says what is true for the chosen firmware: its version, the number of files, and the folder in the ZIP. Before, it always listed the five files of v1. A package to change the firmware has its own text, because that device was approved long ago.
 
 - The help window speaks Indonesian and uses the colors of FTM. It offers three beginnings for the most common questions, sends with Enter, groups messages by day, and shows a number on the round button when an admin has answered. The dot next to the name is only green while the server answers. An open window asks for new messages every 5 seconds; a closed one only once a minute, and only while an answer is still missing. Before, a window that had been opened once kept asking every 5 seconds until the page was closed.

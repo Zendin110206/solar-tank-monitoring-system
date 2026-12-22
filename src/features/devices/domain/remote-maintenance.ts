@@ -402,15 +402,19 @@ export function imageContainsDeviceKey(image: Buffer): boolean {
 
 // Semua cap yang ada di image. Image yang sah punya tepat satu cap.
 export function findTargetStamps(image: Buffer): TargetStamp[] {
+  return findTargetStampsInText(image.toString("latin1"));
+}
+
+// Sama, untuk isi image yang sudah dibaca sebagai teks satu byte per karakter
+// (di browser, tanpa Buffer).
+export function findTargetStampsInText(text: string): TargetStamp[] {
   const stamps: TargetStamp[] = [];
-  const prefix = Buffer.from(TARGET_STAMP_PREFIX, "ascii");
-  let index = image.indexOf(prefix);
+  let index = text.indexOf(TARGET_STAMP_PREFIX);
 
   while (index >= 0) {
+    const start = index + TARGET_STAMP_PREFIX.length;
     // Cap paling panjang: prefiks + 80 + 1 + 80 + 1 + 16 + 1 karakter.
-    const end = Math.min(image.length, index + prefix.length + 200);
-    const text = image.subarray(index + prefix.length, end).toString("latin1");
-    const parts = text.split("|");
+    const parts = text.slice(start, start + 200).split("|");
     if (parts.length >= 4) {
       const [deviceCode, hardwareProfileCode, release, kindText] = parts;
       if (
@@ -425,7 +429,7 @@ export function findTargetStamps(image: Buffer): TargetStamp[] {
         stamps.push({ deviceCode, hardwareProfileCode, release, kind });
       }
     }
-    index = image.indexOf(prefix, index + prefix.length);
+    index = text.indexOf(TARGET_STAMP_PREFIX, start);
   }
 
   return stamps;

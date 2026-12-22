@@ -79,6 +79,16 @@ dirilis ke `main`.
 
 ### Diubah
 
+- Halaman tinjau pengajuan dibuat ulang. Daftarnya mengelompokkan pengajuan menurut siapa yang harus bertindak: perlu
+  ditinjau, menunggu dipasang, aktif, dan selesai. Setiap pengajuan punya halamannya sendiri dengan empat langkah
+  (diajukan, disetujui, paket diunduh, alat mengirim), datanya, dan tindakan yang cocok dengan keadaannya. Tombol unduhnya
+  tetap ada setelah persetujuan. Tindakan yang jarang atau berbahaya ada di menu kecil, dan menghapus alat aktif beserta
+  riwayatnya meminta kode alat. Tautan di pesan Telegram membuka pengajuan yang tepat; dulu yang terbuka seluruh daftar.
+
+- Admin tidak lagi mengetik versi dan nilai SHA-256 sebuah pembaruan program. Halamannya membaca keduanya dari berkas, dan
+  menolak berkas untuk alat lain atau untuk kabel USB sebelum dikirim. Server dan alat tetap memeriksa semuanya lagi
+  seperti sebelumnya.
+
 - Email berisi paket perangkat menyebutkan yang benar untuk firmware yang dipilih: versinya, jumlah berkas, dan folder di
   dalam ZIP. Dulu email itu selalu menyebut lima berkas v1. Paket ganti firmware punya teksnya sendiri, karena alat itu
   sudah lama disetujui.

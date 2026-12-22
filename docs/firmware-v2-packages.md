@@ -10,7 +10,7 @@ A firmware package is a ZIP file with the program for one device. This page expl
 
 Since 21 December 2026 firmware v2 is in the catalog of firmware templates (migration `010_add_firmware_v2_catalog_mysql.sql`), and an admin can choose it when **approving** the request for a new device:
 
-1. An admin opens the request in the menu **Tinjau Pengajuan** (review of requests), chooses **Firmware untuk paket** (firmware for the package; usually firmware v1), and clicks **Setujui** (approve).
+1. An admin opens the request in the menu **Tinjau Pengajuan** (review of requests), chooses **Firmware untuk alat ini** (firmware for this device; usually firmware v1), and clicks **Setujui** (approve).
 2. The server makes the ZIP package, sends its download link to the person who asked, and registers the device (not active yet) with the interval that belongs to the firmware: **20 seconds for v1, 120 seconds for v2**.
 3. The device becomes active as usual, with its first message that uses the key from this package.
 
@@ -44,8 +44,8 @@ A v1 package stays the same byte for byte (snapshot test of the v1 package).
 
 Since 21 December 2026 an admin can move a device that is **already active** to another firmware (for example from v1 to v2) without registering it again. The ID of the device, the STO, the tank, and all readings stay the same; nothing is deleted or made again.
 
-1. An admin opens a request with the status **Perangkat aktif** (active device) in the menu **Tinjau Pengajuan**. The box **Firmware terpasang** (installed firmware) shows which firmware is proven to be installed now.
-2. The admin chooses **Firmware baru** (new firmware), clicks **Siapkan paket ganti firmware** (prepare a package to change the firmware), and confirms. The server makes a new package (with a new device key) and sends its download link to the person who asked, the same as when a package is made again. The status of the request stays **Perangkat aktif**.
+1. An admin opens a request with the status **Perangkat aktif** (active device) in the menu **Tinjau Pengajuan**. The card **Paket untuk alat** (package for the device) shows which firmware is proven to be installed now.
+2. The admin chooses **Firmware baru** (new firmware), clicks **Siapkan paket** (prepare the package), and confirms. The server makes a new package (with a new device key) and sends its download link to the person who asked. An admin can also download it from the card **Paket untuk alat**. The status of the request stays **Perangkat aktif**.
 3. The technician downloads the package, fills in the Wi-Fi, and uploads it with a USB cable.
 4. The first message of the new firmware completes the change (rules below).
 

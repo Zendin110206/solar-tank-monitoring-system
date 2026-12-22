@@ -12,9 +12,9 @@ function formatOptionalCoordinate(value: number | undefined): string {
 }
 
 function buildAdminRequestUrl(requestId: string): string {
-  return buildAdminTelegramUrl("/dashboard/admin/device-requests", {
-    request: requestId,
-  });
+  return buildAdminTelegramUrl(
+    `/dashboard/admin/device-requests/${encodeURIComponent(requestId)}`,
+  );
 }
 
 export async function notifyAdminsDeviceRequestCreated(

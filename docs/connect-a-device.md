@@ -36,10 +36,10 @@ Put that address in the backend setting `DEVICE_INGEST_BASE_URL`, for example `h
 
 1. Sign in and open **Pengajuan Perangkat** (device request).
 2. Fill in the site, the shape and size of the tank, and the generator. The lists **Regional** and **Wilayah** (two levels of regions) hold the codes of the organization that runs the pilot; for a test you can choose any. The next part explains the field **Jarak sensor ke garis penuh (cm)**. Click **Ajukan perangkat** (send the request).
-3. As an admin, open **Tinjau Pengajuan** (review requests) and click **Tinjau** (review).
+3. As an admin, open **Tinjau Pengajuan** (review requests) and click the name of the STO. Four steps at the top show how far the request is.
 4. Choose the firmware, which is the program for the device. Firmware v1 is already selected. Click **Setujui** (approve).
 5. The server creates the site, the tank, and the device, which is not active yet. It also creates a secret key for the device and a ZIP file with the program, the firmware package.
-6. The person who asked for the device gets an email with a link to the ZIP file. Unless you change the settings, the link works for 7 days and for 3 downloads.
+6. The person who asked for the device gets an email with a link to the ZIP file. Unless you change the settings, the link works for 7 days and for 3 downloads. An admin can also click **Unduh paket** (download the package) on the same page at any time; that does not use up the link.
 
 The file `device_config.h` in the package contains the secret key of the device. Do not share the package, and never put it in Git.
 

@@ -308,18 +308,18 @@ Selama mengunduh, alat tidak check-in. Setelan baru yang disimpan pada saat itu 
 
 ## Untuk admin: halaman pengajuan perangkat
 
-Buka menu **Tinjau Pengajuan**, lalu **Tinjau** pada perangkat berstatus **Perangkat aktif**.
-Kartu **Pemeliharaan jarak jauh** menampilkan:
+Buka menu **Tinjau Pengajuan**, lalu pengajuan berstatus **Perangkat aktif**.
+Kartu **Perawatan jarak jauh** menampilkan:
 
-| Baris                            | Arti                                                                                                                                                    |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Versi program, Check-in terakhir | Dari laporan check-in terakhir alat ("Belum pernah check-in" untuk firmware lama)                                                                       |
-| Setelan berjalan                 | Yang **sedang dipakai** alat, menurut alat itu sendiri                                                                                                  |
-| Interval status online           | Dasar status online/terlambat/offline di server; berubah hanya saat setelan baru terbukti terpasang                                                     |
-| Setelan terakhir diminta         | Menunggu alat / Terpasang (dilaporkan alat) / Ditolak alat (dengan alasan) / Diganti setelan baru                                                       |
-| Pembaruan program                | Versi lama → versi target, ukuran, percobaan, dan Menunggu alat / Sedang diunduh alat / Berhasil (dilaporkan alat) / Gagal (dengan alasan) / Dibatalkan |
+| Baris                                   | Arti                                                                                                                                            |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Versi program**, **Terakhir melapor** | Dari laporan check-in terakhir alat ("Belum pernah melapor" untuk firmware lama)                                                                |
+| **Setelan yang dipakai alat**           | Yang **sedang dipakai** alat, menurut alat itu sendiri                                                                                          |
+| **Kiriman yang diharapkan**             | Dasar status online/terlambat/offline di server; berubah hanya saat setelan baru terbukti terpasang                                             |
+| **Setelan yang diminta**                | Menunggu alat / Terpasang (dilaporkan alat) / Ditolak alat (dengan alasan) / Diganti setelan baru                                               |
+| **Pembaruan program**                   | Versi lama, versi target, percobaan, dan: Menunggu alat / Sedang diunduh alat / Berhasil (dilaporkan alat) / Gagal (dengan alasan) / Dibatalkan |
 
-Ubah setelan: isi tiga angka, klik **Simpan setelan untuk alat ini**. Alat mengambilnya saat
+Ubah setelan: isi tiga angka, klik **Simpan setelan**. Alat mengambilnya saat
 check-in berikutnya: biasanya dalam sekitar 1 jam, bisa lebih lama bila jaringan atau server
 bermasalah.
 
@@ -327,13 +327,15 @@ Kirim pembaruan program:
 
 1. Pengembang membuat **image pembaruan** untuk alat itu dengan
    `scripts/firmware-update-image.mjs` (lihat
-   [Pembaruan program lewat internet](#pembaruan-program-lewat-internet)). Pengembang memberi admin
-   berkas `.bin.signed`, versinya, dan SHA-256 yang dicetak skrip.
-2. Admin memilih berkas, mengisi versi dan SHA-256, lalu klik **Unggah dan jadikan target**.
+   [Pembaruan program lewat internet](#pembaruan-program-lewat-internet)) dan memberi admin berkas
+   `.bin.signed`. Skripnya juga mencetak versi dan SHA-256, supaya admin bisa mencocokkannya.
+2. Admin memilih berkasnya dengan **Pilih berkas**. Halamannya membaca versi, alat tujuan, dan SHA-256
+   dari berkas itu sendiri lalu menampilkannya. Berkas untuk alat lain, atau program untuk kabel USB,
+   langsung ditolak. Setelah itu admin klik **Kirim pembaruan**.
 3. Server menolak program yang tanda tangannya tidak cocok dengan kunci publik server, yang capnya
    untuk alat/hardware/versi lain, yang SHA-256-nya beda, yang bukan program ESP8266, yang lebih
    besar dari batas, atau yang versinya sama dengan versi yang sedang berjalan.
-4. Target lama yang belum selesai otomatis dibatalkan. **Hentikan tawaran pembaruan** hanya
+4. Target lama yang belum selesai otomatis dibatalkan. **Hentikan pembaruan ini** hanya
    menghentikan tawaran di server. Program yang sudah terpasang di alat **tidak** dikembalikan ke
    versi sebelumnya; untuk kembali ke versi lama, kirim image pembaruan versi lama dengan nomor
    versi baru, atau pasang ulang lewat kabel USB.
