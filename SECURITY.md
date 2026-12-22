@@ -1,95 +1,84 @@
-# Kebijakan Keamanan FTM
+# Security policy
 
-FTM dipakai sebagai pilot operasional dan repositori ini bersifat publik. Semua
-isi repositori harus aman dibaca siapa pun.
+**English** | [Bahasa Indonesia](docs/id/SECURITY.md)
 
-## Versi yang didukung
+FTM is used as an operational pilot, and this repository is public. Everything in it must be safe for anyone to read.
 
-| Branch      | Peran                        | Dukungan keamanan                                       |
-| ----------- | ---------------------------- | ------------------------------------------------------- |
-| `main`      | Versi yang berjalan di pilot | Ya                                                      |
-| `dev`       | Integrasi sebelum rilis      | Ya, perbaikan dikerjakan di sini lalu dirilis ke `main` |
-| branch lain | Pekerjaan sementara          | Tidak                                                   |
+## Supported versions
 
-Belum ada rilis bernomor yang didukung terpisah. Riwayat perubahan ada di
-[CHANGELOG.md](CHANGELOG.md).
+| Branch         | Role                              | Security support                                       |
+| -------------- | --------------------------------- | ------------------------------------------------------ |
+| `main`         | The released version              | Yes                                                    |
+| `dev`          | Changes on their way to a release | Yes: repairs are made here and then released to `main` |
+| other branches | Temporary work                    | No                                                     |
 
-## Melaporkan kerentanan
+Only the newest release is supported; on 22 December 2026 that is 0.4.0. Older releases do not get their own repairs. All changes are listed in the [CHANGELOG](CHANGELOG.md) (in Indonesian).
 
-**Jangan membuat issue publik** untuk dugaan kerentanan.
+## Report a security hole
 
-Gunakan **Report a vulnerability** pada tab **Security** repositori ini
-(_private vulnerability reporting_). Bila fitur itu belum tersedia, hubungi
-pemilik repositori melalui kanal internal tim yang sudah disepakati.
+**Do not open a public issue** for a possible security hole.
 
-Laporan sebaiknya memuat:
+Use [Report a vulnerability](https://github.com/Zendin110206/solar-tank-monitoring-system/security/advisories/new) on the **Security** tab of this repository. Only you and the maintainers can read such a report. If the form does not work and you are in the pilot team, contact the owner of the repository through the agreed internal channel of the team.
 
-- ringkasan masalah dan bagian yang terdampak;
-- langkah reproduksi minimal;
-- kemungkinan dampaknya;
-- bukti yang sudah dibersihkan dari informasi rahasia.
+A good report contains:
 
-Jangan mengirim kata sandi, token aktif, kunci perangkat, data pribadi, atau
-data operasional sebagai bukti. Uji hanya di lingkungan lokal; jangan menguji
-celah pada aplikasi pilot atau perangkat lapangan.
+- a summary of the problem and the part of FTM that is affected;
+- the smallest number of steps that show the problem;
+- the possible effect;
+- proof without any secret information.
 
-Target penanganan: konfirmasi penerimaan dalam dua hari kerja dan penilaian awal
-dalam lima hari kerja. Rincian kerentanan tidak dipublikasikan sebelum perbaikan
-tersedia.
+Do not send passwords, active tokens, device keys, personal data, or operational data as proof. Only test on your own local copy. Do not test security holes on the pilot application or on devices in the field.
 
-## Menangani rahasia
+You may write in English or in Indonesian. The goal is to confirm the report within two working days and to give a first assessment within five working days. The details of a security hole are not published before the repair is available.
 
-- Rahasia (URL database, kata sandi, token bot, kunci SMTP, kunci enkripsi paket,
-  kunci perangkat) hanya disimpan di pengaturan lingkungan hosting atau di file
-  `.env.local` di mesin masing-masing. File `.env*` selain `.env.example` sudah
-  diabaikan Git.
-- `.env.example` hanya berisi nama variabel dan nilai contoh.
-- Rahasia tidak boleh dibagikan lewat chat, issue, pull request, atau tangkapan
-  layar. Rahasia yang pernah tersebar dianggap bocor dan harus diganti pada
-  layanan penerbitnya.
-- Kunci perangkat disimpan di database sebagai hash, bukan nilai asli.
-- Backup database, ekspor CSV, dan registry operasional tidak pernah di-commit.
+## Handling secrets
 
-Bila rahasia terlanjur masuk Git:
+- Secrets (the database address, passwords, bot tokens, the SMTP key, the encryption key of the packages, device keys) are only kept in the environment settings of the server or in a `.env.local` file on your own computer. Git ignores all `.env*` files except the examples, `.env.example` and `apps/web/.env.example`.
+- The example files only contain the names of the settings and example values.
+- Never share a secret in a chat, an issue, a pull request, or a screenshot. A secret that has been spread counts as leaked and must be replaced at the service that issued it.
+- Device keys are stored in the database as a hash (a scrambled form that cannot be turned back), not as the real value.
+- Backups of the database, CSV exports, and the operational list of sites are never committed.
 
-1. cabut atau ganti rahasia itu pada layanan penerbitnya;
-2. beri tahu pemilik repositori lewat kanal privat;
-3. periksa kemungkinan penyalahgunaan;
-4. tentukan perlu tidaknya pembersihan riwayat Git;
-5. catat penyebab dan pencegahannya tanpa menuliskan nilai rahasianya.
+If a secret has entered Git by accident:
 
-Menghapus rahasia dari commit terbaru tidak menghapusnya dari riwayat.
+1. withdraw or replace the secret at the service that issued it;
+2. tell the owner of the repository through a private channel;
+3. check whether it may have been misused;
+4. decide whether the Git history has to be cleaned;
+5. write down the cause and how to prevent it, without the value of the secret.
 
-## Perlindungan yang sudah ada (per Oktober 2026)
+Removing a secret from the newest commit does not remove it from the history.
 
-- Kata sandi disimpan sebagai hash Argon2id.
-- Sesi memakai cookie `httpOnly`; peran `admin` dan `user` membatasi halaman.
-- Admin dapat diwajibkan memakai OTP lewat email.
-- Token sekali pakai (verifikasi email, reset kata sandi) disimpan sebagai hash.
-- Aksi admin dilindungi token CSRF.
-- Pembatas jumlah permintaan untuk login, pendaftaran, lupa kata sandi, dan
-  penerimaan data perangkat.
-- Setiap perangkat memakai kunci sendiri; perangkat baru belum aktif sebelum
-  kiriman valid pertama.
-- Paket firmware disimpan terenkripsi dan diunduh lewat token berbatas waktu dan
-  jumlah unduhan.
-- Webhook Telegram diverifikasi dengan _secret header_.
-- Log audit untuk aktivitas akun dan admin.
+## Protection that exists
 
-## Keterbatasan yang diketahui (per November 2026)
+Checked against the code on the branch `dev` on 22 December 2026:
 
-Ringkasan berikut sengaja tidak memuat rincian teknis yang bisa disalahgunakan.
+- Passwords are stored as an Argon2id hash.
+- Sessions use `httpOnly` cookies, and the roles `admin` and `user` limit the pages.
+- An admin needs a one-time code from an email to sign in, unless the setting `AUTH_REQUIRE_ADMIN_OTP` turns this off.
+- One-time tokens (to confirm an email address or to reset a password) are stored as a hash.
+- Admin actions are protected by a CSRF token, which stops another website from sending an action in the name of an admin.
+- The number of requests is limited for signing in, registering, forgotten passwords, and receiving device data.
+- Every device has its own key. A new device is not active before its first reading arrives with the right key.
+- Firmware packages are stored encrypted. They are downloaded with a token that is limited in time and in the number of downloads.
+- The Telegram webhook is checked with a secret header.
+- Sign-ins, account changes, and admin actions on accounts are written to an audit log. Device requests and firmware packages have a log of their own.
 
-- Pilot belum dikeraskan untuk produksi penuh dan belum diuji penetrasi.
-- Sejak rilis 0.2.0 (8 November 2026), pilot memakai dependensi yang sudah
-  diperbarui. Audit `pnpm audit --prod` pada `main` tanggal 8 November 2026 tidak
-  menemukan kerentanan yang diketahui pada dependensi produksi yang terkunci.
-  Pembaruannya tercatat di [CHANGELOG.md](CHANGELOG.md). Audit dependensi tidak
-  menggantikan pengujian keamanan aplikasi.
-- Backup otomatis dan uji pemulihan berkala belum berjalan.
-- Akses data belum dibatasi per lokasi.
-- Firmware perangkat v1 memerlukan penguatan keamanan komunikasi dan pembaruan
-  jarak jauh; penguatannya direncanakan untuk firmware versi berikutnya.
-- Header keamanan browser belum lengkap.
+These parts are also on `dev`, but not in release 0.4.0:
 
-Arah perbaikannya dicatat di [catatan keputusan](docs/decisions/README.md).
+- The backend only answers requests that carry the secret key of the web application. Only the health check and the addresses for devices are open without it, and devices show their own key.
+- Firmware v2 checks the certificate of the server and only installs a remote update that carries a valid signature. Remote updates are not yet proven on real hardware.
+
+## Known limits
+
+This summary leaves out technical details that could be misused. State on 22 December 2026:
+
+- The pilot has not been hardened for full production, and there has been no penetration test (a planned attack to find weak points).
+- `pnpm audit --prod` finds no known security hole in the production libraries on `dev`. Release 0.4.0, of 10 November 2026, still has older versions of some libraries. The newer versions are listed in the [CHANGELOG](CHANGELOG.md) (in Indonesian) and come with the next release. Such a check of the libraries does not replace a security test of the application.
+- FTM does not make backups by itself: the backup script has to be run or scheduled. In November 2026 neither scheduled backups nor regular tests of restoring one were in place.
+- Access to data is not limited per site: every active account sees all sites.
+- When an admin deletes readings or cleans up test data, that action is not written to the audit log.
+- Firmware v1, which the installed devices use, does not check the certificate of the server and cannot be updated over the internet. Firmware v2 closes both gaps, but it is not on the installed devices yet.
+- The security headers for browsers are not complete.
+
+The direction of the improvements is in the [decision records](docs/decisions/README.md) (in Indonesian).

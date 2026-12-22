@@ -1,29 +1,29 @@
-# Kode Etik FTM
+# Code of conduct
 
-Semua pihak yang berinteraksi di repositori ini diharapkan menjaga suasana kerja
-yang aman, profesional, dan saling menghormati.
+**English** | [Bahasa Indonesia](docs/id/CODE_OF_CONDUCT.md)
 
-## Perilaku yang diharapkan
+Everyone who takes part in this repository is expected to keep it a safe, professional, and respectful place to work.
 
-- berkomunikasi dengan jelas dan sopan;
-- membahas ide dan perubahan, bukan menyerang pribadi;
-- menjelaskan istilah teknis ketika dibutuhkan;
-- memberi tinjauan yang spesifik dan bisa ditindaklanjuti;
-- menerima koreksi dan mengakui kekeliruan;
-- melaporkan risiko, kegagalan pemeriksaan, atau kesalahan dengan jujur;
-- menjaga kerahasiaan data, akses, dan informasi operasional.
+## What we expect
 
-## Perilaku yang tidak dapat diterima
+- communicate clearly and politely;
+- discuss ideas and changes, and never attack a person;
+- explain technical terms when it helps;
+- give reviews that are specific and that someone can act on;
+- accept corrections and admit mistakes;
+- report risks, failed checks, and errors honestly;
+- keep data, access, and operational information confidential.
 
-- pelecehan, diskriminasi, intimidasi, atau penghinaan;
-- membagikan data pribadi, kredensial, atau materi internal tanpa izin;
-- menyembunyikan kegagalan pemeriksaan atau risiko yang diketahui;
-- memakai akses repositori di luar kepentingan proyek;
-- memasukkan karya pihak lain tanpa mematuhi lisensi dan atribusinya.
+## What is not acceptable
 
-## Penanganan
+- harassment, discrimination, intimidation, or insults;
+- sharing personal data, credentials, or internal material without permission;
+- hiding a failed check or a known risk;
+- using access to the repository for anything outside the project;
+- adding the work of others without respecting its license and naming its author.
 
-Masalah perilaku dilaporkan secara privat kepada pemilik repositori melalui kanal
-internal tim. Laporan ditangani dengan memperhatikan privasi, keselamatan, bukti,
-dan keadilan bagi pihak terkait. Tindakan dapat berupa teguran, pembatasan akses,
-atau penghapusan kontribusi.
+## How reports are handled
+
+Report a problem with someone's behavior privately to the owner of the repository. Members of the pilot team use the internal channel of the team. Everyone can also [report abuse to GitHub itself](https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam).
+
+Reports are handled with care for privacy, safety, evidence, and fairness to the people involved. The result can be a warning, limited access, or the removal of a contribution.

@@ -12,7 +12,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-2563eb)](https://www.typescriptlang.org/)
 [![Lisensi](https://img.shields.io/badge/lisensi-MIT-16a34a)](LICENSE)
 
-[Menjalankan secara lokal](#menjalankan-secara-lokal) · [Mencoba tanpa perangkat](#mencoba-tanpa-perangkat) · [Menyambungkan ESP8266](#menyambungkan-esp8266) · [Dokumentasi](#dokumentasi) · [Kontribusi](CONTRIBUTING.md)
+[Menjalankan secara lokal](#menjalankan-secara-lokal) · [Mencoba tanpa perangkat](#mencoba-tanpa-perangkat) · [Menyambungkan ESP8266](#menyambungkan-esp8266) · [Dokumentasi](#dokumentasi) · [Kontribusi](docs/id/CONTRIBUTING.md)
 
 </div>
 
@@ -316,7 +316,13 @@ Tes memeriksa logika. Tes tidak memeriksa kalibrasi sensor atau keamanan pemasan
 
 ## Dokumentasi
 
-Dokumentasi sedang dipindahkan ke bahasa Inggris, dengan versi Indonesia yang lengkap untuk setiap dokumen. Per 22 Desember 2026 tiga halaman sudah selesai: halaman ini, [menyambungkan perangkat](docs/id/connect-a-device.md), dan [perintah dan folder](docs/id/commands.md). Dokumen di bawah ini masih berbahasa Indonesia saja:
+Dokumentasi sedang dipindahkan ke bahasa Inggris, dengan versi Indonesia yang lengkap untuk setiap dokumen. Per 22 Desember 2026 halaman berikut sudah selesai:
+
+- [Menyambungkan perangkat](docs/id/connect-a-device.md), langkah demi langkah
+- [Perintah dan folder](docs/id/commands.md)
+- Untuk kontributor: [CONTRIBUTING](docs/id/CONTRIBUTING.md), [SUPPORT](docs/id/SUPPORT.md), [SECURITY](docs/id/SECURITY.md), [kode etik](docs/id/CODE_OF_CONDUCT.md), dan aturan teknis singkat ([AGENTS.md](docs/id/AGENTS.md))
+
+Dokumen berikut masih berbahasa Indonesia saja:
 
 - [Indeks semua dokumen](docs/README.md), beserta tanggal terakhir diperiksa
 - [Cara kerja FTM](docs/cara-kerja-ftm.md), tanpa istilah pemrograman
@@ -330,11 +336,11 @@ Dokumentasi sedang dipindahkan ke bahasa Inggris, dengan versi Indonesia yang le
 
 ## Kontribusi
 
-Baca [CONTRIBUTING.md](CONTRIBUTING.md). Singkatnya: buat branch dari `dev`, tulis pesan commit sebagai `type(scope): description`, buka pull request ke `dev`, dan pastikan semua pemeriksaan lulus. Branch `main` hanya menerima rilis yang sudah disetujui. Semua yang pernah berkontribusi tercatat di riwayat Git dan di halaman _Contributors_ GitHub.
+Baca [CONTRIBUTING.md](docs/id/CONTRIBUTING.md). Singkatnya: buat branch dari `dev`, tulis pesan commit sebagai `type(scope): description`, buka pull request ke `dev`, dan pastikan semua pemeriksaan lulus. Branch `main` hanya menerima rilis yang sudah disetujui. Semua yang pernah berkontribusi tercatat di riwayat Git dan di halaman _Contributors_ GitHub.
 
 ## Keamanan
 
-Menemukan dugaan celah keamanan? Laporkan secara privat lewat [Report a vulnerability](https://github.com/Zendin110206/solar-tank-monitoring-system/security/advisories/new) di GitHub, bukan lewat issue publik. [SECURITY.md](SECURITY.md) menjelaskan apa yang perlu dikirim.
+Menemukan dugaan celah keamanan? Laporkan secara privat lewat [Report a vulnerability](https://github.com/Zendin110206/solar-tank-monitoring-system/security/advisories/new) di GitHub, bukan lewat issue publik. [SECURITY.md](docs/id/SECURITY.md) menjelaskan apa yang perlu dikirim. Untuk hal lain, [SUPPORT.md](docs/id/SUPPORT.md) menunjukkan formulir mana yang dipakai.
 
 ## Lisensi
 

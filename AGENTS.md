@@ -1,129 +1,95 @@
-# Aturan Kerja untuk Kontributor dan Alat Bantu
+# Working rules for contributors and coding tools
 
-Berkas ini merangkum aturan teknis yang wajib diikuti siapa pun yang mengubah
-repositori ini, termasuk alat bantu pemrograman otomatis. Penjelasan lengkap ada
-di [CONTRIBUTING.md](CONTRIBUTING.md) dan [docs/architecture.md](docs/architecture.md).
+**English** | [Bahasa Indonesia](docs/id/AGENTS.md)
 
-## Ringkasan proyek
+This file sums up the technical rules for everyone who changes this repository, including automatic coding tools. The full explanation is in [CONTRIBUTING.md](CONTRIBUTING.md) and in [docs/architecture.md](docs/architecture.md) (in Indonesian).
 
-FTM (Fuel Tank Management) memantau isi tangki solar genset di gedung STO.
-Perangkat ESP8266 mengirim data ke `POST /api/ingest`; aplikasi Next.js +
-TypeScript + MySQL menyimpan dan menampilkannya. Aplikasi ini adalah pilot
-operasional yang sedang dipakai.
+## The project in short
 
-## Perintah
+FTM (Fuel Tank Management) shows how much diesel is left in the tanks of backup generators in telephone exchange buildings (STO). An ESP8266 device sends its data to `POST /api/ingest`. An application written with Next.js, TypeScript, and MySQL stores the data and shows it. FTM is an operational pilot that people use.
+
+There is one code base, and it runs as two programs: the backend API in the main folder, and the web application in `apps/web`.
+
+## Commands
 
 ```text
 pnpm install --frozen-lockfile
-pnpm dev                 # pengembangan, http://localhost:3000
-pnpm format              # rapikan format (Prettier)
-pnpm check               # format:check + typecheck + lint + test + build (wajib lulus)
-pnpm typecheck | pnpm lint | pnpm test | pnpm build
-pnpm test:integration    # butuh FTM_TEST_MYSQL_URL ke MySQL lokal (localhost saja)
+pnpm dev:backend         # backend API for development, http://127.0.0.1:3001
+pnpm dev:web             # web application for development, http://localhost:3000
+pnpm format              # format all files (Prettier)
+pnpm check               # format:check + typecheck + lint + test + build + build:web (must pass)
+pnpm typecheck | pnpm lint | pnpm test | pnpm build | pnpm build:web
+pnpm test:integration    # needs FTM_TEST_MYSQL_URL for a local MySQL server (localhost only)
 pnpm audit --prod
 git diff --check
-docker compose -f deploy/local/compose.yaml up -d   # MySQL + email lokal
+docker compose -f deploy/local/compose.yaml up -d   # local MySQL and mail catcher
 ```
 
-Node.js 24 dan pnpm 9.15.3. Dokumentasi Next.js versi yang terpasang ada di
-`node_modules/next/dist/docs/`; rujuk dokumen itu, bukan ingatan tentang versi lain.
+Use Node.js 24 and pnpm 9.15.3. The documentation of the installed Next.js version is in `node_modules/next/dist/docs/`; rely on it, not on your memory of another version.
 
-## Struktur
+## Structure
 
-- `src/app/` — halaman, route handler (`api/**/route.ts`), server action. Dibuat tipis.
-- `src/features/<modul>/` — `monitoring`, `devices`, `admin`, `auth`, `helpdesk`. Bentuk folder (ADR 0011):
-  `components/`, `domain/` (logika murni), `server/` (layanan), `server/repositories/`
-  (SQL), `types/`, `tests/`. Impor antar-modul memakai alias `@/features/<modul>/...`; impor di dalam modul memakai jalur relatif (dicek ESLint). Koneksi database
-  bersama ada di `src/lib/database/` dan hanya dipakai repositori.
-- `src/components/` — kerangka tampilan bersama.
-- `database/migrations/` — migrasi MySQL berurutan; `database/seeds/` — data fiktif.
-- `firmware/templates/` — templat firmware v1 (dibekukan).
-- `scripts/` — migrasi, simulator, alat operasional.
-- `docs/` — dokumentasi; keputusan di `docs/decisions/`. Bahasa Inggris adalah versi utama, dan versi
-  Indonesianya sama lengkap di `docs/id/` (README: `README.id.md`). Keduanya diubah di pull request yang sama.
+- `apps/web/` — the web application: pages and server actions in `src/app/`, the adapters and the relay to the backend in `src/backend/`, images in `public/`. It contains no database code.
+- `src/app/api/` — the route handlers (`**/route.ts`) of the backend API. They are kept thin.
+- `src/backend/` — the access rules of the backend, and the queries and actions that the web application calls.
+- `src/features/<module>/` — `monitoring`, `devices`, `admin`, `auth`, `helpdesk`. The folders (ADR 0011) are `components/`, `domain/` (pure logic), `server/` (services), `server/repositories/` (SQL), `types/`, and `tests/`. An import from another module uses the alias `@/features/<module>/...`; an import inside a module uses a relative path (ESLint checks this). The shared database connection is in `src/lib/database/`, and only repositories use it.
+- `src/components/` — the shared page frame and the UI kit.
+- `database/migrations/` — the MySQL migrations in order; `database/seeds/` — invented example data.
+- `firmware/templates/` — the firmware templates: v1 (frozen) and v2.
+- `scripts/` — migrations, the simulator, and tools for the operation.
+- `docs/` — documentation; decisions are in `docs/decisions/`. English is the main version, and the Indonesian version in `docs/id/` is just as complete (README: `README.id.md`). Both are changed in the same pull request.
 
-## Aturan lapisan
+## Layer rules
 
 ```text
-src/app → layanan modul → repositori (SQL) → koneksi database
+apps/web/src/app → apps/web/src/backend → HTTP → src/app/api
+src/app/api → service of a module → repository (SQL) → database connection
 ```
 
-- Halaman, route handler, server action, dan komponen tidak memuat repositori,
-  koneksi database, atau `mysql2`, juga lewat `import()` atau `require()`. Aturan ini
-  dicek ESLint; data diambil lewat layanan di `server/` modul.
-- Rumus operasional (volume, status, sisa jam genset, konsumsi) hanya di satu
-  tempat, tanpa I/O, dan diberi tes.
-- Layanan di `server/` hanya memakai repositori modulnya sendiri (jalur relatif pendek);
-  repositori modul lain diakses lewat layanan modul itu. Aturan ini dicek ESLint.
-- Client component tidak mengimpor kode khusus server.
-- Tampilan baru memakai kit UI di `src/components/ui/` (`Card`, `StatusPill`,
-  `FormErrorMessage`, `ActionMessage`, `SelectField`, kelas tombol) sebelum menulis markup sendiri.
-- Setiap pilihan (dropdown) memakai `SelectField`, bukan `<select>` polos, agar ikon panahnya
-  selalu di posisi yang sama.
-- Halaman akun (masuk, lupa dan atur ulang kata sandi, pengajuan akses) memakai kerangka dan teks
-  bersama di `src/components/auth/`; teksnya diubah di `auth-content.ts`.
-- Halaman dashboard tidak membuat header atau menu sendiri. Menu baru ditambahkan di
-  `src/components/dashboard/dashboard-navigation.ts`, dengan peran yang sama seperti pengaman
-  halamannya di server.
-- Warna status memakai `STATUS_BADGE_CLASS` / `STATUS_DOT_CLASS` dari
-  `src/components/ui/status-tone.ts`, bukan kelas warna yang ditulis ulang.
-- Angka dan tanggal yang dilihat pengguna ditulis lewat `src/lib/format.ts`; jangan membuat
-  `Intl.NumberFormat` atau format tanggal baru di halaman.
-- Sebelum menulis pembantu kecil (batas angka, escape HTML, IP klien, isian formulir), cek
-  `src/lib/` dulu; jangan menyalin fungsi yang sudah ada.
-- Route handler membalas JSON lewat `src/lib/http/json-response.ts` (`jsonOk`, `jsonError`,
-  `jsonTooManyRequests`, `jsonCaughtError`) agar bentuk `{ ok, data | error }` seragam.
-- Modul yang mengakses database, email, berkas, jaringan luar, rahasia, atau data permintaan
-  (cookie/header) diawali `import "server-only";`. Build gagal bila modul seperti ini
-  terimpor ke komponen browser.
-- Pengaturan (variabel lingkungan) dibaca lewat `serverEnv` atau `publicEnv` di
-  `src/lib/config/`, bukan `process.env` langsung. Variabel baru didaftarkan di sana
-  beserta penjelasan singkat dan contoh nilainya di `.env.example`.
-- Kode memakai bahasa Inggris; teks yang dilihat pengguna memakai bahasa Indonesia.
+- Pages, route handlers, server actions, and components do not load a repository, a database connection, or `mysql2`, not even through `import()` or `require()`. ESLint checks this rule. The backend gets its data through the services in `server/` of a module.
+- The web application calls the backend through `apps/web/src/backend/`. It may only import types from backend code. ESLint checks this rule, and `pnpm build:web` checks that no backend library got in.
+- The operational formulas (volume, status, remaining hours of the generator, consumption) are in one place only, without input or output, and they have tests.
+- A service in `server/` only uses the repositories of its own module (with a short relative path). It reaches the data of another module through the service of that module. ESLint checks this rule.
+- A client component does not import code that belongs only on the server.
+- New screens use the UI kit in `src/components/ui/` (`Card`, `StatusPill`, `FormErrorMessage`, `ActionMessage`, `SelectField`, the button classes) before you write your own markup.
+- Every choice list (dropdown) uses `SelectField` instead of a plain `<select>`, so that the arrow is always in the same place. Some older forms still have a plain one.
+- The account pages (signing in, forgotten and new password, access request) use the shared frame and texts in `src/components/auth/`; change the texts in `auth-content.ts`.
+- A dashboard page does not make its own header or menu. Add a new menu item in `src/components/dashboard/dashboard-navigation.ts`, with the same roles as the guard of that page on the server.
+- Status colors use `STATUS_BADGE_CLASS` and `STATUS_DOT_CLASS` from `src/components/ui/status-tone.ts`, not color classes written again.
+- Numbers and dates that users see are written through `src/lib/format.ts`; do not make a new `Intl.NumberFormat` or date format in a page.
+- Before you write a small helper (limits of a number, escaping HTML, the IP address of a client, form fields), look in `src/lib/` first; do not copy a function that already exists.
+- A route handler answers with JSON through `src/lib/http/json-response.ts` (`jsonOk`, `jsonError`, `jsonTooManyRequests`, `jsonCaughtError`), so that the shape `{ ok, data | error }` is always the same.
+- A module that uses the database, email, files, an outside network, secrets, or data of a request (cookies or headers) starts with `import "server-only";`. The build fails when such a module gets into a browser component.
+- Settings (environment variables) are read through `serverEnv` or `publicEnv` in `src/lib/config/`, not from `process.env` directly. Register a new variable there with a short explanation, and put an example value in `.env.example`.
+- Code is written in English. Text that users see, and comments in the code, are in Indonesian.
 
-## Aturan perilaku
+## Behavior rules
 
-- **Tanpa fitur baru dan tanpa perubahan perilaku** kecuali tugasnya menyebut
-  perubahan itu secara eksplisit. Perapian kode harus mempertahankan angka,
-  status, pesan, respons API, email, pesan Telegram, dan tampilan.
-- **Kontrak perangkat v1 dibekukan**: path `/api/ingest`, header (`X-Device-Id`,
-  `X-Api-Key`, `X-Device-Key`, `X-Provisioning-Key`), cara membaca isi kiriman,
-  hasil validasi, kode status, isi balasan, dan keluaran paket firmware.
-- Tes ditulis sebelum perapian. Tes tidak boleh dihapus, dilewati, atau dilemahkan
-  agar lulus. Tes yang mengunci perilaku keliru diberi nama yang menyebut hal itu.
-- Ketidakkonsistenan yang ditemukan dicatat, bukan diperbaiki diam-diam.
-- Migrasi 001–009 tidak boleh diubah; perubahan skema memakai migrasi baru.
+- **No new features and no changed behavior**, unless the task names that change explicitly. A cleanup of the code keeps the numbers, statuses, messages, API answers, emails, Telegram messages, and the look.
+- **Device contract v1 is frozen**: the path `/api/ingest`, the headers (`X-Device-Id`, `X-Api-Key`, `X-Device-Key`, `X-Provisioning-Key`), the way the content is read, the result of the validation, the status codes, the content of the answers, and the firmware packages that FTM creates.
+- Write the tests before a cleanup. Tests must not be deleted, skipped, or weakened to make them pass. A test that locks a wrong behavior has a name that says so.
+- Write down an inconsistency that you find; do not repair it silently.
+- The existing migrations (001–011) are not changed; a change of the structure uses a new migration.
 
 ## Git
 
-- Branch dari `origin/dev` terbaru; pull request ke `dev`; squash merge.
-- `main` adalah produksi dan hanya menerima rilis yang disetujui pemilik
-  repositori. Tidak ada push langsung ke `main` atau `dev`.
-- Format commit dan judul pull request: `type(scope): description` (bahasa Inggris, huruf
-  kecil, tanpa titik, judul maks. 100 karakter). Badan commit, isi pull request, dan
-  komentarnya ditulis dalam bahasa Inggris, lalu bahasa Indonesia dengan isi yang sama.
-- Tidak ada _force push_, penulisan ulang riwayat, atau melewati pemeriksaan
-  (`--no-verify`).
-- Jangan mengubah, menghapus, atau menimpa branch, worktree, atau perubahan yang
-  bukan milik sendiri.
+- Start a branch from the newest `origin/dev`, open the pull request into `dev`, and merge with a squash merge.
+- `main` is production and only receives releases that the owner of the repository has approved. There is no direct push to `main` or `dev`.
+- The format of a commit message and of a pull request title is `type(scope): description` (English, lowercase, no period, a title of at most 100 characters). The body of a commit, the text of a pull request, and its comments are written in English and then in Indonesian, with the same content.
+- There is no _force push_, no rewriting of history, and no skipping of checks (`--no-verify`).
+- Do not change, delete, or overwrite a branch, a worktree, or a change that is not your own.
 
-## Hal yang dilarang
+## Not allowed
 
-- Membuka, menyalin, atau menampilkan isi `.env.local` atau rahasia apa pun.
-- Menjalankan migrasi, seed, skrip, atau aplikasi terhadap database produksi.
-- Mengirim permintaan ke alamat produksi, men-_deploy_, atau mengubah pengaturan
-  hosting, database, atau GitHub.
-- Mengirim email atau pesan Telegram ke orang sungguhan dari lingkungan
-  pengembangan.
-- Memasukkan rahasia, data pribadi, kode lokasi nyata, koordinat, path laptop,
-  atau catatan kerja lokal ke repositori.
+- Opening, copying, or showing the content of `.env.local` or of any secret.
+- Running a migration, a seed, a script, or the application against a production database.
+- Sending requests to a production address, putting a new version online, or changing the settings of the hosting, the database, or GitHub.
+- Sending an email or a Telegram message to a real person from a development environment.
+- Putting a secret, personal data, the code of a real site, coordinates, a path on your computer, or local working notes into the repository.
 
-## Aturan bawaan Next.js
+## Built-in rules of Next.js
 
-Blok di bawah ini adalah aturan resmi Next.js untuk alat bantu pemrograman. Blok itu
-dibuat dan diperbarui otomatis oleh `next dev` (opsi `agentRules`, aktif sejak Next.js
-16.3) agar alat bantu membaca dokumentasi yang cocok dengan versi Next.js terpasang.
-Jangan mengubah isi di antara penanda `BEGIN`/`END` secara manual.
+The block below contains the official rules of Next.js for coding tools. `next dev` creates and updates it by itself (the option `agentRules`, active since Next.js 16.3), so that these tools read the documentation of the installed Next.js version. Do not change anything between the markers `BEGIN` and `END` by hand.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

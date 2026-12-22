@@ -26,7 +26,7 @@ This page lists every command of FTM and explains what is in which folder. It wa
 | `pnpm lint`             | Checks the code rules with ESLint.                                                                                                                                    |
 | `pnpm test`             | Runs the automatic tests with Vitest.                                                                                                                                 |
 | `pnpm test:watch`       | Runs the tests again each time you change a file.                                                                                                                     |
-| `pnpm test:integration` | Runs the tests that need a real local MySQL server. It needs `FTM_TEST_MYSQL_URL`; [CONTRIBUTING](../CONTRIBUTING.md#tes) (in Indonesian) shows how.                  |
+| `pnpm test:integration` | Runs the tests that need a real local MySQL server. It needs `FTM_TEST_MYSQL_URL`; [CONTRIBUTING](../CONTRIBUTING.md#tests) shows how.                                |
 | `pnpm firmware:test`    | Tests firmware v2 on your computer: its rules, a simulation of 24 hours, the check of server certificates, and the check of signatures. It needs `g++` and `openssl`. |
 | `pnpm firmware:compile` | Compiles firmware v2 for a NodeMCU with example settings. It needs `arduino-cli` and the ESP8266 package. Nothing is uploaded to a device.                            |
 
