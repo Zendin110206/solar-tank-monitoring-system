@@ -26,6 +26,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- The README was read again from top to bottom and compared with the code and with the state of 22 December 2026. Its list of documents is finished and grouped by reader, and no page says anymore that the translation is still going on. The README now also says that the web application of the pilot runs on Vercel, and that connecting the installed devices to the new server is not finished yet.
+
 - This changelog is now complete in English (`CHANGELOG.md`) and in Indonesian (`docs/id/CHANGELOG.md`), with every version and every entry. From now on every new entry is written in both languages.
 
 - The four detail pages about firmware v2 (packages, remote maintenance, signing, tests) are now also available in English. The tables of the simulation were updated for version 2.2.0, with check-ins and program updates, and the sizes of the program are in one table.

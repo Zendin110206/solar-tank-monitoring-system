@@ -2,9 +2,9 @@
 
 **English** | [Bahasa Indonesia](id/README.md)
 
-This page lists every document in this folder: what it is about, how reliable it is, and when it was last checked. It also explains the Indonesian words that you will meet.
+This page lists every document of FTM: what it is about, how reliable it is, and when it was last checked. It also explains the Indonesian words that you will meet.
 
-On 22 December 2026 the documentation is moving to English as the main version, with an equally complete Indonesian version in the folder `id/`. A document that is still only in Indonesian says so below.
+Every document is complete in English and in Indonesian. English is the main version, and the Indonesian versions are in the folder `id/`. The first line under a title opens the other language. The only exception is the [user manual](#user-manual).
 
 ## Words you will meet
 
@@ -84,11 +84,11 @@ Technical words such as API, branch, and firmware are explained in [how FTM work
 
 ## User manual
 
-| Document                                                                                                                | About                     | Status                 | Checked     |
-| ----------------------------------------------------------------------------------------------------------------------- | ------------------------- | ---------------------- | ----------- |
-| [panduan-user-manual-ftm.pdf](panduan-user-manual-ftm.pdf) / [.html](panduan-user-manual-ftm.html) (in Indonesian only) | Guide for dashboard users | Current (see the note) | 31 Oct 2026 |
+| Document                                                                                           | About                     | Status                 | Checked     |
+| -------------------------------------------------------------------------------------------------- | ------------------------- | ---------------------- | ----------- |
+| [panduan-user-manual-ftm.pdf](panduan-user-manual-ftm.pdf) / [.html](panduan-user-manual-ftm.html) | Guide for dashboard users | Current (see the note) | 31 Oct 2026 |
 
-Note on the user manual: the labels, formulas, and steps in version 1.3 were compared with the text on the screen and with the code on 31 October 2026. The sites in its examples are invented. The PDF is printed from the HTML file, so a change is written in the HTML file and then the PDF is printed again. The manual has no screenshots yet.
+Note on the user manual: it is in Indonesian, because it describes the screens of the dashboard, which are in Indonesian. The labels, formulas, and steps in version 1.3 were compared with the text on the screen and with the code on 31 October 2026. The sites in its examples are invented. The PDF is printed from the HTML file, so a change is written in the HTML file and then the PDF is printed again. The manual has no screenshots yet.
 
 ## History
 

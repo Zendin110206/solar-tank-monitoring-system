@@ -110,7 +110,7 @@ Every test file creates a temporary database `ftm_it_*`, applies the migrations,
 
 ## 7. When a check fails
 
-- The simulator cannot send: check the address and port of the backend, the local device data, and the example key. `pnpm simulate:device --help` lists the options (in Indonesian). Do not loosen the check of the key.
+- The simulator cannot send: check the address and port of the backend, the local device data, and the example key. The [table of all options](device-ingestion.md#try-it-with-the-simulator) explains what each one does. Do not loosen the check of the key.
 - The dashboard does not open: make sure that MySQL runs and that the account migrations are applied. Then sign in with an active local account that has the right role.
 - `/api/ready` answers `401`: read the access rule above. With `503`, read `checks` before you conclude that everything is broken.
 - The integration tests refuse to connect: make sure that the target is a local MySQL server and that the test account may create temporary databases.

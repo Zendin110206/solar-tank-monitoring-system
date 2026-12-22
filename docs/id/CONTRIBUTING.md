@@ -355,8 +355,8 @@ dua program Next.js: backend API di folder utama, dan aplikasi web di `apps/web`
   versi Indonesia README adalah `README.id.md`, versi Indonesia `docs/how-ftm-works.md` adalah
   `docs/id/cara-kerja-ftm.md`, dan catatan keputusan memakai nomor yang sama dengan nama dalam
   bahasa halamannya. Baris pertama di bawah judul menautkan keduanya.
-- Per 22 Desember 2026 pemindahannya masih berjalan. Dokumen yang belum punya versi Inggris
-  tetap berbahasa Indonesia di tempatnya sekarang.
+- Panduan pengguna (`docs/panduan-user-manual-ftm.html` dan PDF-nya) adalah satu-satunya dokumen
+  tanpa versi Inggris, karena menjelaskan layar dashboard yang berbahasa Indonesia.
 - Kalimatnya pendek dan mudah; istilah teknis dijelaskan di tempatnya.
 - Setiap pernyataan tentang pilot menyebut tanggal.
 - Rencana tidak ditulis seolah sudah tercapai.

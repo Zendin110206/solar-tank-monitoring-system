@@ -180,7 +180,7 @@ Another device:
 pnpm simulate:device --base-url http://127.0.0.1:3001 --device demo-nja-01 --once
 ```
 
-All options (`--help` shows them in Indonesian):
+All options (`--help` also lists them):
 
 | Option               | Without it              | Meaning                                                          |
 | -------------------- | ----------------------- | ---------------------------------------------------------------- |
