@@ -27,4 +27,4 @@ All these decisions are from 25 October 2026. A decision that has been made is n
 
 Every record exists in English and in Indonesian with the same number. The file names differ, because each one is written in the language of its page.
 
-Decisions from before October 2026 are kept as history in [decision-log.md](../decision-log.md) (in Indonesian).
+Decisions from before October 2026 are kept as history in [decision-log.md](../decision-log.md).

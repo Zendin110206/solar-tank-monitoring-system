@@ -334,7 +334,7 @@ Dokumentasi sedang dipindahkan ke bahasa Inggris, dengan versi Indonesia yang le
 Dokumen berikut masih berbahasa Indonesia saja:
 
 - [Firmware v2](docs/firmware-v2.md)
-- [CHANGELOG](CHANGELOG.md), dan catatan yang lebih lama di bagian [Riwayat](docs/id/README.md#riwayat) pada indeks
+- [CHANGELOG](CHANGELOG.md), dan dua dokumen tentang pilot Juli 2026 di bagian [Riwayat](docs/id/README.md#riwayat) pada indeks
 - [Panduan pengguna (PDF)](docs/panduan-user-manual-ftm.pdf), yang tetap berbahasa Indonesia saja
 
 ## Kontribusi

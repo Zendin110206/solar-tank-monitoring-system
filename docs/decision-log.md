@@ -1,194 +1,190 @@
-# Decision Log
+# Decision log
 
-> **Status dokumen:** riwayat per 14 Juli 2026. Isinya tidak lagi diperbarui. Kondisi
-> terkini ada di [status operasional](id/current-operational-truth.md) dan keputusan baru
-> dicatat sebagai [ADR](id/decisions/README.md).
+**English** | [Bahasa Indonesia](id/decision-log.md)
 
-Dokumen ini mencatat keputusan teknis penting agar alasan perubahan tetap bisa dilacak.
+> **Historical record of 14 July 2026.** This page describes the past and is no longer updated. The present state is in [operational status](current-operational-truth.md), and new decisions are recorded as [ADRs](decisions/README.md).
 
-## 2026-06-24 - Gunakan Next.js App Router
+This document records important technical decisions, so that the reason for a change can still be found.
 
-Keputusan:
+## 2026-06-24 - Use the Next.js App Router
 
-```text
-Frontend dan API versi awal dibuat dalam satu aplikasi Next.js.
-```
-
-Alasan:
-
-- mudah dijalankan lokal;
-- cocok untuk iterasi cepat;
-- API route cukup untuk MVP;
-- deployment development lebih sederhana.
-
-Catatan:
-
-Jika kebutuhan backend bertambah besar, service backend dapat dipisah nanti.
-
-## 2026-06-25 - Pisahkan Domain Logic dari UI
-
-Keputusan:
+Decision:
 
 ```text
-Perhitungan volume, runtime, status, dan normalisasi payload ditempatkan di src/features/monitoring/lib.
+The pages and the API of the first version are made in one Next.js application.
 ```
 
-Alasan:
+Reasons:
 
-- angka operasional harus bisa dites;
-- UI tidak boleh menjadi tempat rumus utama;
-- logic bisa dipakai API dan UI.
+- easy to run locally;
+- good for quick steps;
+- API routes are enough for a first version (MVP);
+- a simpler deployment for development.
 
-## 2026-06-25 - Gunakan Data Contoh Public-safe
+Note:
 
-Keputusan:
+If the backend has to do much more later, it can become a separate service.
+
+## 2026-06-25 - Separate the domain logic from the interface
+
+Decision:
 
 ```text
-Semua data awal memakai data contoh.
+The calculations of volume, remaining hours, and status, and the tidying up of messages are placed in src/features/monitoring/lib.
 ```
 
-Alasan:
+Reasons:
 
-- aman untuk repo publik;
-- tidak membuka data internal;
-- cukup untuk membangun UI dan API.
+- operational numbers must be testable;
+- the interface must not be the place of the main formulas;
+- the API and the interface can both use the logic.
 
-## 2026-06-26 - Tambah API Ingest dan Memory Store
+## 2026-06-25 - Use example data that is safe for the public
 
-Keputusan:
+Decision:
 
 ```text
-POST /api/ingest menerima payload device dan menyimpan reading ke memory store.
+All data at the start is example data.
 ```
 
-Alasan:
+Reasons:
 
-- membuktikan alur data tanpa database;
-- memudahkan uji simulator;
-- mengurangi blocker dari hardware.
+- safe for a public repository;
+- shows no internal data;
+- enough to build the interface and the API.
 
-Batasan:
+## 2026-06-26 - Add the ingest API and the memory store
 
-Data hilang saat dev server restart.
-
-## 2026-06-26 - Tambah Simulator Terminal
-
-Keputusan:
+Decision:
 
 ```text
-Simulator dibuat sebagai scripts/simulate-device.mjs tanpa dependency tambahan.
+POST /api/ingest receives the message of a device and stores the reading in the memory store.
 ```
 
-Alasan:
+Reasons:
 
-- mudah dijalankan;
-- tidak perlu build step;
-- ringan;
-- cocok untuk pembelajaran terminal.
+- proves the flow of the data without a database;
+- makes tests with the simulator easier;
+- waiting for hardware blocks less work.
 
-## 2026-06-26 - Hapus Placeholder Berlebih
+Limit:
 
-Keputusan:
+The data is gone when the development server starts again.
+
+## 2026-06-26 - Add a simulator for the terminal
+
+Decision:
 
 ```text
-Folder kosong berbasis .gitkeep dibersihkan dari struktur Git.
+The simulator is made as scripts/simulate-device.mjs without additional libraries.
 ```
 
-Alasan:
+Reasons:
 
-- repo lebih mudah dibaca;
-- struktur mencerminkan file nyata;
-- roadmap tetap dicatat di dokumentasi, bukan folder kosong.
+- easy to run;
+- needs no build step;
+- light;
+- good for learning to use a terminal.
 
-## 2026-06-26 - Pisahkan Storage Memory dan MySQL
+## 2026-06-26 - Remove unneeded placeholders
 
-Keputusan:
+Decision:
 
 ```text
-telemetry-store.ts dipertahankan untuk mode development lokal, sedangkan query MySQL dipindah ke mysql-reading-repository.ts dan dipilih lewat monitoring-storage.ts. Saat mode MySQL aktif, tabel reading kosong tidak lagi diisi dari data contoh agar dashboard pilot/production tidak menampilkan data simulasi sebagai data lapangan.
+Empty folders that only hold a .gitkeep file are removed from the Git structure.
 ```
 
-Alasan:
+Reasons:
 
-- file tidak terlalu gemuk;
-- mode development tetap sederhana;
-- query database lebih mudah diaudit;
-- mode storage bisa diganti lewat env tanpa mengubah page.
+- the repository is easier to read;
+- the structure shows real files;
+- the roadmap stays in the documentation, not in empty folders.
 
-Catatan:
+## 2026-06-26 - Separate the storage in memory and in MySQL
 
-Query MySQL awal mengambil reading terbaru global lalu dibalik untuk grafik. Setelah data real makin banyak, overview memakai query reading terbaru per tangki, sedangkan history detail memakai query khusus tank agar tidak terpotong oleh data tank lain.
-
-## 2026-06-26 - Tambah Key Per Device
-
-Keputusan:
+Decision:
 
 ```text
-API ingest menerima key per device yang divalidasi terhadap hash, dengan fallback global hanya untuk development.
+telemetry-store.ts stays for local development, while the MySQL queries move to mysql-reading-repository.ts and are chosen through monitoring-storage.ts. In MySQL mode, an empty table of readings is no longer filled with example data, so that the dashboard of the pilot or of production does not show simulated data as data from the field.
 ```
 
-Alasan:
+Reasons:
 
-- lebih dekat ke kebutuhan perangkat nyata;
-- tidak semua device bergantung pada satu key global;
-- fallback lokal tetap membantu latihan awal.
+- the files do not become too large;
+- the development mode stays simple;
+- the database queries are easier to check;
+- the storage can be changed through a setting, without changing a page.
 
-Catatan:
+Note:
 
-Untuk mode yang lebih dekat pilot atau production, `SOLAR_TANK_ALLOW_GLOBAL_DEVICE_KEY_FALLBACK` harus diset `false`.
+At first the MySQL query took the newest readings of all tanks together and turned them around for the chart. When there was more real data, the overview changed to a query for the newest reading of each tank, and the history on the detail page to a query for that tank only, so that the data of other tanks does not cut it off.
 
-## 2026-06-26 - Gunakan Client Component Kecil untuk Real-time UI
+## 2026-06-26 - Add a key for each device
 
-Keputusan:
+Decision:
 
 ```text
-Dashboard dan detail tetap Server Component, sedangkan refresh control dan jam real-time dibuat sebagai Client Component kecil.
+The ingest API accepts a key for each device and compares it with a hash. A common key is only possible for development.
 ```
 
-Alasan:
+Reasons:
 
-- menjaga JavaScript client tetap ringan;
-- data tetap dibaca di server;
-- interaksi browser seperti timer dan visibility state tetap berjalan benar.
+- closer to what real devices need;
+- not all devices depend on one common key;
+- the common key for local work still helps with the first tries.
 
-## 2026-07-11 - Pisahkan Snapshot Live dan History Rollup 5 Menit
+Note:
 
-Keputusan:
+For a mode that is closer to the pilot or to production, `SOLAR_TANK_ALLOW_GLOBAL_DEVICE_KEY_FALLBACK` must be set to `false`.
+
+## 2026-06-26 - Use small client components for the live parts
+
+Decision:
 
 ```text
-Telemetry MySQL setiap ±20 detik memperbarui satu snapshot terbaru per device,
-sedangkan history hanya menambah satu bucket agregat setiap 5 menit.
+The dashboard and the detail pages stay Server Components, while the refresh control and the live clock are small Client Components.
 ```
 
-Alasan:
+Reasons:
 
-- dashboard tetap menampilkan data terbaru tanpa menunggu bucket selesai;
-- pertumbuhan row history berkurang sekitar 15 kali dibanding raw 20 detik;
-- mean tetap didampingi min, max, dan sample count agar lonjakan singkat tidak hilang;
-- kedua upsert berada dalam satu transaksi supaya snapshot dan history tidak berbeda diam-diam;
-- raw history lama tidak dihapus otomatis agar migrasi tidak merusak data audit.
+- the browser still has to load only little JavaScript;
+- the data is still read on the server;
+- things in the browser, such as timers and noticing whether the tab is visible, work correctly.
 
-Catatan kompatibilitas:
+## 2026-07-11 - Separate the live snapshot from the 5-minute history
 
-Overview dan detail membandingkan snapshot dengan history terbaru berdasarkan
-`receivedAt`. Ini mencegah status berbeda ketika database sudah dimigrasi tetapi
-deployment lama masih menulis raw selama rollout.
-
-## 2026-07-14 - Gunakan Urutan Regional, Wilayah, Area, dan STO
-
-Keputusan:
+Decision:
 
 ```text
-Setiap STO dikelompokkan sebagai Regional -> Wilayah -> Area -> STO.
+With MySQL, a message every ±20 seconds updates one newest snapshot for each device,
+while the history only gets one summary for each 5 minutes.
 ```
 
-Alasan:
+Reasons:
 
-- daftar tetap mudah dicari ketika jumlah STO bertambah lintas area;
-- istilah lokasi konsisten antara pengajuan perangkat, dashboard, peta, paket firmware, dan registry pilot;
-- perangkat tidak perlu mengirim nama lokasi pada setiap reading karena server mengambilnya dari registry;
-- lokasi pilot lama memakai nilai awal `TREG 5` dan `TIF 3` agar perubahan database tidak membuat data yang sudah ada hilang.
+- the dashboard still shows the newest data, without waiting until a summary is complete;
+- the history grows about 15 times more slowly than with single readings every 20 seconds;
+- the average is stored with the lowest value, the highest value, and the number of readings, so that a short jump is not lost;
+- both writes are in one transaction, so that the snapshot and the history cannot differ without anyone noticing;
+- the old single readings are not deleted automatically, so that the migration does not damage data for an audit.
 
-Catatan: daftar pilihan saat ini mengikuti kebutuhan pilot yang sudah disetujui.
-Penambahan Regional/Wilayah baru harus memakai data organisasi resmi, bukan
-perkiraan pengembang.
+Note about compatibility:
+
+The overview and the detail page compare the snapshot with the newest history by `receivedAt`. This prevents different statuses when the database has already been migrated, but an old version of the application still writes single readings during the rollout.
+
+## 2026-07-14 - Use the order Regional, Wilayah, Area, and STO
+
+Decision:
+
+```text
+Every STO is grouped as Regional -> Wilayah -> Area -> STO.
+```
+
+Reasons:
+
+- the list stays easy to search when there are more STOs in several areas;
+- the words for the location are the same in the device request, the dashboard, the map, the firmware package, and the registry of the pilot;
+- a device does not have to send the name of its location with every reading, because the server takes it from the registry;
+- old pilot sites get the first values `TREG 5` and `TIF 3`, so that the change of the database does not lose existing data.
+
+Note: the present list of choices follows what the approved pilot needs. A new Regional or Wilayah must come from official data of the organization, and not from a guess of a developer.
