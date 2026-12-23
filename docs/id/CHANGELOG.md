@@ -71,6 +71,17 @@ dirilis ke `main`.
 
 ### Diubah
 
+- Dashboard utama disusun ulang supaya yang penting terlihat lebih dulu. Setiap kartu menampilkan persen isi tangki,
+  dengan gambar tangki yang terisi setinggi itu, dan tangki yang solarnya sedikit ada di paling atas. Kotak jumlah STO
+  sekaligus menjadi saringannya. **Terlambat** sekarang menjadi status sendiri di kartu, peta, saringan, dan jumlahnya;
+  sebelumnya alat yang terlambat tampil sebagai Offline. Halaman ini memuat data baru dengan sendirinya setiap satu menit
+  selama tabnya terlihat. Tangki yang belum punya bacaan mengatakannya, bukan menampilkan 0 liter. Peta langsung memuat
+  semua STO. Aksi yang menghapus data pindah dari setiap kartu ke sebuah menu kecil.
+
+- Alat paling cepat dianggap terlambat setelah 2 menit dan offline setelah 5 menit, di semua halaman. Sebelumnya alat yang
+  mengirim tiap 20 detik sudah offline setelah 80 detik, jadi satu atau dua kiriman yang tertunda terlihat seperti
+  sambungan putus. Untuk firmware v2 tidak ada yang berubah (4 dan 8 menit).
+
 - README dibaca ulang dari atas ke bawah dan dicocokkan dengan kode dan dengan keadaan 22 Desember 2026. Daftar dokumennya
   sudah selesai dan dikelompokkan menurut pembaca, dan tidak ada lagi halaman yang menulis bahwa terjemahannya masih
   berjalan. README kini juga menulis bahwa aplikasi web pilot berjalan di Vercel, dan bahwa penyambungan perangkat yang

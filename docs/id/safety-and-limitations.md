@@ -51,7 +51,6 @@ Yang belum ada:
 - halaman admin yang lengkap untuk mengelola registry, profil perangkat keras, dan templat firmware;
 - keputusan akhir tentang tempat produksi berjalan, dan perlindungan di sekeliling lingkungan akhir itu;
 - persetujuan atau penolakan perangkat lewat Telegram. Bot hanya menerima perintah akun `/start`, `/help`, `/status`, dan `/dashboard`, perintah helpdesk `/reply` dan `/close`, serta `/topicid` untuk menyiapkan grup. Selain itu bot mengirim pemberitahuan ke admin;
-- dashboard utama yang memperbarui dirinya sendiri: muat ulang halamannya untuk melihat angka terbaru;
 - grafik 24 jam yang terukur di halaman **Analisis Teknis**: batang di bawah **Pergerakan stok 24 jam** dihitung hanya dari bacaan terbaru. Grafik di halaman satu tangki memang memakai bacaan yang tersimpan.
 
 ## Batas data

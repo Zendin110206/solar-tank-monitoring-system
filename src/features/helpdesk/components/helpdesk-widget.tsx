@@ -268,7 +268,7 @@ export function HelpdeskWidget() {
                       message.senderType === "system"
                         ? "bg-white text-zinc-500 ring-zinc-200"
                         : ownMessage
-                          ? "bg-blue-600 text-white ring-blue-500"
+                          ? "bg-brand-navy-deep text-white ring-brand-navy-deep"
                           : "bg-white text-zinc-800 ring-zinc-200"
                     }`}
                   >
@@ -282,7 +282,7 @@ export function HelpdeskWidget() {
                     </p>
                     <p
                       className={`mt-1 text-right text-[0.68rem] ${
-                        ownMessage ? "text-blue-100" : "text-zinc-400"
+                        ownMessage ? "text-white/70" : "text-zinc-400"
                       }`}
                     >
                       {formatMessageTime(message.createdAt)}
@@ -316,7 +316,7 @@ export function HelpdeskWidget() {
               onSubmit={handleSubmit}
             >
               <textarea
-                className="max-h-28 min-h-11 resize-none rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none transition placeholder:text-zinc-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                className="max-h-28 min-h-11 resize-none rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none transition placeholder:text-zinc-400 focus:border-brand-navy-deep focus:ring-2 focus:ring-brand-navy-deep/15"
                 onChange={(event) => setDraft(event.target.value)}
                 placeholder="Tulis pesan..."
                 rows={1}
@@ -324,7 +324,7 @@ export function HelpdeskWidget() {
               />
               <button
                 aria-label="Kirim pesan"
-                className="grid size-11 place-items-center rounded-lg bg-blue-600 text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-zinc-300 disabled:shadow-none"
+                className="grid size-11 place-items-center rounded-lg bg-brand-crimson text-white transition hover:bg-brand-crimson-strong disabled:cursor-not-allowed disabled:bg-zinc-300 disabled:shadow-none"
                 disabled={pending || !draft.trim()}
                 type="submit"
               >
@@ -338,7 +338,7 @@ export function HelpdeskWidget() {
       {!isOpen ? (
         <button
           aria-label="Buka helpdesk"
-          className="grid size-14 place-items-center rounded-full bg-blue-600 text-white shadow-2xl shadow-blue-700/30 ring-1 ring-blue-400/50 transition hover:bg-blue-700"
+          className="grid size-14 place-items-center rounded-full bg-brand-navy-deep text-white shadow-lg shadow-zinc-950/20 transition hover:bg-brand-navy"
           onClick={toggleWidget}
           type="button"
         >

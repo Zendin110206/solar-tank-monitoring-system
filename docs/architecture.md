@@ -293,7 +293,6 @@ These points were checked again on 22 December 2026. All of them wait for a deci
 
 - The limits for the remaining hours are written in three places with different classes (`status.ts` and the `runtime-levels.ts` of the two tank pages).
 - The bars under **Pergerakan stok 24 jam** (movement of the stock over one day) on `/dashboard/detail` are not measured data. `buildTrendBars` in `dashboard-view-model.ts` makes them from the newest reading only: 2 percentage points more for every step back in time. The label **data stabil** (stable data) next to it is a fixed text.
-- The main dashboard does not load new data by itself; `/dashboard/detail` and the two tank pages do.
 - The cards with numbers on the tank pages and in the device request form are alike, but differ in size and order. Markup that was exactly the same already uses the UI kit.
 - The two tank pages (`/dashboard/tanks/[tankId]` and `/dashboard/ringkas/tanks/[tankId]`) share only 3 identical functions. Their limits, labels, and panels look different on purpose.
 - The two interactive maps (`operational-map.tsx` and `simple-dashboard-map.tsx`) contain the same formula for the map projection, except for one thing: only the simple map limits the latitude to ±85°.

@@ -74,20 +74,20 @@ export function LiveRefreshControl({
   }, [isAutoRefreshActive, normalizedIntervalMs, refreshNow]);
 
   const stateLabel = isPaused
-    ? "Auto-refresh dijeda"
+    ? "Penyegaran dijeda"
     : !isPageVisible
       ? "Tab tidak aktif"
       : isPending
-        ? "Memperbarui data"
-        : `Auto-refresh ${intervalLabel}`;
+        ? "Memperbarui..."
+        : `Otomatis tiap ${intervalLabel}`;
 
   return (
     <div
-      className={`items-center gap-2 rounded-full border border-zinc-200 bg-white px-2 py-1.5 text-sm text-zinc-600 shadow-sm ${className}`}
+      className={`h-11 items-center gap-2 rounded-lg border border-zinc-300 bg-white pl-3 pr-1 text-sm text-zinc-600 shadow-xs ${className}`}
       aria-live="polite"
     >
       <span
-        className={`size-2.5 shrink-0 rounded-full ${
+        className={`size-2 shrink-0 rounded-full ${
           isAutoRefreshActive ? "bg-emerald-500" : "bg-zinc-300"
         }`}
         aria-hidden="true"
@@ -97,18 +97,16 @@ export function LiveRefreshControl({
         <p className="truncate text-xs font-semibold text-zinc-950">
           {stateLabel}
         </p>
-        <p className="truncate text-[0.68rem] text-zinc-400">
-          {lastSyncedLabel}
-        </p>
+        <p className="truncate text-xs text-zinc-500">{lastSyncedLabel}</p>
       </div>
 
-      <div className="flex items-center gap-1">
+      <div className="flex items-center">
         <button
           type="button"
-          className="grid size-8 place-items-center rounded-full text-zinc-600 transition hover:bg-zinc-100 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-100"
+          className="grid size-8 place-items-center rounded-md text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy-deep/40"
           onClick={refreshNow}
-          title="Refresh data sekarang"
-          aria-label="Refresh data sekarang"
+          title="Perbarui sekarang"
+          aria-label="Perbarui sekarang"
         >
           <RefreshCw
             className={`size-4 ${isPending ? "animate-spin" : ""}`}
@@ -118,10 +116,10 @@ export function LiveRefreshControl({
 
         <button
           type="button"
-          className="grid size-8 place-items-center rounded-full text-zinc-600 transition hover:bg-zinc-100 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-100"
+          className="grid size-8 place-items-center rounded-md text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy-deep/40"
           onClick={() => setIsPaused((current) => !current)}
-          title={isPaused ? "Lanjutkan auto-refresh" : "Jeda auto-refresh"}
-          aria-label={isPaused ? "Lanjutkan auto-refresh" : "Jeda auto-refresh"}
+          title={isPaused ? "Lanjutkan penyegaran" : "Jeda penyegaran"}
+          aria-label={isPaused ? "Lanjutkan penyegaran" : "Jeda penyegaran"}
         >
           {isPaused ? (
             <Play className="size-4" aria-hidden="true" />

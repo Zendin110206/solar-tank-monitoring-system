@@ -225,7 +225,7 @@ Repositori ini berisi simulator, program kecil yang mengirim bacaan seperti pera
 pnpm simulate:device --base-url http://127.0.0.1:3001 --once
 ```
 
-Simulator sekarang berperan sebagai perangkat `demo-tph-01` dan mengirim satu bacaan. `HTTP 201` di jawabannya berarti bacaan itu tersimpan. Muat ulang dashboard, karena halaman ini tidak memperbarui dirinya sendiri. **STO Contoh A** sekarang **Online** dan menampilkan `4.200 / 5.000 L`. Titik di sini memisahkan ribuan, jadi artinya 4.200 dari 5.000 liter. Setelah 10 menit tanpa bacaan baru, lokasinya kembali **Offline**.
+Simulator sekarang berperan sebagai perangkat `demo-tph-01` dan mengirim satu bacaan. `HTTP 201` di jawabannya berarti bacaan itu tersimpan. Dashboard memuat data baru dengan sendirinya setiap satu menit; muat ulang halamannya bila tidak mau menunggu. **STO Contoh A** sekarang **Online** dan menampilkan `84%` dan `4.200 dari 5.000 L`. Titik di sini memisahkan ribuan, jadi artinya 4.200 dari 5.000 liter. Setelah 10 menit tanpa bacaan baru, lokasinya **Terlambat**, dan setelah 20 menit **Offline**.
 
 Hal lain yang bisa dicoba:
 

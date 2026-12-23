@@ -1,572 +1,189 @@
 "use client";
 
-import Link from "next/link";
+import { ChevronRight, Clock3, RotateCcw, Trash2 } from "lucide-react";
 import Image from "next/image";
-import { ArrowUpRight, RotateCcw, Trash2, X } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useState } from "react";
-import {
-  cleanupDashboardTankAction,
-  resetAllDashboardReadingsAction,
-  resetDashboardTankReadingsAction,
-  type DashboardAdminActionState,
-} from "@/app/dashboard/actions";
-import type { SimpleDashboardSite } from "../domain/simple-dashboard-model";
+import Link from "next/link";
+
+import { ActionMenu } from "@/components/ui/action-menu";
 import { formatNumber } from "@/lib/format";
 import {
-  STATUS_BADGE_CLASS,
-  STATUS_DOT_CLASS,
-} from "@/components/ui/status-tone";
-import { SECONDARY_BUTTON_CLASS } from "@/components/ui/button-class";
-import { ActionMessage } from "@/components/ui/message";
-import {
-  DELETE_TANK_CONFIRMATION,
-  RESET_ALL_READINGS_CONFIRMATION,
-  RESET_TANK_READINGS_CONFIRMATION,
-} from "@/features/admin/domain/maintenance-confirmations";
+  isLevelLow,
+  type SimpleDashboardSite,
+} from "../domain/simple-dashboard-model";
+import { ConnectionBadge } from "./connection-badge";
+import type { MaintenanceRequest } from "./simple-dashboard-maintenance";
+import { TankLevelGlyph } from "./tank-level-glyph";
 
-type SimpleDashboardCardsProps = {
-  adminCleanupToken?: string;
-  sites: SimpleDashboardSite[];
-};
+function getPercentClass(site: SimpleDashboardSite): string {
+  if (site.connection === "offline") {
+    return "text-zinc-400";
+  }
 
-const INITIAL_ACTION_STATE: DashboardAdminActionState = {
-  status: "idle",
-  message: "",
-};
-const TELKOM_WATERMARK_SRC = "/brand/Logo_Telkom1.png";
+  if (isLevelLow(site)) {
+    return site.levelStatus === "critical" ? "text-red-700" : "text-amber-700";
+  }
 
-function getTankIcon(site: SimpleDashboardSite) {
-  return site.tankShape === "rectangular"
-    ? "/tank-icons/square-tank.png"
-    : "/tank-icons/rounded-tank.png";
+  return "text-brand-navy-deep";
 }
 
-function OnlineBadge({ isOnline }: { isOnline: boolean }) {
-  return (
-    <span
-      className={`inline-flex shrink-0 rounded-full px-3 py-1 text-xs font-semibold ring-1 ${
-        isOnline ? STATUS_BADGE_CLASS.success : STATUS_BADGE_CLASS.danger
-      }`}
-    >
-      {isOnline ? "Online" : "Offline"}
-    </span>
-  );
+// Kalimat kecil di bawah angka: apa arti isi tangki ini sekarang.
+function getLevelNote(site: SimpleDashboardSite): string {
+  if (site.connection === "offline") {
+    return "Angka terakhir sebelum offline";
+  }
+
+  if (site.levelStatus === "critical") {
+    return "Isi kritis, segera isi ulang";
+  }
+
+  if (site.levelStatus === "low") {
+    return "Isi rendah, rencanakan isi ulang";
+  }
+
+  return site.runtimeHour > 0
+    ? `Cukup sekitar ${formatNumber(site.runtimeHour, 0)} jam genset menyala`
+    : "Isi cukup";
 }
 
-function EmptyState() {
+function TankReading({ site }: { site: SimpleDashboardSite }) {
+  if (!site.hasReading) {
+    return (
+      <div className="min-w-0">
+        <p className="text-lg font-semibold text-zinc-500">Belum ada bacaan</p>
+        <p className="mt-1 text-sm leading-5 text-zinc-500">
+          Alat di lokasi ini belum pernah mengirim data.
+        </p>
+      </div>
+    );
+  }
+
   return (
-    <div className="rounded-lg border border-dashed border-zinc-300 bg-white px-5 py-10 text-center">
-      <p className="text-base font-semibold text-zinc-950">
-        Tidak ada STO yang cocok dengan filter ini.
+    <div className="min-w-0">
+      <p
+        className={`text-[2.5rem] font-semibold leading-none tracking-[-0.02em] tabular-nums ${getPercentClass(site)}`}
+      >
+        {formatNumber(site.fillPercent, 0)}
+        <span className="ml-0.5 text-xl font-semibold">%</span>
       </p>
-      <p className="mt-2 text-sm text-zinc-500">
-        Coba ubah kata kunci, status, regional, wilayah, area, atau STO yang
-        dipilih.
+      <p className="mt-2 text-sm font-semibold tabular-nums text-zinc-800">
+        {formatNumber(site.volumeLiter, 0)}{" "}
+        <span className="font-normal text-zinc-500">
+          dari {formatNumber(site.capacityLiter, 0)} L
+        </span>
       </p>
-    </div>
-  );
-}
-
-function DeleteTankDialog({
-  csrfToken,
-  onClose,
-  site,
-}: {
-  csrfToken: string;
-  onClose: () => void;
-  site: SimpleDashboardSite;
-}) {
-  const router = useRouter();
-  const [state, formAction, pending] = useActionState(
-    cleanupDashboardTankAction,
-    INITIAL_ACTION_STATE,
-  );
-  const siteLabel = `${site.name} (${site.code})`;
-
-  useEffect(() => {
-    if (state.status === "success") {
-      const timeoutId = window.setTimeout(() => {
-        onClose();
-        router.refresh();
-      }, 350);
-
-      return () => window.clearTimeout(timeoutId);
-    }
-
-    return undefined;
-  }, [onClose, router, state.status]);
-
-  return (
-    <div
-      aria-labelledby="delete-dashboard-tank-title"
-      aria-modal="true"
-      className="fixed inset-0 z-50 grid place-items-center bg-zinc-950/35 px-4 py-6 backdrop-blur-sm"
-      role="dialog"
-    >
-      <section className="w-full max-w-md rounded-xl border border-zinc-200 bg-white p-5 shadow-2xl shadow-zinc-950/20">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-red-600">
-              Hapus data monitoring
-            </p>
-            <h2
-              className="mt-2 text-xl font-semibold text-zinc-950"
-              id="delete-dashboard-tank-title"
-            >
-              Hapus {site.name}?
-            </h2>
-          </div>
-          <button
-            aria-label="Tutup dialog hapus data"
-            className="grid size-9 shrink-0 place-items-center rounded-full border border-zinc-200 text-zinc-500 transition hover:bg-zinc-50 hover:text-zinc-950 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-zinc-600/15"
-            disabled={pending}
-            onClick={onClose}
-            type="button"
-          >
-            <X className="size-4" aria-hidden="true" />
-          </button>
-        </div>
-
-        <p className="mt-3 text-sm leading-6 text-zinc-600">
-          Data reading, perangkat, tangki, dan event untuk{" "}
-          <span className="font-semibold text-zinc-950">{siteLabel}</span> akan
-          dibersihkan dari dashboard. Akun, admin, template firmware, dan profil
-          hardware tetap aman.
-        </p>
-
-        <form action={formAction} className="mt-5 grid gap-3">
-          <input name="csrfToken" type="hidden" value={csrfToken} />
-          <input name="tankId" type="hidden" value={site.tankId} />
-          <input name="siteLabel" type="hidden" value={siteLabel} />
-          <input
-            name="confirmation"
-            type="hidden"
-            value={DELETE_TANK_CONFIRMATION}
-          />
-
-          {state.status === "error" && state.message ? (
-            <ActionMessage tone="danger">{state.message}</ActionMessage>
-          ) : null}
-          {state.status === "success" && state.message ? (
-            <ActionMessage tone="success">{state.message}</ActionMessage>
-          ) : null}
-
-          <div className="grid gap-2 sm:grid-cols-2">
-            <button
-              className={SECONDARY_BUTTON_CLASS}
-              disabled={pending}
-              onClick={onClose}
-              type="button"
-            >
-              Batal
-            </button>
-            <button
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-red-600 px-4 text-sm font-semibold text-white shadow-lg shadow-red-600/15 transition hover:bg-red-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-600/20 disabled:cursor-wait disabled:bg-red-300"
-              disabled={pending}
-              type="submit"
-            >
-              <Trash2 className="size-4" aria-hidden="true" />
-              {pending ? "Menghapus..." : "Ya, hapus data"}
-            </button>
-          </div>
-        </form>
-      </section>
-    </div>
-  );
-}
-
-function ResetTankReadingsDialog({
-  csrfToken,
-  onClose,
-  site,
-}: {
-  csrfToken: string;
-  onClose: () => void;
-  site: SimpleDashboardSite;
-}) {
-  const router = useRouter();
-  const [state, formAction, pending] = useActionState(
-    resetDashboardTankReadingsAction,
-    INITIAL_ACTION_STATE,
-  );
-  const siteLabel = `${site.name} (${site.code})`;
-
-  useEffect(() => {
-    if (state.status === "success") {
-      const timeoutId = window.setTimeout(() => {
-        onClose();
-        router.refresh();
-      }, 350);
-
-      return () => window.clearTimeout(timeoutId);
-    }
-
-    return undefined;
-  }, [onClose, router, state.status]);
-
-  return (
-    <div
-      aria-labelledby="reset-dashboard-tank-title"
-      aria-modal="true"
-      className="fixed inset-0 z-50 grid place-items-center bg-zinc-950/35 px-4 py-6 backdrop-blur-sm"
-      role="dialog"
-    >
-      <section className="w-full max-w-md rounded-xl border border-zinc-200 bg-white p-5 shadow-2xl shadow-zinc-950/20">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-600">
-              Reset reading
-            </p>
-            <h2
-              className="mt-2 text-xl font-semibold text-zinc-950"
-              id="reset-dashboard-tank-title"
-            >
-              Reset reading {site.name}?
-            </h2>
-          </div>
-          <button
-            aria-label="Tutup dialog reset reading"
-            className="grid size-9 shrink-0 place-items-center rounded-full border border-zinc-200 text-zinc-500 transition hover:bg-zinc-50 hover:text-zinc-950 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-zinc-600/15"
-            disabled={pending}
-            onClick={onClose}
-            type="button"
-          >
-            <X className="size-4" aria-hidden="true" />
-          </button>
-        </div>
-
-        <p className="mt-3 text-sm leading-6 text-zinc-600">
-          History pembacaan untuk{" "}
-          <span className="font-semibold text-zinc-950">{siteLabel}</span> akan
-          dikosongkan. Data STO, tangki, perangkat, pengajuan, dan paket
-          firmware tetap ada.
-        </p>
-
-        <form action={formAction} className="mt-5 grid gap-3">
-          <input name="csrfToken" type="hidden" value={csrfToken} />
-          <input name="tankId" type="hidden" value={site.tankId} />
-          <input name="siteLabel" type="hidden" value={siteLabel} />
-          <input
-            name="confirmation"
-            type="hidden"
-            value={RESET_TANK_READINGS_CONFIRMATION}
-          />
-
-          {state.status === "error" && state.message ? (
-            <ActionMessage tone="danger">{state.message}</ActionMessage>
-          ) : null}
-          {state.status === "success" && state.message ? (
-            <ActionMessage tone="success">{state.message}</ActionMessage>
-          ) : null}
-
-          <div className="grid gap-2 sm:grid-cols-2">
-            <button
-              className={SECONDARY_BUTTON_CLASS}
-              disabled={pending}
-              onClick={onClose}
-              type="button"
-            >
-              Batal
-            </button>
-            <button
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-amber-600 px-4 text-sm font-semibold text-white shadow-lg shadow-amber-600/15 transition hover:bg-amber-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-600/20 disabled:cursor-wait disabled:bg-amber-300"
-              disabled={pending}
-              type="submit"
-            >
-              <RotateCcw className="size-4" aria-hidden="true" />
-              {pending ? "Mereset..." : "Reset reading"}
-            </button>
-          </div>
-        </form>
-      </section>
-    </div>
-  );
-}
-
-function ResetAllReadingsDialog({
-  csrfToken,
-  onClose,
-}: {
-  csrfToken: string;
-  onClose: () => void;
-}) {
-  const router = useRouter();
-  const [confirmation, setConfirmation] = useState("");
-  const [state, formAction, pending] = useActionState(
-    resetAllDashboardReadingsAction,
-    INITIAL_ACTION_STATE,
-  );
-  const canSubmit = confirmation === RESET_ALL_READINGS_CONFIRMATION;
-
-  useEffect(() => {
-    if (state.status === "success") {
-      const timeoutId = window.setTimeout(() => {
-        onClose();
-        router.refresh();
-      }, 350);
-
-      return () => window.clearTimeout(timeoutId);
-    }
-
-    return undefined;
-  }, [onClose, router, state.status]);
-
-  return (
-    <div
-      aria-labelledby="reset-all-dashboard-readings-title"
-      aria-modal="true"
-      className="fixed inset-0 z-50 grid place-items-center bg-zinc-950/35 px-4 py-6 backdrop-blur-sm"
-      role="dialog"
-    >
-      <section className="w-full max-w-lg rounded-xl border border-zinc-200 bg-white p-5 shadow-2xl shadow-zinc-950/20">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-600">
-              Reset semua reading
-            </p>
-            <h2
-              className="mt-2 text-xl font-semibold text-zinc-950"
-              id="reset-all-dashboard-readings-title"
-            >
-              Kosongkan history pembacaan semua STO?
-            </h2>
-          </div>
-          <button
-            aria-label="Tutup dialog reset semua reading"
-            className="grid size-9 shrink-0 place-items-center rounded-full border border-zinc-200 text-zinc-500 transition hover:bg-zinc-50 hover:text-zinc-950 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-zinc-600/15"
-            disabled={pending}
-            onClick={onClose}
-            type="button"
-          >
-            <X className="size-4" aria-hidden="true" />
-          </button>
-        </div>
-
-        <p className="mt-3 text-sm leading-6 text-zinc-600">
-          Aksi ini menghapus semua row{" "}
-          <code className="rounded bg-zinc-100 px-1.5 py-0.5 text-xs font-semibold text-zinc-800">
-            monitoring_readings
-          </code>{" "}
-          agar dashboard mulai membaca data baru lagi. Registry STO, tangki,
-          perangkat, pengajuan, dan paket firmware tidak dihapus.
-        </p>
-
-        <form action={formAction} className="mt-5 grid gap-3">
-          <input name="csrfToken" type="hidden" value={csrfToken} />
-          <label className="grid gap-2 text-sm font-semibold text-zinc-900">
-            <span>Ketik {RESET_ALL_READINGS_CONFIRMATION}</span>
-            <input
-              className="h-11 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-semibold text-zinc-950 outline-none transition placeholder:text-zinc-400 focus:border-amber-600 focus:ring-4 focus:ring-amber-600/15"
-              name="confirmation"
-              onChange={(event) => setConfirmation(event.target.value)}
-              placeholder={RESET_ALL_READINGS_CONFIRMATION}
-              value={confirmation}
-            />
-          </label>
-
-          {state.status === "error" && state.message ? (
-            <ActionMessage tone="danger">{state.message}</ActionMessage>
-          ) : null}
-          {state.status === "success" && state.message ? (
-            <ActionMessage tone="success">{state.message}</ActionMessage>
-          ) : null}
-
-          <div className="grid gap-2 sm:grid-cols-2">
-            <button
-              className={SECONDARY_BUTTON_CLASS}
-              disabled={pending}
-              onClick={onClose}
-              type="button"
-            >
-              Batal
-            </button>
-            <button
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-amber-600 px-4 text-sm font-semibold text-white shadow-lg shadow-amber-600/15 transition hover:bg-amber-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-600/20 disabled:cursor-not-allowed disabled:bg-amber-300"
-              disabled={pending || !canSubmit}
-              type="submit"
-            >
-              <RotateCcw className="size-4" aria-hidden="true" />
-              {pending ? "Mereset..." : "Reset semua reading"}
-            </button>
-          </div>
-        </form>
-      </section>
+      <p
+        className={`mt-1 text-sm leading-5 ${
+          site.connection !== "offline" && isLevelLow(site)
+            ? getPercentClass(site)
+            : "text-zinc-500"
+        }`}
+      >
+        {getLevelNote(site)}
+      </p>
     </div>
   );
 }
 
 export function SimpleDashboardCards({
-  adminCleanupToken,
+  canMaintain,
+  onMaintain,
   sites,
-}: SimpleDashboardCardsProps) {
-  const [siteToDelete, setSiteToDelete] = useState<SimpleDashboardSite | null>(
-    null,
-  );
-  const [siteToReset, setSiteToReset] = useState<SimpleDashboardSite | null>(
-    null,
-  );
-  const [resetAllReadingsOpen, setResetAllReadingsOpen] = useState(false);
-
-  if (sites.length === 0) {
-    return <EmptyState />;
-  }
-
+}: {
+  canMaintain: boolean;
+  onMaintain: (request: MaintenanceRequest) => void;
+  sites: SimpleDashboardSite[];
+}) {
   return (
-    <>
-      <div className="grid gap-3">
-        {adminCleanupToken ? (
-          <div className="flex justify-end">
-            <button
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 text-xs font-semibold text-amber-700 transition hover:border-amber-300 hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-600/15"
-              onClick={() => setResetAllReadingsOpen(true)}
-              type="button"
-            >
-              <RotateCcw className="size-4" aria-hidden="true" />
-              Reset semua reading
-            </button>
+    <ul className="grid min-w-0 gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3 @min-[90rem]:grid-cols-4">
+      {sites.map((site) => (
+        <li
+          className="group relative flex min-w-0 flex-col rounded-xl border border-zinc-200 bg-white p-5 shadow-sm transition duration-200 focus-within:border-brand-navy-deep/40 focus-within:ring-4 focus-within:ring-brand-navy-deep/10 hover:border-zinc-300 hover:shadow-md"
+          key={site.tankId}
+        >
+          <Link
+            aria-label={`Buka detail tangki ${site.name}`}
+            className="absolute inset-0 z-10 rounded-xl focus-visible:outline-none"
+            href={`/dashboard/ringkas/tanks/${site.tankId}`}
+          />
+          {/* Simbol Telkom di latar kartu. Diletakkan di kanan, di belakang
+              gambar tangki, supaya tidak mengganggu nama dan angkanya. */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl"
+          >
+            <Image
+              alt=""
+              className="absolute -right-9 top-7 size-44 opacity-[0.14]"
+              height={192}
+              src="/brand/telkom-simbol.svg"
+              unoptimized
+              width={192}
+            />
+          </span>
+          <div className="relative flex min-w-0 items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h3
+                className="truncate text-base font-semibold text-zinc-950"
+                title={site.name}
+              >
+                {site.name}
+              </h3>
+              <p className="mt-0.5 truncate text-xs text-zinc-500">
+                {site.code} · {site.areaLabel}
+              </p>
+            </div>
+            <ConnectionBadge connection={site.connection} />
           </div>
-        ) : null}
-        <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {sites.map((site) => (
-            <article
-              className="group relative isolate cursor-pointer overflow-hidden rounded-lg border border-zinc-200 bg-white p-4 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg hover:shadow-blue-950/10 focus-within:border-blue-300 focus-within:ring-4 focus-within:ring-blue-100"
-              key={`${site.code}-${site.tankId}`}
-            >
-              <Link
-                aria-label={`Buka detail tangki ${site.name}`}
-                className="absolute inset-0 z-0 rounded-lg focus-visible:outline-none"
-                href={`/dashboard/ringkas/tanks/${site.tankId}`}
-              />
-              <Image
-                alt=""
-                aria-hidden="true"
-                className="pointer-events-none absolute left-4 top-5 z-0 h-24 w-24 object-contain opacity-[0.12] sm:h-28 sm:w-28"
-                height={160}
-                src={TELKOM_WATERMARK_SRC}
-                width={160}
-              />
-              <span
-                className={`pointer-events-none absolute inset-x-0 top-0 h-1 ${
-                  site.isOnline
-                    ? STATUS_DOT_CLASS.success
-                    : STATUS_DOT_CLASS.danger
-                }`}
-              />
 
-              <div className="pointer-events-none relative z-10 flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold uppercase text-zinc-500">
-                    {site.code} - {site.regionalLabel} - {site.wilayahLabel}
-                  </p>
-                  <p className="mt-0.5 text-xs font-medium text-zinc-500">
-                    Area {site.areaLabel}
-                  </p>
-                  <h2 className="mt-1 text-lg font-semibold leading-snug text-zinc-950">
-                    {site.name}
-                  </h2>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <OnlineBadge isOnline={site.isOnline} />
-                  {adminCleanupToken ? (
-                    <>
-                      <button
-                        aria-label={`Reset reading ${site.name}`}
-                        className="pointer-events-auto grid size-8 place-items-center rounded-full border border-amber-100 bg-amber-50 text-amber-700 transition hover:border-amber-200 hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-600/15"
-                        onClick={(event) => {
-                          event.preventDefault();
-                          event.stopPropagation();
-                          setSiteToReset(site);
-                        }}
-                        title={`Reset reading ${site.name}`}
-                        type="button"
-                      >
-                        <RotateCcw className="size-4" aria-hidden="true" />
-                      </button>
-                      <button
-                        aria-label={`Hapus data monitoring ${site.name}`}
-                        className="pointer-events-auto grid size-8 place-items-center rounded-full border border-red-100 bg-red-50 text-red-600 transition hover:border-red-200 hover:bg-red-100 hover:text-red-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-600/15"
-                        onClick={(event) => {
-                          event.preventDefault();
-                          event.stopPropagation();
-                          setSiteToDelete(site);
-                        }}
-                        title={`Hapus data monitoring ${site.name}`}
-                        type="button"
-                      >
-                        <Trash2 className="size-4" aria-hidden="true" />
-                      </button>
-                    </>
-                  ) : null}
-                </div>
-              </div>
+          <div className="relative mt-5 flex min-w-0 flex-1 items-start justify-between gap-4">
+            <TankReading site={site} />
+            <TankLevelGlyph
+              className="mt-1 h-[4.5rem] w-[6.5rem] shrink-0"
+              fillPercent={site.fillPercent}
+              hasReading={site.hasReading}
+              isStale={site.connection === "offline"}
+              levelStatus={site.levelStatus}
+              shape={site.tankShape}
+            />
+          </div>
 
-              <div className="pointer-events-none relative z-10 mt-6 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-zinc-500">
-                    Isi tangki
-                  </p>
-                  <p className="mt-2 text-2xl font-semibold tracking-normal text-zinc-950">
-                    {formatNumber(site.volumeLiter, 0)} /{" "}
-                    {formatNumber(site.capacityLiter, 0)} L
-                  </p>
-                  <p className="mt-1 text-sm text-zinc-500">
-                    saat ini / kapasitas maksimal
-                  </p>
-                </div>
-
-                <span className="grid h-14 w-16 shrink-0 place-items-center rounded-lg bg-blue-50 ring-1 ring-blue-100 sm:h-16 sm:w-20">
-                  <Image
-                    alt=""
-                    aria-hidden="true"
-                    className="h-10 w-14 object-contain opacity-80 sm:h-12 sm:w-16"
-                    height={576}
-                    src={getTankIcon(site)}
-                    width={768}
-                  />
-                </span>
-              </div>
-
-              <div className="pointer-events-none relative z-10 mt-5 flex items-center justify-between gap-3 border-t border-zinc-100 pt-4 text-sm">
-                <div className="min-w-0">
-                  <p className="text-xs font-medium text-zinc-500">
-                    Update terakhir
-                  </p>
-                  <p className="mt-0.5 truncate font-semibold text-zinc-950">
-                    {site.updateLabel}
-                  </p>
-                </div>
-                <span className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg bg-blue-50 px-3 text-xs font-semibold text-blue-700 transition group-hover:bg-blue-600 group-hover:text-white">
-                  Buka detail
-                  <ArrowUpRight className="size-3.5" aria-hidden="true" />
-                </span>
-              </div>
-            </article>
-          ))}
-        </div>
-      </div>
-      {adminCleanupToken && siteToDelete ? (
-        <DeleteTankDialog
-          csrfToken={adminCleanupToken}
-          key={siteToDelete.tankId}
-          onClose={() => setSiteToDelete(null)}
-          site={siteToDelete}
-        />
-      ) : null}
-      {adminCleanupToken && siteToReset ? (
-        <ResetTankReadingsDialog
-          csrfToken={adminCleanupToken}
-          key={siteToReset.tankId}
-          onClose={() => setSiteToReset(null)}
-          site={siteToReset}
-        />
-      ) : null}
-      {adminCleanupToken && resetAllReadingsOpen ? (
-        <ResetAllReadingsDialog
-          csrfToken={adminCleanupToken}
-          onClose={() => setResetAllReadingsOpen(false)}
-        />
-      ) : null}
-    </>
+          <div className="relative mt-5 flex min-h-8 items-center justify-between gap-3 border-t border-zinc-100 pt-3">
+            <p className="flex min-w-0 items-center gap-1.5 text-xs text-zinc-500">
+              <Clock3 aria-hidden="true" className="size-3.5 shrink-0" />
+              <span className="truncate">{site.updateLabel}</span>
+            </p>
+            <div className="flex shrink-0 items-center gap-1">
+              <span className="inline-flex items-center gap-0.5 text-sm font-semibold text-brand-navy-deep">
+                Detail
+                <ChevronRight
+                  aria-hidden="true"
+                  className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none"
+                />
+              </span>
+              {canMaintain ? (
+                <ActionMenu
+                  className="z-20 -mr-1.5"
+                  items={[
+                    {
+                      icon: <RotateCcw aria-hidden="true" className="size-4" />,
+                      label: "Kosongkan riwayat bacaan",
+                      onSelect: () => onMaintain({ kind: "reset-tank", site }),
+                    },
+                    {
+                      icon: <Trash2 aria-hidden="true" className="size-4" />,
+                      isDangerous: true,
+                      label: "Hapus STO ini",
+                      onSelect: () => onMaintain({ kind: "delete-tank", site }),
+                    },
+                  ]}
+                  label={`Pilihan admin untuk ${site.name}`}
+                  size="sm"
+                />
+              ) : null}
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }

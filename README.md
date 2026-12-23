@@ -225,7 +225,7 @@ The repository contains a simulator, a small program that sends readings the way
 pnpm simulate:device --base-url http://127.0.0.1:3001 --once
 ```
 
-The simulator now plays the device `demo-tph-01` and sends one reading. `HTTP 201` in its answer means that the reading was saved. Reload the dashboard, because this page does not refresh by itself. **STO Contoh A** is now **Online** and shows `4.200 / 5.000 L`. Indonesian writes a dot in large numbers, so this is 4,200 of 5,000 liters. After 10 minutes without a new reading, the site is **Offline** again.
+The simulator now plays the device `demo-tph-01` and sends one reading. `HTTP 201` in its answer means that the reading was saved. The dashboard loads new data by itself every minute; reload the page if you do not want to wait. **STO Contoh A** is now **Online** and shows `84%` and `4.200 dari 5.000 L`. Indonesian writes a dot in large numbers, so this is 4,200 of 5,000 liters. After 10 minutes without a new reading, the site is **Terlambat** (late), and after 20 minutes **Offline**.
 
 Other things to try:
 

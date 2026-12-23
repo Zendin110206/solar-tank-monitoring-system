@@ -3,16 +3,14 @@
 /* eslint-disable @next/next/no-img-element -- Map tiles use OpenStreetMap's slippy-tile URLs directly. */
 
 import Link from "next/link";
-import { Crosshair, MapPin, Minus, Plus } from "lucide-react";
+import { ChevronRight, Crosshair, MapPin, Minus, Plus } from "lucide-react";
 import { useMemo, useRef, useState, type PointerEvent } from "react";
 import { formatCoordinatePair } from "../domain/number";
 import type { SimpleDashboardSite } from "../domain/simple-dashboard-model";
+import { PRIMARY_BUTTON_CLASS } from "@/components/ui/button-class";
 import { formatNumber } from "@/lib/format";
-import {
-  STATUS_BADGE_CLASS,
-  STATUS_DOT_CLASS,
-} from "@/components/ui/status-tone";
 import { clamp } from "@/lib/math";
+import { CONNECTION_STATUS, ConnectionBadge } from "./connection-badge";
 import {
   type DragState,
   getWorldSize,
@@ -25,9 +23,12 @@ import {
 } from "./map-tiles";
 const MAP_WIDTH = 1024;
 const MAP_HEIGHT = 560;
-const MIN_ZOOM = 9;
+const MIN_ZOOM = 7;
 const MAX_ZOOM = 16;
-const DEFAULT_ZOOM = 12;
+const SINGLE_SITE_ZOOM = 13;
+// Bidang yang pasti terlihat, juga di layar ponsel, saat peta pertama dibuka.
+const SAFE_WIDTH = 300;
+const SAFE_HEIGHT = 340;
 
 function isValidCoordinate(
   site: SimpleDashboardSite,
@@ -55,24 +56,46 @@ function latLngToWorldPixel(point: LatLng, zoom: number): WorldPixel {
   };
 }
 
-function getAverageCenter(sites: SimpleDashboardSite[]): LatLng {
-  const coordinateSites = sites.filter(isValidCoordinate);
+type MapFrame = { center: LatLng; zoom: number };
 
-  if (coordinateSites.length === 0) {
-    return {
-      latitude: -7.65,
-      longitude: 112.9,
-    };
+// Titik tengah dan perbesaran awal supaya semua STO terlihat sekaligus.
+function getInitialFrame(sites: SimpleDashboardSite[]): MapFrame {
+  const points = sites.filter(isValidCoordinate);
+
+  if (points.length === 0) {
+    return { center: { latitude: -7.65, longitude: 112.9 }, zoom: 11 };
   }
 
-  return {
-    latitude:
-      coordinateSites.reduce((total, site) => total + site.latitude, 0) /
-      coordinateSites.length,
-    longitude:
-      coordinateSites.reduce((total, site) => total + site.longitude, 0) /
-      coordinateSites.length,
+  const latitudes = points.map((point) => point.latitude);
+  const longitudes = points.map((point) => point.longitude);
+  const north = Math.max(...latitudes);
+  const south = Math.min(...latitudes);
+  const east = Math.max(...longitudes);
+  const west = Math.min(...longitudes);
+  const center = {
+    latitude: (north + south) / 2,
+    longitude: (east + west) / 2,
   };
+
+  for (let zoom = SINGLE_SITE_ZOOM; zoom > MIN_ZOOM; zoom -= 1) {
+    const topLeft = latLngToWorldPixel(
+      { latitude: north, longitude: west },
+      zoom,
+    );
+    const bottomRight = latLngToWorldPixel(
+      { latitude: south, longitude: east },
+      zoom,
+    );
+
+    if (
+      bottomRight.x - topLeft.x <= SAFE_WIDTH &&
+      bottomRight.y - topLeft.y <= SAFE_HEIGHT
+    ) {
+      return { center, zoom };
+    }
+  }
+
+  return { center, zoom: MIN_ZOOM };
 }
 
 function buildTiles(center: LatLng, zoom: number): Tile[] {
@@ -121,36 +144,16 @@ function getMarkerPosition(
   };
 }
 
-function getStatusLabel(site: SimpleDashboardSite) {
-  return site.isOnline ? "Online" : "Offline";
-}
+const PIN_CLASS = {
+  delayed: "text-amber-500",
+  offline: "text-red-600",
+  online: "text-emerald-600",
+} as const;
 
-function getStatusClasses(site: SimpleDashboardSite) {
-  return site.isOnline
-    ? {
-        pin: "text-emerald-500",
-        badge: STATUS_BADGE_CLASS.success,
-        bar: STATUS_DOT_CLASS.success,
-        row: "border-emerald-200 bg-emerald-50/70",
-      }
-    : {
-        pin: "text-red-500",
-        badge: STATUS_BADGE_CLASS.danger,
-        bar: STATUS_DOT_CLASS.danger,
-        row: "border-red-200 bg-red-50/70",
-      };
-}
-
-function StatusBadge({ site }: { site: SimpleDashboardSite }) {
-  const classes = getStatusClasses(site);
-
-  return (
-    <span
-      className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ring-1 ${classes.badge}`}
-    >
-      {getStatusLabel(site)}
-    </span>
-  );
+function getReadingLabel(site: SimpleDashboardSite): string {
+  return site.hasReading
+    ? `${formatNumber(site.fillPercent, 0)}% · ${formatNumber(site.volumeLiter, 0)} dari ${formatNumber(site.capacityLiter, 0)} L`
+    : "Belum ada bacaan";
 }
 
 function MapEmptyState({ hasSites }: { hasSites: boolean }) {
@@ -180,9 +183,9 @@ export function SimpleDashboardMap({
     () => sites.filter(isValidCoordinate),
     [sites],
   );
-  const initialCenter = useMemo(() => getAverageCenter(sites), [sites]);
-  const [center, setCenter] = useState<LatLng>(initialCenter);
-  const [zoom, setZoom] = useState(DEFAULT_ZOOM);
+  const initialFrame = useMemo(() => getInitialFrame(sites), [sites]);
+  const [center, setCenter] = useState<LatLng>(initialFrame.center);
+  const [zoom, setZoom] = useState(initialFrame.zoom);
   const [activeTankId, setActiveTankId] = useState(sites[0]?.tankId ?? "");
   const dragState = useRef<DragState | null>(null);
   const hasCoordinates = coordinateSites.length > 0;
@@ -197,8 +200,8 @@ export function SimpleDashboardMap({
   }
 
   function resetMap() {
-    setCenter(initialCenter);
-    setZoom(DEFAULT_ZOOM);
+    setCenter(initialFrame.center);
+    setZoom(initialFrame.zoom);
   }
 
   function focusSite(site: SimpleDashboardSite) {
@@ -257,8 +260,8 @@ export function SimpleDashboardMap({
   }
 
   return (
-    <div className="grid min-w-0 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_22rem]">
-      <div className="overflow-hidden rounded-lg border border-zinc-200 bg-[#dceee8] shadow-sm">
+    <div className="grid min-w-0 items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="overflow-hidden rounded-xl border border-zinc-200 bg-[#dceee8] shadow-sm">
         <div
           aria-label="Peta STO"
           className="relative h-[28rem] touch-none overflow-hidden bg-[#dceee8] md:h-[32rem]"
@@ -300,12 +303,11 @@ export function SimpleDashboardMap({
                 return null;
               }
 
-              const classes = getStatusClasses(site);
               const active = activeSite?.tankId === site.tankId;
 
               return (
                 <button
-                  aria-label={`${site.name}, ${formatNumber(site.volumeLiter, 0)} dari ${formatNumber(site.capacityLiter, 0)} liter, ${getStatusLabel(site)}`}
+                  aria-label={`${site.name}, ${getReadingLabel(site)}, ${CONNECTION_STATUS[site.connection].label}`}
                   className="group absolute z-20 -translate-x-1/2 -translate-y-full text-left outline-none"
                   key={site.tankId}
                   onClick={(event) => {
@@ -322,35 +324,27 @@ export function SimpleDashboardMap({
                   type="button"
                 >
                   <span
-                    className={`grid size-10 place-items-center rounded-full bg-white shadow-lg ring-2 ring-white transition duration-200 group-hover:-translate-y-1 group-hover:scale-110 group-focus-visible:-translate-y-1 group-focus-visible:scale-110 group-focus-visible:ring-blue-200 ${
-                      active ? "-translate-y-1 scale-110 ring-blue-200" : ""
+                    className={`grid size-10 place-items-center rounded-full bg-white shadow-lg ring-2 ring-white transition duration-200 group-hover:-translate-y-1 group-hover:scale-110 group-focus-visible:-translate-y-1 group-focus-visible:scale-110 group-focus-visible:ring-brand-navy-deep/40 ${
+                      active
+                        ? "-translate-y-1 scale-110 ring-brand-navy-deep/40"
+                        : ""
                     }`}
                   >
                     <MapPin
                       aria-hidden="true"
-                      className={`size-8 ${classes.pin}`}
+                      className={`size-8 ${PIN_CLASS[site.connection]}`}
                       fill="currentColor"
                       stroke="white"
                       strokeWidth={2.3}
                     />
                   </span>
 
-                  <span className="pointer-events-none absolute left-1/2 top-11 z-30 hidden w-max -translate-x-1/2 rounded-full bg-zinc-950 px-2.5 py-1 text-xs font-semibold text-white shadow-lg group-hover:block group-focus-visible:block">
-                    {site.code}
+                  <span className="pointer-events-none absolute left-1/2 top-11 z-30 hidden w-max -translate-x-1/2 rounded-md bg-brand-navy-deep px-2.5 py-1.5 text-xs font-semibold text-white shadow-lg group-hover:block group-focus-visible:block">
+                    {site.name}
+                    <span className="block font-normal text-white/80">
+                      {getReadingLabel(site)}
+                    </span>
                   </span>
-
-                  <div className="pointer-events-none absolute bottom-12 left-1/2 z-40 hidden w-44 -translate-x-1/2 overflow-hidden rounded-lg border border-zinc-200 bg-white text-zinc-950 shadow-xl shadow-zinc-500/20 group-hover:block group-focus-visible:block">
-                    <span className={`block h-1 ${classes.bar}`} />
-                    <div className="p-2.5">
-                      <p className="truncate text-xs font-semibold text-zinc-950">
-                        {site.name}
-                      </p>
-                      <p className="mt-1 text-sm font-semibold tracking-normal text-zinc-950">
-                        {formatNumber(site.volumeLiter, 0)} /{" "}
-                        {formatNumber(site.capacityLiter, 0)} L
-                      </p>
-                    </div>
-                  </div>
                 </button>
               );
             })}
@@ -362,7 +356,7 @@ export function SimpleDashboardMap({
           >
             <button
               aria-label="Perbesar peta"
-              className="grid size-10 place-items-center rounded-lg border border-zinc-200 bg-white/95 text-zinc-800 shadow-sm backdrop-blur transition hover:bg-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-600/15 disabled:cursor-not-allowed disabled:opacity-45"
+              className="grid size-10 place-items-center rounded-lg border border-zinc-200 bg-white/95 text-zinc-800 shadow-sm backdrop-blur transition hover:bg-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-navy-deep/15 disabled:cursor-not-allowed disabled:opacity-45"
               disabled={zoom >= MAX_ZOOM}
               onClick={() => changeZoom(zoom + 1)}
               type="button"
@@ -371,7 +365,7 @@ export function SimpleDashboardMap({
             </button>
             <button
               aria-label="Perkecil peta"
-              className="grid size-10 place-items-center rounded-lg border border-zinc-200 bg-white/95 text-zinc-800 shadow-sm backdrop-blur transition hover:bg-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-600/15 disabled:cursor-not-allowed disabled:opacity-45"
+              className="grid size-10 place-items-center rounded-lg border border-zinc-200 bg-white/95 text-zinc-800 shadow-sm backdrop-blur transition hover:bg-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-navy-deep/15 disabled:cursor-not-allowed disabled:opacity-45"
               disabled={zoom <= MIN_ZOOM}
               onClick={() => changeZoom(zoom - 1)}
               type="button"
@@ -380,7 +374,7 @@ export function SimpleDashboardMap({
             </button>
             <button
               aria-label="Pusatkan ulang peta"
-              className="grid size-10 place-items-center rounded-lg border border-zinc-200 bg-white/95 text-zinc-800 shadow-sm backdrop-blur transition hover:bg-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-600/15"
+              className="grid size-10 place-items-center rounded-lg border border-zinc-200 bg-white/95 text-zinc-800 shadow-sm backdrop-blur transition hover:bg-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-navy-deep/15"
               onClick={resetMap}
               type="button"
             >
@@ -403,70 +397,67 @@ export function SimpleDashboardMap({
         </div>
       </div>
 
-      <aside className="min-w-0 self-start rounded-lg border border-zinc-200 bg-white p-4 shadow-sm">
+      <aside className="min-w-0 self-start rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
         {activeSite ? (
-          <div className="flex h-full min-h-0 flex-col">
+          <>
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase text-zinc-500">
-                  {activeSite.code} - {activeSite.regionalLabel} -{" "}
-                  {activeSite.wilayahLabel}
-                </p>
-                <p className="mt-0.5 text-xs font-medium text-zinc-500">
-                  Area {activeSite.areaLabel}
-                </p>
-                <h2 className="mt-1 text-lg font-semibold leading-snug text-zinc-950">
+                <h3 className="text-base font-semibold text-zinc-950">
                   {activeSite.name}
-                </h2>
+                </h3>
+                <p className="mt-0.5 text-xs text-zinc-500">
+                  {activeSite.code} · {activeSite.areaLabel}
+                </p>
               </div>
-              <StatusBadge site={activeSite} />
+              <ConnectionBadge connection={activeSite.connection} />
             </div>
 
-            <div className="mt-5 rounded-lg border border-zinc-100 bg-zinc-50 p-4">
-              <p className="text-sm font-medium text-zinc-500">Isi tangki</p>
-              <p className="mt-2 text-2xl font-semibold tracking-normal text-zinc-950">
-                {formatNumber(activeSite.volumeLiter, 0)} /{" "}
+            <p className="mt-4 text-xl font-semibold tabular-nums text-brand-navy-deep">
+              {activeSite.hasReading
+                ? `${formatNumber(activeSite.fillPercent, 0)}%`
+                : "Belum ada bacaan"}
+            </p>
+            {activeSite.hasReading ? (
+              <p className="mt-1 text-sm text-zinc-600">
+                {formatNumber(activeSite.volumeLiter, 0)} dari{" "}
                 {formatNumber(activeSite.capacityLiter, 0)} L
               </p>
-              <p className="mt-1 text-sm text-zinc-500">
-                saat ini / kapasitas maksimal
-              </p>
-            </div>
+            ) : null}
 
-            <dl className="mt-4 grid gap-3 text-sm">
-              <div className="flex items-center justify-between gap-3 border-b border-zinc-100 pb-3">
-                <dt className="text-zinc-500">Update terakhir</dt>
-                <dd className="font-semibold text-zinc-950">
-                  {activeSite.updateLabel}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-3 border-b border-zinc-100 pb-3">
-                <dt className="text-zinc-500">Perangkat</dt>
-                <dd className="font-semibold text-zinc-950">
-                  {activeSite.deviceId}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-zinc-500">Koordinat</dt>
-                <dd className="font-semibold text-zinc-950">
-                  {isValidCoordinate(activeSite)
+            <dl className="mt-4 divide-y divide-zinc-100 border-t border-zinc-100 text-sm">
+              {[
+                ["Kiriman terakhir", activeSite.updateLabel],
+                ["Perangkat", activeSite.deviceId],
+                [
+                  "Koordinat",
+                  isValidCoordinate(activeSite)
                     ? formatCoordinatePair(
                         activeSite.latitude,
                         activeSite.longitude,
                       )
-                    : "-"}
-                </dd>
-              </div>
+                    : "Belum diisi",
+                ],
+              ].map(([label, value]) => (
+                <div
+                  className="flex items-baseline justify-between gap-4 py-2.5"
+                  key={label}
+                >
+                  <dt className="shrink-0 text-zinc-500">{label}</dt>
+                  <dd className="min-w-0 break-words text-right font-medium text-zinc-900">
+                    {value}
+                  </dd>
+                </div>
+              ))}
             </dl>
 
             <Link
-              className="mt-5 inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-3 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-600/20"
+              className={`${PRIMARY_BUTTON_CLASS} mt-4 w-full`}
               href={`/dashboard/ringkas/tanks/${activeSite.tankId}`}
             >
-              Detail
-              <MapPin className="size-4" aria-hidden="true" />
+              Buka detail tangki
+              <ChevronRight aria-hidden="true" className="size-4" />
             </Link>
-          </div>
+          </>
         ) : (
           <p className="text-sm text-zinc-500">Belum ada STO yang dipilih.</p>
         )}

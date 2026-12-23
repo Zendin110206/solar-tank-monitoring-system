@@ -1,15 +1,22 @@
 import type { DashboardMonitoringSite } from "./dashboard-view-model";
-import type { TankShape } from "../types/monitoring";
+import type { LevelStatus, TankShape } from "../types/monitoring";
 import {
   DEFAULT_REGIONAL_LABEL,
   DEFAULT_WILAYAH_LABEL,
 } from "./location-taxonomy";
+import { getLevelStatus } from "./status";
+import { formatAgeLabel } from "./view-model-helpers";
 
 export const SIMPLE_DASHBOARD_ALL_AREAS = "all";
 export const SIMPLE_DASHBOARD_ALL_REGIONALS = "all";
 export const SIMPLE_DASHBOARD_ALL_WILAYAHS = "all";
 
-export type SimpleDashboardStatusFilter = "all" | "online" | "offline";
+// Sambungan alat. Alat yang belum pernah mengirim dihitung offline.
+export type SimpleDashboardConnection = "online" | "delayed" | "offline";
+
+// Pilihan di kotak ringkasan; "low" = isi tangki rendah atau kritis.
+export type SimpleDashboardStatusFilter =
+  "all" | SimpleDashboardConnection | "low";
 
 export type SimpleDashboardSite = {
   code: string;
@@ -19,6 +26,11 @@ export type SimpleDashboardSite = {
   wilayahLabel: string;
   tankId: string;
   tankShape: TankShape;
+  connection: SimpleDashboardConnection;
+  hasReading: boolean;
+  fillPercent: number;
+  levelStatus: LevelStatus;
+  runtimeHour: number;
   volumeLiter: number;
   capacityLiter: number;
   updateLabel: string;
@@ -26,7 +38,6 @@ export type SimpleDashboardSite = {
   deviceId: string;
   latitude?: number;
   longitude?: number;
-  isOnline: boolean;
 };
 
 type SimpleDashboardFilters = {
@@ -37,25 +48,44 @@ type SimpleDashboardFilters = {
   wilayah: string;
 };
 
-type SimpleDashboardSummary = {
-  total: number;
-  online: number;
-  offline: number;
-};
+type SimpleDashboardSummary = Record<SimpleDashboardStatusFilter, number>;
 
 function normalizeSearchValue(value: string) {
   return value.toLocaleLowerCase("id-ID").trim();
 }
 
-function getReceivedTime(value: string) {
-  const time = Date.parse(value);
-  return Number.isFinite(time) ? time : 0;
+function getConnection(
+  deviceStatus: DashboardMonitoringSite["deviceStatus"],
+): SimpleDashboardConnection {
+  return deviceStatus === "online" || deviceStatus === "delayed"
+    ? deviceStatus
+    : "offline";
+}
+
+// Halaman ini disegarkan tiap menit, jadi hitungan detik sudah basi saat dibaca.
+function getUpdateLabel(lastReceivedAt: string, now: Date): string {
+  if (lastReceivedAt === "") {
+    return "belum ada data";
+  }
+
+  const label = formatAgeLabel(lastReceivedAt, now);
+  return label.endsWith("dtk lalu") ? "baru saja" : label;
+}
+
+export function isLevelLow(
+  site: Pick<SimpleDashboardSite, "hasReading" | "levelStatus">,
+): boolean {
+  return (
+    site.hasReading &&
+    (site.levelStatus === "critical" || site.levelStatus === "low")
+  );
 }
 
 export function createSimpleDashboardSites(
   rows: DashboardMonitoringSite[],
   capacityByTankId: ReadonlyMap<string, number>,
   shapeByTankId: ReadonlyMap<string, TankShape>,
+  now: Date = new Date(),
 ): SimpleDashboardSite[] {
   return rows.map((site) => ({
     code: site.code,
@@ -65,26 +95,33 @@ export function createSimpleDashboardSites(
     wilayahLabel: site.wilayahLabel ?? DEFAULT_WILAYAH_LABEL,
     tankId: site.tankId,
     tankShape: shapeByTankId.get(site.tankId) ?? "horizontal-cylinder",
+    connection: getConnection(site.deviceStatus),
+    hasReading: site.lastReceivedAt !== "",
+    fillPercent: site.fillPercent,
+    levelStatus: getLevelStatus(site.fillPercent),
+    runtimeHour: site.runtimeHour,
     volumeLiter: site.volumeLiter,
     capacityLiter: capacityByTankId.get(site.tankId) ?? 0,
-    updateLabel: site.updateLabel,
+    updateLabel: getUpdateLabel(site.lastReceivedAt, now),
     lastReceivedAt: site.lastReceivedAt,
     deviceId: site.deviceId,
     latitude: site.latitude,
     longitude: site.longitude,
-    isOnline: site.deviceStatus === "online",
   }));
 }
 
 export function getSimpleDashboardSummary(
   sites: SimpleDashboardSite[],
 ): SimpleDashboardSummary {
-  const online = sites.filter((site) => site.isOnline).length;
+  const count = (connection: SimpleDashboardConnection) =>
+    sites.filter((site) => site.connection === connection).length;
 
   return {
-    total: sites.length,
-    online,
-    offline: sites.length - online,
+    all: sites.length,
+    online: count("online"),
+    delayed: count("delayed"),
+    offline: count("offline"),
+    low: sites.filter(isLevelLow).length,
   };
 }
 
@@ -128,11 +165,15 @@ export function filterSimpleDashboardSites(
   const wilayah = filters.wilayah.trim();
 
   return sites.filter((site) => {
-    if (filters.status === "online" && !site.isOnline) {
+    if (filters.status === "low" && !isLevelLow(site)) {
       return false;
     }
 
-    if (filters.status === "offline" && site.isOnline) {
+    if (
+      filters.status !== "all" &&
+      filters.status !== "low" &&
+      site.connection !== filters.status
+    ) {
       return false;
     }
 
@@ -173,15 +214,31 @@ export function filterSimpleDashboardSites(
   });
 }
 
+function getAttentionRank(site: SimpleDashboardSite): number {
+  if (isLevelLow(site)) {
+    return site.levelStatus === "critical" ? 0 : 1;
+  }
+
+  if (site.connection === "offline") {
+    return 2;
+  }
+
+  return site.connection === "delayed" ? 3 : 4;
+}
+
+// Yang perlu perhatian lebih dulu: isi kritis, isi rendah, offline, terlambat,
+// lalu sisanya menurut nama. Waktu kiriman sengaja tidak ikut, supaya kartu
+// tidak berpindah tempat setiap kali halaman disegarkan.
 export function sortSimpleDashboardSites(sites: SimpleDashboardSite[]) {
   return [...sites].sort((first, second) => {
-    if (first.isOnline !== second.isOnline) {
-      return first.isOnline ? 1 : -1;
-    }
+    const rank = getAttentionRank(first);
 
     return (
-      getReceivedTime(second.lastReceivedAt) -
-        getReceivedTime(first.lastReceivedAt) ||
+      rank - getAttentionRank(second) ||
+      (rank <= 1
+        ? Math.round(first.fillPercent) - Math.round(second.fillPercent)
+        : 0) ||
+      first.name.localeCompare(second.name, "id-ID") ||
       first.code.localeCompare(second.code, "id-ID")
     );
   });

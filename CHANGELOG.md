@@ -26,6 +26,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- The main dashboard was rebuilt so that the important things come first. Every card shows how full the tank is in percent, with a drawing that is filled to the same level, and tanks with little fuel are at the top. The boxes with the numbers of sites are also the filter. **Terlambat** (late) is now its own state in the cards, the map, the filter, and the numbers; before, a late device was shown as Offline. The page loads new data by itself every minute while its tab is visible. A tank without any reading says so instead of showing 0 liters. The map shows all sites at once. The actions that delete data moved from every card into a small menu.
+
+- A device is judged late after 2 minutes and offline after 5 minutes at the earliest, on every page. Before, a device that sends every 20 seconds was offline after 80 seconds, so one or two delayed messages looked like a broken connection. For firmware v2 nothing changes (4 and 8 minutes).
+
 - The README was read again from top to bottom and compared with the code and with the state of 22 December 2026. Its list of documents is finished and grouped by reader, and no page says anymore that the translation is still going on. The README now also says that the web application of the pilot runs on Vercel, and that connecting the installed devices to the new server is not finished yet. The pages about firmware v2 name one more limit (the device only uses one address of the server) and say more exactly when a device appears offline.
 
 - This changelog is now complete in English (`CHANGELOG.md`) and in Indonesian (`docs/id/CHANGELOG.md`), with every version and every entry. From now on every new entry is written in both languages.

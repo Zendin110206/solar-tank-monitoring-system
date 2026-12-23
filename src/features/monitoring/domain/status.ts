@@ -17,6 +17,12 @@ type OperationalStatusInput = {
   deviceStatus: DeviceStatus;
 };
 
+// Batas terpendek sebelum alat dianggap terlambat (2 menit) dan offline
+// (5 menit). Tanpa ini, alat yang mengirim tiap 20 atau 30 detik sudah dianggap
+// putus hanya karena satu atau dua kirimannya tertunda.
+const MIN_ONLINE_WINDOW_SEC = 120;
+const MIN_DELAYED_WINDOW_SEC = 300;
+
 export function getRuntimeStatus(runtimeHour: number | null): RuntimeStatus {
   if (runtimeHour === null || !Number.isFinite(runtimeHour)) {
     return "unknown";
@@ -71,8 +77,14 @@ export function getDeviceStatus({
   }
 
   const ageSec = Math.max(0, (now.getTime() - lastTimeMs) / 1000);
-  const onlineWindowSec = expectedReportIntervalSec * 2;
-  const delayedWindowSec = expectedReportIntervalSec * 4;
+  const onlineWindowSec = Math.max(
+    expectedReportIntervalSec * 2,
+    MIN_ONLINE_WINDOW_SEC,
+  );
+  const delayedWindowSec = Math.max(
+    expectedReportIntervalSec * 4,
+    MIN_DELAYED_WINDOW_SEC,
+  );
 
   if (ageSec <= onlineWindowSec) {
     return "online";

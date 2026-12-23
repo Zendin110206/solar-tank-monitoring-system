@@ -293,7 +293,6 @@ Butir berikut diperiksa ulang pada 22 Desember 2026. Semuanya menunggu keputusan
 
 - Ambang sisa jam ditulis di tiga tempat dengan kelas yang berbeda (`status.ts` dan `runtime-levels.ts` milik kedua halaman tangki).
 - Batang di bawah **Pergerakan stok 24 jam** di `/dashboard/detail` bukan data terukur. `buildTrendBars` di `dashboard-view-model.ts` membuatnya hanya dari bacaan terbaru: 2 poin persen lebih tinggi untuk setiap langkah mundur. Label **data stabil** di sampingnya adalah teks tetap.
-- Dashboard utama tidak memuat data baru dengan sendirinya; `/dashboard/detail` dan kedua halaman tangki melakukannya.
 - Kartu angka di halaman tangki dan formulir pengajuan perangkat mirip, tetapi berbeda ukuran dan susunan. Markup yang persis sama sudah memakai kit UI.
 - Kedua halaman tangki (`/dashboard/tanks/[tankId]` dan `/dashboard/ringkas/tanks/[tankId]`) hanya berbagi 3 fungsi yang identik. Ambang, lencana, dan panelnya sengaja berbeda tampilan.
 - Kedua peta interaktif (`operational-map.tsx` dan `simple-dashboard-map.tsx`) memuat rumus proyeksi peta yang sama, kecuali satu hal: hanya peta sederhana yang membatasi lintang ke ±85°.

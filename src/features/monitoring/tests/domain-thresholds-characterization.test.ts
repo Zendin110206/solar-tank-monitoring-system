@@ -149,19 +149,25 @@ describe("status level, perangkat, dan operasional", () => {
     ]);
   });
 
-  it("menghitung status perangkat dari 2x dan 4x interval kirim", () => {
+  it("menghitung status perangkat dari 2x dan 4x interval kirim, paling cepat 2 dan 5 menit", () => {
     const now = new Date("2026-10-25T03:00:00.000Z");
     const ago = (seconds: number) => new Date(now.getTime() - seconds * 1000);
 
-    expect(
-      [0, 40, 41, 80, 81].map((seconds) =>
+    const statusAt = (expectedReportIntervalSec: number, seconds: number[]) =>
+      seconds.map((second) =>
         getDeviceStatus({
-          lastReceivedAt: ago(seconds),
+          lastReceivedAt: ago(second),
           now,
-          expectedReportIntervalSec: 20,
+          expectedReportIntervalSec,
         }),
-      ),
-    ).toEqual(["online", "online", "delayed", "delayed", "offline"]);
+      );
+    const steps = ["online", "online", "delayed", "delayed", "offline"];
+
+    // Interval pendek memakai batas terpendek: 2 menit dan 5 menit.
+    expect(statusAt(20, [0, 120, 121, 300, 301])).toEqual(steps);
+    expect(statusAt(30, [0, 120, 121, 300, 301])).toEqual(steps);
+    // Interval 2 menit (firmware v2) tetap 2x dan 4x.
+    expect(statusAt(120, [0, 240, 241, 480, 481])).toEqual(steps);
     expect(
       getDeviceStatus({
         lastReceivedAt: null,

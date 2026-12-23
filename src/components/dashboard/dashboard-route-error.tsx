@@ -43,7 +43,7 @@ export function DashboardRouteError({
           <button
             type="button"
             onClick={() => onRetry()}
-            className="rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700"
+            className="rounded-lg bg-brand-crimson px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-crimson-strong"
           >
             Coba lagi
           </button>
