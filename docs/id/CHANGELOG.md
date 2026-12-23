@@ -386,6 +386,20 @@ dirilis ke `main`.
 
 ### Keamanan
 
+- Next.js dinaikkan dari 16.4.6 ke 16.5.3 untuk menutup delapan celah keamanan yang diumumkan 15 Desember 2026: lima
+  tingkat tinggi (high) dan tiga sedang (moderate). Isinya: menghentikan server dengan gambar atau permintaan yang sengaja
+  disiapkan, menjalankan kode asing lewat tautan, melewati pemeriksaan di depan sebuah halaman, dan membocorkan kunci
+  lewat pengalihan atau berkas hasil bangun yang salah tempat. Hampir semuanya butuh syarat yang tidak ada di FTM: FTM
+  menolak gambar dari situs lain, hanya menerima JPEG kecil sebagai foto profil, dan hanya mengalihkan ke halamannya
+  sendiri. Versi `@next/env` dan `eslint-config-next` kembali sama. Versi lama dan versi baru dibangun dari kode yang
+  sama lalu dibandingkan berdampingan: gayanya sama per byte, dan halaman, permintaan data, serta kiriman alat mendapat
+  jawaban yang sama. es-toolkit, paket yang hanya dipakai pemeriksa pesan commit, dikunci ke 1.53.2 yang menutup satu
+  celah tingkat tinggi. `pnpm audit` kini juga bersih untuk alat pengembang.
+
+- `pnpm dev` dan `pnpm build` tidak lagi berhenti untuk menawarkan pembaruan Next.js, dan `pnpm dev` tidak menulis
+  tawaran itu ke `AGENTS.md` (`experimental.agentUpgrade: false`). Pembaruan tetap datang sebagai pull request yang diuji;
+  Dependabot dan audit di CI tetap mengawasi celah keamanan.
+
 - mysql2 (pustaka yang menghubungkan aplikasi ke MySQL) dinaikkan dari 3.23.4 ke 3.25.0 untuk menutup celah tingkat
   tinggi GHSA-f763-mv98-7rv9: teks buatan bisa mengubah perintah database bila server MySQL berjalan dalam mode
   `NO_BACKSLASH_ESCAPES`, yang bukan mode bawaan. Nilai dan tipe data yang dibaca, data yang ditulis, pesan galat, dan
