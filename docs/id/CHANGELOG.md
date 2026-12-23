@@ -11,7 +11,7 @@ dirilis ke `main`.
 
 ## [Belum dirilis]
 
-## [0.5.0] - 2026-12-24
+## [0.5.0] - 2026-12-23
 
 Rilis untuk alat pertama dengan firmware v2. FTM kini berjalan sebagai dua program, aplikasi web dan backend. Database 0.4.0
 butuh migrasi 010, 011, dan 012 sebelum backend baru dinyalakan, dan backend harus diperbarui sebelum aplikasi web

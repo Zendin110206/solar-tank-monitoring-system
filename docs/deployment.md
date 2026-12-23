@@ -11,7 +11,7 @@ This page explains what FTM needs on a server, how to prepare its database, whic
 State on 22 December 2026:
 
 - Since 19 December 2026 the database and the backend of the pilot run on a self-managed server on site. The managed cloud database from before was retired.
-- The newest release is 0.5.0 of 24 December 2026. FTM is two programs since that release, as this page describes. Release 0.4.0 was still one program (`pnpm build`, then `pnpm start`).
+- The newest release is 0.5.0 of 23 December 2026. FTM is two programs since that release, as this page describes. Release 0.4.0 was still one program (`pnpm build`, then `pnpm start`).
 - The pilot is not hardened for full production. That needs a tested restore of a backup, calibrated devices, monitoring of the server, alarms, access limited per site, and a tested way back to an earlier version.
 
 ## What FTM consists of

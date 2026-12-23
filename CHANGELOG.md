@@ -8,7 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-## [0.5.0] - 2026-12-24
+## [0.5.0] - 2026-12-23
 
 Release for the first devices with firmware v2. FTM now runs as two programs, a web application and a backend. A database of 0.4.0 needs the migrations 010, 011, and 012 before the new backend starts, and the backend has to be updated before the web application ([steps](docs/deployment.md#prepare-the-database)). Firmware 2.3.0 has passed all tests on a computer, but it has not run on a real device yet.
 

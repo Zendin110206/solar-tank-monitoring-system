@@ -11,7 +11,7 @@ Halaman ini menjelaskan apa yang dibutuhkan FTM di server, cara menyiapkan datab
 Keadaan per 22 Desember 2026:
 
 - Sejak 19 Desember 2026 database dan backend pilot berjalan di server yang dikelola sendiri di lokasi. Database awan terkelola yang sebelumnya sudah dihentikan.
-- Rilis terbaru adalah 0.5.0 dari 24 Desember 2026. Sejak rilis itu FTM adalah dua program, seperti yang dijelaskan halaman ini. Rilis 0.4.0 masih satu program (`pnpm build`, lalu `pnpm start`).
+- Rilis terbaru adalah 0.5.0 dari 23 Desember 2026. Sejak rilis itu FTM adalah dua program, seperti yang dijelaskan halaman ini. Rilis 0.4.0 masih satu program (`pnpm build`, lalu `pnpm start`).
 - Pilot belum dikeraskan untuk produksi penuh. Untuk itu dibutuhkan pemulihan backup yang teruji, perangkat yang terkalibrasi, pemantauan server, alarm, akses yang dibatasi per lokasi, dan cara kembali ke versi sebelumnya yang teruji.
 
 ## FTM terdiri dari apa saja
