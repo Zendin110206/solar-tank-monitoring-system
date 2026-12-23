@@ -57,6 +57,8 @@ Do not enter the height of the tank. If this number is too big, the tank looks f
 
 The form refuses an empty value, `0`, and a value that is not smaller than the height of the tank. If the value is half the height or more, it is accepted, but the admin is asked to check it. Leave a few centimeters between the sensor and the highest level: the program ignores everything closer than 2 cm.
 
+If the number turns out to be wrong later, you do not have to register the device again. Measure again, and let an admin enter the new number while preparing [a new firmware package](firmware-v2-packages.md#rules-for-the-sensor-distance).
+
 ## Upload the program
 
 1. Unpack the ZIP file.

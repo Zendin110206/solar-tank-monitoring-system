@@ -11,6 +11,23 @@ dirilis ke `main`.
 
 ## [Belum dirilis]
 
+### Ditambahkan
+
+- Admin bisa membetulkan jarak sensor ke garis penuh milik alat yang sudah aktif. Kartu **Firmware alat** punya kolom
+  untuk itu: isi jarak yang diukur di lokasi, lalu siapkan paketnya. Alat mengurangkan jarak ini sendiri, jadi FTM tetap
+  memakai angka lama sampai kiriman pertama program barunya tersimpan, lalu menggantinya bersama kunci alat. Bacaan yang
+  sudah tersimpan tetap seperti semula. Angka yang tidak mungkin benar ditolak dengan pesan yang sama seperti di formulir
+  pengajuan, juga bila itu angka yang sebelumnya tersimpan. Sampai sekarang jarak yang salah hanya bisa dibetulkan dengan
+  mendaftarkan alatnya ulang. Tanpa migrasi; perbarui backend sebelum aplikasi web.
+
+- Halaman **Audit Keamanan** menampilkan jarak sensor yang baru di bawah **Setelan tangki**: siapa yang menyiapkan
+  angkanya, kapan FTM mulai memakainya, serta angka lama dan angka barunya.
+
+### Diubah
+
+- Catatan di dalam paket firmware v2 (`README_LANGKAH_UPLOAD.md`) menyebut jarak sensor paket itu, supaya teknisi bisa
+  mencocokkannya dengan keadaan di lokasi sebelum upload.
+
 ## [0.5.1] - 2026-12-23
 
 Satu tempat yang jelas untuk firmware sebuah alat, dan paket yang selalu berisi versi terbaru. Tanpa migrasi dan tanpa
