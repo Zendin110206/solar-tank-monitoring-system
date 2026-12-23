@@ -184,6 +184,7 @@ Pintu masuknya adalah layanan `src/features/devices/server/device-request-servic
 | `packages.ts`                                                              | Pencatatan email, pembaruan token, pembuatan ulang paket, dan unduhannya                                                  |
 | `activation.ts`                                                            | Pemeriksaan kunci dan aktivasi perangkat pada kiriman pertamanya                                                          |
 | `firmware-change.ts`, `firmware-status.ts`                                 | Paket firmware baru untuk perangkat aktif, dan firmware mana yang terpasang atau menunggu                                 |
+| `sensor-reference-change.ts`                                               | Jarak sensor di paket yang menunggu, sampai FTM memakainya bersama kunci baru                                             |
 | `catalog.ts`, `registry.ts`, `package-queries.ts`, `package-generation.ts` | Katalog perangkat keras dan templat, registry yang belum aktif, kueri paket, pembuatan paket di dalam transaksi pemanggil |
 | `types.ts`, `row-mappers.ts`, `events.ts`, `shared.ts`                     | Tipe baris dan hasil, penerjemahan baris, pencatatan peristiwa, dan pengolahan teks bersama                               |
 
@@ -370,7 +371,7 @@ Format ini adalah **kontrak perangkat v1**. Formatnya dibekukan (lihat [kontrak 
 
 Dua alur ini baru ada sejak rilis 0.5.0 dan hanya bekerja dengan firmware v2. Pada 22 Desember 2026 satu ESP8266 sungguhan mengambil setelan baru dari server uji dan memasang satu pembaruan jarak jauh. Pemindahan perangkat dari firmware v1 ke v2 dengan paket baru belum terbukti di alat sungguhan. [Firmware v2](firmware-v2.md) menjelaskannya lengkap.
 
-- **Ganti firmware.** Admin menyiapkan paket baru untuk perangkat aktif. Nama dan riwayatnya tetap. Kunci lama tetap berlaku sampai kiriman pertama dengan kunci baru tersimpan; sesudah itu kunci lama ditolak, dan jeda kirim yang diharapkan mengikuti firmware baru.
+- **Ganti firmware.** Admin menyiapkan paket baru untuk perangkat aktif. Nama dan riwayatnya tetap. Kunci lama tetap berlaku sampai kiriman pertama dengan kunci baru tersimpan; sesudah itu kunci lama ditolak, dan jeda kirim yang diharapkan mengikuti firmware baru. Admin bisa membetulkan jarak sensor di langkah yang sama; FTM mulai memakai angka barunya bersama kunci baru.
 - **Pemeliharaan jarak jauh.** Perangkat melapor ke `/api/device-maintenance/check-in`, menyebut program dan setelannya, dan bisa mendapat perintah: tiga setelan, atau program baru khusus untuk perangkat itu. Programnya dimuat sepotong demi sepotong dari `/api/device-maintenance/firmware` dan hanya dipasang bila tanda tangannya sah. Di situs web, keadaannya baru berubah sesudah perangkat mengonfirmasi.
 
 ## Akses dan peran

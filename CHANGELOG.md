@@ -8,6 +8,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- An admin can correct the distance from the sensor to the line of a full tank for a device that is already active. The card **Firmware alat** has a field for it: enter the distance that was measured at the site, and prepare the package. The device takes this distance off by itself, so FTM keeps the old number until the first message of the new program has been stored, and changes it together with the device key. Readings that are already stored stay as they are. A value that cannot be right is refused with the same messages as in the request form, also when it is the number that was stored before. Until now, a wrong distance could only be repaired by registering the device again. No migration; update the backend before the web application.
+
+- The page **Audit Keamanan** (security audit) shows new sensor distances under **Setelan tangki** (tank settings): who prepared the number, when FTM started to use it, and the old and the new value.
+
+### Changed
+
+- The notes in a firmware v2 package (`README_LANGKAH_UPLOAD.md`) name the sensor distance of this package, so that the technician can compare it with the site before the upload.
+
 ## [0.5.1] - 2026-12-23
 
 One clear place for the firmware of a device, and packages that always hold the newest version. No migration and no new setting; update the backend before the web application.

@@ -4,12 +4,14 @@ import { formatDateTimeJakarta, formatNumber } from "@/lib/format";
 // Arti setiap peristiwa di catatan audit, dalam kalimat biasa. Peristiwa baru yang
 // belum terdaftar tetap tampil dengan nama aslinya.
 
-export type AuditEventGroup = "accounts" | "deletions" | "sign-in";
+export type AuditEventGroup =
+  "accounts" | "deletions" | "sign-in" | "tank-settings";
 
 export const AUDIT_EVENT_GROUP_LABELS: Record<AuditEventGroup, string> = {
   accounts: "Akun",
   deletions: "Penghapusan data",
   "sign-in": "Masuk",
+  "tank-settings": "Setelan tangki",
 };
 
 const EVENTS: Record<string, { group: AuditEventGroup; label: string }> = {
@@ -156,6 +158,14 @@ const EVENTS: Record<string, { group: AuditEventGroup; label: string }> = {
     label:
       "Permintaan kata sandi baru untuk akun yang tidak dikenal atau nonaktif",
   },
+  tank_sensor_reference_changed: {
+    group: "tank-settings",
+    label: "Mulai memakai jarak sensor baru",
+  },
+  tank_sensor_reference_prepared: {
+    group: "tank-settings",
+    label: "Menyiapkan jarak sensor baru",
+  },
   telegram_bind_started: {
     group: "accounts",
     label: "Mulai menghubungkan Telegram",
@@ -212,6 +222,24 @@ function describeDeletion(metadata: Record<string, unknown>): string[] {
   ].filter(Boolean);
 }
 
+function describeSensorReference(
+  eventType: string,
+  metadata: Record<string, unknown>,
+): string[] {
+  const cm = (value: unknown) => `${formatNumber(Number(value), 2)} cm`;
+  const start =
+    eventType === "tank_sensor_reference_prepared"
+      ? ", berlaku setelah firmware barunya terpasang"
+      : "";
+
+  return [
+    String(metadata.siteName),
+    `Dari ${cm(metadata.fromCm)} menjadi ${cm(metadata.toCm)}${start}`,
+    `Pengajuan ${String(metadata.requestCode)}`,
+    `Alat ${String(metadata.deviceCode)}`,
+  ];
+}
+
 export type AuditEventText = {
   actor: string;
   details: string[];
@@ -226,16 +254,18 @@ export function describeAuditEvent(event: AuthAuditEvent): AuditEventText {
   const details =
     known?.group === "deletions"
       ? describeDeletion(metadata)
-      : [
-          event.targetName && event.targetUserId !== event.actorUserId
-            ? `Akun ${event.targetName}`
-            : typeof metadata.deletedUsername === "string"
-              ? `Akun ${metadata.deletedUsername}`
+      : known?.group === "tank-settings"
+        ? describeSensorReference(event.eventType, metadata)
+        : [
+            event.targetName && event.targetUserId !== event.actorUserId
+              ? `Akun ${event.targetName}`
+              : typeof metadata.deletedUsername === "string"
+                ? `Akun ${metadata.deletedUsername}`
+                : "",
+            typeof metadata.role === "string"
+              ? `Peran baru: ${ROLE_LABELS[metadata.role] ?? metadata.role}`
               : "",
-          typeof metadata.role === "string"
-            ? `Peran baru: ${ROLE_LABELS[metadata.role] ?? metadata.role}`
-            : "",
-        ].filter(Boolean);
+          ].filter(Boolean);
 
   return {
     // Sistem, atau orang yang belum masuk (misalnya percobaan masuk yang gagal).

@@ -184,6 +184,7 @@ The entrance is the service `src/features/devices/server/device-request-service.
 | `packages.ts`                                                              | Recording the email, renewing the token, making a package again, and downloading it                                                                       |
 | `activation.ts`                                                            | Checking the key and activating a device at its first message                                                                                             |
 | `firmware-change.ts`, `firmware-status.ts`                                 | A new firmware package for an active device, and which firmware is installed or waiting                                                                   |
+| `sensor-reference-change.ts`                                               | The sensor distance of a package that waits, until FTM takes it over together with the new key                                                            |
 | `catalog.ts`, `registry.ts`, `package-queries.ts`, `package-generation.ts` | The catalog of hardware and templates, registry entries that are not active yet, package queries, building a package inside the transaction of the caller |
 | `types.ts`, `row-mappers.ts`, `events.ts`, `shared.ts`                     | Types of rows and results, translating rows, recording events, and shared text handling                                                                   |
 
@@ -370,7 +371,7 @@ This format is **device contract v1**. It is frozen (see the [API contract](api-
 
 These two flows are new in release 0.5.0 and only work with firmware v2. On 22 December 2026 one real ESP8266 took over new settings from a test server and installed one remote update. Moving a device from firmware v1 to v2 with a new package is not yet proven on real hardware. [Firmware v2](firmware-v2.md) describes them completely.
 
-- **Changing the firmware.** An admin prepares a new package for an active device. Its name and history stay. The old key keeps working until the first message with the new key has been stored; after that the old key is refused, and the expected interval becomes the one of the new firmware.
+- **Changing the firmware.** An admin prepares a new package for an active device. Its name and history stay. The old key keeps working until the first message with the new key has been stored; after that the old key is refused, and the expected interval becomes the one of the new firmware. An admin can correct the sensor distance in the same step; FTM starts to use the new number together with the new key.
 - **Remote maintenance.** The device checks in at `/api/device-maintenance/check-in`, reports its program and settings, and may get an order: three settings, or a new program for exactly this device. It loads the program piece by piece from `/api/device-maintenance/firmware` and only installs it when its signature is valid. On the website the state only changes after the device has confirmed it.
 
 ## Access and roles

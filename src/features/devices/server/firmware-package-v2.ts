@@ -10,6 +10,7 @@ import type {
   MonitoringFirmwareTemplate,
   MonitoringHardwareProfile,
 } from "@/features/monitoring/types/monitoring";
+import { formatNumber } from "@/lib/format";
 
 // Isi paket firmware v2. Paket v1 dibuat oleh firmware-package.ts dan tidak
 // disentuh berkas ini, supaya paket v1 tetap sama persis.
@@ -166,6 +167,8 @@ Paket ini dibuat untuk:
 - Hardware: ${hardwareProfile.name}
 - Tangki: ${request.tankShape === "rectangular" ? "balok" : "silinder horizontal"}
 - Kapasitas: ${request.capacityLiter} liter
+- Jarak sensor ke garis penuh: ${formatNumber(request.sensorMountHeightCm, 2)} cm. Bila hasil ukur di
+  lokasi berbeda, jangan upload; minta admin menyiapkan paket lagi dengan angka itu.
 - Versi program: ${programRelease}
 ${changeNote}
 ## Cara upload (kabel USB)

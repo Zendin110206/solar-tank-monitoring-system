@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/form-fields";
 import { answerAlways, keepInputs } from "@/components/ui/form-action";
 import { SelectField } from "@/components/ui/select-field";
+import { SensorReferenceNote } from "@/features/devices/components/sensor-reference-note";
 import {
   checkSensorReference,
   MIN_SENSOR_REFERENCE_CM,
@@ -441,21 +442,13 @@ function RequestFields({
               }
               tankShape={tankShape}
             />
-            <p
-              aria-live="polite"
-              className={`text-sm leading-6 ${
-                referenceCheck?.status === "invalid"
-                  ? "font-medium text-red-700"
-                  : referenceCheck?.status === "review"
-                    ? "font-medium text-amber-800"
-                    : "text-zinc-600"
-              }`}
+            <SensorReferenceNote
+              check={referenceCheck}
               id="sensor-reference-note"
             >
-              {referenceCheck && referenceCheck.status !== "ok"
-                ? referenceCheck.message
-                : "Ukur dari sensor ke permukaan solar saat tangki penuh, bukan sampai dasar tangki."}
-            </p>
+              Ukur dari sensor ke permukaan solar saat tangki penuh, bukan
+              sampai dasar tangki.
+            </SensorReferenceNote>
           </div>
         </div>
         {/* Baru sensor solar yang punya program; jenis lain belum bisa diajukan. */}

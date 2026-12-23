@@ -78,7 +78,7 @@ The device refuses settings outside the limits, or settings that it cannot store
 
 A program is built and signed **on the computer of a developer** ([Making the keys and signing a program](firmware-v2-signing.md#making-the-keys-and-signing-a-program)). The server only stores and serves programs, and only holds the **public** key.
 
-A program that is sent over the internet must be an **update image**: compiled WITHOUT an identity (name and password of the Wi-Fi, device ID, device key, server address), because the device uses the identity that it has stored. The tank and the site still come from the package of this device, so **every update image is made for one device**. How to make it (on the computer of a developer):
+A program that is sent over the internet must be an **update image**: compiled WITHOUT an identity (name and password of the Wi-Fi, device ID, device key, server address), because the device uses the identity that it has stored. The tank and the site still come from the package of this device, so **every update image is made for one device**. Use the folder of the package that is installed now: an older package can still hold an old [sensor distance](firmware-v2-packages.md#rules-for-the-sensor-distance). How to make it (on the computer of a developer):
 
 ```sh
 node scripts/firmware-update-image.mjs <folder solar_tank_firmware from the package of this device> \

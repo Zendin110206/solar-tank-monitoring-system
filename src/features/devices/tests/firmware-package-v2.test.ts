@@ -227,6 +227,7 @@ describe("paket firmware v2", () => {
     // Sama dengan versi yang dilaporkan alat saat check-in.
     expect(header).toContain('#define SOLARTANK_FIRMWARE_RELEASE "2.3.0"');
     expect(readme).toContain("Versi program: 2.3.0");
+    expect(readme).toContain("Jarak sensor ke garis penuh: 110 cm.");
     expect(readme).toContain("4MB (FS:2MB OTA:~1019KB)");
     expect(readme).toContain("Identitas terbaca ulang dari penyimpanan");
     // Paket tidak butuh baris tambahan yang ditempel tangan.
@@ -295,6 +296,8 @@ describe("ringkasan firmware per pengajuan", () => {
     packagePurpose: "initial" as const,
     packageStatus: "activated",
     requestId: "req-1",
+    sensorMountHeightCm: null,
+    tankSensorMountHeightCm: 10,
   };
 
   it("memakai paket aktif terakhir sebagai firmware terpasang dan paket ganti yang belum terpasang sebagai menunggu", () => {
@@ -313,6 +316,7 @@ describe("ringkasan firmware per pengajuan", () => {
           firmwareVersion: "v2",
           generatedAt: "2026-12-10T00:00:00.000Z",
           packagePurpose: "firmware_change",
+          sensorMountHeightCm: 10,
         },
         {
           ...base,
@@ -320,6 +324,7 @@ describe("ringkasan firmware per pengajuan", () => {
           generatedAt: "2026-12-11T00:00:00.000Z",
           packagePurpose: "firmware_change",
           packageStatus: "downloaded",
+          sensorMountHeightCm: 12.5,
         },
         {
           ...base,
@@ -344,6 +349,8 @@ describe("ringkasan firmware per pengajuan", () => {
           state: "downloaded",
         },
         requestId: "req-1",
+        // Selama paketnya menunggu, FTM tetap memakai angka tangkinya.
+        sensorReference: { currentCm: 10, waitingCm: 12.5 },
       },
       {
         installedVersion: "v1",
@@ -355,6 +362,7 @@ describe("ringkasan firmware per pengajuan", () => {
         },
         pendingChange: null,
         requestId: "req-2",
+        sensorReference: { currentCm: 10, waitingCm: null },
       },
     ]);
   });

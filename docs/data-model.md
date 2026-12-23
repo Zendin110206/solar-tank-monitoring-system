@@ -75,7 +75,7 @@ The possible values for `regionalLabel` and `wilayahLabel` are fixed in the code
 | `criticalLevelPercent`    | Critical limit; shown and compared, but not used for the status                |
 | `isActive`                | Whether the tank is active                                                     |
 
-[Domain model and calculations](domain-model.md#the-sensor-reference) explains why a wrong `sensorMountHeightCm` makes a tank look too full. The website and the server refuse a value that is empty, 0, or not smaller than the height of the tank.
+[Domain model and calculations](domain-model.md#the-sensor-reference) explains why a wrong `sensorMountHeightCm` makes a tank look too full. The website and the server refuse a value that is empty, 0, or not smaller than the height of the tank. For an active device it only changes with the first message of a new program ([rules for the sensor distance](firmware-v2-packages.md#rules-for-the-sensor-distance)).
 
 ## Device
 
@@ -228,7 +228,7 @@ There are 26 tables. A migration is a numbered script that changes the structure
 | `monitoring_hardware_profiles`          | Kinds of hardware: ESP8266 model, sensor, and pins                                                                           | 004           |
 | `monitoring_device_requests`            | Device requests                                                                                                              | 004, 005, 009 |
 | `monitoring_device_packages`            | Firmware packages, encrypted                                                                                                 | 004, 010      |
-| `monitoring_device_provisioning_events` | Events of requests, packages, emails, and remote maintenance                                                                 | 004           |
+| `monitoring_device_provisioning_events` | Events of requests, packages, emails, and remote maintenance; also the sensor distance of a package that waits               | 004           |
 | `monitoring_ingest_events`              | Meant for unusual messages; nothing writes to it yet                                                                         | 004           |
 | `monitoring_device_maintenance_state`   | Last check-in of a device: its program and settings                                                                          | 011           |
 | `monitoring_device_config_changes`      | Remote settings that an admin asked for, and whether the device confirmed them                                               | 011           |
@@ -239,7 +239,7 @@ There are 26 tables. A migration is a numbered script that changes the structure
 | `auth_access_requests`                  | Requests for access                                                                                                          | 002           |
 | `auth_sessions`                         | Signed-in sessions, with the hash of their token                                                                             | 002           |
 | `auth_otp_codes`                        | One-time codes, as a hash                                                                                                    | 002           |
-| `auth_audit_events`                     | Audit log of the accounts and of deletions                                                                                   | 002           |
+| `auth_audit_events`                     | Audit log of the accounts, of deletions, and of new sensor distances                                                         | 002           |
 | `auth_rate_limits`                      | Counters for the request limits                                                                                              | 002           |
 | `auth_password_reset_tokens`            | Tokens for a new password, as a hash                                                                                         | 003           |
 | `auth_email_verification_tokens`        | Tokens to confirm an email address, as a hash                                                                                | 003           |
