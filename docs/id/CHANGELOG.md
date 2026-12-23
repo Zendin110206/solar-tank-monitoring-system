@@ -11,6 +11,11 @@ dirilis ke `main`.
 
 ## [Belum dirilis]
 
+## [0.5.2] - 2026-12-24
+
+Admin bisa membetulkan jarak sensor alat yang sudah aktif, dan sensor yang rusak tidak lagi tampil sebagai tangki penuh.
+Tanpa migrasi dan tanpa setelan baru; perbarui backend sebelum aplikasi web.
+
 ### Ditambahkan
 
 - Admin bisa membetulkan jarak sensor ke garis penuh milik alat yang sudah aktif. Kartu **Firmware alat** punya kolom
@@ -864,7 +869,8 @@ Regional/Wilayah/Area/STO, detail tangki dengan grafik dan ekspor CSV, pengajuan
 perangkat sampai paket firmware dan aktivasi kiriman pertama, akun dengan
 verifikasi email, persetujuan admin, OTP admin, integrasi Telegram, dan helpdesk.
 
-[Belum dirilis]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.5.1...dev
+[Belum dirilis]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.5.2...dev
+[0.5.2]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.3.0...v0.4.0
