@@ -434,13 +434,13 @@ Both device addresses use the same headers as `/api/ingest`: `X-Device-Id` and `
 
 **`POST /api/device-maintenance/check-in`** reads and returns plain text, one `name=value` per line, with at most 2,048 bytes.
 
-| Direction            | Names                                                                                                                         |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Device, required     | `release`, `profile`, `remote_ota` (`0` or `1`), `sample_sec`, `heartbeat_sec`, `change_percent`                              |
-| Device, if it fits   | `change_liter`, `config_id`, `config_rejected` with `config_reason`, `update_installed`, `update_failed` with `update_reason` |
-| Server, always       | `ftm_check_in=1`, `check_in_sec` (normally `3600`)                                                                            |
-| Server, new settings | `config_id`, `sample_sec`, `heartbeat_sec`, `change_percent`                                                                  |
-| Server, new program  | `update_id`, `update_release`, `update_size`, `update_sha256`, `update_profile`, `update_device`, `update_chunk`              |
+| Direction            | Names                                                                                                                                                                 |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Device, required     | `release`, `profile`, `remote_ota` (`0` or `1`), `sample_sec`, `heartbeat_sec`, `change_percent`                                                                      |
+| Device, if it fits   | `change_liter`, `config_id`, `config_rejected` with `config_reason`, `update_installed`, `update_failed` with `update_reason` and, for newer reasons, `update_detail` |
+| Server, always       | `ftm_check_in=1`, `check_in_sec` (normally `3600`)                                                                                                                    |
+| Server, new settings | `config_id`, `sample_sec`, `heartbeat_sec`, `change_percent`                                                                                                          |
+| Server, new program  | `update_id`, `update_release`, `update_size`, `update_sha256`, `update_profile`, `update_device`, `update_chunk`, `update_layout`                                     |
 
 The server only accepts settings inside these limits: measuring every 5 to 300 seconds, a heartbeat every 30 to 600 seconds and at least 2 times the measuring interval, and a change threshold of 1.0 to 20.0 percent of the capacity.
 

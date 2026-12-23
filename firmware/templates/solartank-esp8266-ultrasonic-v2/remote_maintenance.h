@@ -193,6 +193,61 @@ inline void applyServerCheckInInterval(CheckInSchedule &s, uint32_t seconds) {
   if (seconds >= 900UL && seconds <= 86400UL) s.intervalMs = seconds * 1000UL;
 }
 
+/* ---------------- Tata letak flash ---------------- */
+
+/*
+  Pilihan "Flash Size" di Arduino IDE menentukan di alamat mana penyimpanan
+  alat (LittleFS: Wi-Fi, kunci, setelan) dimulai. Program baru yang dibuat
+  dengan Flash Size lain mencari penyimpanan di alamat lain, menemukannya
+  kosong, lalu memformatnya: alat kehilangan Wi-Fi dan kuncinya.
+
+  Karena itu setiap program membawa tanda tata letak di dalamnya: teks tetap
+  lalu dua alamat (awal dan akhir penyimpanan) yang ditulis linker. Alamat itu
+  bukan ketikan orang, jadi tidak bisa salah tulis. Alat hanya memasang program
+  yang tandanya sama dengan miliknya sendiri. Server dan skrip pembuat image
+  membaca tanda yang sama (src/features/devices/domain/remote-maintenance.ts,
+  scripts/firmware-update-image.mjs).
+*/
+#define FTM_FLASH_LAYOUT_LABEL "FTM-FLASH-LAYOUT|"
+const size_t FLASH_LAYOUT_LABEL_BYTES = 20;  // teks + pengisi nol, supaya alamatnya rata 4 byte
+const size_t FLASH_LAYOUT_MARK_BYTES = FLASH_LAYOUT_LABEL_BYTES + 8;
+const size_t FLASH_LAYOUT_TEXT_MAX = 18;     // "40400000-405fa000" + nol
+
+struct FlashLayout {
+  uint32_t storageStart;
+  uint32_t storageEnd;
+};
+
+// NodeMCU 1.0 dengan Flash Size "4MB (FS:2MB OTA:~1019KB)", pilihan bawaan
+// Arduino IDE. Server hanya mendaftarkan image pembaruan dengan tata letak ini.
+const FlashLayout STANDARD_FLASH_LAYOUT = {0x40400000UL, 0x405FA000UL};
+
+inline bool sameFlashLayout(const FlashLayout &a, const FlashLayout &b) {
+  return a.storageStart == b.storageStart && a.storageEnd == b.storageEnd;
+}
+
+inline void formatFlashLayout(const FlashLayout &layout, char *out, size_t outSize) {
+  snprintf(out, outSize, "%08lx-%08lx", (unsigned long)layout.storageStart, (unsigned long)layout.storageEnd);
+}
+
+inline bool parseFlashLayout(const char *text, FlashLayout &out) {
+  if (strlen(text) != FLASH_LAYOUT_TEXT_MAX - 1 || text[8] != '-') return false;
+  uint32_t parts[2] = {0, 0};
+  for (int part = 0; part < 2; part++) {
+    for (int i = 0; i < 8; i++) {
+      char c = text[part * 9 + i];
+      uint32_t digit;
+      if (c >= '0' && c <= '9') digit = (uint32_t)(c - '0');
+      else if (c >= 'a' && c <= 'f') digit = (uint32_t)(c - 'a' + 10);
+      else return false;
+      parts[part] = (parts[part] << 4) | digit;
+    }
+  }
+  out.storageStart = parts[0];
+  out.storageEnd = parts[1];
+  return true;
+}
+
 /* ---------------- Jawaban check-in ---------------- */
 
 const size_t MAINT_ID_MAX = 65;       // id dari server, maksimal 64 karakter
@@ -213,6 +268,7 @@ struct CheckInReply {
   char updateProfile[MAINT_CODE_MAX];
   char updateDevice[MAINT_CODE_MAX];
   uint32_t updateChunk;
+  char updateLayout[FLASH_LAYOUT_TEXT_MAX];  // "" bila server belum mengirimnya
 };
 
 inline bool maintIdValid(const char *value) {
@@ -303,7 +359,7 @@ inline bool parseCheckInReply(const char *text, CheckInReply &out) {
       static const char *const KNOWN_KEYS[] = {
         "ftm_check_in", "check_in_sec", "config_id", "sample_sec", "heartbeat_sec", "change_percent",
         "update_id", "update_release", "update_size", "update_sha256", "update_profile", "update_device",
-        "update_chunk"};
+        "update_chunk", "update_layout"};
       for (uint32_t k = 0; k < sizeof(KNOWN_KEYS) / sizeof(KNOWN_KEYS[0]); k++) {
         if (strcmp(key, KNOWN_KEYS[k]) != 0) continue;
         if (seenKeys & (1UL << k)) return false;
@@ -353,6 +409,12 @@ inline bool parseCheckInReply(const char *text, CheckInReply &out) {
         if (!parseUnsigned(value, number) || number == 0) return false;
         reply.updateChunk = number;
         updateFields |= 32;
+      } else if (strcmp(key, "update_layout") == 0) {
+        // Boleh tidak ada (server lama); bila ada harus sah.
+        FlashLayout layout = {0, 0};
+        if (!parseFlashLayout(value, layout) ||
+            !copyValue(reply.updateLayout, sizeof(reply.updateLayout), value))
+          return false;
       }
       // Kunci lain diabaikan supaya server yang lebih baru tetap bisa menjawab.
     }
@@ -394,6 +456,22 @@ inline RemoteConfigPlan planRemoteConfig(const DeviceSettings &current, const Ch
   next.changeThresholdLiter = 0.0f;
   strcpy(next.appliedConfigId, reply.configId);
   return settingsAreValid(next) ? REMOTE_CONFIG_APPLY : REMOTE_CONFIG_INVALID;
+}
+
+/* ---------------- Alasan pembaruan ditolak ---------------- */
+
+// Server versi lama menolak SELURUH laporan check-in bila kode alasannya tidak
+// ia kenal, dan catatan gagal tetap tersimpan di alat, jadi check-in akan gagal
+// terus. Karena itu alasan yang lebih baru dikirim sebagai kode lama yang
+// paling dekat (update_reason) ditambah baris update_detail. Server lama
+// mengabaikan baris yang tidak ia kenal.
+const char REASON_IDENTITY[] = "identity";  // Wi-Fi atau kunci belum terbukti tersimpan
+const char REASON_LAYOUT[] = "layout";      // program dibuat dengan Flash Size lain
+
+inline const char *reasonForOldServers(const char *reason) {
+  if (strcmp(reason, REASON_IDENTITY) == 0) return "storage";
+  if (strcmp(reason, REASON_LAYOUT) == 0) return "flash";
+  return reason;
 }
 
 /* ---------------- Laporan check-in ---------------- */
@@ -445,7 +523,11 @@ inline bool formatCheckInReport(const CheckInReportInputs &in, char *out, size_t
     return false;
   if (in.failedUpdateId[0]) {
     if (!appendLine(out, outSize, used, "update_failed", in.failedUpdateId)) return false;
-    if (!appendLine(out, outSize, used, "update_reason", in.failedReason)) return false;
+    const char *known = reasonForOldServers(in.failedReason);
+    if (!appendLine(out, outSize, used, "update_reason", known)) return false;
+    if (strcmp(known, in.failedReason) != 0 &&
+        !appendLine(out, outSize, used, "update_detail", in.failedReason))
+      return false;
   }
   return true;
 }
@@ -465,22 +547,28 @@ inline bool buildTargetStamp(const char *deviceCode, const char *profile, const 
   return written > 0 && (size_t)written < outSize;
 }
 
-// Mencari satu teks di aliran byte yang datang per potongan (algoritma KMP),
+// Mencari satu deret byte di aliran yang datang per potongan (algoritma KMP),
 // tanpa menyimpan seluruh program di memori.
 const size_t STAMP_MAX_LENGTH = 200;
 
-struct StampMatcher {
-  char pattern[STAMP_MAX_LENGTH + 1];
-  uint8_t fail[STAMP_MAX_LENGTH];
+template <size_t MaxLength>
+struct StreamMatcher {
+  char pattern[MaxLength];
+  uint8_t fail[MaxLength];
   size_t length;
   size_t matched;
   bool found;
 };
 
-inline bool startStampMatcher(StampMatcher &m, const char *pattern) {
-  m.length = strlen(pattern);
-  if (m.length == 0 || m.length > STAMP_MAX_LENGTH) return false;
-  strcpy(m.pattern, pattern);
+typedef StreamMatcher<STAMP_MAX_LENGTH> StampMatcher;                  // teks cap target
+typedef StreamMatcher<FLASH_LAYOUT_MARK_BYTES> FlashLayoutMatcher;     // tanda tata letak flash
+
+template <size_t MaxLength>
+inline bool startStreamMatcher(StreamMatcher<MaxLength> &m, const char *pattern, size_t length) {
+  static_assert(MaxLength <= 255, "Pola lebih panjang dari yang bisa dihitung uint8_t.");
+  if (length == 0 || length > MaxLength) return false;
+  m.length = length;
+  memcpy(m.pattern, pattern, length);
   m.fail[0] = 0;
   size_t k = 0;
   for (size_t i = 1; i < m.length; i++) {
@@ -493,7 +581,12 @@ inline bool startStampMatcher(StampMatcher &m, const char *pattern) {
   return true;
 }
 
-inline void feedStampMatcher(StampMatcher &m, const uint8_t *data, size_t size) {
+inline bool startStampMatcher(StampMatcher &m, const char *stamp) {
+  return startStreamMatcher(m, stamp, strlen(stamp));
+}
+
+template <size_t MaxLength>
+inline void feedStreamMatcher(StreamMatcher<MaxLength> &m, const uint8_t *data, size_t size) {
   for (size_t i = 0; i < size && !m.found; i++) {
     char c = (char)data[i];
     while (m.matched > 0 && c != m.pattern[m.matched]) m.matched = m.fail[m.matched - 1];
@@ -551,12 +644,16 @@ enum UpdateRefusal : uint8_t {
   UPDATE_REFUSE_FLASH = 4,    // ruang flash tidak cukup
   UPDATE_REFUSE_HEAP = 5,     // memori tidak cukup
   UPDATE_REFUSE_NETWORK = 6,  // kiriman terakhir gagal: tunggu jaringan stabil
+  UPDATE_REFUSE_LAYOUT = 7,   // program dibuat dengan Flash Size lain
+  UPDATE_REFUSE_IDENTITY = 8,  // Wi-Fi atau kunci belum terbukti tersimpan di alat
 };
 
 struct UpdateEnvironment {
   bool signingReady;
   const char *deviceCode;
   const char *profile;
+  FlashLayout layout;     // tata letak program yang sedang berjalan
+  bool identityVerified;  // identitas dibaca ulang dari penyimpanan dan sama dengan yang dipakai
   uint32_t freeSketchSpace;
   uint32_t freeHeap;
   uint32_t maxFreeBlock;
@@ -569,6 +666,14 @@ inline UpdateRefusal decideUpdateStart(const CheckInReply &offer, const UpdateEn
   if (!env.signingReady) return UPDATE_REFUSE_SIGNING;
   if (strcmp(offer.updateDevice, env.deviceCode) != 0) return UPDATE_REFUSE_TARGET;
   if (strcmp(offer.updateProfile, env.profile) != 0) return UPDATE_REFUSE_BOARD;
+  // Tawaran tanpa tata letak (server lama) tetap diperiksa di akhir unduhan.
+  FlashLayout offered = {0, 0};
+  if (offer.updateLayout[0] != '\0' &&
+      (!parseFlashLayout(offer.updateLayout, offered) || !sameFlashLayout(offered, env.layout)))
+    return UPDATE_REFUSE_LAYOUT;
+  // Image pembaruan tidak membawa Wi-Fi dan kunci. Tanpa salinan yang terbukti
+  // terbaca di penyimpanan, alat tidak akan bisa tersambung lagi sesudahnya.
+  if (!env.identityVerified) return UPDATE_REFUSE_IDENTITY;
   if (offer.updateSize > env.freeSketchSpace) return UPDATE_REFUSE_FLASH;
   if (env.freeHeap < env.heapNeeded || env.maxFreeBlock < env.blockNeeded) return UPDATE_REFUSE_HEAP;
   if (env.reportFailures > 0) return UPDATE_REFUSE_NETWORK;
@@ -584,6 +689,8 @@ inline const char *updateRefusalCode(UpdateRefusal refusal) {
     case UPDATE_REFUSE_BOARD: return "board";
     case UPDATE_REFUSE_FLASH: return "flash";
     case UPDATE_REFUSE_HEAP: return "heap";
+    case UPDATE_REFUSE_LAYOUT: return REASON_LAYOUT;
+    case UPDATE_REFUSE_IDENTITY: return REASON_IDENTITY;
     default: return "";
   }
 }
@@ -621,8 +728,8 @@ inline uint32_t nextChunkLength(const DownloadSession &d) {
 
 inline bool downloadComplete(const DownloadSession &d) { return d.active && d.offset == d.size; }
 
-// true = potongan ini berisi byte terakhir program. SHA-256 dan cap target
-// HARUS diperiksa sebelum potongan ini ditulis ke Updater: Updater yang belum
+// true = potongan ini berisi byte terakhir program. SHA-256, cap target, tata
+// letak flash, dan identitas tersimpan HARUS diperiksa sebelum potongan ini ditulis ke Updater: Updater yang belum
 // menerima semua byte selalu dibuang oleh Update.end(false), tetapi Updater
 // yang sudah lengkap dipasang oleh Update.end() bila tanda tangannya sah
 // (Updater.cpp core 3.1.2), walau program itu bukan untuk alat ini.
@@ -632,9 +739,11 @@ inline bool isFinalChunk(const DownloadSession &d, uint32_t length) {
 
 // Kode alasan bila pemeriksaan akhir gagal, atau nullptr bila lolos.
 inline const char *finalCheckFailure(const char *computedSha256Hex, const char *expectedSha256Hex,
-                                     bool stampFound) {
+                                     bool stampFound, bool layoutFound, bool identityVerified) {
   if (strcmp(computedSha256Hex, expectedSha256Hex) != 0) return "sha256";
   if (!stampFound) return "target";
+  if (!layoutFound) return REASON_LAYOUT;
+  if (!identityVerified) return REASON_IDENTITY;
   return nullptr;
 }
 

@@ -266,7 +266,7 @@ inline void testReportFormat() {
 inline void feedInPieces(StampMatcher &m, const std::string &data, size_t piece) {
   for (size_t i = 0; i < data.size(); i += piece) {
     size_t n = data.size() - i < piece ? data.size() - i : piece;
-    feedStampMatcher(m, reinterpret_cast<const uint8_t *>(data.data() + i), n);
+    feedStreamMatcher(m, reinterpret_cast<const uint8_t *>(data.data() + i), n);
   }
 }
 
@@ -316,8 +316,8 @@ inline void testTargetStamp() {
 inline void testUpdateDecision() {
   CheckInReply offer;
   CHECK(parseCheckInReply(fullReply().c_str(), offer));
-  UpdateEnvironment env = {true, "device-contoh-1", "nodemcu-hcsr04-rectangular-v1", 600000, 40000, 20000,
-                           30000, 9000, 0};
+  UpdateEnvironment env = {true, "device-contoh-1", "nodemcu-hcsr04-rectangular-v1", STANDARD_FLASH_LAYOUT, true,
+                           600000, 40000, 20000, 30000, 9000, 0};
   CHECK_EQ(decideUpdateStart(offer, env), UPDATE_START_OK);
 
   UpdateEnvironment e = env;
@@ -341,6 +341,26 @@ inline void testUpdateDecision() {
   e = env;
   e.reportFailures = 1;
   CHECK_EQ(decideUpdateStart(offer, e), UPDATE_REFUSE_NETWORK);
+  // Identitas (Wi-Fi, kunci) belum terbukti tersimpan: jangan pernah mulai.
+  e = env;
+  e.identityVerified = false;
+  CHECK_EQ(decideUpdateStart(offer, e), UPDATE_REFUSE_IDENTITY);
+  CHECK_EQ(std::string(updateRefusalCode(UPDATE_REFUSE_IDENTITY)), std::string("identity"));
+  // Program dengan Flash Size lain: ditolak sebelum mengunduh bila server sudah
+  // menyebutkannya; tawaran server lama tanpa baris itu diperiksa di akhir.
+  e = env;
+  e.layout = FlashLayout{0x40500000UL, 0x405FA000UL};  // Flash Size FS:1MB
+  CHECK_EQ(decideUpdateStart(offer, e), UPDATE_START_OK);
+  CheckInReply withLayout;
+  CHECK(parseCheckInReply((fullReply() + "update_layout=40400000-405fa000\n").c_str(), withLayout));
+  CHECK_EQ(decideUpdateStart(withLayout, env), UPDATE_START_OK);
+  CHECK_EQ(decideUpdateStart(withLayout, e), UPDATE_REFUSE_LAYOUT);
+  CHECK_EQ(std::string(updateRefusalCode(UPDATE_REFUSE_LAYOUT)), std::string("layout"));
+  CheckInReply broken;
+  const char *badLayouts[] = {"40400000", "40400000-405FA000", "40400000-405fa00", "zz400000-405fa000", ""};
+  for (const char *bad : badLayouts) {
+    CHECK(!parseCheckInReply((fullReply() + "update_layout=" + bad + "\n").c_str(), broken));
+  }
   CHECK_EQ(std::string(updateRefusalCode(UPDATE_REFUSE_NETWORK)), std::string(""));
   CHECK_EQ(std::string(updateRefusalCode(UPDATE_REFUSE_FLASH)), std::string("flash"));
 }
@@ -373,8 +393,8 @@ inline void testUpdateMemory() {
   CHECK(large.freeHeap > mostFreeHeap);
   CheckInReply offer;
   CHECK(parseCheckInReply(fullReply().c_str(), offer));
-  UpdateEnvironment env = {true, "device-contoh-1", "nodemcu-hcsr04-rectangular-v1", 600000, mostFreeHeap, 30000,
-                           large.freeHeap, large.largestBlock, 0};
+  UpdateEnvironment env = {true, "device-contoh-1", "nodemcu-hcsr04-rectangular-v1", STANDARD_FLASH_LAYOUT, true,
+                           600000, mostFreeHeap, 30000, large.freeHeap, large.largestBlock, 0};
   CHECK_EQ(decideUpdateStart(offer, env), UPDATE_REFUSE_HEAP);
   env.heapNeeded = need.freeHeap;
   env.blockNeeded = need.largestBlock;
@@ -426,7 +446,8 @@ struct UpdaterModel {
   }
 };
 
-inline bool runDownload(const char *servedSha, bool stampInImage, UpdaterModel &updater) {
+inline bool runDownload(const char *servedSha, bool stampInImage, UpdaterModel &updater, bool layoutInImage = true,
+                        bool identityVerified = true) {
   CheckInReply offer;
   CHECK(parseCheckInReply(fullReply().c_str(), offer));
   DownloadSession d;
@@ -435,7 +456,8 @@ inline bool runDownload(const char *servedSha, bool stampInImage, UpdaterModel &
   while (!downloadComplete(d)) {
     uint32_t n = nextChunkLength(d);
     if (isFinalChunk(d, n)) {
-      const char *failure = finalCheckFailure(servedSha, offer.updateSha256, stampInImage);
+      const char *failure =
+        finalCheckFailure(servedSha, offer.updateSha256, stampInImage, layoutInImage, identityVerified);
       if (failure != nullptr) {
         updater.end(false);  // abortDownload: belum lengkap -> dibuang
         return false;
@@ -463,6 +485,15 @@ inline void testFinalChecksBeforeLastWrite() {
   CHECK(!runDownload("ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", true, corrupted));
   CHECK(!corrupted.installed);
 
+  // Program sah untuk alat ini, tetapi dibuat dengan Flash Size lain, atau
+  // identitas hilang dari penyimpanan selama mengunduh: TIDAK terpasang.
+  UpdaterModel otherLayout;
+  CHECK(!runDownload(GOOD_SHA, true, otherLayout, false, true));
+  CHECK(!otherLayout.installed);
+  UpdaterModel noIdentity;
+  CHECK(!runDownload(GOOD_SHA, true, noIdentity, true, false));
+  CHECK(!noIdentity.installed);
+
   // Urutan naif (tulis semua byte, baru periksa, lalu end(false)) memasang
   // program asing: inilah yang dicegah isFinalChunk().
   UpdaterModel naive;
@@ -471,9 +502,78 @@ inline void testFinalChecksBeforeLastWrite() {
   naive.end(false);
   CHECK(naive.installed);
 
-  CHECK_EQ(std::string(finalCheckFailure(GOOD_SHA, "x", true)), std::string("sha256"));
-  CHECK_EQ(std::string(finalCheckFailure(GOOD_SHA, GOOD_SHA, false)), std::string("target"));
-  CHECK(finalCheckFailure(GOOD_SHA, GOOD_SHA, true) == nullptr);
+  CHECK_EQ(std::string(finalCheckFailure(GOOD_SHA, "x", true, true, true)), std::string("sha256"));
+  CHECK_EQ(std::string(finalCheckFailure(GOOD_SHA, GOOD_SHA, false, true, true)), std::string("target"));
+  CHECK_EQ(std::string(finalCheckFailure(GOOD_SHA, GOOD_SHA, true, false, true)), std::string("layout"));
+  CHECK_EQ(std::string(finalCheckFailure(GOOD_SHA, GOOD_SHA, true, true, false)), std::string("identity"));
+  CHECK(finalCheckFailure(GOOD_SHA, GOOD_SHA, true, true, true) == nullptr);
+}
+
+// Tanda tata letak di dalam program: teks tetap + dua alamat dari linker.
+inline std::string layoutMark(uint32_t start, uint32_t end) {
+  std::string mark(FLASH_LAYOUT_MARK_BYTES, '\0');
+  mark.replace(0, std::strlen(FTM_FLASH_LAYOUT_LABEL), FTM_FLASH_LAYOUT_LABEL);
+  for (int i = 0; i < 4; i++) {
+    mark[FLASH_LAYOUT_LABEL_BYTES + i] = (char)((start >> (8 * i)) & 0xff);
+    mark[FLASH_LAYOUT_LABEL_BYTES + 4 + i] = (char)((end >> (8 * i)) & 0xff);
+  }
+  return mark;
+}
+
+inline void testFlashLayout() {
+  char text[FLASH_LAYOUT_TEXT_MAX];
+  formatFlashLayout(STANDARD_FLASH_LAYOUT, text, sizeof(text));
+  CHECK_EQ(std::string(text), std::string("40400000-405fa000"));  // sama dengan STANDARD_FLASH_LAYOUT di server
+  FlashLayout parsed = {0, 0};
+  CHECK(parseFlashLayout(text, parsed));
+  CHECK(sameFlashLayout(parsed, STANDARD_FLASH_LAYOUT));
+
+  const std::string own = layoutMark(0x40400000UL, 0x405FA000UL);
+  const size_t pieces[] = {1, 5, 27, 4096};
+  for (size_t piece : pieces) {
+    // Program dengan tata letak sama: ditemukan, walau terpotong di tengah tanda.
+    std::string image(9000, '\x55');
+    image.insert(4090, own);
+    FlashLayoutMatcher m;
+    CHECK(startStreamMatcher(m, own.data(), own.size()));
+    for (size_t i = 0; i < image.size(); i += piece) {
+      const size_t n = image.size() - i < piece ? image.size() - i : piece;
+      feedStreamMatcher(m, reinterpret_cast<const uint8_t *>(image.data() + i), n);
+    }
+    CHECK(m.found);
+
+    // Flash Size FS:1MB, FS:3MB, atau program lama tanpa tanda: tidak ditemukan.
+    std::string others(9000, '\x55');
+    others.insert(100, layoutMark(0x40500000UL, 0x405FA000UL));
+    others.insert(3000, layoutMark(0x40300000UL, 0x405FA000UL));
+    others.insert(6000, FTM_FLASH_LAYOUT_LABEL);
+    CHECK(startStreamMatcher(m, own.data(), own.size()));
+    feedStreamMatcher(m, reinterpret_cast<const uint8_t *>(others.data()), others.size());
+    CHECK(!m.found);
+  }
+}
+
+// Alasan baru dikirim dengan cara yang tetap diterima server lama.
+inline void testNewReasonsForOldServers() {
+  const struct { const char *reason, *known, *detail; } cases[] = {
+    {"identity", "update_reason=storage\n", "update_detail=identity\n"},
+    {"layout", "update_reason=flash\n", "update_detail=layout\n"},
+    {"heap", "update_reason=heap\n", ""},
+  };
+  for (const auto &c : cases) {
+    CheckInReportInputs in = {"2.3.0", "nodemcu-hcsr04-rectangular-v1", true, 20, 120, 30, 0.0f,
+                              "", "", "", "", "upd_abcdefgh", c.reason};
+    char out[512];
+    CHECK(formatCheckInReport(in, out, sizeof(out)));
+    CHECK(std::string(out).find(c.known) != std::string::npos);
+    CHECK_EQ(std::string(out).find("update_detail=") != std::string::npos, c.detail[0] != '\0');
+    if (c.detail[0]) CHECK(std::string(out).find(c.detail) != std::string::npos);
+  }
+  // Catatan di penyimpanan tetap memakai alasan yang sebenarnya.
+  UpdateNote note = {NOTE_FAILED, "upd_abcdefgh", "identity"};
+  char file[160];
+  CHECK(formatUpdateNoteFile(note, file, sizeof(file)));
+  CHECK_EQ(std::string(parseUpdateNoteFile(file).reason), std::string("identity"));
 }
 
 inline void testUpdateNote() {
@@ -517,6 +617,8 @@ inline void runAll() {
   testDownloadSession();
   testUpdateNote();
   testFinalChecksBeforeLastWrite();
+  testFlashLayout();
+  testNewReasonsForOldServers();
   testDuplicateReplyKeys();
 }
 

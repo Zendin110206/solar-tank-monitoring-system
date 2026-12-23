@@ -37,7 +37,7 @@ config_id=cfg_...           (the last remote settings that were applied)
 update_installed=upd_...    (or update_failed=upd_... and update_reason=...)
 ```
 
-The server answers `ftm_check_in=1`, `check_in_sec`, and then, if there are any: new settings (`config_id`, `sample_sec`, `heartbeat_sec`, `change_percent`) and the offer of an update (`update_id`, `update_release`, `update_size`, `update_sha256`, `update_profile`, `update_device`, `update_chunk`). An answer that is broken or not complete is refused as a whole: the device never uses half of the settings or half of an update.
+The server answers `ftm_check_in=1`, `check_in_sec`, and then, if there are any: new settings (`config_id`, `sample_sec`, `heartbeat_sec`, `change_percent`) and the offer of an update (`update_id`, `update_release`, `update_size`, `update_sha256`, `update_profile`, `update_device`, `update_chunk`, `update_layout`). An answer that is broken or not complete is refused as a whole: the device never uses half of the settings or half of an update.
 
 The answer of the server is read into a buffer with a limited size (1 KB for a check-in, exactly one piece for a download) and in a limited time (one HTTP step), through a reader of HTTPClient that also understands _chunked_ answers. The Next.js server does not always send Content-Length, so the device does not depend on it, and an answer is still never read without a limit.
 
@@ -90,7 +90,7 @@ The script:
 1. copies the folder of the sketch to a temporary folder;
 2. empties the identity in `device_config.h` and switches on `SOLARTANK_UPDATE_IMAGE 1` (the code of the device is only used as the target stamp);
 3. compiles it;
-4. checks that the stamp of the kind `update` for this device is there, and that the real key and Wi-Fi are **not** in the program;
+4. checks that the stamp of the kind `update` for this device is there, that the program has the usual flash layout, and that the real key and Wi-Fi are **not** in the program;
 5. signs it, and then prints the size and the SHA-256 value that the admin has to enter.
 
 The firmware refuses to be compiled as an update image if an identity is filled in (`pnpm firmware:compile` proves both: without an identity it passes, with an identity it is refused).
@@ -109,6 +109,7 @@ The server refuses a program that:
 - has a stamp that is not for the registered device, profile, and version;
 - has a stamp that is not of the kind `update`;
 - contains something with the shape of a device key (`stk_` + 43 characters);
+- has no mark with the flash layout, or a mark with another layout than the usual one;
 - is meant for a device that still reports a version below `2.2.0`.
 
 The rule about the version is also checked when the update is **offered** and when a piece is downloaded. A device that was set back to an old `2.1.0` package after the target was made will not receive that image.
@@ -167,14 +168,16 @@ The content of a file stands between `v=2` and `crc=` (CRC32, a checksum). When 
 
 The device only starts a download if **all** these conditions are met (otherwise the update is refused, and this is reported):
 
-| Condition                                                                                        | If it is not met                       |
-| ------------------------------------------------------------------------------------------------ | -------------------------------------- |
-| The device was compiled with `public.key` and `SOLARTANK_REMOTE_OTA_ENABLED 1`                   | refused (`signature`)                  |
-| `update_device` = the ID of this device                                                          | refused (`target`)                     |
-| `update_profile` = the hardware profile of this device                                           | refused (`board`)                      |
-| There is enough free flash memory                                                                | refused (`flash`)                      |
-| There is enough free memory for TLS + a piece of 4 KB + the Updater buffer of 4 KB + the reserve | refused (`heap`)                       |
-| The last reading was sent successfully                                                           | postponed, without using up an attempt |
+| Condition                                                                                                                        | If it is not met                       |
+| -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| The device was compiled with `public.key` and `SOLARTANK_REMOTE_OTA_ENABLED 1`                                                   | refused (`signature`)                  |
+| `update_device` = the ID of this device                                                                                          | refused (`target`)                     |
+| `update_profile` = the hardware profile of this device                                                                           | refused (`board`)                      |
+| `update_layout` = the flash layout of the running program (if the server sends it)                                               | refused (`layout`)                     |
+| The identity (Wi-Fi, ID, key, server address) was read again from the storage, and it is complete and the same as the one in use | refused (`identity`)                   |
+| There is enough free flash memory                                                                                                | refused (`flash`)                      |
+| There is enough free memory for TLS + a piece of 4 KB + the Updater buffer of 4 KB + the reserve                                 | refused (`heap`)                       |
+| The last reading was sent successfully                                                                                           | postponed, without using up an attempt |
 
 The course of a download:
 
@@ -184,18 +187,19 @@ The course of a download:
 - A failed piece is tried again in the next cycle. After 5 failures in a row, the download is cancelled safely (`download`).
 - As long as the network does not meet the conditions (for example because the server is down), the device does not ask for pieces. It goes on when the network is back.
 
-The new program is only installed if these three checks pass:
+The new program is only installed if these four checks pass:
 
 1. The SHA-256 value of the whole program is the same as `update_sha256`.
-2. The target stamp for **this device** and this version was found in the program.
-3. `Update.end()` in the ESP8266 core compares the signature with the `public.key` that was compiled in.
+2. The target stamp for **this device** and this version, and the mark with the **same flash layout**, were found in the program.
+3. The identity of the device can still be read from the storage, and it is the one in use.
+4. `Update.end()` in the ESP8266 core compares the signature with the `public.key` that was compiled in.
 
-Checks 1 and 2 are done **before the last piece is written** to the flash memory. The reason is in `Updater.cpp` of the core 3.1.2:
+Checks 1 to 3 are done **before the last piece is written** to the flash memory. The reason is in `Updater.cpp` of the core 3.1.2:
 
 - An Updater that has not received all bytes is always thrown away by `Update.end(false)`.
 - An Updater that is complete is installed if its signature is valid, even if the program is not for this device.
 
-So a program that fails check 1 or 2 is thrown away while its last bytes have not been written yet.
+So a program that fails one of these checks is thrown away while its last bytes have not been written yet.
 
 If everything passes, the device restarts with the new program. The server only counts the update as **successful** when a check-in of the new program reports the target version.
 
@@ -229,10 +233,18 @@ Every other device with 2.2.0 needs the new program once with a USB cable. A new
 
 ## Check this before you send an update
 
-The device checks the signature, the target, the hardware, the flash memory, and the memory. It does **not** check two things. If one of them is wrong, the device loses its Wi-Fi and its key after the update, and can only be recovered with a USB cable. So make sure yourself:
+An update image carries no Wi-Fi and no key. Two mistakes would make a device forget both, and then only a USB cable helps. The device now checks both itself, before it downloads anything and once more before it installs the program:
 
-1. **The identity of the device is really stored.** An update image carries no Wi-Fi and no key. When the device was installed with a USB cable, the Serial Monitor must not have shown `PERINGATAN: identitas gagal disimpan ...` (warning: the identity could not be stored). Then send one remote setting and wait until its state is **Terpasang (dilaporkan alat)** (applied, reported by the device). That proves that the storage on the device works.
-2. **The Flash Size is the same.** The new program must be compiled with the same Flash Size as the installed one (usually 4 MB with 2 MB for storage). With another size, the new program looks for the storage in another place and formats it.
+1. **Its identity is really stored.** The device reads `/ftm-identity.txt` again and compares it with what it is using. If the file is missing or broken, or if the Wi-Fi was changed over the serial cable without `SAVE`, it refuses the update (`identity`).
+2. **The Flash Size is the same.** This choice in the Arduino IDE decides where the storage of the device begins. A program that was made with another Flash Size looks for the storage in another place and formats it. Every program now carries a mark with the two addresses of its storage, written by the linker. The script that makes an update image, the server, and the device compare this mark. If it is different, the update is refused (`layout`).
+
+An admin sees the reason in plain words on the page of the device. In both cases the repair is the same: install the program once with a USB cable, with the package from the dashboard and **Tools → Flash Size → 4MB (FS:2MB OTA:~1019KB)**, which is the usual choice. A device that was compiled with another Flash Size already says so in the Serial Monitor when it starts, so the technician can repair it before leaving.
+
+**Devices that still run 2.2.0 do not check these two things.** Before you send them an update:
+
+- the Serial Monitor must not have shown `PERINGATAN: identitas gagal disimpan ...` (warning: the identity could not be stored) when the device was installed;
+- send one remote setting and wait until its state is **Terpasang (dilaporkan alat)** (applied, reported by the device). That proves that the storage on the device works;
+- the program on the device must have been compiled with the usual Flash Size.
 
 During a download the device does not check in. New settings that are saved at that time are only taken after the download has finished or was cancelled.
 

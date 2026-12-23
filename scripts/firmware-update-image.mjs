@@ -11,8 +11,8 @@
 //      kunci alat, alamat server) dan menyalakan SOLARTANK_UPDATE_IMAGE, dengan
 //      kode alat hanya sebagai cap target (SOLARTANK_UPDATE_TARGET_DEVICE);
 //   3. mengompilasi untuk esp8266:esp8266:nodemcuv2;
-//   4. memeriksa program: cap "update" untuk alat itu ada, kunci dan Wi-Fi asli
-//      TIDAK ada;
+//   4. memeriksa program: cap "update" untuk alat itu ada, tata letak flash-nya
+//      sama dengan alat (Flash Size bawaan), kunci dan Wi-Fi asli TIDAK ada;
 //   5. menandatanganinya (bila --kunci-privat diberikan) dan mencetak SHA-256.
 //
 // Alat yang menerima image ini memakai identitas yang sudah tersimpan di
@@ -49,6 +49,42 @@ const IDENTITY_MACROS = [
   "SOLARTANK_API_BASE_URL",
 ];
 const RELEASE_PATTERN = /^\d{1,3}\.\d{1,3}\.\d{1,3}$/;
+
+// Tanda tata letak flash di dalam program (remote_maintenance.h di templat v2):
+// teks tetap 20 byte, lalu awal dan akhir penyimpanan alat (LittleFS). Nilai
+// bawaannya sama dengan STANDARD_FLASH_LAYOUT di server.
+const FLASH_LAYOUT_LABEL = Buffer.from("FTM-FLASH-LAYOUT|\0\0\0", "latin1");
+export const STANDARD_FLASH_LAYOUT = "40400000-405fa000";
+
+export function readFlashLayouts(image) {
+  const layouts = [];
+  let index = image.indexOf(FLASH_LAYOUT_LABEL);
+  while (index >= 0) {
+    const start = index + FLASH_LAYOUT_LABEL.length;
+    if (start + 8 <= image.length) {
+      layouts.push(
+        [image.readUInt32LE(start), image.readUInt32LE(start + 4)]
+          .map((address) => address.toString(16).padStart(8, "0"))
+          .join("-"),
+      );
+    }
+    index = image.indexOf(FLASH_LAYOUT_LABEL, start);
+  }
+  return layouts;
+}
+
+// "" bila tata letaknya benar; selain itu penjelasan untuk pembuat image.
+export function flashLayoutProblem(image) {
+  const layouts = readFlashLayouts(image);
+  if (layouts.length === 0) {
+    return "Program tidak memuat tanda tata letak flash. Pakai folder paket firmware versi 2.3.0 atau lebih baru.";
+  }
+  const other = layouts.find((layout) => layout !== STANDARD_FLASH_LAYOUT);
+  if (other) {
+    return `Program dibuat dengan Flash Size lain (penyimpanan ${other}, seharusnya ${STANDARD_FLASH_LAYOUT}). Pakai Flash Size 4MB (FS:2MB OTA:~1019KB); dengan ukuran lain, alat kehilangan Wi-Fi dan kuncinya.`;
+  }
+  return "";
+}
 
 function readDefine(config, name) {
   const match = new RegExp(`^#define ${name} "([^"]*)"`, "m").exec(config);
@@ -183,6 +219,8 @@ export function buildUpdateImage({
         output: "Program tidak memuat cap image pembaruan yang benar.",
       };
     }
+    const layoutProblem = flashLayoutProblem(image);
+    if (layoutProblem) return { ok: false, output: layoutProblem };
     if (
       converted.secrets.some((secret) => image.includes(Buffer.from(secret)))
     ) {

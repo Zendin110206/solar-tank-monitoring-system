@@ -385,6 +385,34 @@ inline void testStoredIdentityAlwaysReadable() {
 
 // Temuan peninjau: setelan lama tanda hidup = ukur dinaikkan saat dimuat,
 // supaya unduhan pembaruan (yang hanya memakai siklus kosong) tidak macet.
+// Sebelum pembaruan, isi berkas identitas dibaca ulang dan harus sama dengan
+// yang sedang dipakai. Setiap perbedaan berarti alat akan memakai nilai lain
+// (atau tidak punya nilai) setelah program diganti.
+inline void testStoredIdentityMatches() {
+  DeviceIdentity id;
+  CHECK(identityFromCompiled("Wi-Fi Contoh", "sandi = contoh", "device-contoh-1", "kunci-contoh-123",
+                             "https://ftm.example.test", id));
+  id.build = 7;
+  char file[IDENTITY_FILE_MAX];
+  CHECK(formatIdentityFile(id, file, sizeof(file)));
+  DeviceIdentity stored;
+  const IdentityLoad load = parseIdentityFile(file, stored);
+  const char *url = "https://ftm.example.test/api/ingest";
+  auto matches = [&](IdentityLoad l, const char *ssid, const char *pass, const char *dev, const char *key,
+                     const char *api) { return storedIdentityMatches(l, stored, ssid, pass, dev, key, api); };
+  CHECK(matches(load, "Wi-Fi Contoh", "sandi = contoh", "device-contoh-1", "kunci-contoh-123", url));
+  // Wi-Fi diganti lewat serial tanpa SAVE.
+  CHECK(!matches(load, "Wi-Fi Baru", "sandi = contoh", "device-contoh-1", "kunci-contoh-123", url));
+  CHECK(!matches(load, "Wi-Fi Contoh", "sandi baru", "device-contoh-1", "kunci-contoh-123", url));
+  CHECK(!matches(load, "Wi-Fi Contoh", "sandi = contoh", "device-contoh-2", "kunci-contoh-123", url));
+  CHECK(!matches(load, "Wi-Fi Contoh", "sandi = contoh", "device-contoh-1", "kunci-lain-456", url));
+  CHECK(!matches(load, "Wi-Fi Contoh", "sandi = contoh", "device-contoh-1", "kunci-contoh-123",
+                 "https://lain.example.test/api/ingest"));
+  // Penyimpanan gagal saat pemasangan: berkas tidak ada atau rusak.
+  CHECK(!matches(IDENTITY_ABSENT, "Wi-Fi Contoh", "sandi = contoh", "device-contoh-1", "kunci-contoh-123", url));
+  CHECK(!matches(IDENTITY_CORRUPT, "Wi-Fi Contoh", "sandi = contoh", "device-contoh-1", "kunci-contoh-123", url));
+}
+
 inline void testLegacyHeartbeatRaised() {
   DeviceSettings s = baseSettings();
   s.sampleIntervalMs = 300000;
@@ -405,6 +433,7 @@ inline void runAll() {
   testIdentityFile();
   testBootSequence();
   testStoredIdentityAlwaysReadable();
+  testStoredIdentityMatches();
   testLegacyHeartbeatRaised();
 }
 

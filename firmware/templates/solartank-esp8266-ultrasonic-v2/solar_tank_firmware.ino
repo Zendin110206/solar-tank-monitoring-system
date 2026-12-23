@@ -39,6 +39,15 @@
   #error "Firmware ini ditujukan untuk board ESP8266 sesuai hardware profile."
 #endif
 
+// Pilihan di menu Tools yang membuat program ini gagal diam-diam di alat
+// ditolak saat kompilasi, dengan petunjuk pilihan yang benar.
+#if defined(BEARSSL_SSL_BASIC)
+  #error "Pilih Tools > SSL Support: All SSL ciphers (most compatible). Dengan Basic, alat tidak bisa memeriksa sertifikat server."
+#endif
+#if FLASH_MAP_SUPPORT
+  #error "Pilih Tools > Flash Size: 4MB (FS:2MB OTA:~1019KB)."
+#endif
+
 #include <Arduino.h>
 #include <ESP8266WiFi.h>
 #include <ESP8266mDNS.h>
@@ -48,6 +57,7 @@
 #include <WiFiClientSecure.h>
 #include <ESP8266HTTPClient.h>
 #include <LittleFS.h>
+#include <flash_hal.h>
 #include <time.h>
 #include <math.h>
 #include <new>
@@ -151,6 +161,20 @@ const char FIRMWARE_VERSION[] = "v2";
 // sendiri dengan jenis "update".
 const char FTM_TARGET_STAMP[] PROGMEM = "FTM-TARGET|" FTM_STAMP_DEVICE "|" SOLARTANK_HARDWARE_PROFILE_CODE
                                         "|" SOLARTANK_FIRMWARE_RELEASE "|" FTM_STAMP_KIND "|";
+// Tanda tata letak flash (remote_maintenance.h). Kedua alamatnya diisi linker
+// dari pilihan Flash Size saat kompilasi. Alat hanya memasang pembaruan yang
+// tandanya sama dengan tanda ini.
+extern "C" {
+extern uint32_t _FS_start;
+extern uint32_t _FS_end;
+}
+struct FlashLayoutMark {
+  char label[ftm::FLASH_LAYOUT_LABEL_BYTES];
+  const uint32_t *storageStart;
+  const uint32_t *storageEnd;
+};
+static_assert(sizeof(FlashLayoutMark) == ftm::FLASH_LAYOUT_MARK_BYTES, "Ukuran tanda tata letak flash berubah.");
+const FlashLayoutMark FTM_FLASH_LAYOUT_MARK PROGMEM = {FTM_FLASH_LAYOUT_LABEL, &_FS_start, &_FS_end};
 // Identitas yang dipakai (dipilih saat menyala, identity_store.h).
 ftm::DeviceIdentity identity;
 ftm::IdentitySource identitySource = ftm::IDENTITY_INCOMPLETE;
@@ -286,6 +310,12 @@ int readSmallFile(const char *path, char *out, size_t outSize) {
 
 // Sisa berkas .tmp dari listrik padam di tengah penulisan tidak pernah dibaca.
 void beginStorage() {
+  // Masih di meja kerja teknisi, jadi salah pilih Flash Size bisa diperbaiki
+  // sekarang, bukan saat pembaruan dari jauh ditolak.
+  if (!ftm::sameFlashLayout(runningFlashLayout(), ftm::STANDARD_FLASH_LAYOUT)) {
+    Serial.println(F("PERINGATAN: Flash Size saat upload bukan 4MB (FS:2MB OTA:~1019KB). Pembaruan lewat "
+                     "internet akan ditolak. Upload ulang dengan Tools > Flash Size yang benar."));
+  }
   storageReady = LittleFS.begin();
   if (!storageReady) {
     Serial.println(F("LittleFS tidak siap. Memakai nilai dari kompilasi."));
@@ -349,14 +379,36 @@ void loadIdentity() {
                                         identity, save);
   delete scratch;
   if (save && !saveIdentity(identity)) {
-    Serial.println(F("PERINGATAN: identitas gagal disimpan. Pembaruan lewat internet bisa membuat alat "
-                     "kehilangan Wi-Fi dan kunci."));
+    Serial.println(F("PERINGATAN: identitas gagal disimpan. Pembaruan lewat internet ditolak sampai "
+                     "identitas tersimpan (ketik SAVE, atau pasang ulang lewat kabel USB)."));
   }
   if (identitySource == ftm::IDENTITY_INCOMPLETE) {
     Serial.println(F("PERINGATAN: identitas alat tidak lengkap (Wi-Fi, ID, kunci, atau alamat server). "
                      "Alat tidak bisa mengirim. Pasang ulang lewat kabel USB dengan paket dari dashboard."));
   }
   applyIdentityToRuntime();
+}
+
+// Membaca ulang /ftm-identity.txt dan membandingkannya dengan identitas yang
+// sedang dipakai. true = setelah program diganti, alat pasti menemukan Wi-Fi,
+// ID, kunci, dan alamat server yang sama.
+bool storedIdentityVerified() {
+  IdentityScratch *scratch = new (std::nothrow) IdentityScratch();
+  if (scratch == nullptr) return false;
+  ftm::IdentityLoad load = ftm::IDENTITY_ABSENT;
+  int length = readSmallFile(IDENTITY_PATH, scratch->text, sizeof(scratch->text));
+  if (length >= 0 && length < (int)sizeof(scratch->text)) {
+    load = ftm::parseIdentityFile(scratch->text, scratch->stored);
+  }
+  bool verified = ftm::storedIdentityMatches(load, scratch->stored, wifiSsid.c_str(), wifiPass.c_str(),
+                                             deviceId.c_str(), apiKey.c_str(), activeSettings.apiUrl);
+  delete scratch;
+  return verified;
+}
+
+ftm::FlashLayout runningFlashLayout() {
+  ftm::FlashLayout layout = {(uint32_t)&_FS_start, (uint32_t)&_FS_end};
+  return layout;
 }
 
 // SAVE: identitas yang sedang dipakai (termasuk WIFI/PASS/DEVICE/KEY dari
@@ -467,6 +519,8 @@ void printConfig() {
   Serial.println(FIRMWARE_VERSION);
   Serial.print(F("  Identitas: "));
   Serial.println(ftm::identitySourceName(identitySource));
+  Serial.print(F("  Identitas terbaca ulang dari penyimpanan: "));
+  Serial.println(storedIdentityVerified() ? F("ya") : F("TIDAK (pembaruan lewat internet ditolak; ketik SAVE)"));
   Serial.print(F("  WiFi SSID: "));
   Serial.println(wifiSsid.length() > 0 ? wifiSsid : "(belum diisi)");
   Serial.print(F("  WiFi password: "));

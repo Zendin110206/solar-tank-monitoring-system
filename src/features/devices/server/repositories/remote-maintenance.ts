@@ -10,7 +10,9 @@ import {
   FIRMWARE_UPDATE_MAX_ATTEMPTS,
   FIRMWARE_UPDATE_RETRY_STEP_SEC,
   FIRST_RELEASE_WITH_STORED_IDENTITY,
+  STANDARD_FLASH_LAYOUT,
   compareFirmwareReleases,
+  findFlashLayouts,
   findTargetStamps,
   imageContainsDeviceKey,
   formatCheckInReply,
@@ -632,6 +634,7 @@ async function buildReply(
       hardwareProfileCode: active.image_profile,
       deviceCode: device.code,
       chunkBytes: FIRMWARE_CHUNK_OFFER_BYTES,
+      flashLayout: STANDARD_FLASH_LAYOUT,
     };
   }
 
@@ -903,6 +906,21 @@ export async function registerFirmwareImageInMysql({
   if (stamp.release !== release) {
     throw new RemoteMaintenanceError(
       "Versi di dalam program tidak sama dengan versi yang diisi.",
+      400,
+    );
+  }
+  // Tata letak flash yang berbeda membuat alat kehilangan Wi-Fi dan kuncinya
+  // setelah dipasang, jadi image seperti itu tidak pernah didaftarkan.
+  const layouts = findFlashLayouts(image);
+  if (layouts.length === 0) {
+    throw new RemoteMaintenanceError(
+      "Program ini tidak memuat tanda tata letak flash. Buat ulang image pembaruan dari paket firmware versi 2.3.0 atau lebih baru.",
+      400,
+    );
+  }
+  if (layouts.some((layout) => layout !== STANDARD_FLASH_LAYOUT)) {
+    throw new RemoteMaintenanceError(
+      "Program ini dibuat dengan Flash Size lain. Buat ulang dengan Flash Size 4MB (FS:2MB OTA:~1019KB); dengan ukuran lain, alat kehilangan Wi-Fi dan kuncinya.",
       400,
     );
   }
