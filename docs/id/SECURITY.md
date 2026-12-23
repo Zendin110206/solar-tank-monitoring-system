@@ -13,7 +13,7 @@ isi repositori harus aman dibaca siapa pun.
 | `dev`       | Perubahan yang menunggu rilis | Ya: perbaikan dikerjakan di sini lalu dirilis ke `main` |
 | branch lain | Pekerjaan sementara           | Tidak                                                   |
 
-Hanya rilis terbaru yang didukung; per 23 Desember 2026 itu 0.5.0. Rilis lama tidak mendapat perbaikan tersendiri. Semua perubahan tercatat di [CHANGELOG](CHANGELOG.md).
+Hanya rilis terbaru yang didukung; per 23 Desember 2026 itu 0.5.1. Rilis lama tidak mendapat perbaikan tersendiri. Semua perubahan tercatat di [CHANGELOG](CHANGELOG.md).
 
 ## Melaporkan celah keamanan
 
