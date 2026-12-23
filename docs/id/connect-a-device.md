@@ -37,7 +37,7 @@ Isi alamat itu di pengaturan backend `DEVICE_INGEST_BASE_URL`, misalnya `https:/
 1. Masuk dan buka **Pengajuan Perangkat**.
 2. Isi lokasi, bentuk dan ukuran tangki, serta gensetnya. Daftar **Regional** dan **Wilayah** berisi kode organisasi yang menjalankan pilot; untuk percobaan boleh pilih yang mana saja. Kolom **Jarak sensor ke garis penuh (cm)** dijelaskan di bagian berikutnya. Klik **Ajukan perangkat**.
 3. Sebagai admin, buka **Tinjau Pengajuan** dan klik nama STO-nya. Empat langkah di bagian atas menunjukkan sudah sampai mana pengajuannya.
-4. Pilih firmware, yaitu program untuk perangkat. Firmware v1 sudah terpilih. Klik **Setujui**.
+4. Klik **Setujui**. Paketnya berisi firmware terbaru, yaitu program untuk perangkat.
 5. Server membuat lokasi, tangki, dan perangkat, yang belum aktif. Server juga membuat kunci rahasia untuk perangkat itu dan berkas ZIP berisi programnya, yaitu paket firmware.
 6. Orang yang mengajukan perangkat menerima email berisi tautan ke berkas ZIP. Selama pengaturannya tidak diubah, tautan itu berlaku 7 hari dan untuk 3 kali unduh. Admin juga bisa mengklik **Unduh paket** di halaman yang sama kapan saja; jatah tautannya tidak berkurang.
 
@@ -83,7 +83,9 @@ Ini jawaban yang mungkin muncul dari server:
 
 Semua jawaban tercantum di [kontrak API](api-contract.md#post-apiingest).
 
-## Firmware mana yang dipilih?
+## Beda firmware v1 dan v2
+
+Paket baru selalu berisi firmware terbaru, sekarang v2. Perangkat yang dipasang lebih dulu mungkin masih memakai v1.
 
 - **Firmware v1** adalah yang dipakai perangkat terpasang. Firmware ini mengirim bacaan kira-kira setiap 20 detik. Koneksinya dienkripsi, tetapi tidak diperiksa apakah lawan bicaranya server yang benar, dan tidak bisa diperbarui lewat internet. Memorinya hanya 512 byte untuk setiap potongan data terenkripsi. Sebagian tunnel HTTPS mengirim potongan yang lebih besar, dan saat itu firmware v1 tidak bisa tersambung.
 - **Firmware v2** juga mengukur setiap 20 detik, tetapi hanya mengirim bila ada alasan: saat menyala, saat isi tangki berubah, selama 5 menit setelah perubahan, dan selain itu setiap 2 menit. Dalam simulasi hari yang tenang jumlahnya 720 bacaan, bukan 4.320. Firmware ini memeriksa sertifikat server, dan juga bisa menerima potongan data yang lebih besar. Admin bisa mengubah tiga pengaturan dan mengirim pembaruan bertanda tangan lewat internet.

@@ -6,6 +6,7 @@ import {
   Copy,
   Download,
   LoaderCircle,
+  PackagePlus,
   RotateCw,
   Send,
   Trash2,
@@ -33,7 +34,6 @@ import {
 import { Card, CardTitle } from "@/components/ui/card";
 import { FIELD_CLASS } from "@/components/ui/field-class";
 import { keepInputs } from "@/components/ui/form-action";
-import { SelectField } from "@/components/ui/select-field";
 import { CLEANUP_SINGLE_CONFIRMATION } from "@/features/devices/domain/device-request-constants";
 import type {
   DeviceFirmwareStatus,
@@ -61,52 +61,32 @@ type ReportRequest = Report<DeviceRequestAdminActionState>;
 
 export type RequestForActions = {
   deviceCode: string;
-  firmwareTemplateId: string;
   id: string;
   requesterEmail: string;
   siteName: string;
   status: DeviceRequestStatus;
 };
 
+type NewestFirmware = MonitoringFirmwareTemplate | null;
+
 function HiddenFields({
   csrfToken,
+  firmware = null,
   requestId,
 }: {
   csrfToken: string;
+  // Firmware untuk aksi yang membuat paket.
+  firmware?: NewestFirmware;
   requestId: string;
 }) {
   return (
     <>
       <input name="csrfToken" type="hidden" value={csrfToken} />
       <input name="requestId" type="hidden" value={requestId} />
+      {firmware ? (
+        <input name="firmwareTemplateId" type="hidden" value={firmware.id} />
+      ) : null}
     </>
-  );
-}
-
-function FirmwareSelect({
-  choices,
-  defaultValue,
-  label,
-}: {
-  choices: MonitoringFirmwareTemplate[];
-  defaultValue: string;
-  label: string;
-}) {
-  return (
-    <label className="grid gap-1.5 text-sm font-medium text-zinc-900">
-      {label}
-      <SelectField
-        className={FIELD_CLASS}
-        defaultValue={defaultValue}
-        name="firmwareTemplateId"
-      >
-        {choices.map((template) => (
-          <option key={template.id} value={template.id}>
-            Firmware {template.version}
-          </option>
-        ))}
-      </SelectField>
-    </label>
   );
 }
 
@@ -130,13 +110,13 @@ function CopyDownloadLink({ url }: { url: string }) {
 function DecisionCard({
   children,
   csrfToken,
-  firmwareChoices,
+  newestFirmware,
   report,
   request,
 }: {
   children: ReactNode;
   csrfToken: string;
-  firmwareChoices: MonitoringFirmwareTemplate[];
+  newestFirmware: NewestFirmware;
   report: ReportRequest;
   request: RequestForActions;
 }) {
@@ -154,14 +134,11 @@ function DecisionCard({
     <Card className="min-w-0">
       <CardTitle action={children}>Keputusan</CardTitle>
       <form className="mt-4 grid gap-4" onSubmit={keepInputs(approve)}>
-        <HiddenFields csrfToken={csrfToken} requestId={request.id} />
-        {firmwareChoices.length > 1 ? (
-          <FirmwareSelect
-            choices={firmwareChoices}
-            defaultValue={request.firmwareTemplateId}
-            label="Firmware untuk alat ini"
-          />
-        ) : null}
+        <HiddenFields
+          csrfToken={csrfToken}
+          firmware={newestFirmware}
+          requestId={request.id}
+        />
         <button
           className={APPROVE_BUTTON_CLASS}
           disabled={isBusy}
@@ -175,7 +152,9 @@ function DecisionCard({
           {isApproving ? "Membuat paket..." : "Setujui"}
         </button>
         <p className="break-words text-sm leading-6 text-zinc-500">
-          FTM membuat paket berisi kunci alat, lalu mengirim tautannya ke{" "}
+          FTM membuat paket firmware{" "}
+          {newestFirmware ? `${newestFirmware.version} ` : ""}
+          berisi kunci alat, lalu mengirim tautannya ke{" "}
           <span className="font-medium text-zinc-700">
             {request.requesterEmail}
           </span>
@@ -214,11 +193,75 @@ function DecisionCard({
 const PACKAGE_STATE_TEXT: Record<DownloadableDevicePackage["state"], string> = {
   downloaded:
     "Sudah diunduh. Berikutnya teknisi memasangnya di alat, lalu alat mengirim untuk pertama kali.",
-  installed:
-    "Terpasang di alat. Unduh lagi bila alatnya harus diprogram ulang atau diganti.",
+  installed: "Terpasang di alat.",
   ready: "Belum diunduh siapa pun.",
 };
 
+// Paket yang bisa diunduh sekarang: namanya, keadaannya, dan tombolnya.
+function PackageDownload({
+  children,
+  csrfToken,
+  devicePackage,
+  report,
+  requestId,
+}: {
+  children?: ReactNode;
+  csrfToken: string;
+  devicePackage: DownloadableDevicePackage;
+  report: ReportRequest;
+  requestId: string;
+}) {
+  const router = useRouter();
+  const [isDownloading, setIsDownloading] = useState(false);
+
+  async function download() {
+    setIsDownloading(true);
+    const problem = await savePackage({ csrfToken, requestId });
+    setIsDownloading(false);
+
+    if (problem) {
+      report({ message: problem, status: "error" });
+    } else {
+      router.refresh();
+    }
+  }
+
+  return (
+    <>
+      <p className="mt-4 font-semibold text-zinc-950">
+        Paket firmware {devicePackage.firmwareVersion}
+      </p>
+      <p className="mt-0.5 break-all text-xs text-zinc-500">
+        {devicePackage.filename}
+      </p>
+      <p className="mt-2 text-sm leading-6 text-zinc-600">
+        {PACKAGE_STATE_TEXT[devicePackage.state]}
+      </p>
+      <div className="mt-4 grid gap-2">
+        <button
+          className={PRIMARY_BUTTON_CLASS}
+          disabled={isDownloading}
+          onClick={() => void download()}
+          type="button"
+        >
+          {isDownloading ? (
+            <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+          ) : (
+            <Download aria-hidden="true" className="size-4" />
+          )}
+          {isDownloading ? "Mengunduh..." : "Unduh paket"}
+        </button>
+        {children}
+      </div>
+      <p className="mt-3 text-xs leading-5 text-zinc-500">
+        Paketnya memuat kunci alat ini. Berikan hanya kepada teknisi yang
+        memasangnya.
+      </p>
+    </>
+  );
+}
+
+// Alat yang belum aktif: paket pertamanya.
 function PackageCard({
   canResend,
   children,
@@ -234,79 +277,35 @@ function PackageCard({
   report: ReportRequest;
   request: RequestForActions;
 }) {
-  const router = useRouter();
-  const [isDownloading, setIsDownloading] = useState(false);
   const [, resend, isResending] = useReportedAction(
     resendDevicePackageAction,
     report,
   );
 
-  async function download() {
-    setIsDownloading(true);
-    const problem = await savePackage({ csrfToken, requestId: request.id });
-    setIsDownloading(false);
-
-    if (problem) {
-      report({ message: problem, status: "error" });
-    } else {
-      router.refresh();
-    }
-  }
-
   return (
     <Card className="min-w-0">
       <CardTitle action={children}>Paket untuk alat</CardTitle>
       {devicePackage ? (
-        <>
-          <p className="mt-4 font-semibold text-zinc-950">
-            Firmware {devicePackage.firmwareVersion}
-          </p>
-          <p className="mt-0.5 break-all text-xs text-zinc-500">
-            {devicePackage.filename}
-          </p>
-          <p className="mt-2 text-sm leading-6 text-zinc-600">
-            {PACKAGE_STATE_TEXT[devicePackage.state]}
-          </p>
-          <div className="mt-4 grid gap-2">
-            <button
-              className={
-                devicePackage.state === "installed"
-                  ? SECONDARY_BUTTON_CLASS
-                  : PRIMARY_BUTTON_CLASS
-              }
-              disabled={isDownloading}
-              onClick={() => void download()}
-              type="button"
-            >
-              {isDownloading ? (
-                <LoaderCircle
-                  aria-hidden="true"
-                  className="size-4 animate-spin"
-                />
-              ) : (
-                <Download aria-hidden="true" className="size-4" />
-              )}
-              {isDownloading ? "Mengunduh..." : "Unduh paket"}
-            </button>
-            {canResend ? (
-              <form action={resend} className="grid">
-                <HiddenFields csrfToken={csrfToken} requestId={request.id} />
-                <button
-                  className={SECONDARY_BUTTON_CLASS}
-                  disabled={isResending}
-                  type="submit"
-                >
-                  <Send aria-hidden="true" className="size-4" />
-                  {isResending ? "Mengirim..." : "Kirim ulang ke pengaju"}
-                </button>
-              </form>
-            ) : null}
-          </div>
-          <p className="mt-3 text-xs leading-5 text-zinc-500">
-            Paketnya memuat kunci alat ini. Berikan hanya kepada teknisi yang
-            memasangnya.
-          </p>
-        </>
+        <PackageDownload
+          csrfToken={csrfToken}
+          devicePackage={devicePackage}
+          report={report}
+          requestId={request.id}
+        >
+          {canResend ? (
+            <form action={resend} className="grid">
+              <HiddenFields csrfToken={csrfToken} requestId={request.id} />
+              <button
+                className={SECONDARY_BUTTON_CLASS}
+                disabled={isResending}
+                type="submit"
+              >
+                <Send aria-hidden="true" className="size-4" />
+                {isResending ? "Mengirim..." : "Kirim ulang ke pengaju"}
+              </button>
+            </form>
+          ) : null}
+        </PackageDownload>
       ) : (
         <p className="mt-4 text-sm leading-6 text-zinc-600">
           Tidak ada paket yang bisa diunduh untuk pengajuan ini.
@@ -316,86 +315,82 @@ function PackageCard({
   );
 }
 
-function FirmwareChangeCard({
+// Alat yang aktif: satu tempat untuk firmware yang terpasang dan paket berikutnya,
+// yang selalu firmware terbaru. Paket yang sudah terpasang tidak ditawarkan lagi:
+// alat yang diganti atau harus diprogram ulang mendapat paket baru.
+function FirmwareCard({
+  children,
   csrfToken,
-  firmware,
-  firmwareChoices,
+  installedVersion,
+  newestFirmware,
   report,
   request,
+  waitingPackage,
 }: {
+  children: ReactNode;
   csrfToken: string;
-  firmware: DeviceFirmwareStatus | undefined;
-  firmwareChoices: MonitoringFirmwareTemplate[];
+  installedVersion: string | null;
+  newestFirmware: NewestFirmware;
   report: ReportRequest;
   request: RequestForActions;
+  waitingPackage: DownloadableDevicePackage | null;
 }) {
-  const [isConfirming, setIsConfirming] = useState(false);
   const [, prepare, isPreparing] = useReportedAction(
     prepareFirmwareChangePackageAction,
     report,
   );
-  // Bawaannya versi terbaru, bukan versi yang sedang terpasang.
-  const [chosenId, setChosenId] = useState(
-    () =>
-      firmwareChoices.toSorted((first, second) =>
-        second.version.localeCompare(first.version, "en", { numeric: true }),
-      )[0]?.id ?? request.firmwareTemplateId,
-  );
+  const isNewest =
+    newestFirmware !== null && newestFirmware.version === installedVersion;
 
   return (
-    <Card className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-center lg:gap-10">
-      <CardTitle description="Alat, tangki, dan riwayatnya tetap. Alat yang sekarang tetap bisa mengirim sampai program barunya terpasang.">
-        Ganti firmware
-      </CardTitle>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <label className="grid min-w-0 flex-1 gap-1.5 text-sm font-medium text-zinc-900">
-          Firmware baru
-          <SelectField
-            className={FIELD_CLASS}
-            onChange={(event) => setChosenId(event.target.value)}
-            value={chosenId}
+    <Card className="min-w-0">
+      <CardTitle action={children}>Firmware alat</CardTitle>
+      {installedVersion ? (
+        <p className="mt-4 text-sm text-zinc-600">
+          Terpasang di alat:{" "}
+          <span className="font-semibold text-zinc-950">
+            firmware {installedVersion}
+          </span>
+          {isNewest ? ", versi terbaru" : null}
+        </p>
+      ) : null}
+      {waitingPackage ? (
+        <PackageDownload
+          csrfToken={csrfToken}
+          devicePackage={waitingPackage}
+          report={report}
+          requestId={request.id}
+        />
+      ) : newestFirmware ? (
+        <form action={prepare} className="mt-4 grid gap-3">
+          <HiddenFields
+            csrfToken={csrfToken}
+            firmware={newestFirmware}
+            requestId={request.id}
+          />
+          <button
+            className={isNewest ? SECONDARY_BUTTON_CLASS : PRIMARY_BUTTON_CLASS}
+            disabled={isPreparing}
+            type="submit"
           >
-            {firmwareChoices.map((template) => (
-              <option key={template.id} value={template.id}>
-                Firmware {template.version}
-                {template.version === firmware?.installedVersion
-                  ? " (terpasang)"
-                  : ""}
-              </option>
-            ))}
-          </SelectField>
-        </label>
-        <button
-          className={SECONDARY_BUTTON_CLASS}
-          disabled={isPreparing}
-          onClick={() => setIsConfirming(true)}
-          type="button"
-        >
-          <RotateCw aria-hidden="true" className="size-4" />
-          {isPreparing ? "Menyiapkan..." : "Siapkan paket"}
-        </button>
-      </div>
-      {isConfirming ? (
-        <AdminConfirmationDialog
-          confirmation={{
-            confirmLabel: "Ya, siapkan paket",
-            description:
-              "Paket barunya memuat kunci baru. Kunci lama berlaku sampai alat mengirim pertama kali dengan firmware baru. Paket ganti firmware yang belum terpasang akan dicabut.",
-            subject: request.siteName,
-            title: "Siapkan paket ganti firmware?",
-            tone: "warning",
-          }}
-          confirmIcon={<RotateCw aria-hidden="true" className="size-4" />}
-          formAction={(formData) => {
-            setIsConfirming(false);
-            prepare(formData);
-          }}
-          onClose={() => setIsConfirming(false)}
-          pending={isPreparing}
-        >
-          <HiddenFields csrfToken={csrfToken} requestId={request.id} />
-          <input name="firmwareTemplateId" type="hidden" value={chosenId} />
-        </AdminConfirmationDialog>
+            {isPreparing ? (
+              <LoaderCircle
+                aria-hidden="true"
+                className="size-4 animate-spin"
+              />
+            ) : (
+              <PackagePlus aria-hidden="true" className="size-4" />
+            )}
+            {isPreparing
+              ? "Menyiapkan..."
+              : `Siapkan paket firmware ${newestFirmware.version}`}
+          </button>
+          <p className="text-sm leading-6 text-zinc-500">
+            {isNewest
+              ? "Siapkan paket lagi hanya bila alatnya diganti atau harus diprogram ulang."
+              : "Sesudah disiapkan, paketnya diunduh di kartu ini. Riwayat tangki tetap, dan alat tetap mengirim seperti biasa sampai firmware barunya terpasang."}
+          </p>
+        </form>
       ) : null}
     </Card>
   );
@@ -407,17 +402,25 @@ type OtherAction = "cleanup" | "reissue" | "revoke";
 // pertanyaan dulu.
 function OtherActions({
   csrfToken,
+  hasWaitingPackage,
+  newestFirmware,
   report,
   request,
 }: {
   csrfToken: string;
+  hasWaitingPackage: boolean;
+  newestFirmware: NewestFirmware;
   report: ReportRequest;
   request: RequestForActions;
 }) {
   const [open, setOpen] = useState<OtherAction | null>(null);
   const [typedCode, setTypedCode] = useState("");
+  const { status } = request;
+  // Alat aktif mendapat paket ganti firmware, supaya kunci lamanya tetap berlaku.
   const [, reissue, isReissuing] = useReportedAction(
-    reissueDevicePackageAction,
+    status === "active"
+      ? prepareFirmwareChangePackageAction
+      : reissueDevicePackageAction,
     report,
   );
   const [, revoke, isRevoking] = useReportedAction(
@@ -428,16 +431,11 @@ function OtherActions({
     cleanupDeviceRequestsAction,
     report,
   );
-  const { status } = request;
-  const canReissue =
-    status !== "pending_admin_review" &&
-    status !== "rejected" &&
-    status !== "revoked" &&
-    status !== "active";
   const canRevoke =
     status !== "pending_admin_review" &&
     status !== "rejected" &&
     status !== "revoked";
+  const canReissue = canRevoke && (status !== "active" || hasWaitingPackage);
   // Menghapus alat yang sudah aktif ikut menghapus riwayat isinya.
   const mustTypeCode = status === "active";
   const items: ActionMenuItem[] = [
@@ -498,7 +496,7 @@ function OtherActions({
       content: {
         confirmLabel: "Ya, buat ulang",
         description:
-          "Paket dan kunci yang lama langsung tidak berlaku. Bila paket lama sudah telanjur dipasang, alatnya harus diprogram lagi dengan paket yang baru.",
+          "Paket yang sudah dibuat langsung tidak berlaku. Bila paket itu sudah telanjur dipasang, alatnya harus diprogram lagi dengan paket yang baru.",
         subject: request.siteName,
         title: "Buat ulang paketnya?",
         tone: "warning",
@@ -541,7 +539,11 @@ function OtherActions({
           onClose={() => setOpen(null)}
           pending={dialog.pending}
         >
-          <HiddenFields csrfToken={csrfToken} requestId={request.id} />
+          <HiddenFields
+            csrfToken={csrfToken}
+            firmware={open === "reissue" ? newestFirmware : null}
+            requestId={request.id}
+          />
           {open === "cleanup" ? (
             <>
               <input name="cleanupMode" type="hidden" value="single" />
@@ -577,27 +579,36 @@ function OtherActions({
   );
 }
 
-// Kisi halaman tinjau: dua kartu data (`children`) dan kartu keputusan atau paket
-// sama tinggi dalam satu baris. Di layar kecil kartu tindakannya paling atas.
+// Kisi halaman tinjau: dua kartu data (`children`) dan kartu keputusan, paket, atau
+// firmware sama tinggi dalam satu baris. Di layar kecil kartu tindakannya paling atas.
 export function RequestActions({
   children,
   csrfToken,
   firmware,
-  firmwareChoices,
   maintenance,
+  newestFirmware,
   request,
 }: {
   children: ReactNode;
   csrfToken: string;
   firmware: DeviceFirmwareStatus | undefined;
-  firmwareChoices: MonitoringFirmwareTemplate[];
   maintenance: ReactNode;
+  newestFirmware: NewestFirmware;
   request: RequestForActions;
 }) {
   const [result, setResult] = useState(IDLE);
   const closeResult = useCallback(() => setResult(IDLE), []);
+  const devicePackage = firmware?.package ?? null;
+  const waitingPackage =
+    devicePackage?.state === "installed" ? null : devicePackage;
   const others = (
-    <OtherActions csrfToken={csrfToken} report={setResult} request={request} />
+    <OtherActions
+      csrfToken={csrfToken}
+      hasWaitingPackage={waitingPackage !== null}
+      newestFirmware={newestFirmware}
+      report={setResult}
+      request={request}
+    />
   );
 
   return (
@@ -612,12 +623,23 @@ export function RequestActions({
           {request.status === "pending_admin_review" ? (
             <DecisionCard
               csrfToken={csrfToken}
-              firmwareChoices={firmwareChoices}
+              newestFirmware={newestFirmware}
               report={setResult}
               request={request}
             >
               {others}
             </DecisionCard>
+          ) : request.status === "active" ? (
+            <FirmwareCard
+              csrfToken={csrfToken}
+              installedVersion={firmware?.installedVersion ?? null}
+              newestFirmware={newestFirmware}
+              report={setResult}
+              request={request}
+              waitingPackage={waitingPackage}
+            >
+              {others}
+            </FirmwareCard>
           ) : (
             <PackageCard
               canResend={
@@ -626,7 +648,7 @@ export function RequestActions({
                 request.status === "waiting_first_valid_ping"
               }
               csrfToken={csrfToken}
-              devicePackage={firmware?.package ?? null}
+              devicePackage={devicePackage}
               report={setResult}
               request={request}
             >
@@ -637,15 +659,6 @@ export function RequestActions({
         {children}
       </div>
       {maintenance}
-      {request.status === "active" && firmwareChoices.length > 0 ? (
-        <FirmwareChangeCard
-          csrfToken={csrfToken}
-          firmware={firmware}
-          firmwareChoices={firmwareChoices}
-          report={setResult}
-          request={request}
-        />
-      ) : null}
     </>
   );
 }

@@ -241,7 +241,7 @@ For a real device you need a NodeMCU with an ESP8266, an HC-SR04 ultrasonic sens
 
 In short: someone requests the device on the website, an admin approves it, and FTM sends a link to a ZIP file with the program for exactly that device. You fill in the Wi-Fi network and upload the program over USB. The first reading with the right key switches the device on.
 
-[Connect a device](docs/connect-a-device.md) explains every step, which firmware to choose, and the one number that you must measure yourself.
+[Connect a device](docs/connect-a-device.md) explains every step, the difference between firmware v1 and v2, and the one number that you must measure yourself.
 
 > **Working near fuel is dangerous.** Read the safety part of that page before you install anything on a real tank.
 

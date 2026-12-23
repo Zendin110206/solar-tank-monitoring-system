@@ -11,6 +11,22 @@ dirilis ke `main`.
 
 ## [Belum dirilis]
 
+### Diubah
+
+- Halaman pengajuan perangkat kini punya satu tempat untuk firmware alat yang aktif. Kartu baru **Firmware alat**
+  menunjukkan yang terpasang dan punya satu tombol: **Siapkan paket firmware v2**, lalu **Unduh paket**. Sebelumnya
+  paket yang sudah terpasang ada di atas, sedangkan jalan ke paket baru jauh di bawahnya.
+
+- Paket selalu berisi firmware terbaru yang cocok untuk alatnya: untuk alat baru, untuk alat aktif, dan saat paket
+  dibuat ulang. Tidak ada yang perlu memilih versi, dan v1 tidak ditawarkan lagi. Alat yang memakai v1 tidak
+  terpengaruh.
+
+### Diperbaiki
+
+- Paket yang dibuat sebelum FTM pindah server tidak bisa dibuka server yang baru, karena setiap server punya kuncinya
+  sendiri. Halamannya kini mengatakan itu dan menyebutkan langkah berikutnya. Sebelumnya yang tampil hanya "Paket
+  firmware belum bisa dibuka.", seolah-olah mencoba lagi akan menolong.
+
 ## [0.5.0] - 2026-12-23
 
 Rilis untuk alat pertama dengan firmware v2. FTM kini berjalan sebagai dua program, aplikasi web dan backend. Database 0.4.0

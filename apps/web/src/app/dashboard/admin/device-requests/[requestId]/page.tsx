@@ -9,16 +9,14 @@ import {
 import { Card, CardTitle } from "@/components/ui/card";
 import { InfoList } from "@/components/ui/info-list";
 import { getDeviceRequestStatusClass } from "@/features/devices/components/device-request-status";
+import { findNewestFirmware } from "@/features/devices/domain/firmware-catalog";
 import {
   getDeviceRequestStatusLabel,
   getRequestSteps,
 } from "@/features/devices/domain/request-progress";
 import { LOAD_UNIT_LABELS } from "@/features/devices/domain/tank-calculation";
 import { checkSensorReference } from "@/features/devices/domain/sensor-reference";
-import type {
-  MonitoringDeviceRequest,
-  MonitoringFirmwareTemplate,
-} from "@/features/monitoring/types/monitoring";
+import type { MonitoringDeviceRequest } from "@/features/monitoring/types/monitoring";
 import { formatDateTimeOrDash, formatNumber } from "@/lib/format";
 import { createAdminActionCsrfToken } from "@web/backend/csrf";
 import {
@@ -67,22 +65,6 @@ function getReviewNotes(request: MonitoringDeviceRequest): string[] {
   return sensorReference.status === "ok"
     ? stored
     : [sensorReference.message, ...stored];
-}
-
-// Versi lain dari keluarga firmware yang sama (pin dan sensornya sama).
-function getFirmwareChoices(
-  request: MonitoringDeviceRequest,
-  templates: MonitoringFirmwareTemplate[],
-): MonitoringFirmwareTemplate[] {
-  const current = templates.find(
-    (template) => template.id === request.firmwareTemplateId,
-  );
-
-  return current
-    ? templates.filter(
-        (template) => template.templateKey === current.templateKey,
-      )
-    : [];
 }
 
 export default async function DeviceRequestPage({
@@ -156,7 +138,11 @@ export default async function DeviceRequestPage({
 
       {notes.length > 0 ? (
         <section className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm leading-6 text-amber-900">
-          <h2 className="font-semibold">Periksa sebelum menyetujui</h2>
+          <h2 className="font-semibold">
+            {request.status === "pending_admin_review"
+              ? "Periksa sebelum menyetujui"
+              : "Perlu diperiksa di lokasi"}
+          </h2>
           <ul className="mt-1 grid gap-1">
             {notes.map((note) => (
               <li key={note}>{note}</li>
@@ -174,7 +160,6 @@ export default async function DeviceRequestPage({
       <RequestActions
         csrfToken={csrfToken}
         firmware={firmware}
-        firmwareChoices={getFirmwareChoices(request, templates)}
         key={request.id}
         maintenance={
           request.status === "active" ? (
@@ -188,9 +173,12 @@ export default async function DeviceRequestPage({
             />
           ) : null
         }
+        newestFirmware={findNewestFirmware(
+          templates,
+          request.firmwareTemplateId,
+        )}
         request={{
           deviceCode: request.deviceCode,
-          firmwareTemplateId: request.firmwareTemplateId,
           id: request.id,
           requesterEmail: request.requesterEmail,
           siteName: request.siteName,

@@ -291,6 +291,7 @@ export async function reissueDevicePackageAction(
     const reissue = await reissueDevicePackage({
       adminUserId: admin.id,
       appBaseUrl: getAppBaseUrl(),
+      firmwareTemplateId: getOptionalFormValue(formData, "firmwareTemplateId"),
       requestId,
     });
     const email = await sendPackageEmailAndRecord({

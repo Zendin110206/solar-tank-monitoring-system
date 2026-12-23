@@ -241,7 +241,7 @@ Untuk perangkat sungguhan dibutuhkan NodeMCU dengan ESP8266, sensor ultrasonik H
 
 Singkatnya: seseorang mengajukan perangkat di situs web, admin menyetujuinya, lalu FTM mengirim tautan ke berkas ZIP berisi program khusus untuk perangkat itu. Isi jaringan Wi-Fi-nya dan unggah programnya lewat USB. Bacaan pertama dengan kunci yang benar mengaktifkan perangkat itu.
 
-[Menyambungkan perangkat](docs/id/connect-a-device.md) menjelaskan setiap langkah, firmware mana yang dipilih, dan satu angka yang harus diukur sendiri.
+[Menyambungkan perangkat](docs/id/connect-a-device.md) menjelaskan setiap langkah, beda firmware v1 dan v2, dan satu angka yang harus diukur sendiri.
 
 > **Bekerja di dekat bahan bakar itu berbahaya.** Baca bagian keselamatan di halaman itu sebelum memasang apa pun di tangki sungguhan.
 

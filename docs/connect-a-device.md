@@ -37,7 +37,7 @@ Put that address in the backend setting `DEVICE_INGEST_BASE_URL`, for example `h
 1. Sign in and open **Pengajuan Perangkat** (device request).
 2. Fill in the site, the shape and size of the tank, and the generator. The lists **Regional** and **Wilayah** (two levels of regions) hold the codes of the organization that runs the pilot; for a test you can choose any. The next part explains the field **Jarak sensor ke garis penuh (cm)**. Click **Ajukan perangkat** (send the request).
 3. As an admin, open **Tinjau Pengajuan** (review requests) and click the name of the STO. Four steps at the top show how far the request is.
-4. Choose the firmware, which is the program for the device. Firmware v1 is already selected. Click **Setujui** (approve).
+4. Click **Setujui** (approve). The package gets the newest firmware, which is the program for the device.
 5. The server creates the site, the tank, and the device, which is not active yet. It also creates a secret key for the device and a ZIP file with the program, the firmware package.
 6. The person who asked for the device gets an email with a link to the ZIP file. Unless you change the settings, the link works for 7 days and for 3 downloads. An admin can also click **Unduh paket** (download the package) on the same page at any time; that does not use up the link.
 
@@ -83,7 +83,9 @@ These are the answers you may see from the server:
 
 All answers are listed in the [API contract](api-contract.md#post-apiingest).
 
-## Which firmware should you choose?
+## The difference between firmware v1 and v2
+
+New packages always hold the newest firmware, now v2. Devices that were installed earlier may still run v1.
 
 - **Firmware v1** is what the installed devices run. It sends a reading about every 20 seconds. It encrypts the connection, but does not check whether it is talking to the right server, and it cannot be updated over the internet. It has only 512 bytes of memory for each piece of encrypted data. Some HTTPS tunnels send bigger pieces, and then firmware v1 cannot connect.
 - **Firmware v2** also measures every 20 seconds, but sends only when there is a reason: when it starts, when the level changes, for 5 minutes after a change, and otherwise every 2 minutes. In a simulation of a quiet day that made 720 readings instead of 4,320. It checks the certificate of the server, and it can also handle bigger pieces of data. An admin can change three settings and send signed updates over the internet.
