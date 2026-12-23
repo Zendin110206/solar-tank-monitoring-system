@@ -9,6 +9,7 @@ import {
 } from "@/features/devices/server/device-request-service";
 import { notifyAdminsDeviceRequestCreated } from "@/features/devices/server/device-request-notifications";
 import { getMonitoringStorageDriver } from "@/features/monitoring/server/monitoring-storage";
+import { parseDecimal } from "@/lib/http/form-data";
 import { getSafeErrorMessage } from "@/lib/safe-error-message";
 import type {
   DeviceSensorType,
@@ -52,7 +53,7 @@ function parseNumberField(formData: FormData, key: string): number | undefined {
     return undefined;
   }
 
-  const parsed = Number(value.replace(",", "."));
+  const parsed = parseDecimal(value);
 
   if (!Number.isFinite(parsed)) {
     throw new Error(`Nilai ${key} harus berupa angka.`);

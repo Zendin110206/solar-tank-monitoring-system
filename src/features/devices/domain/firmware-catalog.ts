@@ -77,6 +77,8 @@ export function getFirmwareVersionLabel(
 //   ganti firmware selalu dibuat sesudah paket sebelumnya.
 // - pendingChange: paket ganti firmware yang sudah dibuat tetapi belum terpasang.
 // - package: paket terbaru yang masih berguna, yaitu yang diberikan tombol unduh.
+// - sensorReference: jarak sensor ke garis penuh yang dipakai FTM sekarang, dan
+//   yang menunggu di paket ganti firmware (null bila tidak ada).
 export type DeviceFirmwarePackageSummaryInput = {
   requestId: string;
   packagePurpose: "initial" | "firmware_change";
@@ -86,6 +88,10 @@ export type DeviceFirmwarePackageSummaryInput = {
   activatedAt: string | null;
   firstDownloadedAt: string | null;
   filename: string;
+  // Di dalam paket ini; null bila tidak tercatat.
+  sensorMountHeightCm: number | null;
+  // Di tangki alatnya; null bila alatnya sudah dihapus.
+  tankSensorMountHeightCm: number | null;
 };
 
 export type DownloadableDevicePackage = {
@@ -106,6 +112,7 @@ export type DeviceFirmwareStatus = {
     generatedAt: string;
   } | null;
   package: DownloadableDevicePackage | null;
+  sensorReference: { currentCm: number | null; waitingCm: number | null };
 };
 
 const PACKAGE_STATES: Record<string, DownloadableDevicePackage["state"]> = {
@@ -181,5 +188,9 @@ export function summarizeDeviceFirmware(
           state: PACKAGE_STATES[entry.latest.packageStatus]!,
         }
       : null,
+    sensorReference: {
+      currentCm: entry.latest?.tankSensorMountHeightCm ?? null,
+      waitingCm: entry.pending?.sensorMountHeightCm ?? null,
+    },
   }));
 }

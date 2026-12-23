@@ -9,7 +9,10 @@ import {
 import { Card, CardTitle } from "@/components/ui/card";
 import { InfoList } from "@/components/ui/info-list";
 import { getDeviceRequestStatusClass } from "@/features/devices/components/device-request-status";
-import { findNewestFirmware } from "@/features/devices/domain/firmware-catalog";
+import {
+  type DeviceFirmwareStatus,
+  findNewestFirmware,
+} from "@/features/devices/domain/firmware-catalog";
 import {
   getDeviceRequestStatusLabel,
   getRequestSteps,
@@ -54,17 +57,42 @@ function getSize(request: MonitoringDeviceRequest): string {
     : `panjang ${cm(request.lengthCm)}, diameter ${cm(request.diameterCm)}`;
 }
 
+// Untuk alat yang aktif: di mana jarak sensornya dibetulkan, atau bahwa angka
+// barunya sudah menunggu. Kosong bila backend belum bisa mengubahnya.
+function getSensorReferenceNextStep(
+  request: MonitoringDeviceRequest,
+  { currentCm, waitingCm }: DeviceFirmwareStatus["sensorReference"],
+): string {
+  if (request.status !== "active" || currentCm === null) {
+    return "";
+  }
+
+  return waitingCm !== null && waitingCm !== currentCm
+    ? ` Angka barunya, ${withUnit(waitingCm, "cm")}, berlaku setelah firmware barunya terpasang.`
+    : " Isi hasil ukurnya di kartu Firmware alat.";
+}
+
 // Acuan sensor selalu diperiksa ulang di sini, jadi pengajuan yang disimpan
 // sebelum aturannya ada juga mendapat peringatan.
-function getReviewNotes(request: MonitoringDeviceRequest): string[] {
-  const sensorReference = checkSensorReference(request);
+function getReviewNotes(
+  request: MonitoringDeviceRequest,
+  sensorReference: DeviceFirmwareStatus["sensorReference"],
+): string[] {
+  const check = checkSensorReference({
+    ...request,
+    sensorMountHeightCm:
+      sensorReference.currentCm ?? request.sensorMountHeightCm,
+  });
   const stored = request.validationWarnings
     .filter((warning) => warning.field !== "sensorMountHeightCm")
     .map((warning) => warning.message);
 
-  return sensorReference.status === "ok"
+  return check.status === "ok"
     ? stored
-    : [sensorReference.message, ...stored];
+    : [
+        `${check.message}${getSensorReferenceNextStep(request, sensorReference)}`,
+        ...stored,
+      ];
 }
 
 export default async function DeviceRequestPage({
@@ -102,7 +130,12 @@ export default async function DeviceRequestPage({
   const firmware = firmwareStatuses.find(
     (item) => item.requestId === request.id,
   );
-  const notes = getReviewNotes(request);
+  // Belum ada alatnya, atau backend versi sebelumnya yang belum mengirimnya.
+  const sensorReference = firmware?.sensorReference ?? {
+    currentCm: null,
+    waitingCm: null,
+  };
+  const notes = getReviewNotes(request, sensorReference);
   const hasCoordinate =
     typeof request.latitude === "number" &&
     typeof request.longitude === "number";
@@ -183,6 +216,16 @@ export default async function DeviceRequestPage({
           requesterEmail: request.requesterEmail,
           siteName: request.siteName,
           status: request.status,
+          tank:
+            sensorReference.currentCm === null
+              ? null
+              : {
+                  currentCm: sensorReference.currentCm,
+                  diameterCm: request.diameterCm,
+                  heightCm: request.heightCm,
+                  tankShape: request.tankShape,
+                  waitingCm: sensorReference.waitingCm,
+                },
         }}
       >
         <Card className="min-w-0">
@@ -204,7 +247,11 @@ export default async function DeviceRequestPage({
                 },
                 {
                   label: "Jarak sensor ke garis penuh",
-                  value: withUnit(request.sensorMountHeightCm, "cm"),
+                  // Yang dipakai FTM sekarang, bukan yang menunggu di paket.
+                  value: withUnit(
+                    sensorReference.currentCm ?? request.sensorMountHeightCm,
+                    "cm",
+                  ),
                 },
                 {
                   label: "Batas rendah dan kritis",

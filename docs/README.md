@@ -54,7 +54,7 @@ Technical words such as API, branch, and firmware are explained in [how FTM work
 | [device-ingestion.md](device-ingestion.md)               | How readings arrive, are checked, and are stored; simulator and test script                | Current | 22 Dec 2026 |
 | [firmware-v2.md](firmware-v2.md)                         | Firmware v2: what it does, its settings, what is proven on a real device, and its limits   | Current | 22 Dec 2026 |
 | [firmware-v2-connection.md](firmware-v2-connection.md)   | Firmware v2: how it recognizes the server, its memory, and network problems                | Current | 22 Dec 2026 |
-| [firmware-v2-packages.md](firmware-v2-packages.md)       | Firmware v2: packages, and changing the firmware of an active device                       | Current | 22 Dec 2026 |
+| [firmware-v2-packages.md](firmware-v2-packages.md)       | Firmware v2: packages, and changing the firmware of an active device                       | Current | 24 Dec 2026 |
 | [firmware-v2-maintenance.md](firmware-v2-maintenance.md) | Firmware v2: remote settings, remote updates, and recovery with a USB cable                | Current | 22 Dec 2026 |
 | [firmware-v2-signing.md](firmware-v2-signing.md)         | Firmware v2: signing a program, and keeping the key                                        | Current | 22 Dec 2026 |
 | [firmware-v2-tests.md](firmware-v2-tests.md)             | Firmware v2: tests, simulation, and compiling                                              | Current | 22 Dec 2026 |

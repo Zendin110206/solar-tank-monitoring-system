@@ -30,13 +30,15 @@ function listWrittenEventTypes(): string[] {
     "src/features/admin/server",
     "src/backend/actions",
   ];
-  const sources = folders.flatMap((folder) =>
-    readdirSync(folder, { recursive: true, withFileTypes: true })
-      .filter((entry) => entry.isFile() && entry.name.endsWith(".ts"))
-      .map((entry) =>
-        readFileSync(path.join(entry.parentPath, entry.name), "utf8"),
-      ),
-  );
+  const sources = [
+    ...folders.flatMap((folder) =>
+      readdirSync(folder, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile() && entry.name.endsWith(".ts"))
+        .map((entry) => path.join(entry.parentPath, entry.name)),
+    ),
+    // Berkas lain di modul ini menulis catatan alat, bukan catatan audit.
+    "src/features/devices/server/sensor-reference-audit.ts",
+  ].map((file) => readFileSync(file, "utf8"));
   const expressions = sources.flatMap((source) => [
     ...source.matchAll(/eventType:([^,]+),/g),
     ...source.matchAll(/recordAs\(\s*actor,([^)]+)\)/g),
@@ -113,6 +115,51 @@ describe("catatan audit dalam kalimat biasa", () => {
     });
   });
 
+  it("menjelaskan jarak sensor yang diganti: dari berapa, menjadi berapa, dan kapan berlakunya", () => {
+    const metadata = {
+      deviceCode: "contoh-a-01",
+      fromCm: 1,
+      requestCode: "REQ-CONTOH",
+      siteName: "STO Contoh Anggrek",
+      toCm: 12.5,
+    };
+
+    expect(
+      describeAuditEvent(
+        event({ eventType: "tank_sensor_reference_prepared", metadata }),
+      ),
+    ).toEqual({
+      actor: "Admin Contoh",
+      details: [
+        "STO Contoh Anggrek",
+        "Dari 1 cm menjadi 12,5 cm, berlaku setelah firmware barunya terpasang",
+        "Pengajuan REQ-CONTOH",
+        "Alat contoh-a-01",
+      ],
+      label: "Menyiapkan jarak sensor baru",
+    });
+    // Mulai berlaku karena kiriman pertama dari alatnya, bukan karena satu akun.
+    expect(
+      describeAuditEvent(
+        event({
+          actorName: null,
+          actorUserId: null,
+          eventType: "tank_sensor_reference_changed",
+          metadata: { ...metadata, actorName: "Alat STO Contoh Anggrek" },
+        }),
+      ),
+    ).toEqual({
+      actor: "Alat STO Contoh Anggrek",
+      details: [
+        "STO Contoh Anggrek",
+        "Dari 1 cm menjadi 12,5 cm",
+        "Pengajuan REQ-CONTOH",
+        "Alat contoh-a-01",
+      ],
+      label: "Mulai memakai jarak sensor baru",
+    });
+  });
+
   it("tetap menampilkan peristiwa yang belum dikenal", () => {
     expect(
       describeAuditEvent(
@@ -123,6 +170,7 @@ describe("catatan audit dalam kalimat biasa", () => {
 
   it("hanya menerima kelompok yang ada", () => {
     expect(parseAuditEventGroup("deletions")).toBe("deletions");
+    expect(parseAuditEventGroup("tank-settings")).toBe("tank-settings");
     expect(parseAuditEventGroup("toString")).toBeNull();
     expect(parseAuditEventGroup(undefined)).toBeNull();
   });

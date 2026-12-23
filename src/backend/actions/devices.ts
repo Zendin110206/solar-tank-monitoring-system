@@ -26,8 +26,9 @@ import {
   resetMonitoringDeviceData,
 } from "@/features/admin/server/maintenance-service";
 import { getMonitoringStorageDriver } from "@/features/monitoring/server/monitoring-storage";
+import { formatNumber } from "@/lib/format";
 import { getSafeErrorMessage } from "@/lib/safe-error-message";
-import { getRequiredFormValue } from "@/lib/http/form-data";
+import { getRequiredFormValue, parseDecimal } from "@/lib/http/form-data";
 import { isDeviceRequestSchemaError } from "@/features/devices/server/device-request-schema-error";
 import {
   ADMIN_DEVICE_REQUEST_PATH,
@@ -315,6 +316,21 @@ export async function reissueDevicePackageAction(
   }
 }
 
+// Tidak dikirim = tidak diubah (situs versi sebelumnya belum punya kolomnya). Kolom
+// yang dikosongkan ditolak oleh aturan jarak sensor.
+function getSensorReference(formData: FormData): number | undefined {
+  const value = formData.get("sensorMountHeightCm");
+  return typeof value === "string" ? parseDecimal(value) : undefined;
+}
+
+function describeWhatStaysForNow(
+  change: { fromCm: number; toCm: number } | null,
+): string {
+  return change
+    ? `Kunci lama dan jarak sensor ${formatNumber(change.fromCm, 2)} cm tetap berlaku sampai firmware baru mengirim pertama kali. Sesudah itu FTM memakai ${formatNumber(change.toCm, 2)} cm.`
+    : "Kunci lama tetap berlaku sampai firmware baru mengirim pertama kali.";
+}
+
 // Paket ganti firmware untuk perangkat yang sudah aktif (hanya admin). Perangkat
 // dan riwayatnya tetap; kunci lama berlaku sampai kunci baru dipakai pertama kali.
 export async function prepareFirmwareChangePackageAction(
@@ -337,19 +353,21 @@ export async function prepareFirmwareChangePackageAction(
       appBaseUrl: getAppBaseUrl(),
       firmwareTemplateId,
       requestId,
+      sensorMountHeightCm: getSensorReference(formData),
     });
     const email = await sendPackageEmailAndRecord({
       adminUserId: admin.id,
       result: prepared,
     });
+    const delivery = email.delivered
+      ? "Paket ganti firmware sudah dibuat dan tautannya sudah dikirim ke email pengaju."
+      : "Paket ganti firmware sudah dibuat, tetapi emailnya belum terkirim. Unduh paketnya di sini.";
 
     revalidatePath(ADMIN_DEVICE_REQUEST_PATH);
 
     return {
       ...getActionSuccess(
-        email.delivered
-          ? "Paket ganti firmware sudah dibuat dan tautannya sudah dikirim ke email pengaju. Kunci lama tetap berlaku sampai firmware baru mengirim pertama kali."
-          : "Paket ganti firmware sudah dibuat, tetapi emailnya belum terkirim. Unduh paketnya di sini. Kunci lama tetap berlaku sampai firmware baru mengirim pertama kali.",
+        `${delivery} ${describeWhatStaysForNow(prepared.sensorReferenceChange)}`,
       ),
       downloadUrl: email.downloadUrl,
     };

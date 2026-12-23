@@ -59,6 +59,8 @@ Jangan mengisi tinggi tangki. Bila angka ini terlalu besar, tangki terlihat lebi
 
 Formulir menolak isian kosong, `0`, dan angka yang tidak lebih kecil dari tinggi tangki. Angka setengah tinggi tangki atau lebih diterima, tetapi admin diminta memeriksanya. Sisakan beberapa sentimeter antara sensor dan batas tertinggi: programnya mengabaikan semua yang lebih dekat dari 2 cm.
 
+Bila angkanya belakangan ternyata salah, perangkatnya tidak perlu didaftarkan ulang. Ukur lagi, lalu minta admin mengisi angka barunya saat menyiapkan [paket firmware baru](firmware-v2-packages.md#aturan-jarak-sensor).
+
 ## Unggah programnya
 
 1. Ekstrak berkas ZIP.

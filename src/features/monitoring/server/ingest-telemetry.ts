@@ -337,6 +337,10 @@ export async function ingestTelemetry({
   // setelah bacaan kiriman ini tersimpan (lihat di bawah). Untuk perangkat
   // lain, hasilnya tetap 401 seperti sebelumnya.
   let pendingFirmwareChangePackageId: string | null = null;
+  // Jarak sensor di dalam program baru itu. Alat sudah mengurangkannya, jadi
+  // kirimannya diperiksa dengan angka ini, bukan dengan angka program lama yang
+  // masih tercatat sampai pergantiannya disimpan.
+  let newSensorMountHeightCm: number | null = null;
 
   if (!deviceKeyAccepted && getMonitoringStorageDriver() === "mysql") {
     const firmwareChange = await findFirmwareChangeForKey({
@@ -352,6 +356,7 @@ export async function ingestTelemetry({
       };
       deviceKeyAccepted = true;
       pendingFirmwareChangePackageId = firmwareChange.pendingPackageId;
+      newSensorMountHeightCm = firmwareChange.sensorMountHeightCm;
     }
   }
 
@@ -410,6 +415,10 @@ export async function ingestTelemetry({
     };
   }
 
+  if (newSensorMountHeightCm !== null) {
+    tank = { ...tank, sensorMountHeightCm: newSensorMountHeightCm };
+  }
+
   const reading = normalizeCatPayload({
     payload,
     tank,
@@ -426,9 +435,10 @@ export async function ingestTelemetry({
     });
 
     // Kiriman pertama dengan kunci paket ganti firmware sudah lolos semua
-    // pemeriksaan dan bacaannya tersimpan: baru sekarang kunci dan interval
-    // diganti. Bila langkah ini gagal, jawabannya galat seperti penyimpanan
-    // gagal, kunci lama tetap berlaku, dan kiriman berikutnya mencoba lagi.
+    // pemeriksaan dan bacaannya tersimpan: baru sekarang kunci, interval, dan
+    // jarak sensornya diganti. Bila langkah ini gagal, jawabannya galat seperti
+    // penyimpanan gagal, kunci lama tetap berlaku, dan kiriman berikutnya
+    // mencoba lagi.
     if (pendingFirmwareChangePackageId) {
       await completeFirmwareChange({
         deviceId: device.id,
