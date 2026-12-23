@@ -19,9 +19,10 @@ This page lists every command of FTM and explains what is in which folder. It wa
 
 | Command                 | What it does                                                                                                                                                          |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm check`            | Runs the complete check: format, types, code rules, tests, and the builds of both programs.                                                                           |
+| `pnpm check`            | Runs the complete check: format, documents, types, code rules, tests, and the builds of both programs.                                                                |
 | `pnpm format`           | Puts all files into the agreed format with Prettier.                                                                                                                  |
 | `pnpm format:check`     | Only reports the files with a wrong format.                                                                                                                           |
+| `pnpm docs:check`       | Checks that every link in the documents leads somewhere, and that the English and the Indonesian page have the same headings, tables, lists, commands, and numbers.   |
 | `pnpm typecheck`        | Checks the TypeScript types of both programs.                                                                                                                         |
 | `pnpm lint`             | Checks the code rules with ESLint.                                                                                                                                    |
 | `pnpm test`             | Runs the automatic tests with Vitest.                                                                                                                                 |

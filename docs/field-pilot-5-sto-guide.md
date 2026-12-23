@@ -224,7 +224,7 @@ Headers:
 ```http
 Content-Type: application/json
 X-Device-Id: pilot-contoh-a-01
-X-Device-Key: real-device-key
+X-Device-Key: <real device key>
 ```
 
 `X-Device-Id` must be the same as the code of the device in the registry.
@@ -288,7 +288,7 @@ https://solar-tank-monitoring-system.vercel.app/api/ingest
 ```text
 Content-Type: application/json
 X-Device-Id: device-code
-X-Device-Key: real-device-key
+X-Device-Key: <real device key>
 ```
 
 5. The device sends a JSON body.

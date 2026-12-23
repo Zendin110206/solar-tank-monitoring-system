@@ -464,7 +464,7 @@ Headers:
 ```http
 Content-Type: application/json
 X-Device-Id: pilot-contoh-a-01
-X-Device-Key: real-device-key
+X-Device-Key: <real device key>
 ```
 
 The smallest message that is recommended:
