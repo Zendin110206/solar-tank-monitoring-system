@@ -79,6 +79,11 @@ ftm::PayloadInputs collectPayloadInputs() {
   return in;
 }
 
+// Dipanggil saat permintaan gagal, sebelum koneksi ditutup: mencetak galat TLS
+// dan menaikkan buffer bila rekaman server terlalu besar.
+void noteTransportFailure(WiFiClient &) {}
+void noteTransportFailure(BearSSL::WiFiClientSecure &client) { httpsConnection.inspectFailure(client); }
+
 template <typename ClientType>
 bool postTelemetryWithClient(ClientType &client, const String &payload) {
   HTTPClient http;
@@ -107,7 +112,7 @@ bool postTelemetryWithClient(ClientType &client, const String &payload) {
     Serial.println(http.getString());
   } else {
     Serial.println(http.errorToString(code));
-    ftm::printTransportError(client);
+    noteTransportFailure(client);
   }
 
   http.end();
@@ -116,10 +121,15 @@ bool postTelemetryWithClient(ClientType &client, const String &payload) {
 
 bool postHttps(const String &payload, bool verifyCertificate, uint32_t epochNow) {
   BearSSL::WiFiClientSecure client;
-  if (!httpsConnection.prepare(client, activeSettings.apiUrl, verifyCertificate, epochNow,
-                               SOLARTANK_HTTP_STEP_TIMEOUT_MS)) {
-    return false;
+  bool prepared = httpsConnection.prepare(client, activeSettings.apiUrl, verifyCertificate, epochNow,
+                                          SOLARTANK_HTTP_STEP_TIMEOUT_MS);
+  // Bacaan selalu didahulukan: bila memori kurang karena sedang mengunduh
+  // program baru, unduhannya yang dibatalkan, bukan bacaannya yang ditahan.
+  if (!prepared && releaseDownloadMemory()) {
+    prepared = httpsConnection.prepare(client, activeSettings.apiUrl, verifyCertificate, epochNow,
+                                       SOLARTANK_HTTP_STEP_TIMEOUT_MS);
   }
+  if (!prepared) return false;
   bool ok = postTelemetryWithClient(client, payload);
   httpsConnection.finish(ok);
   return ok;

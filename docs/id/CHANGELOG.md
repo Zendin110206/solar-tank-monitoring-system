@@ -187,6 +187,14 @@ dirilis ke `main`.
 
 ### Diperbaiki
 
+- Pembaruan program lewat internet kini muat di memori alat dengan firmware v2, tanpa baris tambahan di
+  konfigurasinya. Buffer terima bawaan untuk server tanpa rekaman TLS kecil sekarang 6 KB, bukan 16 KB, dan programnya
+  datang dalam potongan 4 KB, bukan 8 KB, jadi satu pembaruan butuh 25.826 byte memori bebas, bukan 40.162.
+  Pemeriksaan sebelum unduhan sekarang menghitung buffer yang memang dipakai; sebelumnya unduhan bisa dimulai walaupun
+  tidak muat, lalu bacaan ikut menunggu. Bacaan selalu didahulukan: bila keduanya tidak muat, unduhannya yang
+  dibatalkan. Bila server mengirim rekaman TLS yang lebih besar dari perkiraan, serial menuliskannya dan alat memakai
+  buffer yang lebih besar pada percobaan berikutnya. Dibuktikan dengan tes dan kompilasi; belum diukur di alat.
+
 - Tes MySQL tentang ganti firmware tidak lagi kadang gagal sendiri. Tes itu mengirim waktu tetap di masa depan, jadi
   server memakai jamnya sendiri, dan dua kiriman bersamaan bisa dihitung satu kali. Sekarang waktunya dekat dengan saat
   tes berjalan. Kode aplikasi tidak berubah.

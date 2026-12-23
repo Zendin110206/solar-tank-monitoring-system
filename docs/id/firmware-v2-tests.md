@@ -63,8 +63,8 @@ v1 mengirim 4.320 kali per hari. Kolom "kiriman sukses" menghitung bacaan yang d
 | (l) Server lambat 1 jam (jawab 8 detik, di atas batas 5 detik)       | 701                     | 24                | −83,2%                         | Semua kiriman selama itu gagal (v1 masih menunggu sampai 15 detik)                                       |
 | (m) Server menahan setiap langkah sampai batasnya selama 1 jam       | 725                     | 24                | −82,7%                         | Setiap kiriman 27 detik; pengukuran terlambat paling lama 7,3 detik, tidak ada yang terlewat             |
 | (n) Wi-Fi putus 1 menit setiap 3 menit selama 4 jam                  | 689                     | 24                | −83,5%                         | Kiriman cepat di menit Wi-Fi putus tidak diulang; CHANGE terkirim begitu tersambung lagi                 |
-| (o) Pembaruan program 529 KB, isi ulang saat mengunduh               | 733                     | 25                | −82,5%                         | 65 potongan dalam 30 menit, lalu dipasang; tidak ada pengukuran yang terlewat                            |
-| (p) Pembaruan program, server mati 10 menit di tengah unduhan        | 716                     | 25                | −82,8%                         | 65 potongan dalam 36 menit, lalu dipasang                                                                |
+| (o) Pembaruan program 529 KB, isi ulang saat mengunduh               | 733                     | 24                | −82,5%                         | 130 potongan dalam 56 menit, lalu dipasang; tidak ada pengukuran yang terlewat                           |
+| (p) Pembaruan program, server mati 10 menit di tengah unduhan        | 716                     | 24                | −82,9%                         | 130 potongan dalam 62 menit, lalu dipasang                                                               |
 
 Angka jaringan untuk keadaan yang sama, **v2 yang pertama** (pagi 20 Desember 2026: tiga percobaan beruntun, batas 15 detik, Wi-Fi ditunggu) → **sekarang**:
 

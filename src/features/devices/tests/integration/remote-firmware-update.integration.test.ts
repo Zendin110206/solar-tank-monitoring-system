@@ -34,6 +34,7 @@ import {
   type TestKeys,
 } from "./remote-maintenance-fixture";
 import { createPublicKey } from "node:crypto";
+import { FIRMWARE_CHUNK_OFFER_BYTES } from "../../domain/remote-maintenance";
 
 // Tes integrasi pembaruan program jarak jauh (MySQL lokal, route asli, folder
 // image sementara). Setiap penolakan memeriksa bahwa tidak ada baris dan tidak
@@ -349,7 +350,11 @@ describe("pembaruan program jarak jauh (integrasi)", () => {
     expect(offered.values.get("update_size")).toBe(String(image.length));
     expect(offered.values.get("update_sha256")).toBe(sha256(image));
     expect(offered.values.get("update_device")).toBe(device.deviceCode);
-    expect(offered.values.get("update_chunk")).toBe(String(CHUNK));
+    // Tawaran = ukuran yang muat di memori alat; permintaan yang lebih besar
+    // dari alat versi lama (CHUNK) tetap dilayani di bawah.
+    expect(offered.values.get("update_chunk")).toBe(
+      String(FIRMWARE_CHUNK_OFFER_BYTES),
+    );
     // Ditawarkan saja belum berarti berjalan.
     expect((await updates())[0]!.status).toBe("pending");
 

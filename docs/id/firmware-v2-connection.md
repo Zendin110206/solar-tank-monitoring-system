@@ -65,12 +65,21 @@ Wi-Fi tersambung.
 TLS mengirim data dalam "rekaman" (potongan). Alat harus bisa menampung satu rekaman utuh dari
 server. Sebagian server mau memakai rekaman kecil bila diminta (MFLN, _Maximum Fragment Length
 Negotiation_). Dengan server seperti itu buffer terima 512 B cukup. Server lain, misalnya yang
-memakai pustaka TLS bahasa Go (umum di layanan tunnel HTTPS), tidak mendukung MFLN dan
-mengirim rantai sertifikatnya dalam satu rekaman besar, jadi buffer terima harus 16 KB.
+memakai pustaka TLS bahasa Go (umum di layanan tunnel HTTPS), tidak mendukung MFLN. Rekaman
+terbesarnya biasanya yang berisi rantai sertifikat, sekitar 3 sampai 5 KB; yang terbesar yang
+pernah terukur 4.740 B. Untuk server seperti itu v2 memakai buffer terima 6 KB.
 
 v1 selalu memakai 512 B, sehingga hanya cocok untuk server yang mendukung rekaman kecil. v2
 menanyakannya sekali ke setiap alamat server (satu koneksi singkat), lalu memakai 512 B atau
-16 KB. Jawabannya ditanyakan ulang bila kiriman gagal.
+6 KB. Jawabannya ditanyakan ulang bila kiriman gagal.
+
+**Bila satu rekaman tidak muat.** Bila server mengirim rekaman yang lebih besar dari buffer,
+sambungannya gagal dan serial menuliskannya. Percobaan berikutnya memakai buffer setingkat lebih
+besar: 512 B, lalu 6 KB, lalu 16 KB, yaitu rekaman terbesar yang diizinkan TLS. Bila memorinya
+tidak cukup untuk 16 KB tiga kali berturut-turut, alat kembali ke 6 KB, jadi satu rekaman besar
+tidak bisa membuatnya diam selamanya. Semua ini mengikuti jarak percobaan yang biasa, jadi alat
+tidak mengulang apa pun tanpa jeda. Selama butuh 16 KB, alat menolak pembaruan program (`heap`),
+karena keduanya tidak muat bersamaan.
 
 Kehabisan memori di tengah persiapan TLS bisa menghentikan alat. Karena itu v2:
 
@@ -81,13 +90,13 @@ Kehabisan memori di tengah persiapan TLS bisa menghentikan alat. Karena itu v2:
 - mencetak memori bebas, blok terbesar, dan pemakaian tumpukan TLS sebelum dan sesudah setiap
   koneksi, supaya angkanya bisa diukur di alat.
 
-| Kebutuhan satu koneksi (perkiraan dari ukuran struktur di core ESP8266 3.1.2) | Server dengan rekaman kecil | Server tanpa rekaman kecil |
-| ----------------------------------------------------------------------------- | --------------------------: | -------------------------: |
-| Buffer terima (termasuk tambahan protokol)                                    |                       837 B |                   16.709 B |
-| Buffer kirim (termasuk tambahan protokol)                                     |                       597 B |                      597 B |
-| Konteks TLS dan pemeriksa sertifikat                                          |                     6.472 B |                    6.472 B |
-| Cadangan wajib                                                                |                     4.096 B |                    4.096 B |
-| **Memori bebas minimal sebelum koneksi**                                      |                **12.002 B** |               **27.874 B** |
+| Kebutuhan satu koneksi (perkiraan dari ukuran struktur di core ESP8266 3.1.2) | Server dengan rekaman kecil | Server tanpa rekaman kecil | Server yang mengirim rekaman sangat besar |
+| ----------------------------------------------------------------------------- | --------------------------: | -------------------------: | ----------------------------------------: |
+| Buffer terima (termasuk tambahan protokol)                                    |                       837 B |                    6.469 B |                                  16.709 B |
+| Buffer kirim (termasuk tambahan protokol)                                     |                       597 B |                      597 B |                                     597 B |
+| Konteks TLS dan pemeriksa sertifikat                                          |                     6.472 B |                    6.472 B |                                   6.472 B |
+| Cadangan wajib                                                                |                     4.096 B |                    4.096 B |                                   4.096 B |
+| **Memori bebas minimal sebelum koneksi**                                      |                **12.002 B** |               **17.634 B** |                              **27.874 B** |
 
 Yang dipesan sekali saat menyala dan tidak dilepas: tumpukan TLS 6.200 B dan daftar sertifikat
 akar (sekitar 3,5 KB). Memori bebas yang sebenarnya hanya bisa diukur di alat: lihat baris
@@ -106,17 +115,18 @@ akar (sekitar 3,5 KB). Memori bebas yang sebenarnya hanya bisa diukur di alat: l
 
 ### Pesan serial yang berkaitan
 
-| Pesan                                                                       | Artinya                                                                      |
-| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `Sertifikat akar dimuat: 3 dari 3`                                          | Daftar sertifikat akar siap (saat menyala)                                   |
-| `Kirim ditahan: jam alat belum disetel lewat NTP ...`                       | Menunggu NTP; dicoba lagi pada pengukuran berikutnya                         |
-| `Server ... mendukung rekaman TLS kecil` / `tidak mendukung ...`            | Hasil tanya ukuran rekaman, menentukan buffer 512 B atau 16 KB               |
-| `Memori sebelum TLS: bebas ... B, blok terbesar ... B`                      | Angka memori untuk uji meja                                                  |
-| `Kirim ditahan: memori tidak cukup untuk TLS ...`                           | Koneksi tidak dimulai supaya alat tidak berhenti                             |
-| `TLS gagal (kode 62) ...` / `Artinya: sertifikat server tidak berujung ...` | Sertifikat server tidak dipercaya: bisa server palsu, atau daftar akar usang |
-| `TLS gagal (kode 56) ...`                                                   | Nama server tidak cocok dengan sertifikatnya                                 |
-| `TLS gagal (kode 54) ...`                                                   | Sertifikat di luar masa berlaku, atau jam alat salah                         |
-| `PERINGATAN: kiriman ini memakai ...`                                       | Mode lab atau `http://` sedang dipakai                                       |
+| Pesan                                                                                                       | Artinya                                                                                                    |
+| ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `Sertifikat akar dimuat: 3 dari 3`                                                                          | Daftar sertifikat akar siap (saat menyala)                                                                 |
+| `Kirim ditahan: jam alat belum disetel lewat NTP ...`                                                       | Menunggu NTP; dicoba lagi pada pengukuran berikutnya                                                       |
+| `Server ... mendukung rekaman TLS kecil: buffer terima 512 B` / `tidak mendukung ...: buffer terima 6144 B` | Hasil tanya ukuran rekaman, dengan besar buffer terimanya                                                  |
+| `Rekaman TLS server tidak muat di buffer ...`                                                               | Server mengirim rekaman yang lebih besar dari buffer; percobaan berikutnya memakai buffer yang lebih besar |
+| `Memori sebelum TLS: bebas ... B, blok terbesar ... B`                                                      | Angka memori untuk uji meja                                                                                |
+| `Kirim ditahan: memori tidak cukup untuk TLS ...`                                                           | Koneksi tidak dimulai supaya alat tidak berhenti                                                           |
+| `TLS gagal (kode 62) ...` / `Artinya: sertifikat server tidak berujung ...`                                 | Sertifikat server tidak dipercaya: bisa server palsu, atau daftar akar usang                               |
+| `TLS gagal (kode 56) ...`                                                                                   | Nama server tidak cocok dengan sertifikatnya                                                               |
+| `TLS gagal (kode 54) ...`                                                                                   | Sertifikat di luar masa berlaku, atau jam alat salah                                                       |
+| `PERINGATAN: kiriman ini memakai ...`                                                                       | Mode lab atau `http://` sedang dipakai                                                                     |
 
 ## Saat jaringan bermasalah
 

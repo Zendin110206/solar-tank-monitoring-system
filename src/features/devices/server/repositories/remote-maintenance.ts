@@ -6,6 +6,7 @@ import type { PoolConnection, RowDataPacket } from "mysql2/promise";
 import {
   CHECK_IN_INTERVAL_SEC,
   FIRMWARE_CHUNK_MAX_BYTES,
+  FIRMWARE_CHUNK_OFFER_BYTES,
   FIRMWARE_UPDATE_MAX_ATTEMPTS,
   FIRMWARE_UPDATE_RETRY_STEP_SEC,
   FIRST_RELEASE_WITH_STORED_IDENTITY,
@@ -630,7 +631,7 @@ async function buildReply(
       sha256: active.image_sha256,
       hardwareProfileCode: active.image_profile,
       deviceCode: device.code,
-      chunkBytes: FIRMWARE_CHUNK_MAX_BYTES,
+      chunkBytes: FIRMWARE_CHUNK_OFFER_BYTES,
     };
   }
 

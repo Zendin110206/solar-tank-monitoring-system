@@ -220,14 +220,17 @@ Alat mulai mengunduh hanya bila **semua** syarat ini terpenuhi (selain itu, pemb
 | `update_device` = ID alat ini                                                 | ditolak (`target`)              |
 | `update_profile` = profil hardware alat ini                                   | ditolak (`board`)               |
 | Ruang flash kosong cukup                                                      | ditolak (`flash`)               |
-| Memori bebas cukup untuk TLS + potongan 8 KB + buffer Updater 4 KB + cadangan | ditolak (`heap`)                |
+| Memori bebas cukup untuk TLS + potongan 4 KB + buffer Updater 4 KB + cadangan | ditolak (`heap`)                |
 | Kiriman bacaan terakhir sukses                                                | ditunda tanpa memakai percobaan |
 
 Alur unduhan:
 
-- Unduhan berjalan **satu potongan 8 KB per siklus kosong**. Program 529 KB butuh 65 potongan, kira-kira 30 menit dalam simulasi. Di alat sungguhan satu pembaruan pada 22 Desember 2026 butuh lebih dari tiga jam, karena sambungannya lama terdiam.
+- Unduhan berjalan **satu potongan 4 KB per siklus kosong**. Program 529 KB butuh 130 potongan, kira-kira satu jam dalam simulasi. Di alat sungguhan satu pembaruan pada 22 Desember 2026 butuh lebih dari tiga jam, karena sambungannya lama terdiam.
 - Setiap potongan diterima utuh ke memori dulu, baru dihitung SHA-256-nya, dicari capnya, dan
   ditulis ke flash. Potongan yang terputus tidak pernah tertulis setengah.
+- Memori untuk satu potongan hanya dipesan selama potongan itu diunduh. **Bacaan selalu
+  didahulukan:** bila satu bacaan tidak muat di memori selama mengunduh, unduhannya dibatalkan
+  (`heap`) dan bacaannya dikirim.
 - Potongan gagal dicoba lagi di siklus berikutnya. Setelah 5 gagal berturut-turut, unduhan
   dibatalkan dengan aman (`download`).
 - Selama jaringan tidak memenuhi syarat (misalnya server mati), alat tidak meminta potongan, lalu
@@ -261,25 +264,25 @@ pernah ada pembaruan yang diulang tanpa akhir.
 
 Pembaruan butuh lebih banyak memori bebas daripada kiriman bacaan, karena potongan program dan buffer pemasangnya harus muat bersamaan dengan koneksi TLS. Bila server tidak mendukung rekaman TLS kecil (biasa di belakang tunnel HTTPS), hitungannya:
 
-| Yang harus muat bersamaan           | Pengaturan bawaan |
-| ----------------------------------- | ----------------: |
-| Satu koneksi TLS dengan cadangannya |          27.874 B |
-| Satu potongan program               |           8.192 B |
-| Buffer pemasang program (Updater)   |           4.096 B |
-| **Jumlah**                          |      **40.162 B** |
+| Yang harus muat bersamaan           | Pengaturan bawaan sekarang | Pengaturan bawaan 2.2.0 |
+| ----------------------------------- | -------------------------: | ----------------------: |
+| Satu koneksi TLS dengan cadangannya |                   17.634 B |                27.874 B |
+| Satu potongan program               |                    4.096 B |                 8.192 B |
+| Buffer pemasang program (Updater)   |                    4.096 B |                 4.096 B |
+| **Jumlah**                          |               **25.826 B** |            **40.162 B** |
 
-Menurut perhitungan, program 2.2.0 menyisakan paling banyak sekitar 34.500 B sebelum Wi-Fi menyala. Jadi dengan pengaturan bawaan pembaruannya **tidak muat** pada server seperti itu. Angka ini dihitung dari ukuran program, belum diukur di alat.
+Menurut perhitungan, program ini menyisakan paling banyak sekitar 34.500 B sebelum Wi-Fi menyala, jadi pembaruan muat dengan pengaturan bawaan. Angka ini dihitung dari ukuran program, belum diukur di alat. Pada 22 Desember 2026 satu pembaruan dengan ukuran yang sama berhasil di satu alat.
 
-Satu kesalahan di program membuatnya lebih sulit terlihat. Pemeriksaan memori sebelum unduhan selalu menghitung dengan buffer kecil (`startDownload()` di `remote_maintenance.ino`), jadi unduhannya bisa dimulai walaupun tidak muat. Potongan dan kiriman bacaan lalu ditahan, sampai unduhannya dibatalkan setelah 5 kali gagal (`download`).
+Pemeriksaan sebelum unduhan memakai persis buffer yang akan dipakai sambungannya. Bila memorinya tidak cukup, alat menolak pembaruan sebelum unduhan dimulai (`heap`), dan serial menuliskan berapa memori yang bebas dan berapa yang dibutuhkan.
 
-Sampai itu diperbaiki, nilai yang lebih kecil bisa diisi di `device_config.h` sebelum alat dipasang lewat kabel USB:
+**Alat yang dipasang dengan 2.2.0.** Pengaturan bawaannya butuh 40.162 B, jadi pembaruan lewat internet tidak muat bila server tidak mendukung rekaman TLS kecil. Server sekarang menawarinya potongan 4 KB, tetapi itu saja tidak cukup (36.066 B). Hanya alat yang dipasang dengan dua baris ini di `device_config.h`-nya yang bisa diperbarui lewat internet:
 
 ```cpp
 #define SOLARTANK_TLS_FULL_RECEIVE_BUFFER 6144
 #define SOLARTANK_UPDATE_CHUNK_BYTES 4096
 ```
 
-Dengan nilai ini satu kiriman butuh 17.634 B dan satu pembaruan 25.826 B. Buffer terima yang lebih kecil hanya berfungsi bila rekaman terbesar dari server muat di dalamnya, jadi periksa dulu servernya. Image pembaruan harus dibuat dari folder dengan nilai yang sama. Pada 22 Desember 2026 satu pembaruan dengan potongan 4.096 B berhasil di satu alat.
+Alat 2.2.0 lainnya perlu dipasangi program baru sekali lewat kabel USB. Paket baru tidak butuh baris ini lagi, karena sekarang sudah menjadi pengaturan bawaan.
 
 ## Periksa sebelum mengirim pembaruan
 
@@ -343,15 +346,15 @@ pemeliharaan tidak tersedia lewat web (perangkat bicara langsung ke backend).
 
 ## Saklar kompilasi
 
-| Saklar                           | Bawaan    | Arti                                                                                   |
-| -------------------------------- | --------- | -------------------------------------------------------------------------------------- |
-| `SOLARTANK_FIRMWARE_RELEASE`     | `"2.2.0"` | versi program yang dilaporkan dan dicap                                                |
-| `SOLARTANK_UPDATE_IMAGE`         | 0         | 1 = image pembaruan: identitas WAJIB kosong (kompilasi ditolak bila terisi)            |
-| `SOLARTANK_UPDATE_TARGET_DEVICE` | `""`      | kode alat tujuan untuk cap target image pembaruan (diisi skrip)                        |
-| `SOLARTANK_CHECKIN_INTERVAL_MS`  | 3600000   | jarak check-in rutin                                                                   |
-| `SOLARTANK_REMOTE_OTA_ENABLED`   | 1         | 0 = tolak semua pembaruan lewat internet                                               |
-| `SOLARTANK_LOCAL_OTA_ENABLED`    | 1         | 0 = tidak ada OTA lokal (ArduinoOTA) walau ada `public.key`; paket dashboard memakai 0 |
-| `SOLARTANK_UPDATE_CHUNK_BYTES`   | 8192      | ukuran potongan unduhan (1024–16384)                                                   |
+| Saklar                           | Bawaan    | Arti                                                                                                                      |
+| -------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `SOLARTANK_FIRMWARE_RELEASE`     | `"2.2.0"` | versi program yang dilaporkan dan dicap                                                                                   |
+| `SOLARTANK_UPDATE_IMAGE`         | 0         | 1 = image pembaruan: identitas WAJIB kosong (kompilasi ditolak bila terisi)                                               |
+| `SOLARTANK_UPDATE_TARGET_DEVICE` | `""`      | kode alat tujuan untuk cap target image pembaruan (diisi skrip)                                                           |
+| `SOLARTANK_CHECKIN_INTERVAL_MS`  | 3600000   | jarak check-in rutin                                                                                                      |
+| `SOLARTANK_REMOTE_OTA_ENABLED`   | 1         | 0 = tolak semua pembaruan lewat internet                                                                                  |
+| `SOLARTANK_LOCAL_OTA_ENABLED`    | 1         | 0 = tidak ada OTA lokal (ArduinoOTA) walau ada `public.key`; paket dashboard memakai 0                                    |
+| `SOLARTANK_UPDATE_CHUNK_BYTES`   | 4096      | ukuran potongan unduhan (1024–16384); bersama 1 KB untuk kepala jawaban harus muat di `SOLARTANK_TLS_FULL_RECEIVE_BUFFER` |
 
 Pemeliharaan jarak jauh butuh `SOLARTANK_HTTP_STEP_TIMEOUT_MS` minimal 2500 (bawaan 5000): kompilasi
 ditolak bila lebih kecil, supaya potongan terakhir tetap punya waktu baca dan waktu pemeriksaan.

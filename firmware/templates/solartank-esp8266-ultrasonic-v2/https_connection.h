@@ -94,7 +94,16 @@ class HttpsConnection {
     char host[URL_HOST_MAX_LENGTH];
     uint16_t port = 443;
     if (!parseUrlHostPort(url, host, sizeof(host), port)) return false;
-    return !(probePort_ == port && strcmp(probeHost_, host) == 0);
+    return !(probeKnown_ && probePort_ == port && strcmp(probeHost_, host) == 0);
+  }
+
+  // Buffer yang akan dipakai untuk koneksi ke url. Dipakai prepare() dan juga
+  // pemeriksaan memori sebelum pembaruan program (remote_maintenance.ino), jadi
+  // keduanya selalu menghitung buffer yang sama.
+  TlsBufferPlan bufferPlan(const char *url) const {
+    TlsRecordState known = records_;
+    if (needsProbe(url)) known.smallRecords = false;  // belum ditanya: anggap tidak mendukung
+    return planTlsBuffersFor(known, SOLARTANK_TLS_FULL_RECEIVE_BUFFER);
   }
 
   // Bertanya ke server apakah mau memakai rekaman TLS kecil (MFLN). Alamat IP
@@ -102,7 +111,7 @@ class HttpsConnection {
   // menunggu DNS sampai 10 detik. Hasilnya disimpan per host dan port.
   // Hasil false berarti nama server tidak ditemukan (dihitung sebagai percobaan
   // gagal oleh sketsa); jawaban server yang tidak mendukung rekaman kecil, atau
-  // server yang tidak menjawab, tetap true dengan buffer terima 16 KB.
+  // server yang tidak menjawab, tetap true dengan buffer sedang.
   bool probe(const char *url, uint32_t dnsTimeoutMs) {
     char host[URL_HOST_MAX_LENGTH];
     uint16_t port = 443;
@@ -117,33 +126,41 @@ class HttpsConnection {
       Serial.println(F("Nama server tidak ditemukan (DNS). Ukuran rekaman TLS ditanyakan lagi nanti."));
       return false;
     }
-    probeSmallRecords_ = smallRecords;
+    if (probePort_ != port || strcmp(probeHost_, host) != 0) resetTlsRecordState(records_);
+    noteRecordAnswer(records_, smallRecords);
     strncpy(probeHost_, host, sizeof(probeHost_) - 1);
     probeHost_[sizeof(probeHost_) - 1] = '\0';
     probePort_ = port;
+    probeKnown_ = true;
 
     Serial.print(F("Server "));
     Serial.print(host);
-    Serial.println(probeSmallRecords_ ? " mendukung rekaman TLS kecil: buffer terima 512 B."
-                                      : " tidak mendukung rekaman TLS kecil: buffer terima 16 KB.");
+    Serial.print(records_.smallRecords ? F(" mendukung") : F(" tidak mendukung"));
+    Serial.print(F(" rekaman TLS kecil: buffer terima "));
+    Serial.print((unsigned)planTlsBuffersFor(records_, SOLARTANK_TLS_FULL_RECEIVE_BUFFER).receiveBytes);
+    Serial.println(F(" B."));
     return true;
   }
 
-  // Menyiapkan klien untuk satu kiriman ke url, memakai hasil tanya ukuran
-  // rekaman yang tersimpan (bila belum ada: buffer terima penuh, selalu cukup).
+  // Menyiapkan klien untuk satu kiriman ke url dengan buffer dari bufferPlan().
   // Hasil false berarti memori tidak cukup: koneksi tidak dimulai dan kiriman
   // dicoba lagi nanti sesuai aturan kirim.
   bool prepare(BearSSL::WiFiClientSecure &client, const char *url, bool verifyCertificate,
                uint32_t epochNow, unsigned long timeoutMs) {
-    bool smallRecords = !needsProbe(url) && probeSmallRecords_;
-    TlsBufferPlan plan = planTlsBuffers(smallRecords, SOLARTANK_TLS_FULL_RECEIVE_BUFFER);
+    TlsBufferPlan plan = bufferPlan(url);
+    recordPlanChanged_ = false;
 
     printHeap("Memori sebelum TLS");
-    if (!enoughHeapForTls(plan, ESP.getFreeHeap(), ESP.getMaxFreeBlockSize(),
-                          SOLARTANK_TLS_HEAP_RESERVE_BYTES)) {
+    bool enough = enoughHeapForTls(plan, ESP.getFreeHeap(), ESP.getMaxFreeBlockSize(),
+                                   SOLARTANK_TLS_HEAP_RESERVE_BYTES);
+    bool lowered = noteMemoryCheck(records_, enough);
+    if (!enough) {
       Serial.print(F("Kirim ditahan: memori tidak cukup untuk TLS (butuh sekitar "));
       Serial.print((unsigned)(tlsHeapNeeded(plan) + SOLARTANK_TLS_HEAP_RESERVE_BYTES));
       Serial.println(F(" B)."));
+      if (lowered) {
+        Serial.println(F("Buffer 16 KB tidak muat di memori alat: percobaan berikutnya kembali memakai buffer sedang."));
+      }
       return false;
     }
 
@@ -159,6 +176,18 @@ class HttpsConnection {
     return true;
   }
 
+  // Dipanggil bila permintaan gagal, sebelum koneksi ditutup (setelah ditutup
+  // pesannya hilang). Rekaman yang lebih besar dari buffer menaikkan buffer
+  // untuk percobaan berikutnya, paling banyak dua kali (512 B, sedang, 16 KB).
+  void inspectFailure(BearSSL::WiFiClientSecure &client) {
+    printTransportError(client);
+    if (client.getLastSSLError() != TLS_ERROR_RECORD_TOO_LARGE) return;
+    recordPlanChanged_ = noteRecordTooLarge(records_, SOLARTANK_TLS_FULL_RECEIVE_BUFFER);
+    Serial.print(F("Rekaman TLS server tidak muat di buffer. Percobaan berikutnya memakai buffer terima "));
+    Serial.print((unsigned)planTlsBuffersFor(records_, SOLARTANK_TLS_FULL_RECEIVE_BUFFER).receiveBytes);
+    Serial.println(F(" B."));
+  }
+
   // Dipanggil setelah permintaan selesai, berhasil atau tidak.
   void finish(bool ok) {
     printHeap("Memori sesudah TLS");
@@ -168,11 +197,9 @@ class HttpsConnection {
     Serial.print((unsigned)TLS_SECOND_STACK_BYTES);
     Serial.println(F(" B"));
     // Bila gagal, tanyakan ulang ukuran rekaman pada kiriman berikutnya, siapa
-    // tahu servernya berubah atau jawaban tadi terganggu jaringan.
-    if (!ok) {
-      probeHost_[0] = '\0';
-      probePort_ = 0;
-    }
+    // tahu servernya berubah atau jawaban tadi terganggu jaringan. Tidak perlu
+    // bila sebabnya sudah jelas (rekaman terlalu besar, buffer sudah dinaikkan).
+    if (!ok && !recordPlanChanged_) probeKnown_ = false;
   }
 
  private:
@@ -181,7 +208,9 @@ class HttpsConnection {
   bool ready_ = false;
   char probeHost_[URL_HOST_MAX_LENGTH] = "";
   uint16_t probePort_ = 0;
-  bool probeSmallRecords_ = false;
+  bool probeKnown_ = false;
+  bool recordPlanChanged_ = false;
+  TlsRecordState records_ = {false, false, false, 0};
 };
 
 }  // namespace ftm

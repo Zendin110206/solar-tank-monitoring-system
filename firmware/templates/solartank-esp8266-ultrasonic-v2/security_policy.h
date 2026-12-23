@@ -198,9 +198,14 @@ inline bool parseUrlHostPort(const char *url, char *host, size_t hostSize, uint1
   rekaman utuh dari server. Sebagian server mau memakai rekaman kecil bila
   diminta (MFLN, Maximum Fragment Length Negotiation); dengan server seperti itu
   buffer terima 512 byte cukup. Server lain (misalnya yang memakai pustaka TLS
-  bahasa Go, umum di layanan tunnel HTTPS) tidak mendukung MFLN dan bisa
-  mengirim rekaman sampai 16 KB, terutama saat mengirim rantai sertifikatnya.
-  Untuk server seperti itu buffer terima harus 16 KB.
+  bahasa Go, umum di layanan tunnel HTTPS) tidak mendukung MFLN. Rekaman
+  terbesarnya biasanya rantai sertifikat, sekitar 3 sampai 5 KB; isi jawaban
+  dipotong menjadi rekaman yang lebih kecil dari itu.
+
+  Buffer 16 KB (ukuran rekaman TLS terbesar menurut aturannya) selalu cukup,
+  tetapi tidak menyisakan memori untuk pembaruan program. Karena itu alat mulai
+  dengan buffer sedang (SOLARTANK_TLS_FULL_RECEIVE_BUFFER) dan baru naik ke
+  16 KB bila server terbukti mengirim rekaman yang lebih besar (TlsRecordState).
 
   Angka biaya memori di bawah diukur dari core ESP8266 3.1.2 (sizeof struktur
   BearSSL dan konstanta di WiFiClientSecureBearSSL.cpp).
@@ -209,6 +214,8 @@ const uint16_t TLS_SMALL_RECORD_BYTES = 512;
 const uint32_t TLS_RECEIVE_OVERHEAD_BYTES = 325;  // tambahan per buffer terima
 const uint32_t TLS_SEND_OVERHEAD_BYTES = 85;      // tambahan per buffer kirim
 const uint32_t TLS_ENGINE_BYTES = 3408 + 3064;    // konteks klien TLS + pemeriksa X.509
+
+const uint16_t TLS_LARGEST_RECORD_BYTES = 16384;  // batas ukuran rekaman menurut aturan TLS
 
 struct TlsBufferPlan {
   uint16_t receiveBytes;
@@ -220,6 +227,68 @@ inline TlsBufferPlan planTlsBuffers(bool serverAcceptsSmallRecords, uint16_t ful
   plan.sendBytes = TLS_SMALL_RECORD_BYTES;  // kiriman alat kecil; dipotong-potong bila perlu
   plan.receiveBytes = serverAcceptsSmallRecords ? TLS_SMALL_RECORD_BYTES : fullReceiveBytes;
   return plan;
+}
+
+// Yang sudah diketahui alat tentang ukuran rekaman server. Disimpan di memori
+// selama alat menyala.
+struct TlsRecordState {
+  bool smallRecords;     // server setuju memakai rekaman 512 B (MFLN)
+  bool smallRefused;     // pernah setuju, tetapi tetap mengirim rekaman lebih besar
+  bool largeRecords;     // server pernah mengirim rekaman yang tidak muat di buffer sedang
+  uint8_t heldAttempts;  // rencana 16 KB ditolak berturut-turut karena memori kurang
+};
+
+inline void resetTlsRecordState(TlsRecordState &state) {
+  state.smallRecords = false;
+  state.smallRefused = false;
+  state.largeRecords = false;
+  state.heldAttempts = 0;
+}
+
+// Jawaban server atas pertanyaan ukuran rekaman. Server yang pernah melanggar
+// jawabannya sendiri tidak dipercaya lagi, supaya alat tidak bolak-balik
+// memakai buffer yang sudah terbukti terlalu kecil.
+inline void noteRecordAnswer(TlsRecordState &state, bool serverAcceptsSmallRecords) {
+  state.smallRecords = serverAcceptsSmallRecords && !state.smallRefused;
+}
+
+// SATU-SATUNYA tempat yang menentukan buffer untuk server ini. Dipakai saat
+// mengirim bacaan, check-in, mengunduh potongan, DAN saat memeriksa apakah
+// memori cukup sebelum pembaruan dimulai.
+inline TlsBufferPlan planTlsBuffersFor(const TlsRecordState &state, uint16_t mediumReceiveBytes) {
+  return planTlsBuffers(state.smallRecords, state.largeRecords ? TLS_LARGEST_RECORD_BYTES : mediumReceiveBytes);
+}
+
+// Dipanggil bila koneksi gagal karena rekaman server lebih besar dari buffer
+// (galat 6). Naik satu tingkat: 512 B -> sedang -> 16 KB. false = sudah di
+// tingkat tertinggi, tidak ada lagi yang bisa diubah.
+inline bool noteRecordTooLarge(TlsRecordState &state, uint16_t mediumReceiveBytes) {
+  state.heldAttempts = 0;
+  if (state.smallRecords) {
+    state.smallRecords = false;
+    state.smallRefused = true;
+    return true;
+  }
+  if (state.largeRecords || mediumReceiveBytes >= TLS_LARGEST_RECORD_BYTES) return false;
+  state.largeRecords = true;
+  return true;
+}
+
+// Server dengan rekaman besar padahal memori alat tidak cukup untuk buffer
+// 16 KB: setelah beberapa kali ditahan, alat kembali mencoba buffer sedang.
+// Tanpa ini alat akan diam selamanya karena satu rekaman besar yang mungkin
+// hanya kebetulan. true = rencana baru saja diturunkan.
+const uint8_t TLS_LARGE_PLAN_MAX_HELD = 3;
+
+inline bool noteMemoryCheck(TlsRecordState &state, bool enough) {
+  if (enough || !state.largeRecords) {
+    state.heldAttempts = 0;
+    return false;
+  }
+  if (++state.heldAttempts < TLS_LARGE_PLAN_MAX_HELD) return false;
+  state.largeRecords = false;
+  state.heldAttempts = 0;
+  return true;
 }
 
 // Perkiraan memori yang diminta satu koneksi TLS di luar yang sudah terpakai.

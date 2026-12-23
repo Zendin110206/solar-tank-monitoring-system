@@ -28,15 +28,12 @@ const uint32_t FINAL_CHECK_ALLOWANCE_MS = 1500;
 const uint32_t CHUNK_MIN_READ_MS = 500;
 static_assert(SOLARTANK_HTTP_STEP_TIMEOUT_MS >= CHUNK_FLASH_ALLOWANCE_MS + FINAL_CHECK_ALLOWANCE_MS + CHUNK_MIN_READ_MS,
               "Pemeliharaan jarak jauh butuh SOLARTANK_HTTP_STEP_TIMEOUT_MS minimal 2500.");
-// Buffer Updater satu sektor flash (4 KB) dipesan saat pembaruan dimulai.
-const uint32_t UPDATER_BUFFER_BYTES = 4096;
-
 ftm::CheckInSchedule checkInSchedule;
 ftm::DownloadSession download;
 ftm::UpdateNote updateNote;  // hasil pembaruan yang belum dilaporkan
 char rejectedConfigId[ftm::MAINT_ID_MAX] = "";
 const char *rejectedConfigReason = "";
-uint8_t *chunkBuffer = nullptr;
+uint8_t *chunkBuffer = nullptr;  // hanya dipesan selama satu permintaan potongan
 br_sha256_context downloadHash;
 ftm::StampMatcher downloadStamp;
 char downloadSha256[ftm::MAINT_SHA256_HEX + 1] = "";
@@ -245,6 +242,7 @@ bool checkInOnce(ftm::ConnectionMode mode, uint32_t epochNow) {
     code = maintenanceRequest(client, url, report, http);
     // Jawaban paling besar 1 KB dan harus selesai dalam satu batas langkah.
     if (code == 200) bodyLength = readBody(http, body, CHECK_IN_REPLY_MAX_BYTES, SOLARTANK_HTTP_STEP_TIMEOUT_MS);
+    if (code <= 0 || bodyLength < 0) noteTransportFailure(client);
     http.end();
     // Hanya galat sambungan yang membuat ukuran rekaman TLS ditanyakan lagi.
     httpsConnection.finish(code > 0);
@@ -290,28 +288,43 @@ void abortDownload(const char *reason) {
   }
 }
 
+// Kiriman bacaan tidak muat di memori selama unduhan: batalkan unduhannya dan
+// laporkan ke server (alasan "heap"). true = ada unduhan yang dibatalkan.
+bool releaseDownloadMemory() {
+  if (!download.active) return false;
+  Serial.println(F("Bacaan didahulukan: unduhan program dibatalkan karena memori tidak cukup untuk keduanya."));
+  abortDownload("heap");
+  return true;
+}
+
 void startDownload(const ftm::CheckInReply &offer) {
   ftm::ConnectionMode mode = ftm::connectionModeFor(activeSettings.apiUrl, SOLARTANK_TLS_INSECURE_LAB);
-  bool smallRecords = !httpsConnection.needsProbe(activeSettings.apiUrl);
-  ftm::TlsBufferPlan plan = ftm::planTlsBuffers(smallRecords, SOLARTANK_TLS_FULL_RECEIVE_BUFFER);
+  const bool usesTls = mode != ftm::CONNECTION_HTTP_LAB;
+  ftm::TlsBufferPlan plan = httpsConnection.bufferPlan(activeSettings.apiUrl);
   uint32_t chunk = offer.updateChunk < (uint32_t)SOLARTANK_UPDATE_CHUNK_BYTES ? offer.updateChunk
                                                                              : SOLARTANK_UPDATE_CHUNK_BYTES;
-  uint32_t tlsNeed = mode == ftm::CONNECTION_HTTP_LAB ? 0 : ftm::tlsHeapNeeded(plan);
+  ftm::UpdateMemoryNeed need = ftm::updateMemoryNeed(usesTls, plan, chunk, SOLARTANK_TLS_HEAP_RESERVE_BYTES);
   ftm::UpdateEnvironment env = {remoteOtaReady(),
                                 deviceIdActive.c_str(),
                                 SOLARTANK_HARDWARE_PROFILE_CODE,
                                 (uint32_t)ESP.getFreeSketchSpace(),
                                 (uint32_t)ESP.getFreeHeap(),
                                 (uint32_t)ESP.getMaxFreeBlockSize(),
-                                tlsNeed + chunk + UPDATER_BUFFER_BYTES + SOLARTANK_TLS_HEAP_RESERVE_BYTES,
-                                // Blok terbesar: buffer potongan, dan juga buffer terima TLS
-                                // yang masih harus muat setelah potongan dipesan.
-                                chunk > plan.receiveBytes ? chunk : (uint32_t)plan.receiveBytes,
+                                need.freeHeap,
+                                need.largestBlock,
                                 retryState.consecutiveFailures};
   ftm::UpdateRefusal refusal = ftm::decideUpdateStart(offer, env);
   if (refusal == ftm::UPDATE_REFUSE_NETWORK) {
     Serial.println(F("Pembaruan program ditunda: kiriman terakhir gagal."));
     return;
+  }
+  if (refusal == ftm::UPDATE_REFUSE_HEAP) {
+    ftm::printHeap("Memori untuk pembaruan program");
+    Serial.print(F("  Yang dibutuhkan: bebas "));
+    Serial.print(need.freeHeap);
+    Serial.print(F(" B, blok terbesar "));
+    Serial.print(need.largestBlock);
+    Serial.println(F(" B"));
   }
   if (refusal != ftm::UPDATE_START_OK) {
     recordUpdateFailure(offer.updateId, ftm::updateRefusalCode(refusal));
@@ -326,22 +339,16 @@ void startDownload(const ftm::CheckInReply &offer) {
     recordUpdateFailure(offer.updateId, "target");
     return;
   }
-  chunkBuffer = (uint8_t *)malloc(chunk);
-  if (chunkBuffer == nullptr) {
-    recordUpdateFailure(offer.updateId, "heap");
-    return;
-  }
   if (!Update.begin(offer.updateSize)) {
-    freeChunkBuffer();
     recordUpdateFailure(offer.updateId, "begin");
     return;
   }
-  // Setelah buffer potongan dan buffer Updater dipesan, koneksi TLS (kiriman
-  // bacaan dan potongan) masih harus muat. Bila tidak, batal sekarang.
-  if (mode != ftm::CONNECTION_HTTP_LAB &&
-      ESP.getMaxFreeBlockSize() < plan.receiveBytes + SOLARTANK_TLS_HEAP_RESERVE_BYTES) {
+  // Setelah buffer Updater dipesan, satu potongan dan satu koneksi TLS masih
+  // harus muat bersamaan. Bila tidak, batal sekarang.
+  uint32_t freeAfterChunk = ESP.getFreeHeap() > chunk ? ESP.getFreeHeap() - chunk : 0;
+  if (usesTls && !ftm::enoughHeapForTls(plan, freeAfterChunk, ESP.getMaxFreeBlockSize(),
+                                        SOLARTANK_TLS_HEAP_RESERVE_BYTES)) {
     Update.end(false);
-    freeChunkBuffer();
     recordUpdateFailure(offer.updateId, "heap");
     return;
   }
@@ -400,6 +407,7 @@ bool fetchChunkWithClient(ClientType &client, const char *url, uint32_t length, 
   if (code != 200) {
     Serial.print(F("Potongan -> "));
     Serial.println(code);
+    if (code <= 0) noteTransportFailure(client);
     http.end();
     // 404/409/410: pembaruan dibatalkan atau diganti di server.
     if (code == 404 || code == 409 || code == 410) download.chunkFailures = ftm::UPDATE_MAX_CHUNK_FAILURES;
@@ -414,11 +422,25 @@ bool fetchChunkWithClient(ClientType &client, const char *url, uint32_t length, 
                              : CHUNK_MIN_READ_MS;
   // Harus tepat `length` byte: lebih (penampung penuh) atau kurang = gagal.
   int received = readBody(http, chunkBuffer, length, limitMs);
+  if (received != (int)length) noteTransportFailure(client);
   http.end();
   return received == (int)length;
 }
 
+// Buffer potongan dipesan hanya selama satu permintaan, supaya di antara dua
+// potongan memorinya bebas untuk kiriman bacaan.
 bool downloadChunkOnce(ftm::ConnectionMode mode, uint32_t epochNow) {
+  chunkBuffer = (uint8_t *)malloc(ftm::nextChunkLength(download));
+  if (chunkBuffer == nullptr) {
+    Serial.println(F("Potongan ditunda: memori tidak cukup untuk menampungnya."));
+    return false;
+  }
+  bool ok = downloadChunkToBuffer(mode, epochNow);
+  freeChunkBuffer();
+  return ok;
+}
+
+bool downloadChunkToBuffer(ftm::ConnectionMode mode, uint32_t epochNow) {
   char base[ftm::API_URL_MAX_LENGTH + 32];
   if (!ftm::buildMaintenanceUrl(activeSettings.apiUrl, FIRMWARE_PATH, base, sizeof(base))) return false;
   uint32_t length = ftm::nextChunkLength(download);
