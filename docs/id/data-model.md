@@ -159,27 +159,27 @@ Isian `package_purpose` menyebut kegunaan paketnya: `initial` untuk perangkat ba
 
 ## Bacaan (reading)
 
-| Isian                              | Arti                                                                               |
-| ---------------------------------- | ---------------------------------------------------------------------------------- |
-| `id`                               | Nama bacaan                                                                        |
-| `deviceId`                         | Perangkat pengirimnya                                                              |
-| `tankId`                           | Tangki yang diukur                                                                 |
-| `measuredAt`                       | Waktu pengukuran, dari perangkat atau dari server                                  |
-| `receivedAt`                       | Waktu server menerimanya                                                           |
-| `sensorDistanceCm`                 | Tinggi ruang kosong: dari garis tangki penuh ke permukaan solar                    |
-| `fuelHeightCm`                     | Tinggi solar                                                                       |
-| `volumeLiter`                      | Perkiraan volume                                                                   |
-| `fillPercent`                      | Isi dalam persen                                                                   |
-| `runtimeHour`                      | Perkiraan sisa jam                                                                 |
-| `batteryVolt`                      | Tegangan perangkat, bila dikirim                                                   |
-| `rssiDbm`                          | Kekuatan sinyal Wi-Fi, bila dikirim                                                |
-| `rawPayload`                       | Kiriman lengkapnya, untuk mencari kesalahan                                        |
-| `quality`                          | Asal setiap angka, dan apakah pengaturan tangkinya perlu ditinjau                  |
-| `resolution`                       | `raw` (bacaan tunggal), `5m` (ringkasan 5 menit), atau `latest` (snapshot terbaru) |
-| `bucketStart`, `bucketEnd`         | Awal dan akhir 5 menitnya                                                          |
-| `sampleCount`                      | Jumlah bacaan dalam satu ringkasan                                                 |
-| `volumeLiterMin`, `volumeLiterMax` | Volume terendah dan tertinggi dalam 5 menit itu                                    |
-| `fillPercentMin`, `fillPercentMax` | Persen terendah dan tertinggi dalam 5 menit itu                                    |
+| Isian                              | Arti                                                                                                                       |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `id`                               | Nama bacaan                                                                                                                |
+| `deviceId`                         | Perangkat pengirimnya                                                                                                      |
+| `tankId`                           | Tangki yang diukur                                                                                                         |
+| `measuredAt`                       | Waktu pengukuran, dari perangkat atau dari server                                                                          |
+| `receivedAt`                       | Waktu server menerimanya                                                                                                   |
+| `sensorDistanceCm`                 | Tinggi ruang kosong: dari garis tangki penuh ke permukaan solar. Jarak negatif atau yang tidak dikirim tersimpan sebagai 0 |
+| `fuelHeightCm`                     | Tinggi solar                                                                                                               |
+| `volumeLiter`                      | Perkiraan volume                                                                                                           |
+| `fillPercent`                      | Isi dalam persen                                                                                                           |
+| `runtimeHour`                      | Perkiraan sisa jam                                                                                                         |
+| `batteryVolt`                      | Tegangan perangkat, bila dikirim                                                                                           |
+| `rssiDbm`                          | Kekuatan sinyal Wi-Fi, bila dikirim                                                                                        |
+| `rawPayload`                       | Kiriman lengkapnya, untuk mencari kesalahan                                                                                |
+| `quality`                          | Asal setiap angka, dan apakah pengaturan tangkinya perlu ditinjau                                                          |
+| `resolution`                       | `raw` (bacaan tunggal), `5m` (ringkasan 5 menit), atau `latest` (snapshot terbaru)                                         |
+| `bucketStart`, `bucketEnd`         | Awal dan akhir 5 menitnya                                                                                                  |
+| `sampleCount`                      | Jumlah bacaan dalam satu ringkasan                                                                                         |
+| `volumeLiterMin`, `volumeLiterMax` | Volume terendah dan tertinggi dalam 5 menit itu                                                                            |
+| `fillPercentMin`, `fillPercentMax` | Persen terendah dan tertinggi dalam 5 menit itu                                                                            |
 
 `quality` menjawab pertanyaan ini:
 

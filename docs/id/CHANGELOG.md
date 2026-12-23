@@ -11,6 +11,16 @@ dirilis ke `main`.
 
 ## [Belum dirilis]
 
+### Diperbaiki
+
+- Tangki yang sensornya melaporkan ruang kosong 0 cm atau kurang tidak lagi tampil penuh 100%. Semua halaman menandainya
+  **Bacaan tidak wajar**, tidak menampilkan persen, liter, maupun jam, dan meminta sensornya diperiksa di lokasi. Tangkinya
+  dihitung sebagai yang perlu ditindak: letaknya tepat setelah tangki yang kritis, dan dashboard utama menghitungnya di
+  kotak sendiri selama ada. Tangki yang sungguh penuh tampil sama seperti sebelumnya. Firmware juga mengirim 0 cm untuknya,
+  tetapi disertai ukuran asli sensornya, dan FTM kini membandingkannya dengan garis tangki penuh
+  ([aturannya](domain-model.md#bacaan-tidak-wajar)). `GET /api/dashboard/overview` dan `GET /api/tanks/[tankId]` punya isian
+  baru untuk tanda ini. `/api/ingest`, database, grafik, dan berkas CSV tidak berubah.
+
 ## [0.5.1] - 2026-12-23
 
 Satu tempat yang jelas untuk firmware sebuah alat, dan paket yang selalu berisi versi terbaru. Tanpa migrasi dan tanpa

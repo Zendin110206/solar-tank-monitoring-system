@@ -192,6 +192,7 @@ Jawaban (dipotong):
 ```
 
 - `data` adalah isi dashboard, dengan satu entri di `rows` untuk setiap tangki.
+- `hasUnusualReading` di sebuah entri bernilai `true` bila bacaan terbarunya [tidak wajar](domain-model.md#bacaan-tidak-wajar). `status`-nya lalu `warning`, atau `offline` bila perangkatnya offline. `fillPercent`, `volumeLiter`, dan `runtimeHour` tetap berisi angka yang tersimpan, tetapi tidak boleh ditampilkan sebagai isi tangki.
 - `meta.storage` menunjukkan apakah bacaannya berasal dari MySQL atau dari memori, dan `meta.registry` menunjukkan hal yang sama untuk daftar lokasi, tangki, dan perangkat.
 - Dengan MySQL yang belum punya bacaan, jawabannya tetap dari MySQL. Lokasi di registry tampil tanpa bacaan.
 - Dengan MySQL, snapshot terbaru sebuah perangkat dan entri terbarunya di riwayat dibandingkan, dan yang `receivedAt`-nya lebih baru dipakai.
@@ -210,6 +211,7 @@ Jawabannya memuat:
 - sisa jam;
 - pengaturan sensor;
 - data terbaru;
+- `unusualReading`: `null` untuk bacaan biasa. Untuk [bacaan tidak wajar](domain-model.md#bacaan-tidak-wajar) isinya ukuran asli sensor (`measuredDistanceCm`, `null` bila tidak dikirim) dan jarak dari sensor ke garis tangki penuh (`fullLineDistanceCm`);
 - riwayat singkat;
 - posisinya di peta.
 

@@ -51,9 +51,11 @@ Jangan mengisi tinggi tangki. Bila angka ini terlalu besar, tangki terlihat lebi
 
 | Isi sebenarnya | Terbaca bila diisi `5` (benar) | Terbaca bila diisi `60` (salah) |
 | -------------- | ------------------------------ | ------------------------------- |
-| Penuh          | 100%                           | 100%                            |
-| Setengah       | 50%                            | 100%                            |
+| Penuh          | 100%                           | **Bacaan tidak wajar**          |
+| Setengah       | 50%                            | **Bacaan tidak wajar**          |
 | Kosong         | 0%                             | 92%                             |
+
+**Bacaan tidak wajar** berarti sensornya melihat sesuatu yang jauh lebih dekat daripada garis tangki penuh. FTM lalu tidak menampilkan isinya dan meminta pemeriksaan di lokasi ([aturannya](domain-model.md#bacaan-tidak-wajar)).
 
 Formulir menolak isian kosong, `0`, dan angka yang tidak lebih kecil dari tinggi tangki. Angka setengah tinggi tangki atau lebih diterima, tetapi admin diminta memeriksanya. Sisakan beberapa sentimeter antara sensor dan batas tertinggi: programnya mengabaikan semua yang lebih dekat dari 2 cm.
 
@@ -82,6 +84,8 @@ Ini jawaban yang mungkin muncul dari server:
 | `429`   | Terlalu banyak bacaan: lebih dari 120 dalam satu menit.                           |
 
 Semua jawaban tercantum di [kontrak API](api-contract.md#post-apiingest).
+
+Bila bacaannya tersimpan tetapi dashboard menampilkan **Bacaan tidak wajar**, periksa dua hal: apakah ada sesuatu tepat di depan sensor, misalnya tetesan atau kotoran, dan apakah jarak dari sensor ke garis penuh diisi dengan benar.
 
 ## Beda firmware v1 dan v2
 

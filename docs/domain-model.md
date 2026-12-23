@@ -203,6 +203,40 @@ Example: a device with an interval of 20 seconds is online while its last data i
 
 The main dashboard shows **Online** (`online`), **Terlambat** (`delayed`), and **Offline** (`offline`, and also a device that has never sent anything).
 
+## Unusual readings
+
+A distance of 0 cm means that the tank is full. But a broken sensor, or a device with another program, can report 0 cm or less too, and the server also stores a negative or missing distance as 0 cm. If the pages believed every 0 cm, a tank that is almost empty could be shown as full, and nobody would refill it.
+
+So FTM asks for a proof: the untouched measurement `raw.distance_raw_cm`, which firmware v1 and v2 always send. In a tank that is really full, the echo comes from the line of a full tank, so this measurement is about as large as the [sensor reference](#the-sensor-reference). A difference of up to 3 cm is accepted, because neither a sensor nor a tape measure is exact.
+
+In this example the line of a full tank is 10 cm below the sensor:
+
+| Distance that is sent | Untouched measurement | Stored distance | Shown on the pages     |
+| --------------------- | --------------------- | --------------- | ---------------------- |
+| 40 cm                 | 50 cm                 | 40 cm           | The level, as always   |
+| 0 cm                  | 10 cm                 | 0 cm            | 100%, as always        |
+| 0 cm                  | 2.6 cm                | 0 cm            | **Bacaan tidak wajar** |
+| 0 cm                  | not sent              | 0 cm            | **Bacaan tidak wajar** |
+| -5 cm                 | not sent              | 0 cm            | **Bacaan tidak wajar** |
+| not sent              | not sent              | 0 cm            | **Bacaan tidak wajar** |
+
+What happens with a tank that has the mark **Bacaan tidak wajar** (unusual reading):
+
+- Instead of percent, liters, and hours, the pages show **Isi belum diketahui** (level not known) and **Periksa sensor di lokasi** (check the sensor on site).
+- The tank counts as one that needs action. In the lists it stands right after the critical tanks, and the main dashboard counts such tanks in a box of their own while there are any.
+- What is stored does not change. `/api/ingest` answers as before, and the charts and the CSV files still contain every reading.
+
+Two limits:
+
+- If the sensor hangs 5 cm or less above the line of a full tank, FTM cannot tell something right in front of the sensor from a full tank.
+- Only the newest reading is judged, because the 5-minute history does not keep the untouched measurement.
+
+The code is in:
+
+```text
+src/features/monitoring/domain/unusual-reading.ts
+```
+
 ## Overall status
 
 The combined status (`operationalStatus`):
@@ -211,7 +245,7 @@ The combined status (`operationalStatus`):
 - `warning` if the remaining hours are not known, `warning`, or `limited`, if the fill level is `low` or `warning`, or if the device is late or not known;
 - `safe` if none of this is true.
 
-The page **Analisis Teknis** shows it like this: **Offline** when the device is offline, otherwise **Kritis**, **Waspada**, or **Online**. A tank whose settings need a review is at least **Waspada**.
+The page **Analisis Teknis** shows it like this: **Offline** when the device is offline, otherwise **Kritis**, **Waspada**, or **Online**. A tank whose settings need a review, or whose newest reading is [unusual](#unusual-readings), is at least **Waspada**.
 
 ## Tidying up a message
 
@@ -219,7 +253,7 @@ Devices can use different names for the same value. The code translates them int
 
 - The height, the volume, and the percent **of the device are used if it sends them** and its tank settings match the registry. Otherwise the server calculates them from the distance. `quality` records where each number comes from (`device` or `backend`).
 - If a number of the device differs by more than 5% of the capacity from the calculation of the server, there is a warning in `warnings`.
-- A missing distance counts as 0 cm (written down as it is), a negative distance becomes 0, and a distance above the largest height becomes the largest height.
+- A missing distance counts as 0 cm (written down as it is), a negative distance becomes 0, and a distance above the largest height becomes the largest height. The pages mark the first two as [unusual readings](#unusual-readings).
 - A percent value outside 0 to 100 is ignored, and the server calculates it.
 - A voltage outside 0 to 60 V and a Wi-Fi signal outside `-120…0` dBm are ignored, with a warning.
 - A time that is not valid, or more than 24 hours away from the time of the server, is replaced by the time of the server, with a warning.

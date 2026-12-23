@@ -73,18 +73,18 @@ Bentuk pendeknya:
 }
 ```
 
-| Isian           | Arti                                                                                            |
-| --------------- | ----------------------------------------------------------------------------------------------- |
-| `device`        | Nama perangkat                                                                                  |
-| `ts`            | Waktu pengukuran; `0` berarti: pakai waktu server                                               |
-| `distance`      | Tinggi **ruang kosong** dalam cm: dari garis tangki penuh ke permukaan solar. `0` berarti penuh |
-| `voltage`       | Tegangan perangkat                                                                              |
-| `raw.H_cm`      | Tinggi solar dalam cm                                                                           |
-| `raw.volume`    | Volume dalam liter                                                                              |
-| `raw.percent`   | Isi dalam persen                                                                                |
-| `raw.wifi_rssi` | Kekuatan sinyal Wi-Fi dalam dBm; makin dekat ke 0 makin baik                                    |
+| Isian           | Arti                                                                                                                                |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `device`        | Nama perangkat                                                                                                                      |
+| `ts`            | Waktu pengukuran; `0` berarti: pakai waktu server                                                                                   |
+| `distance`      | Tinggi **ruang kosong** dalam cm: dari garis tangki penuh ke permukaan solar. `0` berarti penuh, tetapi hanya dengan bukti di bawah |
+| `voltage`       | Tegangan perangkat                                                                                                                  |
+| `raw.H_cm`      | Tinggi solar dalam cm                                                                                                               |
+| `raw.volume`    | Volume dalam liter                                                                                                                  |
+| `raw.percent`   | Isi dalam persen                                                                                                                    |
+| `raw.wifi_rssi` | Kekuatan sinyal Wi-Fi dalam dBm; makin dekat ke 0 makin baik                                                                        |
 
-Sensor biasanya tergantung sedikit di atas garis tangki penuh. Firmware mengurangkan bagian ini dari jarak yang terukur sebelum mengirim `distance`. Ukuran aslinya dikirim sebagai `raw.distance_raw_cm`; FTM menyimpannya, tetapi tidak menghitung dengannya.
+Sensor biasanya tergantung sedikit di atas garis tangki penuh. Firmware mengurangkan bagian ini dari jarak yang terukur sebelum mengirim `distance`. Ukuran aslinya dikirim sebagai `raw.distance_raw_cm`. FTM menyimpannya dan tidak menghitung isi tangki dengannya, tetapi ukuran itu menjadi bukti bahwa tangki dengan jarak `0` memang penuh. Tanpa bukti ini halaman menampilkan tanda **Bacaan tidak wajar**, bukan tangki penuh ([aturannya](domain-model.md#bacaan-tidak-wajar)). Jadi perangkat dengan program sendiri sebaiknya juga mengirim `raw.distance_raw_cm`, beserta `sensor_mount_height_cm`.
 
 Tentang waktunya:
 
@@ -146,7 +146,7 @@ Sesudah itu angkanya dirapikan. Pengaturan tangki yang terlalu berbeda dari regi
 
 Tiga hal ditulis apa adanya, karena tes sengaja menguncinya:
 
-- Kiriman **tanpa jarak** diterima. Jaraknya dihitung **0 cm**, jadi tangkinya terlihat penuh. Ada peringatan di `warnings`, tetapi kirimannya tidak ditolak.
+- Kiriman **tanpa jarak** diterima. Jaraknya dihitung **0 cm**, jadi isi yang tersimpan 100%. Ada peringatan di `warnings`, tetapi kirimannya tidak ditolak. Hal yang sama terjadi pada jarak negatif. Halaman tidak menampilkan tangki seperti ini sebagai penuh, tetapi menandai bacaannya [tidak wajar](domain-model.md#bacaan-tidak-wajar).
 - Perangkat yang disetujui diaktifkan di langkah 5, jadi sebelum isinya diperiksa. Kiriman pertama dengan nama yang salah di isinya ditolak, tetapi perangkatnya aktif sejak saat itu.
 - Kiriman yang **tiba paling akhir** ditampilkan sebagai keadaan sekarang, walaupun diukur lebih awal.
 
@@ -178,6 +178,12 @@ Perangkat lain:
 
 ```sh
 pnpm simulate:device --device demo-nja-01 --once
+```
+
+Bacaan dengan tanda **Bacaan tidak wajar**, karena simulator mengirim jarak 0 tanpa ukuran asli sensor:
+
+```sh
+pnpm simulate:device --start-percent 100 --once
 ```
 
 Semua pilihannya (juga tampil dengan `--help`):
