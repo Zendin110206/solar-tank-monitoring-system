@@ -2,7 +2,7 @@
 
 [English](../firmware-v2-maintenance.md) | **Bahasa Indonesia**
 
-> **Dicocokkan dengan kode di branch `dev` (versi program 2.2.0) pada 22 Desember 2026.** [Firmware v2](firmware-v2.md) adalah halaman utamanya. Di sana ada tabel [apa yang sudah terbukti di alat sungguhan](firmware-v2.md#yang-sudah-terbukti-di-alat-sungguhan).
+> **Dicocokkan dengan kode di branch `dev` (versi program 2.3.0) pada 23 Desember 2026.** [Firmware v2](firmware-v2.md) adalah halaman utamanya. Di sana ada tabel [apa yang sudah terbukti di alat sungguhan](firmware-v2.md#yang-sudah-terbukti-di-alat-sungguhan).
 
 Sejak firmware v2 versi program `2.1.0`, alat yang sudah dipasang lewat kabel USB bisa dirawat
 dari jauh, satu alat per perintah. Pembaruan program lewat internet butuh versi **`2.2.0` atau
@@ -31,7 +31,7 @@ Kiriman bacaan ke `/api/ingest` tidak berubah sama sekali.
 Alat melapor apa yang **sedang** ia jalankan:
 
 ```text
-release=2.2.0
+release=2.3.0
 profile=nodemcu-hcsr04-rectangular-v1
 remote_ota=1
 sample_sec=20
@@ -112,7 +112,7 @@ satu alat**. Cara membuatnya (di komputer pengembang):
 
 ```sh
 node scripts/firmware-update-image.mjs <folder solar_tank_firmware dari paket alat itu> \
-  --versi 2.2.1 --keluaran <folder di luar repositori> --kunci-privat <private.key>
+  --versi 2.3.1 --keluaran <folder di luar repositori> --kunci-privat <private.key>
 ```
 
 Skrip itu:
@@ -361,7 +361,7 @@ pemeliharaan tidak tersedia lewat web (perangkat bicara langsung ke backend).
 
 | Saklar                           | Bawaan    | Arti                                                                                                                      |
 | -------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `SOLARTANK_FIRMWARE_RELEASE`     | `"2.2.0"` | versi program yang dilaporkan dan dicap                                                                                   |
+| `SOLARTANK_FIRMWARE_RELEASE`     | `"2.3.0"` | versi program yang dilaporkan dan dicap                                                                                   |
 | `SOLARTANK_UPDATE_IMAGE`         | 0         | 1 = image pembaruan: identitas WAJIB kosong (kompilasi ditolak bila terisi)                                               |
 | `SOLARTANK_UPDATE_TARGET_DEVICE` | `""`      | kode alat tujuan untuk cap target image pembaruan (diisi skrip)                                                           |
 | `SOLARTANK_CHECKIN_INTERVAL_MS`  | 3600000   | jarak check-in rutin                                                                                                      |

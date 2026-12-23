@@ -2,7 +2,7 @@
 
 [English](../firmware-v2-signing.md) | **Bahasa Indonesia**
 
-> **Dicocokkan dengan kode di branch `dev` (versi program 2.2.0) pada 22 Desember 2026.** [Firmware v2](firmware-v2.md) adalah halaman utamanya. Pembaruan lewat **internet** dijelaskan di [pemeliharaan jarak jauh](firmware-v2-maintenance.md).
+> **Dicocokkan dengan kode di branch `dev` (versi program 2.3.0) pada 23 Desember 2026.** [Firmware v2](firmware-v2.md) adalah halaman utamanya. Pembaruan lewat **internet** dijelaskan di [pemeliharaan jarak jauh](firmware-v2-maintenance.md).
 
 Tanda tangan membuktikan bahwa sebuah program berasal dari pemegang kunci FTM dan tidak diubah di jalan. Alat memeriksanya sebelum memasang program baru, baik yang datang lewat internet maupun lewat Wi-Fi lokasi. Halaman ini menjelaskan pembaruan lewat Wi-Fi lokasi, cara menandatangani program, dan cara menyimpan kuncinya.
 

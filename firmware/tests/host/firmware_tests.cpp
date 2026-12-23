@@ -10,6 +10,7 @@
 #include "measurement_filter.h"
 #include "network_schedule_tests.h"
 #include "remote_maintenance_tests.h"
+#include "server_address_tests.h"
 #include "identity_storage_tests.h"
 #include "checkin_turn_tests.h"
 #include "payload_v1.h"
@@ -786,6 +787,7 @@ int main(int argc, char **argv) {
   testTrustAnchorsHeader();
   testOtaPolicy();
   networktests::runAll();
+  addresstests::runAll();
   remotetests::runAll();
   identitytests::runAll();
   checkintests::runAll();

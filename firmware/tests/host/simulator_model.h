@@ -24,12 +24,16 @@ using namespace ftm;
 const NetworkLimits LIMITS = {SOLARTANK_DNS_TIMEOUT_MS, SOLARTANK_HTTP_STEP_TIMEOUT_MS};
 const uint32_t MEASUREMENT_MS = measurementWorstCaseMs(SOLARTANK_ECHO_SAMPLES, 30000, 30);
 
-/* ---------------- Anggapan lama operasi (bukan hasil ukur alat) ---------------- */
+/* ---------------- Anggapan lama operasi ---------------- */
 
+// Pembagian per langkah adalah anggapan, tetapi jumlahnya (5,65 detik) dicocokkan
+// dengan satu alat sungguhan (22 Desember 2026): dengan pengukuran tiap 5 detik,
+// permintaannya datang tiap 10 detik, bukan tiap 5 detik. Jadi satu operasi
+// melewati satu jadwal ukur dan selesai sebelum jadwal berikutnya.
 const uint32_t NORMAL_DNS_MS = 50;     // jawaban DNS dari cache router
 const uint32_t NORMAL_TCP_MS = 100;    // sambung TCP
-const uint32_t NORMAL_TLS_MS = 1500;   // jabat tangan TLS dengan pemeriksaan sertifikat
-const uint32_t NORMAL_HTTP_MS = 300;   // kirim permintaan sampai jawaban selesai dibaca
+const uint32_t NORMAL_TLS_MS = 4500;   // jabat tangan TLS dengan pemeriksaan sertifikat
+const uint32_t NORMAL_HTTP_MS = 1000;  // kirim permintaan sampai jawaban selesai dibaca
 const uint32_t NORMAL_PROBE_MS = 400;  // tanya ukuran rekaman TLS
 const uint32_t CORE_PROBE_STEP_MS = 5000;  // batas tetap fungsi probe di core 3.1.2
 const uint32_t WIFI_RECONNECT_MS = 8000;   // Wi-Fi tersambung lagi setelah titik akses kembali
@@ -141,8 +145,8 @@ inline Operation sendAttempt(const ServerCondition &server, uint32_t dnsTimeoutM
       return {normal, true, payloadBytes, full};
     case SERVER_UNREACHABLE:
       return {NORMAL_DNS_MS + httpStepTimeoutMs, false, 0, EST_UNANSWERED_TCP_BYTES};
-    case SERVER_HUNG:
-      return {NORMAL_DNS_MS + NORMAL_TCP_MS + httpStepTimeoutMs, false, 0, EST_HUNG_TLS_BYTES};
+    case SERVER_HUNG:  // diam di tengah jabat tangan TLS
+      return {NORMAL_DNS_MS + NORMAL_TCP_MS + TLS_HANDSHAKE_CORE_LIMIT_MS, false, 0, EST_HUNG_TLS_BYTES};
     case SERVER_SLOW:
       if (server.responseDelayMs < httpStepTimeoutMs) {
         return {normal + server.responseDelayMs, true, payloadBytes, full};
@@ -151,9 +155,9 @@ inline Operation sendAttempt(const ServerCondition &server, uint32_t dnsTimeoutM
               payloadBytes, full - EST_HTTP_RESPONSE_BYTES};
     case SERVER_STALLING:
     default:
-      // Setiap langkah berhenti 1 ms sebelum batasnya: DNS + 5 langkah HTTP/TLS.
-      return {(dnsTimeoutMs - 1) + HTTP_LIMITED_STEPS * (httpStepTimeoutMs - 1), true,
-              payloadBytes, full};
+      // Setiap langkah berhenti 1 ms sebelum batasnya: DNS, sambung, jabat
+      // tangan TLS, kirim, tunggu, baca.
+      return {sendWorstCaseMs({dnsTimeoutMs, httpStepTimeoutMs}) - 6, true, payloadBytes, full};
   }
 }
 

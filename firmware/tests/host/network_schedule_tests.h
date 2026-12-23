@@ -53,9 +53,13 @@ inline void testFixedSampleSchedule() {
 }
 
 inline void testWorstCaseNumbers() {
-  CHECK_EQ(sendWorstCaseMs(DEFAULT_LIMITS), 27000u);  // 2 + 5 x 5 detik
+  // DNS 2 + sambung 5 + jabat tangan TLS 15 (batas tetap core) + kirim 5 + tunggu 5 + baca 5.
+  CHECK_EQ(sendWorstCaseMs(DEFAULT_LIMITS), 37000u);
+  // Langkah kirim tidak bisa lebih singkat dari 5 detik (juga batas tetap core).
+  CHECK_EQ(sendWorstCaseMs({2000, 3000}), 2000u + 3000u + 15000u + 5000u + 2u * 3000u);
+  CHECK_EQ(sendWorstCaseMs({2000, 10000}), 2000u + 10000u + 15000u + 10000u + 2u * 10000u);
   CHECK_EQ(probeWorstCaseMs(DEFAULT_LIMITS), 12000u);  // 2 + 10 detik
-  CHECK_EQ(worstOperationMs(DEFAULT_LIMITS), 27000u);
+  CHECK_EQ(worstOperationMs(DEFAULT_LIMITS), 37000u);
   CHECK_EQ(measurementWorstCaseMs(5, 30000, 30), 300u);
   CHECK_EQ(measurementWorstCaseMs(5, 30001, 30), 305u);  // dibulatkan ke atas
 
@@ -122,13 +126,13 @@ inline void testNetworkStepOrder() {
 }
 
 inline void testOperationFits() {
-  const uint32_t worst = sendWorstCaseMs(DEFAULT_LIMITS);                    // 27 000
-  const uint32_t allowed = worstMeasurementDelayMs(worst, 20000, 300);       // 7 300
+  const uint32_t worst = sendWorstCaseMs(DEFAULT_LIMITS);                    // 37 000
+  const uint32_t allowed = worstMeasurementDelayMs(worst, 20000, 300);       // 17 300
   // Pengukuran tepat waktu (jadwal 20 000, selesai 20 300): operasi boleh mulai.
   CHECK(operationFits(20300, 40000, worst, allowed));
   CHECK(operationFits(20100, 40000, worst, allowed));
-  // Pengukuran terlambat 7,3 s karena operasi sebelumnya: tidak boleh menumpuk.
-  CHECK(!operationFits(27600, 40000, worst, allowed));
+  // Pengukuran terlambat 17,3 s karena operasi sebelumnya: tidak boleh menumpuk.
+  CHECK(!operationFits(37600, 40000, worst, allowed));
   CHECK(!operationFits(20301, 40000, worst, allowed));
   // Probe (12 s) masih muat walau pengukuran sedikit terlambat.
   CHECK(operationFits(27600, 40000, probeWorstCaseMs(DEFAULT_LIMITS), allowed));

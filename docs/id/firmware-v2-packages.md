@@ -2,7 +2,7 @@
 
 [English](../firmware-v2-packages.md) | **Bahasa Indonesia**
 
-> **Dicocokkan dengan kode di branch `dev` (versi program 2.2.0) pada 22 Desember 2026.** [Firmware v2](firmware-v2.md) adalah halaman utamanya. Baca dulu di sana [syarat sebelum alat dipasangi v2](firmware-v2.md#syarat-sebelum-alat-dipasangi-v2).
+> **Dicocokkan dengan kode di branch `dev` (versi program 2.3.0) pada 23 Desember 2026.** [Firmware v2](firmware-v2.md) adalah halaman utamanya. Baca dulu di sana [syarat sebelum alat dipasangi v2](firmware-v2.md#syarat-sebelum-alat-dipasangi-v2).
 
 Paket firmware adalah berkas ZIP berisi program untuk satu perangkat. Halaman ini menjelaskan cara mendapat paket v2 untuk perangkat baru, dan cara memindahkan perangkat yang sudah aktif ke firmware lain.
 
@@ -22,17 +22,17 @@ Formulir pengajuan untuk pengguna biasa **tidak berubah**: profil hardware tetap
 Isi paket v2 (semua di dalam folder `solar_tank_firmware/`, supaya Arduino IDE langsung bisa
 membuka dan mengompilasinya):
 
-| Berkas                                   | Asal                                                                                              |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `solar_tank_firmware.ino` dan tab `.ino` | Salinan apa adanya dari templat v2                                                                |
-| Semua berkas `.h` templat v2             | Salinan apa adanya (tanpa folder `contoh-konfigurasi`)                                            |
-| `device_config.h`                        | Dibuat server: isi sama dengan paket v1 (alamat, ID, kunci perangkat, tangki), ditambah bagian v2 |
-| `hardware_profile.h`                     | Dibuat server, sama dengan paket v1                                                               |
-| `public.key`                             | Hanya bila server punya kunci publik tanda tangan (`FTM_FIRMWARE_SIGNING_PUBLIC_KEY`)             |
-| `README_LANGKAH_UPLOAD.md`               | Catatan pemasangan singkat                                                                        |
-| `manifest.json`                          | Ringkasan paket (tanpa kunci perangkat dan tanpa sandi OTA)                                       |
+| Berkas                                   | Asal                                                                                                                    |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `solar_tank_firmware.ino` dan tab `.ino` | Salinan apa adanya dari templat v2                                                                                      |
+| Semua berkas `.h` templat v2             | Salinan apa adanya (tanpa folder `contoh-konfigurasi`)                                                                  |
+| `device_config.h`                        | Dibuat server: isi sama dengan paket v1 (alamat, ID, kunci perangkat, tangki), ditambah bagian v2                       |
+| `hardware_profile.h`                     | Dibuat server, sama dengan paket v1                                                                                     |
+| `public.key`                             | Hanya bila server punya kunci publik tanda tangan (`FTM_FIRMWARE_SIGNING_PUBLIC_KEY`)                                   |
+| `README_LANGKAH_UPLOAD.md`               | Catatan pemasangan singkat: versi program, pilihan di menu **Tools** Arduino IDE, dan apa yang harus terlihat di serial |
+| `manifest.json`                          | Ringkasan paket dengan versi program (`programRelease`), tanpa kunci perangkat dan tanpa sandi OTA                      |
 
-Dengan `public.key` semuanya berjumlah 21 berkas. Email dengan tautan unduhnya hanya menyebut lima berkas paket v1; itu bukan tanda bahwa paketnya salah.
+Dengan `public.key` semuanya berjumlah 22 berkas. Email dengan tautan unduhnya hanya menyebut lima berkas paket v1; itu bukan tanda bahwa paketnya salah.
 
 Bagian v2 di `device_config.h`:
 

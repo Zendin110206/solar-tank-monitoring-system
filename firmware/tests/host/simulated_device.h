@@ -14,6 +14,7 @@
 #include "report_policy.h"
 #include "scenario_list.h"
 #include "security_policy.h"
+#include "server_addresses.h"
 #include "simulator_model.h"
 
 namespace sim {
@@ -59,12 +60,17 @@ struct Result {
   uint32_t updatesAborted = 0;
   uint32_t updateStartMs = 0;
   uint32_t updateDoneMs = 0;
+  // Beberapa alamat server.
+  uint32_t addressSwitches = 0;
+  uint32_t lastSuccessMs = 0;
+  uint32_t maxSilenceMs = 0;  // jeda terpanjang tanpa bacaan yang diterima server
   std::vector<uint32_t> eventDelaysMs;  // perubahan terlihat -> kiriman sukses
 };
 
 bool flagAt(const TimeFlag &flag, uint32_t t) { return flag && flag(t); }
 
-ServerCondition serverAt(const Scenario &sc, uint32_t t) {
+ServerCondition serverAt(const Scenario &sc, uint32_t t, uint8_t address = 0) {
+  if (sc.addressServer) return sc.addressServer(address, t);
   return sc.server ? sc.server(t) : ServerCondition{SERVER_UP, 0};
 }
 
@@ -95,6 +101,8 @@ struct Device {
   uint32_t t = 0;
   CheckInSchedule checkIn{};
   DownloadSession download{};
+  ServerAddressBook book{};
+  bool firstAddressOnly = false;  // pembanding: aturan lama, satu alamat saja
   bool offerUsed = false;      // simulasi: server menawarkan satu kali
   bool rebootRequested = false;
 
@@ -107,13 +115,45 @@ struct Device {
     download.active = false;
     legacyStarted = false;
     probeKnown = false;
+    resetAddressBook(book);
     // Sketsa menanyakan ukuran rekaman TLS saat menyala bila Wi-Fi tersambung
     // (sebelum pengukuran pertama; lama setup tidak dimodelkan).
     if (!legacy && wifiConnected(sc, now)) {
+      resolve();
+      const ServerCondition server = serverAt(sc, now, book.current);
       r.probes++;
-      r.estimatedBytes += probeAttempt(serverAt(sc, now), LIMITS.dnsTimeoutMs).estimatedBytes;
-      probeKnown = true;
+      r.estimatedBytes += probeAttempt(server, LIMITS.dnsTimeoutMs).estimatedBytes;
+      noteProbe(server);
     }
+  }
+
+  // Sama dengan HttpsConnection::resolve(): DNS hanya ditanya bila perlu.
+  // Alamat buatan 1, 2, ... sesuai urutan di jawaban DNS.
+  void resolve() {
+    if (!addressLookupDue(book, "server.example.test", t)) return;
+    uint32_t found[SERVER_ADDRESS_MAX];
+    const uint8_t count = firstAddressOnly ? 1 : sc.addressCount;
+    for (uint8_t i = 0; i < count; i++) found[i] = i + 1u;
+    storeServerAddresses(book, "server.example.test", found, count, t);
+  }
+
+  bool noteAddress(bool reached) {
+    const bool moved = noteAddressResult(book, reached);
+    if (moved) r.addressSwitches++;
+    return moved;
+  }
+
+  // Sama dengan HttpsConnection::probe(): server yang diam sampai batas waktu
+  // dihitung sebagai kegagalan alamatnya, tetapi jawabannya tetap dianggap ada.
+  void noteProbe(const ServerCondition &server) {
+    probeKnown = true;
+    if (server.state == SERVER_HUNG || server.state == SERVER_UNREACHABLE) noteAddress(false);
+  }
+
+  // Sama dengan HttpsConnection::finish().
+  void noteRequest(bool reached) {
+    const bool moved = noteAddress(reached);
+    if (!reached && !moved) probeKnown = false;
   }
 
   void addSend(const Operation &op) {
@@ -140,19 +180,22 @@ struct Device {
       case NET_WAIT_RETRY:
         return false;
       case NET_PROBE_FIRST: {
-        Operation op = probeAttempt(serverAt(sc, t), LIMITS.dnsTimeoutMs);
+        resolve();
+        const ServerCondition server = serverAt(sc, t, book.current);
+        Operation op = probeAttempt(server, LIMITS.dnsTimeoutMs);
         r.probes++;
         r.estimatedBytes += op.estimatedBytes;
         t += op.durationMs;
-        probeKnown = true;
+        noteProbe(server);
         return false;
       }
       case NET_SEND:
       default: {
-        Operation op = sendAttempt(serverAt(sc, t), LIMITS.dnsTimeoutMs, LIMITS.httpStepTimeoutMs, payload);
+        resolve();
+        Operation op = sendAttempt(serverAt(sc, t, book.current), LIMITS.dnsTimeoutMs, LIMITS.httpStepTimeoutMs, payload);
         addSend(op);
         recordSendAttempt(retry, op.ok, MAX_SPACING);
-        if (!op.ok) probeKnown = false;  // https_connection.h: tanya lagi setelah gagal
+        noteRequest(op.ok);
         return op.ok;
       }
     }
@@ -168,10 +211,11 @@ struct Device {
       r.waitedForTime++;
       return;
     }
-    Operation op = sendAttempt(serverAt(sc, t), LIMITS.dnsTimeoutMs, LIMITS.httpStepTimeoutMs, CHECK_IN_REQUEST_BYTES);
+    resolve();
+    Operation op = sendAttempt(serverAt(sc, t, book.current), LIMITS.dnsTimeoutMs, LIMITS.httpStepTimeoutMs, CHECK_IN_REQUEST_BYTES);
     r.estimatedBytes += op.estimatedBytes;
     t += op.durationMs;
-    if (!op.ok) probeKnown = false;
+    noteRequest(op.ok);
 
     if (download.active) {
       r.chunkRequests++;

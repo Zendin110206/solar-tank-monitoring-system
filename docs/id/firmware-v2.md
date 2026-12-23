@@ -2,7 +2,7 @@
 
 [English](../firmware-v2.md) | **Bahasa Indonesia**
 
-> **Keadaan per 22 Desember 2026, versi program 2.2.0, di branch `dev` (belum dirilis).** Dicocokkan dengan kode di `firmware/templates/solartank-esp8266-ultrasonic-v2/`; tes dan simulasi 24 jamnya dijalankan ulang pada hari itu. Satu alat sungguhan bekerja dengan firmware v2 di server **uji**. Perangkat di lapangan masih memakai firmware v1.
+> **Keadaan per 23 Desember 2026, versi program 2.3.0, di branch `dev` (belum dirilis).** Dicocokkan dengan kode di `firmware/templates/solartank-esp8266-ultrasonic-v2/`; tes dan simulasi 24 jamnya dijalankan ulang pada hari itu. Satu alat sungguhan bekerja dengan firmware v2 di server **uji**. Perangkat di lapangan masih memakai firmware v1.
 
 Firmware adalah program yang berjalan di alat di atas tangki. Firmware v2 adalah yang lebih baru. Halaman ini menjelaskan apa yang dilakukannya, bagaimana pengaturannya, dan apa yang sudah terbukti. Rinciannya ada di halaman lain:
 
@@ -86,24 +86,24 @@ Aturan pengaman:
 Semua nilai bawaan ada di satu berkas, `ftm_v2_config.h`. Setiap nilai bisa ditimpa dengan
 `#define` sebelum kompilasi.
 
-| Pengaturan                             | Bawaan       | Alasan                                                                                                                       |
-| -------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| `SOLARTANK_SAMPLE_INTERVAL_MS`         | 20.000 ms    | Sama dengan v1, perubahan tetap cepat terlihat                                                                               |
-| `SOLARTANK_HEARTBEAT_INTERVAL_MS`      | 120.000 ms   | Setiap kotak ringkasan 5 menit di server tetap terisi minimal dua bacaan                                                     |
-| `SOLARTANK_FAST_MODE_DURATION_MS`      | 300.000 ms   | Cukup untuk pengisian ulang biasa                                                                                            |
-| `SOLARTANK_CHANGE_CONFIRM_COUNT`       | 3            | Riak sensor tidak dianggap perubahan                                                                                         |
-| `SOLARTANK_CHANGE_PERCENT_OF_CAPACITY` | 3%           | Bagian pertama aturan ambang                                                                                                 |
-| `SOLARTANK_CHANGE_MIN_HEIGHT_CM`       | 1,5 cm       | Bagian kedua aturan ambang: riak sensor sekitar 1 cm dan pengaruh suhu bisa sampai sekitar 1,5 cm                            |
-| `SOLARTANK_CHANGE_THRESHOLD_LITER`     | 0 (otomatis) | Isi angka liter untuk memaksa ambang tertentu                                                                                |
-| `SOLARTANK_ECHO_SAMPLES`               | 5            | Jumlah pantulan per pengukuran                                                                                               |
-| `SOLARTANK_ECHO_MIN_VALID`             | 3            | Minimal pantulan valid agar pengukuran valid                                                                                 |
-| `SOLARTANK_DNS_TIMEOUT_MS`             | 2.000 ms     | Batas mencari alamat IP server sebelum setiap koneksi                                                                        |
-| `SOLARTANK_HTTP_STEP_TIMEOUT_MS`       | 5.000 ms     | Batas setiap langkah sambung, TLS, kirim, dan tunggu jawaban (v1: 15.000 ms)                                                 |
-| `SOLARTANK_WIFI_RETRY_INTERVAL_MS`     | 30.000 ms    | Selang paling pendek antara dua kali memulai sambung ulang Wi-Fi                                                             |
-| `SOLARTANK_TLS_INSECURE_LAB`           | 0            | Saklar lab: 1 = https tanpa pemeriksaan sertifikat. Jangan dipakai untuk alat lapangan                                       |
-| `SOLARTANK_CLOCK_MIN_EPOCH`            | 1796083200   | Jam alat dianggap benar setelah 1 Desember 2026 (angka ini dalam detik sejak 1970)                                           |
-| `SOLARTANK_TLS_FULL_RECEIVE_BUFFER`    | 6.144 B      | Buffer terima untuk server tanpa rekaman TLS kecil; alat naik sendiri ke 16 KB bila server mengirim rekaman yang lebih besar |
-| `SOLARTANK_TLS_HEAP_RESERVE_BYTES`     | 4.096 B      | Sisa memori yang harus tetap ada di luar kebutuhan TLS sebelum koneksi dimulai                                               |
+| Pengaturan                             | Bawaan       | Alasan                                                                                                                                             |
+| -------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SOLARTANK_SAMPLE_INTERVAL_MS`         | 20.000 ms    | Sama dengan v1, perubahan tetap cepat terlihat                                                                                                     |
+| `SOLARTANK_HEARTBEAT_INTERVAL_MS`      | 120.000 ms   | Setiap kotak ringkasan 5 menit di server tetap terisi minimal dua bacaan                                                                           |
+| `SOLARTANK_FAST_MODE_DURATION_MS`      | 300.000 ms   | Cukup untuk pengisian ulang biasa                                                                                                                  |
+| `SOLARTANK_CHANGE_CONFIRM_COUNT`       | 3            | Riak sensor tidak dianggap perubahan                                                                                                               |
+| `SOLARTANK_CHANGE_PERCENT_OF_CAPACITY` | 3%           | Bagian pertama aturan ambang                                                                                                                       |
+| `SOLARTANK_CHANGE_MIN_HEIGHT_CM`       | 1,5 cm       | Bagian kedua aturan ambang: riak sensor sekitar 1 cm dan pengaruh suhu bisa sampai sekitar 1,5 cm                                                  |
+| `SOLARTANK_CHANGE_THRESHOLD_LITER`     | 0 (otomatis) | Isi angka liter untuk memaksa ambang tertentu                                                                                                      |
+| `SOLARTANK_ECHO_SAMPLES`               | 5            | Jumlah pantulan per pengukuran                                                                                                                     |
+| `SOLARTANK_ECHO_MIN_VALID`             | 3            | Minimal pantulan valid agar pengukuran valid                                                                                                       |
+| `SOLARTANK_DNS_TIMEOUT_MS`             | 2.000 ms     | Batas mencari alamat IP server                                                                                                                     |
+| `SOLARTANK_HTTP_STEP_TIMEOUT_MS`       | 5.000 ms     | Batas tiap langkah: sambung, kirim, tunggu jawaban, dan baca jawaban (v1: 15.000 ms). Jabat tangan TLS punya batas tetap 15.000 ms di core ESP8266 |
+| `SOLARTANK_WIFI_RETRY_INTERVAL_MS`     | 30.000 ms    | Selang paling pendek antara dua kali memulai sambung ulang Wi-Fi                                                                                   |
+| `SOLARTANK_TLS_INSECURE_LAB`           | 0            | Saklar lab: 1 = https tanpa pemeriksaan sertifikat. Jangan dipakai untuk alat lapangan                                                             |
+| `SOLARTANK_CLOCK_MIN_EPOCH`            | 1796083200   | Jam alat dianggap benar setelah 1 Desember 2026 (angka ini dalam detik sejak 1970)                                                                 |
+| `SOLARTANK_TLS_FULL_RECEIVE_BUFFER`    | 6.144 B      | Buffer terima untuk server tanpa rekaman TLS kecil; alat naik sendiri ke 16 KB bila server mengirim rekaman yang lebih besar                       |
+| `SOLARTANK_TLS_HEAP_RESERVE_BYTES`     | 4.096 B      | Sisa memori yang harus tetap ada di luar kebutuhan TLS sebelum koneksi dimulai                                                                     |
 
 Ambang perubahan otomatis adalah nilai terbesar dari 3% kapasitas dan volume setara tinggi
 cairan 1,5 cm di bagian tangki yang paling lebar. Contoh:
@@ -171,7 +171,7 @@ Dengan nilai 20 detik, alat v2 yang sehat akan tampil offline di antara dua tand
 ## Batas yang diketahui
 
 - **Pembaruan jarak jauh butuh lebih banyak memori daripada bacaan.** Bila server tidak mendukung rekaman TLS kecil, satu pembaruan butuh 25.826 byte memori bebas. Menurut perhitungan, program ini menyisakan paling banyak sekitar 34.500 byte, jadi pembaruannya muat; angka sebenarnya harus diukur di alat. Bila memorinya tidak cukup, pembaruan tidak dimulai dan bacaan tetap berjalan. Alat yang dipasang dengan program 2.2.0 dan pengaturan bawaannya tidak punya cukup memori untuk pembaruan: baca dulu [Memori untuk pembaruan](firmware-v2-maintenance.md#memori-untuk-pembaruan).
-- **Alat yang masih menjalankan 2.2.0 tidak memeriksa semua hal sebelum memasang pembaruan.** Program di branch ini menolak pembaruan bila Wi-Fi dan kunci alat tidak bisa dibaca ulang dari penyimpanannya, atau bila program barunya dibuat dengan Flash Size lain. Program 2.2.0 belum memeriksa dua hal itu. [Baca dulu](firmware-v2-maintenance.md#periksa-sebelum-mengirim-pembaruan) sebelum mengirim pembaruan ke alat seperti itu.
+- **Alat yang masih menjalankan 2.2.0 tidak memeriksa semua hal sebelum memasang pembaruan.** Sejak versi 2.3.0 program menolak pembaruan bila Wi-Fi dan kunci alat tidak bisa dibaca ulang dari penyimpanannya, atau bila program barunya dibuat dengan Flash Size lain. Program 2.2.0 belum memeriksa dua hal itu. [Baca dulu](firmware-v2-maintenance.md#periksa-sebelum-mengirim-pembaruan) sebelum mengirim pembaruan ke alat seperti itu.
 - **Program yang rusak setelah terpasang** hanya bisa dipulihkan lewat kabel USB. ESP8266 tidak bisa kembali sendiri ke program lama.
 - **Pencabutan sertifikat tidak diperiksa.** Pustaka TLS di ESP8266 tidak mendukung daftar pencabutan (CRL/OCSP). Sertifikat server yang dicabut tetapi belum kedaluwarsa masih diterima sampai masa berlakunya habis.
 - **Jam dari NTP tidak terautentikasi.** Orang di jaringan lokasi bisa memberi jam palsu. Akibatnya alat menolak mengirim, atau menerima sertifikat yang sudah kedaluwarsa. Sertifikat itu tetap harus berujung di sertifikat akar yang dipercaya dan cocok dengan nama server.
@@ -180,9 +180,8 @@ Dengan nilai 20 detik, alat v2 yang sehat akan tampil offline di antara dua tand
 - **Memori bebas belum diukur di alat.** Satu kiriman bacaan ke server tanpa rekaman kecil butuh sekitar 18 KB memori bebas, atau sekitar 28 KB bila server itu mengirim rekaman yang sangat besar. Bila tidak cukup, kiriman ditahan, dan alat tidak berhenti.
 - **Hanya tiga setelan yang bisa diubah dari jauh**: interval ukur, interval tanda hidup, dan ambang perubahan. Alamat server, Wi-Fi, ID, dan kunci tetap lewat kabel serial atau kompilasi ulang ([pemeliharaan jarak jauh](firmware-v2-maintenance.md)).
 - **Kiriman yang gagal tidak disimpan di berkas**, karena server belum menyimpan bacaan susulan dengan benar ([kenapa belum ada antrean kiriman](firmware-v2-connection.md#kenapa-belum-ada-antrean-kiriman)). Selama server mati, hanya kiriman BOOT atau CHANGE terakhir yang diingat (di RAM, dengan angka terbaru). Tanda hidup yang terlewat tidak dikirim ulang, dan semuanya hilang bila listrik padam sebelum terkirim.
-- **Batas 5 detik per langkah jaringan belum diukur di alat.** Bila jabat tangan TLS di ESP8266 ternyata lebih lama, kiriman https gagal terus sampai batasnya dinaikkan. Server yang butuh lebih dari 5 detik untuk menjawab juga dianggap gagal.
-- **Cache DNS dianggap terisi.** Alat mencari alamat server sendiri (batas 2 detik) supaya pustaka TLS tidak perlu menunggu DNS sampai 10 detik. Bila cache DNS alat kosong lagi di antara dua langkah itu, satu percobaan bisa lebih lama dari [angka terburuknya](firmware-v2-connection.md#saat-jaringan-bermasalah).
-- **Alat hanya memakai satu alamat server.** Bila nama server menuju beberapa alamat, alat memakai alamat yang didapatnya saat mencari nama itu (DNS). Bila alamat itu tidak menjawab, alat tidak mencoba alamat lain dengan sendirinya, dan kirimannya tertunda, walau alamat yang lain berfungsi.
-- **Selama satu operasi jaringan, pembaruan lewat Wi-Fi lokasi, halaman lokal, dan perintah serial menunggu** (paling lama 27 detik pada server yang menahan setiap langkah, biasanya sekitar 2 detik).
+- **Lama jabat tangan TLS belum diukur di alat.** Batasnya 15 detik. Alat di uji butuh sekitar 5 sampai 10 detik untuk satu kiriman lengkap. Serial menampilkan kedua angkanya. Server yang butuh lebih dari 5 detik untuk menjawab setelah jabat tangan dianggap gagal.
+- **Pindah ke alamat server yang lain belum terbukti di alat.** Sejak versi 2.3.0 alat menyimpan semua alamat server dan mencoba yang berikutnya setelah dua kali gagal berturut-turut ([Beberapa alamat untuk satu server](firmware-v2-connection.md#beberapa-alamat-untuk-satu-server)). Ini dibuktikan dengan tes dan dalam simulasi. Server yang hanya punya satu alamat tetap bisa tidak terjangkau.
+- **Selama satu operasi jaringan, pembaruan lewat Wi-Fi lokasi, halaman lokal, dan perintah serial menunggu** (paling lama 37 detik pada server yang menahan setiap langkah, biasanya sekitar 5 sampai 10 detik).
 - Tegangan baterai tetap dikirim 3,70 V dan kecepatan suara tetap 29,1 µs per cm, sama dengan v1.
 - RSSI dibaca sekali per kiriman dan dipakai untuk ketiga kolom RSSI. Di v1 nilainya dibaca tiga kali, jadi bisa sedikit berbeda antarkolom.

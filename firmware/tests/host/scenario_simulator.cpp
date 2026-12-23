@@ -49,10 +49,20 @@ struct Random {
   float uniform() { return (next() & 0xFFFFFF) / float(0x1000000); }  // 0..1
 };
 
-Result runScenario(const TankGeometry &tank, const Scenario &sc, uint32_t seed, bool legacy) {
+// Server bisa dijangkau bila paling sedikit satu alamatnya mengantar kiriman.
+bool anyAddressDelivers(const Scenario &sc, uint32_t t) {
+  for (uint8_t i = 0; i < sc.addressCount; i++) {
+    if (serverDelivers(serverAt(sc, t, i), LIMITS.httpStepTimeoutMs)) return true;
+  }
+  return false;
+}
+
+Result runScenario(const TankGeometry &tank, const Scenario &sc, uint32_t seed, bool legacy,
+                   bool firstAddressOnly = false) {
   Random random(seed);
   Result r;
   Device d{tank, sc, legacy, r, {}, {}, {}, {}};
+  d.firstAddressOnly = firstAddressOnly;
   d.config = {SOLARTANK_HEARTBEAT_INTERVAL_MS, SOLARTANK_FAST_MODE_DURATION_MS,
               defaultChangeThresholdLiter(tank, SOLARTANK_CHANGE_PERCENT_OF_CAPACITY,
                                           SOLARTANK_CHANGE_MIN_HEIGHT_CM, SOLARTANK_CHANGE_THRESHOLD_LITER),
@@ -153,6 +163,8 @@ Result runScenario(const TankGeometry &tank, const Scenario &sc, uint32_t seed, 
       if (sent) {
         if (clockNotSet) r.sentWhileClockNotSet++;
         if (!haveReported) r.firstSuccessMs = start;
+        r.maxSilenceMs = std::max(r.maxSilenceMs, d.t - r.lastSuccessMs);
+        r.lastSuccessMs = d.t;
         r.delivered++;
         r.byReason[reason]++;
         haveReported = true;
@@ -182,8 +194,7 @@ Result runScenario(const TankGeometry &tank, const Scenario &sc, uint32_t seed, 
 
     // Jaringan tidak bisa mengantar kiriman (server, Wi-Fi, atau jam): dicatat
     // untuk mengukur pemulihan dan untuk memaafkan perubahan yang tertunda.
-    const bool down = !serverDelivers(serverAt(sc, start), LIMITS.httpStepTimeoutMs) ||
-                      !wifiConnected(sc, start) || flagAt(sc.clockNotSet, start);
+    const bool down = !anyAddressDelivers(sc, start) || !wifiConnected(sc, start) || flagAt(sc.clockNotSet, start);
     if (down) lastDownMs = start;
     // Pemulihan diukur hanya bila ada kiriman BOOT/CHANGE/tanda hidup yang tertunda.
     if (wasDown && !down && pendingWhileDown) {
@@ -214,6 +225,7 @@ Result runScenario(const TankGeometry &tank, const Scenario &sc, uint32_t seed, 
       gapOpen = false;
     }
   }
+  r.maxSilenceMs = std::max(r.maxSilenceMs, DAY_MS - r.lastSuccessMs);
   return r;
 }
 
@@ -250,9 +262,10 @@ int main() {
   std::printf("Simulasi 24 jam, ukur tiap %lu s, tanda hidup %lu s, mode cepat %lu s, konfirmasi %d x.\n",
               (unsigned long)(SAMPLE_MS / 1000UL), (unsigned long)(SOLARTANK_HEARTBEAT_INTERVAL_MS / 1000UL),
               (unsigned long)(SOLARTANK_FAST_MODE_DURATION_MS / 1000UL), SOLARTANK_CHANGE_CONFIRM_COUNT);
-  std::printf("Batas jaringan: DNS %lu ms, tiap langkah HTTP/TLS %lu ms; satu operasi paling lama %lu ms; "
-              "pengukuran terlambat paling lama %lu ms.\n",
-              (unsigned long)LIMITS.dnsTimeoutMs, (unsigned long)LIMITS.httpStepTimeoutMs,
+  std::printf("Batas jaringan: DNS %lu ms, jabat tangan TLS %lu ms, tiap langkah HTTP %lu ms; satu operasi paling lama "
+              "%lu ms; pengukuran terlambat paling lama %lu ms.\n",
+              (unsigned long)LIMITS.dnsTimeoutMs, (unsigned long)TLS_HANDSHAKE_CORE_LIMIT_MS,
+              (unsigned long)LIMITS.httpStepTimeoutMs,
               (unsigned long)worstOperationMs(LIMITS), (unsigned long)worstDelay);
   std::printf("v1 mengirim %lu kali per hari per alat, perkiraan %.0f KB per hari.\n\n",
               (unsigned long)V1_POSTS_PER_DAY, kb(uint64_t(V1_POSTS_PER_DAY) * estimatedFullExchangeBytes(1477)));
@@ -267,6 +280,7 @@ int main() {
     std::printf("|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
     std::vector<std::string> updates;
     std::vector<std::string> network;
+    std::vector<std::string> addresses;
     uint32_t seed = 12345;
     for (const Scenario &sc : buildScenarios(named.tank)) {
       const uint32_t scenarioSeed = seed++;
@@ -304,13 +318,37 @@ int main() {
              "kiriman + check-in keadaan stabil terlalu banyak");
       // Target FW-REMOTE: check-in tiap jam dan tidak lebih; pembaruan selesai
       // tanpa melewatkan jadwal ukur; server mati saat unduhan = batal aman.
-      expect(sc.server || sc.accessPointDown || sc.clockNotSet || code == "o" || code == "f" ||
+      expect(sc.server || sc.addressServer || sc.accessPointDown || sc.clockNotSet || code == "o" || code == "f" ||
                  (r.checkIns >= 24 && r.checkIns <= 26),
              c, "jumlah check-in per hari di luar 24-26");
       expect(code != "o" || (r.updatesInstalled == 1 && r.updatesAborted == 0), c, "pembaruan tidak selesai");
       expect(code != "p" || (r.updatesInstalled == 1 && r.updatesAborted == 0 &&
                              r.updateDoneMs - r.updateStartMs >= 10 * MINUTE_MS),
              c, "unduhan tidak berhenti selama server mati lalu lanjut");
+      // Beberapa alamat server. Pembanding = aturan lama: selalu alamat pertama.
+      if (code >= "q") {
+        const Result one = runScenario(named.tank, sc, scenarioSeed, false, true);
+        char line[256];
+        std::snprintf(line, sizeof(line), "| (%s) %s | %u -> %u | %.1f -> %.1f menit | %u |\n", sc.code, sc.name,
+                      one.delivered, r.delivered, one.maxSilenceMs / 60000.0, r.maxSilenceMs / 60000.0,
+                      r.addressSwitches);
+        addresses.push_back(line);
+        const uint32_t outage = 94 * MINUTE_MS;
+        // Alat ukur harus peka: dengan aturan lama, masalahnya memang terlihat.
+        expect(code == "v" || one.maxSilenceMs >= outage, c, "aturan lama tidak menunjukkan masalah (alat ukur tidak peka)");
+        expect(code != "v" || (r.failedAttempts > 0 && r.maxSilenceMs <= 5 * MINUTE_MS), c,
+               "alat diam terlalu lama karena jawaban lambat");
+        // Dengan satu alamat yang baik, alat pulih dalam hitungan menit.
+        expect((code != "q" && code != "r") || (r.maxSilenceMs <= 5 * MINUTE_MS && r.addressSwitches >= 1), c,
+               "alat diam terlalu lama padahal satu alamat lancar");
+        expect(code != "u" || (r.firstSuccessMs <= 2 * MINUTE_MS && r.maxSilenceMs <= 5 * MINUTE_MS), c,
+               "bacaan pertama terlalu lama padahal alamat kedua lancar");
+        // Tanpa alamat yang baik tidak ada yang bisa dikirim; setelah pulih,
+        // alat kembali paling lama dalam satu jarak percobaan terpanjang.
+        expect((code != "s" && code != "t") || r.maxSilenceMs <= outage + 5 * MINUTE_MS, c,
+               "alat terlalu lama kembali setelah server pulih");
+        expect(code != "t" || r.addressSwitches == 0, c, "pindah alamat padahal hanya ada satu");
+      }
       if (sc.updateOfferAtMs) {
         char line[256];
         std::snprintf(line, sizeof(line),
@@ -354,6 +392,10 @@ int main() {
     std::printf("| Skenario | Permintaan potongan | Hasil | Lama unduh | Jadwal ukur terlewat | Pengukuran | Ukur terlambat maks |\n");
     std::printf("|---|---|---|---|---|---|---|\n");
     for (const std::string &row : updates) std::printf("%s", row.c_str());
+    std::printf("\nServer dengan beberapa alamat, selalu alamat pertama -> pindah alamat\n");
+    std::printf("| Skenario | Kiriman sukses/hari | Jeda terpanjang tanpa bacaan | Pindah alamat |\n");
+    std::printf("|---|---|---|---|\n");
+    for (const std::string &row : addresses) std::printf("%s", row.c_str());
     std::printf("\n");
   }
 

@@ -1,7 +1,7 @@
 /*
   FTM ESP8266 Ultrasonic Firmware v2 — hemat kirim
 
-  Bedanya dengan v1 (penjelasan lengkap di docs/firmware-v2.md):
+  Bedanya dengan v1 (penjelasan lengkap di docs/id/firmware-v2.md):
   - Tangki tetap diukur tiap 20 detik, tetapi bacaan hanya DIKIRIM bila perlu:
     saat alat baru menyala, saat volume berubah sungguhan, selama beberapa
     menit setelah perubahan, dan sebagai tanda hidup tiap 2 menit.
@@ -12,10 +12,12 @@
   - Pembaruan program lewat jaringan lokal (OTA) wajib memakai sandi DAN hanya
     menerima program yang ditandatangani kunci pasangan public.key yang ada di
     folder sketsa saat kompilasi. Tanpa public.key, OTA mati (lihat
-    docs/firmware-v2.md bagian pembaruan bertanda tangan).
+    docs/id/firmware-v2-signing.md).
   - Koneksi https:// memeriksa sertifikat server terhadap sertifikat akar di
-    trust_anchors.h. Selama jam alat belum disetel lewat NTP, bacaan tidak
-    dikirim (pengukuran tetap jalan). Tidak ada jalan pintas ke koneksi tanpa
+    trust_anchors.h. Bila server punya beberapa alamat IP dan satu macet, alat
+    mencoba alamat lainnya (server_addresses.h); pemeriksaan sertifikatnya
+    sama. Selama jam alat belum disetel lewat NTP, bacaan tidak dikirim
+    (pengukuran tetap jalan). Tidak ada jalan pintas ke koneksi tanpa
     pemeriksaan, kecuali saklar lab SOLARTANK_TLS_INSECURE_LAB.
   - Pengukuran mengikuti jadwal tetap tiap 20 detik walau Wi-Fi atau server
     bermasalah: satu siklus ukur paling banyak memakai jaringan satu kali,
@@ -88,7 +90,7 @@ static_assert(SOLARTANK_LOCAL_OTA_ENABLED == 0 || sizeof(SOLARTANK_OTA_PASSWORD)
               "Isi SOLARTANK_OTA_PASSWORD (minimal 8 karakter) sebelum kompilasi.");
 
 // IMAGE PEMBARUAN (program untuk dikirim lewat internet, lihat
-// docs/firmware-v2.md dan scripts/firmware-update-image.mjs). Program seperti
+// docs/id/firmware-v2-maintenance.md dan scripts/firmware-update-image.mjs). Program seperti
 // itu TIDAK boleh membawa identitas: alat memakai identitas yang sudah
 // tersimpan di LittleFS (identity_store.h). Kompilasi sengaja gagal bila
 // Wi-Fi, ID, kunci, atau alamat server ikut terisi.
@@ -530,6 +532,8 @@ void printConfig() {
   Serial.print(F("  Koneksi: "));
   Serial.println(ftm::connectionModeName(
     ftm::connectionModeFor(activeSettings.apiUrl, SOLARTANK_TLS_INSECURE_LAB)));
+  Serial.print(F("  "));
+  httpsConnection.printAddresses();
   Serial.print(F("  Sertifikat akar: "));
   Serial.print((unsigned)httpsConnection.trustAnchorsLoaded());
   Serial.print(F("/"));
@@ -551,7 +555,9 @@ void printConfig() {
   Serial.println(F(" detik"));
   Serial.print(F("  Batas jaringan: DNS "));
   Serial.print(NETWORK_LIMITS.dnsTimeoutMs);
-  Serial.print(F(" ms, tiap langkah HTTP/TLS "));
+  Serial.print(F(" ms, jabat tangan TLS "));
+  Serial.print(ftm::TLS_HANDSHAKE_CORE_LIMIT_MS);
+  Serial.print(F(" ms, tiap langkah HTTP "));
   Serial.print(NETWORK_LIMITS.httpStepTimeoutMs);
   Serial.print(F(" ms, satu operasi paling lama "));
   Serial.print(ftm::worstOperationMs(NETWORK_LIMITS));

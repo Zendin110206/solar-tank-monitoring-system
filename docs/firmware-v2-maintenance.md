@@ -2,7 +2,7 @@
 
 **English** | [Bahasa Indonesia](id/firmware-v2-maintenance.md)
 
-> **Compared with the code on the branch `dev` (program version 2.2.0) on 22 December 2026.** [Firmware v2](firmware-v2.md) is the main page. It has a table of [what is proven on a real device](firmware-v2.md#what-is-proven-on-a-real-device).
+> **Compared with the code on the branch `dev` (program version 2.3.0) on 23 December 2026.** [Firmware v2](firmware-v2.md) is the main page. It has a table of [what is proven on a real device](firmware-v2.md#what-is-proven-on-a-real-device).
 
 Since program version `2.1.0` of firmware v2, a device that was installed with a USB cable can be looked after from afar, one device for each command. A program update over the internet needs version **`2.2.0` or newer**, which stores the identity of the device (see [Identity of the device that stays after an update](#identity-of-the-device-that-stays-after-an-update)):
 
@@ -26,7 +26,7 @@ The server address and the Wi-Fi **cannot** be changed from afar (see [If the se
 The device reports what it is running **now**:
 
 ```text
-release=2.2.0
+release=2.3.0
 profile=nodemcu-hcsr04-rectangular-v1
 remote_ota=1
 sample_sec=20
@@ -82,7 +82,7 @@ A program that is sent over the internet must be an **update image**: compiled W
 
 ```sh
 node scripts/firmware-update-image.mjs <folder solar_tank_firmware from the package of this device> \
-  --versi 2.2.1 --keluaran <folder outside the repository> --kunci-privat <private.key>
+  --versi 2.3.1 --keluaran <folder outside the repository> --kunci-privat <private.key>
 ```
 
 The script:
@@ -281,7 +281,7 @@ The upload uses an admin address of its own, `/api/device-maintenance/images`, w
 
 | Switch                           | Usual value | Meaning                                                                                                                                            |
 | -------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SOLARTANK_FIRMWARE_RELEASE`     | `"2.2.0"`   | program version that is reported and stamped                                                                                                       |
+| `SOLARTANK_FIRMWARE_RELEASE`     | `"2.3.0"`   | program version that is reported and stamped                                                                                                       |
 | `SOLARTANK_UPDATE_IMAGE`         | 0           | 1 = update image: the identity MUST be empty (the compiler refuses a filled-in one)                                                                |
 | `SOLARTANK_UPDATE_TARGET_DEVICE` | `""`        | code of the device for the target stamp of an update image (filled in by the script)                                                               |
 | `SOLARTANK_CHECKIN_INTERVAL_MS`  | 3600000     | distance between routine check-ins                                                                                                                 |

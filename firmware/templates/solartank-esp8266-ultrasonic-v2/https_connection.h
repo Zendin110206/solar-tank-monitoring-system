@@ -4,21 +4,27 @@
   Koneksi https firmware v2.
 
   Tugasnya: memuat sertifikat akar (trust_anchors.h) sekali saat alat menyala,
-  memilih ukuran buffer TLS untuk server yang dituju, memeriksa sisa memori,
-  lalu menyiapkan klien BearSSL (pustaka TLS di ESP8266) sebelum setiap kiriman.
+  mencari semua alamat IP server dan memilih satu, memilih ukuran buffer TLS
+  untuk server yang dituju, memeriksa sisa memori, lalu menyiapkan klien BearSSL
+  (pustaka TLS di ESP8266) sebelum setiap kiriman.
 
   Berkas ini memakai pustaka ESP8266, jadi tidak bisa diuji di komputer. Semua
-  keputusannya (mode koneksi, aturan jam, ukuran buffer, cukup tidaknya memori)
-  ada di security_policy.h dan diuji di sana.
+  keputusannya (mode koneksi, aturan jam, ukuran buffer, cukup tidaknya memori,
+  kapan pindah alamat) ada di security_policy.h dan server_addresses.h, dan
+  diuji di sana.
 */
 
 #include <Arduino.h>
 #include <ESP8266WiFi.h>
 #include <StackThunk.h>
 #include <WiFiClientSecure.h>
+#include <WiFiUdp.h>
+#include <memory>
+#include <new>
 
 #include "ftm_v2_config.h"
 #include "security_policy.h"
+#include "server_addresses.h"
 #include "trust_anchors.h"
 
 // Nomor galat di security_policy.h harus sama dengan pustaka BearSSL.
@@ -58,6 +64,96 @@ inline void printTransportError(BearSSL::WiFiClientSecure &client) {
   Serial.println(tlsErrorHint(code));
 }
 
+/* ---------------- Klien https ke alamat pilihan alat ---------------- */
+
+// Langkah jabat tangan TLS milik core (protected). Bukan salinan: fungsi yang
+// sama dengan yang dipanggil WiFiClientSecure::connect(nama).
+struct TlsHandshakeStep : public BearSSL::WiFiClientSecureCtx {
+  static bool run(BearSSL::WiFiClientSecureCtx &context, const char *serverName) {
+    return (context.*(&TlsHandshakeStep::_connectSSL))(serverName);
+  }
+};
+
+/*
+  Di core 3.1.2, connect(nama) mencari alamat IP-nya sendiri (selalu satu alamat,
+  lihat server_addresses.h), dan connect(ip) tidak membawa nama server, sehingga
+  sertifikatnya tidak bisa dicocokkan. Kelas ini melakukan persis langkah
+  connect(nama), hanya alamat IP-nya dipilih alat:
+
+    1. sambung TCP ke alamat pilihan;
+    2. jabat tangan TLS dengan NAMA server. Nama itu dikirim ke server (SNI)
+       dan dicocokkan dengan sertifikatnya, dengan sertifikat akar yang sama.
+
+  Pemeriksaan sertifikat tidak berkurang: server di alamat mana pun harus
+  menunjukkan sertifikat yang sah untuk nama itu.
+*/
+class ServerTlsClient : public BearSSL::WiFiClientSecure {
+ public:
+  void useAddress(uint32_t address, uint32_t connectTimeoutMs) {
+    address_ = address;
+    connectTimeoutMs_ = connectTimeoutMs;
+  }
+
+  // HTTPClient memakai salinan klien ini; salinannya harus tetap kelas ini.
+  std::unique_ptr<WiFiClient> clone() const override {
+    return std::unique_ptr<WiFiClient>(new ServerTlsClient(*this));
+  }
+
+  int connect(const char *serverName, uint16_t port) override {
+    if (address_ == 0) return BearSSL::WiFiClientSecure::connect(serverName, port);
+    BearSSL::WiFiClientSecureCtx &context = *static_cast<BearSSL::WiFiClientSecureCtx *>(_owned);
+    context.setTimeout(connectTimeoutMs_);
+    if (!context.WiFiClient::connect(IPAddress(address_), port)) return 0;
+    const uint32_t startMs = millis();
+    const bool connected = TlsHandshakeStep::run(context, serverName);
+    Serial.print(F("Jabat tangan TLS: "));
+    Serial.print((unsigned long)(millis() - startMs));
+    Serial.println(connected ? F(" ms") : F(" ms (gagal)"));
+    return connected ? 1 : 0;
+  }
+  int connect(const String &serverName, uint16_t port) override { return connect(serverName.c_str(), port); }
+
+ private:
+  uint32_t address_ = 0;
+  uint32_t connectTimeoutMs_ = 5000;
+};
+
+// Bertanya ke server DNS jaringan ini (dari DHCP) dan mengambil SEMUA alamat di
+// jawabannya. Pustaka bawaan hanya menyimpan satu. 0 = tidak ada jawaban.
+inline uint8_t queryServerAddresses(const char *host, uint32_t timeoutMs, uint32_t *out, uint8_t outMax) {
+  struct Buffers {
+    uint8_t query[DNS_QUERY_MAX_BYTES];
+    uint8_t answer[DNS_ANSWER_MAX_BYTES];
+  };
+  std::unique_ptr<Buffers> buffers(new (std::nothrow) Buffers);
+  if (!buffers) return 0;
+  const size_t queryLength =
+    buildDnsQuery((uint16_t)RANDOM_REG32, host, buffers->query, sizeof(buffers->query));
+  if (queryLength == 0) return 0;
+
+  uint8_t count = 0;
+  for (uint8_t i = 0; i < 2 && count == 0; i++) {
+    const IPAddress dns = WiFi.dnsIP(i);
+    if (!dns.isSet()) continue;
+    WiFiUDP udp;
+    if (!udp.begin((uint16_t)(49152 + (RANDOM_REG32 & 0x3FFF)))) continue;
+    const bool sent = udp.beginPacket(dns, 53) && udp.write(buffers->query, queryLength) == queryLength &&
+                      udp.endPacket();
+    const uint32_t startMs = millis();
+    while (sent && count == 0 && millis() - startMs < timeoutMs / 2) {
+      if (udp.parsePacket() > 0 && udp.remoteIP() == dns && udp.remotePort() == 53) {
+        const int received = udp.read(buffers->answer, sizeof(buffers->answer));
+        if (received > 0) {
+          count = parseDnsAddresses(buffers->query, queryLength, buffers->answer, (size_t)received, out, outMax);
+        }
+      }
+      delay(5);
+    }
+    udp.stop();
+  }
+  return count;
+}
+
 class HttpsConnection {
  public:
   // Dipanggil sekali di setup(), sebelum Wi-Fi, saat memori masih lega.
@@ -94,7 +190,58 @@ class HttpsConnection {
     char host[URL_HOST_MAX_LENGTH];
     uint16_t port = 443;
     if (!parseUrlHostPort(url, host, sizeof(host), port)) return false;
-    return !(probeKnown_ && probePort_ == port && strcmp(probeHost_, host) == 0);
+    return !(probeKnown_ && probePort_ == port && strcmp(book_.host, host) == 0);
+  }
+
+  // Memastikan alat punya alamat IP untuk server di url. Biasanya tanpa jaringan
+  // (alamat tersimpan); DNS ditanya saat menyala, tiap satu jam, dan setelah
+  // semua alamat gagal. Paling lama timeoutMs. false = nama tidak ditemukan dan
+  // tidak ada alamat lama.
+  bool resolve(const char *url, uint32_t timeoutMs) {
+    char host[URL_HOST_MAX_LENGTH];
+    uint16_t port = 443;
+    if (!parseUrlHostPort(url, host, sizeof(host), port)) return false;
+    const uint32_t startMs = millis();
+    if (!addressLookupDue(book_, host, startMs)) return true;
+    const bool otherHost = strcmp(book_.host, host) != 0;
+
+    uint32_t found[SERVER_ADDRESS_MAX];
+    uint8_t count = 0;
+    IPAddress single;
+    if (single.fromString(host)) {  // alamatnya memang sudah berupa IP
+      found[count++] = (uint32_t)single;
+    } else {
+      count = queryServerAddresses(host, timeoutMs / 2, found, SERVER_ADDRESS_MAX);
+      const uint32_t usedMs = millis() - startMs;
+      if (count == 0 && usedMs < timeoutMs && WiFi.hostByName(host, single, timeoutMs - usedMs) == 1) {
+        found[count++] = (uint32_t)single;  // jalan bawaan pustaka: satu alamat
+      }
+    }
+    if (storeServerAddresses(book_, host, found, count, millis())) {
+      if (otherHost) {
+        probeKnown_ = false;
+        resetTlsRecordState(records_);
+      }
+      printAddresses();
+      return true;
+    }
+    if (keepOldAddresses(book_, host, millis())) {
+      Serial.println(F("DNS tidak menjawab: alamat server yang tersimpan tetap dipakai."));
+      return true;
+    }
+    Serial.println(F("Nama server tidak ditemukan (DNS)."));
+    return false;
+  }
+
+  void printAddresses() const {
+    Serial.print(F("Alamat server: "));
+    if (book_.count == 0) Serial.print(F("belum diketahui"));
+    for (uint8_t i = 0; i < book_.count; i++) {
+      if (i > 0) Serial.print(F(", "));
+      Serial.print(IPAddress(book_.addresses[i]));
+      if (i == book_.current) Serial.print(F(" (dipakai)"));
+    }
+    Serial.println();
   }
 
   // Buffer yang akan dipakai untuk koneksi ke url. Dipakai prepare() dan juga
@@ -106,32 +253,28 @@ class HttpsConnection {
     return planTlsBuffersFor(known, SOLARTANK_TLS_FULL_RECEIVE_BUFFER);
   }
 
-  // Bertanya ke server apakah mau memakai rekaman TLS kecil (MFLN). Alamat IP
-  // dicari sendiri dengan batas waktu dnsTimeoutMs, karena fungsi bawaan core
-  // menunggu DNS sampai 10 detik. Hasilnya disimpan per host dan port.
+  // Bertanya ke server apakah mau memakai rekaman TLS kecil (MFLN), di alamat
+  // yang sedang dipakai. Hasilnya disimpan per host dan port. Server yang diam
+  // sampai batas waktu dihitung sebagai kegagalan alamat itu.
   // Hasil false berarti nama server tidak ditemukan (dihitung sebagai percobaan
   // gagal oleh sketsa); jawaban server yang tidak mendukung rekaman kecil, atau
   // server yang tidak menjawab, tetap true dengan buffer sedang.
   bool probe(const char *url, uint32_t dnsTimeoutMs) {
     char host[URL_HOST_MAX_LENGTH];
     uint16_t port = 443;
-    if (!parseUrlHostPort(url, host, sizeof(host), port)) return false;
+    if (!parseUrlHostPort(url, host, sizeof(host), port) || !resolve(url, dnsTimeoutMs)) return false;
 
-    IPAddress address;
-    bool smallRecords = false;
-    if (WiFi.hostByName(host, address, dnsTimeoutMs) == 1) {
-      smallRecords =
-        BearSSL::WiFiClientSecure::probeMaxFragmentLength(address, port, TLS_SMALL_RECORD_BYTES);
-    } else {
-      Serial.println(F("Nama server tidak ditemukan (DNS). Ukuran rekaman TLS ditanyakan lagi nanti."));
-      return false;
-    }
-    if (probePort_ != port || strcmp(probeHost_, host) != 0) resetTlsRecordState(records_);
+    const uint32_t startMs = millis();
+    const bool smallRecords = BearSSL::WiFiClientSecure::probeMaxFragmentLength(
+      IPAddress(currentServerAddress(book_)), port, TLS_SMALL_RECORD_BYTES);
+    if (probePort_ != port) resetTlsRecordState(records_);
     noteRecordAnswer(records_, smallRecords);
-    strncpy(probeHost_, host, sizeof(probeHost_) - 1);
-    probeHost_[sizeof(probeHost_) - 1] = '\0';
     probePort_ = port;
     probeKnown_ = true;
+    if (!smallRecords && millis() - startMs >= TLS_PROBE_SILENT_MS) {
+      Serial.println(F("Server tidak menjawab pertanyaan ukuran rekaman TLS."));
+      noteAddress(false);
+    }
 
     Serial.print(F("Server "));
     Serial.print(host);
@@ -145,10 +288,10 @@ class HttpsConnection {
   // Menyiapkan klien untuk satu kiriman ke url dengan buffer dari bufferPlan().
   // Hasil false berarti memori tidak cukup: koneksi tidak dimulai dan kiriman
   // dicoba lagi nanti sesuai aturan kirim.
-  bool prepare(BearSSL::WiFiClientSecure &client, const char *url, bool verifyCertificate,
+  bool prepare(ServerTlsClient &client, const char *url, bool verifyCertificate,
                uint32_t epochNow, unsigned long timeoutMs) {
     TlsBufferPlan plan = bufferPlan(url);
-    recordPlanChanged_ = false;
+    localFailure_ = false;
 
     printHeap("Memori sebelum TLS");
     bool enough = enoughHeapForTls(plan, ESP.getFreeHeap(), ESP.getMaxFreeBlockSize(),
@@ -171,7 +314,7 @@ class HttpsConnection {
       client.setInsecure();
     }
     client.setBufferSizes(plan.receiveBytes, plan.sendBytes);
-    client.setTimeout(timeoutMs);
+    client.useAddress(currentServerAddress(book_), timeoutMs);
     stack_thunk_repaint();  // supaya pemakaian tumpukan koneksi ini bisa diukur
     return true;
   }
@@ -181,35 +324,53 @@ class HttpsConnection {
   // untuk percobaan berikutnya, paling banyak dua kali (512 B, sedang, 16 KB).
   void inspectFailure(BearSSL::WiFiClientSecure &client) {
     printTransportError(client);
-    if (client.getLastSSLError() != TLS_ERROR_RECORD_TOO_LARGE) return;
-    recordPlanChanged_ = noteRecordTooLarge(records_, SOLARTANK_TLS_FULL_RECEIVE_BUFFER);
+    const int code = client.getLastSSLError();
+    localFailure_ = code == TLS_ERROR_RECORD_TOO_LARGE || code == TLS_ERROR_OUT_OF_MEMORY;
+    if (code != TLS_ERROR_RECORD_TOO_LARGE) return;
+    noteRecordTooLarge(records_, SOLARTANK_TLS_FULL_RECEIVE_BUFFER);
     Serial.print(F("Rekaman TLS server tidak muat di buffer. Percobaan berikutnya memakai buffer terima "));
     Serial.print((unsigned)planTlsBuffersFor(records_, SOLARTANK_TLS_FULL_RECEIVE_BUFFER).receiveBytes);
     Serial.println(F(" B."));
   }
 
-  // Dipanggil setelah permintaan selesai, berhasil atau tidak.
-  void finish(bool ok) {
+  // Dipanggil setelah permintaan selesai. reached = server menjawab, dengan kode
+  // HTTP apa pun.
+  void finish(bool reached) {
     printHeap("Memori sesudah TLS");
     Serial.print(F("Tumpukan BearSSL terpakai paling banyak "));
     Serial.print((unsigned)stack_thunk_get_max_usage());
     Serial.print(F(" B dari "));
     Serial.print((unsigned)TLS_SECOND_STACK_BYTES);
     Serial.println(F(" B"));
+    // Rekaman yang terlalu besar atau memori yang kurang bukan salah alamatnya.
+    if (localFailure_) return;
+    const bool moved = noteAddress(reached);
     // Bila gagal, tanyakan ulang ukuran rekaman pada kiriman berikutnya, siapa
     // tahu servernya berubah atau jawaban tadi terganggu jaringan. Tidak perlu
-    // bila sebabnya sudah jelas (rekaman terlalu besar, buffer sudah dinaikkan).
-    if (!ok && !recordPlanChanged_) probeKnown_ = false;
+    // setelah pindah alamat: servernya sama, hanya pintunya yang lain.
+    if (!reached && !moved) probeKnown_ = false;
   }
 
  private:
+  // Fungsi core untuk bertanya ukuran rekaman menunggu paling lama 5 detik per
+  // langkah. Selama ini tanpa jawaban berarti alamatnya macet.
+  static const uint32_t TLS_PROBE_SILENT_MS = 4500;
+
+  // true = alat pindah ke alamat lain.
+  bool noteAddress(bool reached) {
+    if (!noteAddressResult(book_, reached)) return false;
+    Serial.println(F("Alamat server ini gagal berturut-turut. Percobaan berikutnya memakai alamat lain."));
+    printAddresses();
+    return true;
+  }
+
   BearSSL::X509List *anchors_ = nullptr;
   size_t loaded_ = 0;
   bool ready_ = false;
-  char probeHost_[URL_HOST_MAX_LENGTH] = "";
+  ServerAddressBook book_ = {};  // alamat IP server; host-nya juga berlaku untuk ukuran rekaman
   uint16_t probePort_ = 0;
   bool probeKnown_ = false;
-  bool recordPlanChanged_ = false;
+  bool localFailure_ = false;  // permintaan terakhir gagal karena alat sendiri, bukan servernya
   TlsRecordState records_ = {false, false, false, 0};
 };
 

@@ -214,7 +214,22 @@ describe("paket firmware v2", () => {
       firmwareTemplate: { version: "v2" },
       otaEnabled: false,
       packagePurpose: "initial",
+      programRelease: "2.3.0",
     });
+  });
+
+  it("menyebut versi program dan pilihan menu Tools yang aman", async () => {
+    const bundle = await buildBundle();
+    const readme = fileText(bundle, "README_LANGKAH_UPLOAD.md");
+    const header = fileText(bundle, "remote_maintenance.h");
+
+    // Sama dengan versi yang dilaporkan alat saat check-in.
+    expect(header).toContain('#define SOLARTANK_FIRMWARE_RELEASE "2.3.0"');
+    expect(readme).toContain("Versi program: 2.3.0");
+    expect(readme).toContain("4MB (FS:2MB OTA:~1019KB)");
+    expect(readme).toContain("Identitas terbaca ulang dari penyimpanan");
+    // Paket tidak butuh baris tambahan yang ditempel tangan.
+    expect(readme).not.toMatch(/tempel|SOLARTANK_TLS|SOLARTANK_UPDATE_CHUNK/);
   });
 
   it("menjelaskan aturan kunci lama di catatan paket ganti firmware", async () => {
