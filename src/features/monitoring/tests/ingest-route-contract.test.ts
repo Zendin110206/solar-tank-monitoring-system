@@ -251,6 +251,51 @@ describe("kontrak POST /api/ingest (v1, dibekukan)", () => {
     );
   });
 
+  it.each([
+    [0, []],
+    [-5, ["distance_cm bernilai negatif; nilai dikunci ke 0 cm."]],
+  ])(
+    "mempertahankan perilaku saat ini: jarak %s cm dibalas 201 sebagai 0 cm (tangki penuh)",
+    async (distance, warnings) => {
+      const response = await POST(
+        ingestRequest({
+          body: JSON.stringify({
+            device_id: "demo-tph-01",
+            distance_cm: distance,
+          }),
+          headers: validHeaders(),
+        }),
+      );
+
+      expect(response.status).toBe(201);
+      // Seluruh isi balasannya, supaya tidak ada kolom yang bertambah.
+      expect(await readJson(response)).toEqual({
+        data: {
+          activated: false,
+          batteryVolt: null,
+          configStatus: "normal",
+          deviceId: "demo-tph-01",
+          deviceInternalId: "device-tph-main",
+          fillPercent: 100,
+          fuelHeightCm: 150,
+          measuredAt: "2026-10-25T03:00:00.000Z",
+          needsReview: false,
+          provisioned: false,
+          readingId: "reading-device-tph-main-1792897200000",
+          receivedAt: "2026-10-25T03:00:00.000Z",
+          rssiDbm: null,
+          runtimeHour: 200,
+          sensorDistanceCm: 0,
+          storage: "memory",
+          tankId: "tank-tph-main",
+          volumeLiter: 5000,
+          warnings,
+        },
+        ok: true,
+      });
+    },
+  );
+
   it("tidak memanggil pembatas permintaan saat penyimpanan memori", async () => {
     await POST(
       ingestRequest({
