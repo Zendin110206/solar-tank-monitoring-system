@@ -110,6 +110,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The settings of a device and the reason for refusing a request stay in the form when the server refuses them. Before, the old numbers came back without a word. When the server does not answer, all forms and dialogs of the dashboard now show a message instead of an error page.
+
 - People no longer see the raw text of a database error, such as the name of a table. Errors of the database, the network, and the program are recognized by their code or kind and replaced by a plain sentence. Before, only some texts were recognized.
 
 - A technician who opens an old download link sees a page that says what to do, instead of raw JSON. Programs still get JSON.

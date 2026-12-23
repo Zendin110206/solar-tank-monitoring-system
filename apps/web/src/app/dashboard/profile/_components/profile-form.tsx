@@ -4,6 +4,7 @@ import { useActionState } from "react";
 
 import { PRIMARY_BUTTON_CLASS } from "@/components/ui/button-class";
 import { FIELD_CLASS } from "@/components/ui/field-class";
+import { answerAlways, keepInputs } from "@/components/ui/form-action";
 import {
   type ProfileActionState,
   updateCurrentUserProfileAction,
@@ -18,25 +19,22 @@ export function ProfileForm({
   fullName: string;
   phone: string;
 }) {
-  // Isian disimpan di state, supaya yang sudah diketik tidak hilang saat server
-  // menolaknya (React mengosongkan formulir setelah aksinya selesai).
   const [state, action, isPending] = useActionState(
-    async (_state: ProfileFormState, formData: FormData) => ({
-      ...(await updateCurrentUserProfileAction(IDLE, formData)),
-      fullName: String(formData.get("fullName") ?? ""),
-      phone: String(formData.get("phone") ?? ""),
-    }),
-    { ...IDLE, fullName, phone },
+    answerAlways(updateCurrentUserProfileAction),
+    IDLE,
   );
 
   return (
-    <form action={action} className="mt-4 flex flex-1 flex-col gap-4">
+    <form
+      className="mt-4 flex flex-1 flex-col gap-4"
+      onSubmit={keepInputs(action)}
+    >
       <label className="grid gap-1.5 text-sm font-medium text-zinc-900">
         Nama lengkap
         <input
           autoComplete="name"
           className={FIELD_CLASS}
-          defaultValue={state.fullName}
+          defaultValue={fullName}
           maxLength={160}
           minLength={2}
           name="fullName"
@@ -49,7 +47,7 @@ export function ProfileForm({
         <input
           autoComplete="tel"
           className={FIELD_CLASS}
-          defaultValue={state.phone}
+          defaultValue={phone}
           inputMode="tel"
           name="phone"
           placeholder="081234567890"
@@ -75,8 +73,3 @@ export function ProfileForm({
     </form>
   );
 }
-
-type ProfileFormState = ProfileActionState & {
-  fullName: string;
-  phone: string;
-};

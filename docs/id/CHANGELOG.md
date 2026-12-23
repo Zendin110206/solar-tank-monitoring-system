@@ -275,6 +275,10 @@ dirilis ke `main`.
 
 ### Diperbaiki
 
+- Setelan alat dan alasan menolak pengajuan tetap ada di formulirnya saat server menolaknya. Sebelumnya angka lama
+  muncul lagi tanpa pemberitahuan. Bila server tidak menjawab, semua formulir dan dialog dashboard kini menampilkan
+  pesan, bukan halaman galat.
+
 - Orang tidak lagi melihat teks mentah galat database, misalnya nama tabel. Galat dari database, jaringan, dan program
   dikenali dari kode atau jenisnya, lalu diganti kalimat biasa. Sebelumnya hanya sebagian teks yang dikenali.
 

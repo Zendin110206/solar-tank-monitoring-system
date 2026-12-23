@@ -15,6 +15,7 @@ import {
   type AdminConfirmationContent,
 } from "@/app/dashboard/admin/_components/admin-confirmation-dialog";
 import { FIELD_CLASS } from "@/components/ui/field-class";
+import { answerAlways } from "@/components/ui/form-action";
 import { ActionMessage } from "@/components/ui/message";
 import {
   DELETE_TANK_CONFIRMATION,
@@ -81,7 +82,7 @@ export function SimpleDashboardMaintenanceDialog({
   const router = useRouter();
   const [typedConfirmation, setTypedConfirmation] = useState("");
   const [state, formAction, pending] = useActionState(
-    ACTIONS[request.kind],
+    answerAlways(ACTIONS[request.kind]),
     INITIAL_STATE,
   );
   const needsTyping = request.kind === "reset-all";
