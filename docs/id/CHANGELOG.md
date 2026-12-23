@@ -275,6 +275,10 @@ dirilis ke `main`.
 
 ### Diperbaiki
 
+- Dashboard menemukan bacaan terbaru setiap tangki tanpa mengurutkan seluruh riwayatnya. Dengan 125.000 bacaan
+  tersimpan, ini butuh 0,58 detik untuk setiap penyegaran di setiap halaman yang terbuka, dan bertambah setiap hari.
+  Sekarang 0,05 detik, sepanjang apa pun riwayatnya.
+
 - Setelan alat dan alasan menolak pengajuan tetap ada di formulirnya saat server menolaknya. Sebelumnya angka lama
   muncul lagi tanpa pemberitahuan. Bila server tidak menjawab, semua formulir dan dialog dashboard kini menampilkan
   pesan, bukan halaman galat.
