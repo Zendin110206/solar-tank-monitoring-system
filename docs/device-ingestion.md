@@ -160,31 +160,31 @@ For development, the storage in memory is the usual one. It forgets everything w
 
 ## Try it with the simulator
 
-Start the backend (`pnpm dev:backend`), as the [README](../README.md#run-it-locally) shows. Always give the simulator the address of the backend, because its usual address is that of the web application, which refuses readings.
+Start the backend (`pnpm dev:backend`), as the [README](../README.md#run-it-locally) shows. The simulator sends to `http://127.0.0.1:3001`. If your backend uses another port, add `--base-url` with its address.
 
 One reading:
 
 ```sh
-pnpm simulate:device --base-url http://127.0.0.1:3001 --once
+pnpm simulate:device --once
 ```
 
 An almost empty tank:
 
 ```sh
-pnpm simulate:device --base-url http://127.0.0.1:3001 --critical --once
+pnpm simulate:device --critical --once
 ```
 
 Another device:
 
 ```sh
-pnpm simulate:device --base-url http://127.0.0.1:3001 --device demo-nja-01 --once
+pnpm simulate:device --device demo-nja-01 --once
 ```
 
 All options (`--help` also lists them):
 
 | Option             | Without it              | Meaning                                                                                                            |
 | ------------------ | ----------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `--base-url`       | `http://localhost:3000` | Address of the backend; always set it to `http://127.0.0.1:3001`                                                   |
+| `--base-url`       | `http://127.0.0.1:3001` | Address of the backend, not of the web application                                                                 |
 | `--endpoint`       | `/api/ingest`           | Path of the address                                                                                                |
 | `--device`         | `demo-tph-01`           | Name of the device                                                                                                 |
 | `--key`            | the example key         | Key of the device; also read from `SOLAR_TANK_DEVICE_KEY`                                                          |
@@ -204,7 +204,7 @@ All options (`--help` also lists them):
 The test script sends one message in the format of a real device, without a device. For your own computer:
 
 ```sh
-pnpm pilot:smoke --base-url http://127.0.0.1:3001 --device demo-tph-01 --key demo-tph-key --allow-config-review
+pnpm pilot:smoke --device demo-tph-01 --key demo-tph-key --allow-config-review
 ```
 
 The tank in this message is different from the tank of the example device, so `needsReview: true` in the answer is normal. The option `--allow-config-review` lets the script count this as a success. The script expects the storage to be MySQL; with the storage in memory, add `--expect-storage memory`.

@@ -43,9 +43,9 @@ function printHelp() {
 Apply registry pilot STO ke MySQL.
 
 Pemakaian:
-  pnpm pilot:registry -- --dry-run
+  pnpm pilot:registry --dry-run
   pnpm pilot:registry
-  pnpm pilot:registry -- --file config/pilot-registry.local.json
+  pnpm pilot:registry --file config/pilot-registry.local.json
 
 Opsi:
   --file <path>            Default: config/pilot-registry.local.json

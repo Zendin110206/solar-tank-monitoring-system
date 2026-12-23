@@ -142,9 +142,9 @@ GitHub Actions (the automatic checks on GitHub) runs `pnpm check` again for ever
 
 - `pnpm test`: unit tests and characterization tests. A characterization test locks the behavior as it is today, including behavior that is known to need a correction. Its name then says `mempertahankan perilaku saat ini` (keeps the present behavior) and, if there is one, the number of the finding, for example `FTM-010`.
 
-  If your computer has little free memory, the tests can stop with `Failed to start forks worker`. Then let fewer files run at the same time; all tests still run. In PowerShell: `$env:VITEST_MAX_WORKERS="4"`. On macOS or Linux: `export VITEST_MAX_WORKERS=4`.
+  With little free memory, fewer files run at the same time; all tests still run. If they still stop with `Failed to start forks worker`, choose a smaller number yourself. In PowerShell: `$env:VITEST_MAX_WORKERS="2"`. On macOS or Linux: `export VITEST_MAX_WORKERS=2`.
 
-- `pnpm test:integration`: tests with a real MySQL server. Every test file creates a temporary database, applies the migrations 001–011, and deletes the database at the end. These tests only accept a MySQL server on your own computer (`localhost` or `127.0.0.1`).
+- `pnpm test:integration`: tests with a real MySQL server. Every test file creates a temporary database, applies all migrations, and deletes the database at the end. These tests only accept a MySQL server on your own computer (`localhost` or `127.0.0.1`).
 
   In PowerShell:
 

@@ -10,7 +10,8 @@ const DEMO_DEVICE_KEYS = new Map([
 ]);
 
 const DEFAULT_OPTIONS = {
-  baseUrl: "http://localhost:3000",
+  // Backend, bukan web: web tidak menerima bacaan alat (HTTP 404).
+  baseUrl: "http://127.0.0.1:3001",
   endpointPath: "/api/ingest",
   device: "demo-tph-01",
   deviceKey: process.env.SOLAR_TANK_DEVICE_KEY?.trim() || "",
@@ -52,7 +53,7 @@ Pemakaian:
   pnpm simulate:device --critical --once
 
 Opsi:
-  --base-url <url>             Default: http://localhost:3000
+  --base-url <url>             Alamat backend. Default: http://127.0.0.1:3001
   --endpoint <path>            Default: /api/ingest
   --device <id>                Default: demo-tph-01
   --key <key>                  Default: env SOLAR_TANK_DEVICE_KEY, key demo device, atau fallback lokal
