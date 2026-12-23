@@ -10,6 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- An address that does not exist, or a link to a tank or device request that was deleted, now opens a page in Indonesian with a button back to the dashboard. Before, people saw the English text "This page could not be found." and no way back.
+
 - `/api/ready` says when a migration was forgotten and names the command (check `mysql-migrations`). Without migration 010 or 011 the pages open and readings arrive, so the mistake could stay hidden until somebody approves a device.
 
 - Everybody can have a profile photo. On the page **Profil** you choose a file, move it, make it larger, and turn it until it fits the circle; this also works with two fingers and with the keyboard. The photo is shown in the header and in the user management, and only its owner and admins can see it. Before it is sent, the browser cuts it to a small square, so that hidden data of the file, such as the place where it was taken, stays on your device. The photos need the new migration `012_add_user_photos_mysql.sql` (one new table). Without it everything else works, and the initials are shown.

@@ -252,22 +252,25 @@ Warna merek (`brand-*`) ada di `apps/web/src/app/globals.css`. Ukuran halaman ak
 
 Semua halaman di bawah `/dashboard` memakai satu kerangka (menu di kiri, header di atas). Kerangka itu dipasang sekali, di `apps/web/src/app/dashboard/layout.tsx`. Halaman tidak membuat header atau menunya sendiri.
 
-| Berkas di `src/components/dashboard/`                      | Isi                                                                                           |
-| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `dashboard-navigation.ts`                                  | Satu-satunya daftar menu: kelompok, item, ikon, peran, dan alamat halaman anak                |
-| `dashboard-shell.tsx`                                      | Kerangka: menu, header, isi; bisa diciutkan di layar lebar dan bergeser masuk di layar sempit |
-| `dashboard-sidebar.tsx`                                    | Logo FTM, menu per kelompok, tombol ciut, kartu bantuan                                       |
-| `dashboard-sidebar-waves.tsx`                              | Gelombang merah (SVG)                                                                         |
-| `dashboard-topbar.tsx`                                     | Header: tombol menu, pencarian, bendera, lonceng, menu akun                                   |
-| `dashboard-search.tsx`                                     | Pencarian menu dan halaman yang sesuai peran                                                  |
-| `dashboard-notifications.tsx`                              | Lonceng: pengingat Telegram, dan keterangan bahwa pusat notifikasi sedang dikembangkan        |
-| `dashboard-user-menu.tsx`                                  | Tombol akun dan panelnya (profil, keamanan akun, keluar)                                      |
-| `dashboard-language-switch.tsx`                            | Bendera bahasa Indonesia (aktif) dan Inggris (belum tersedia)                                 |
-| `dashboard-page-nav.tsx`                                   | Bilah tautan lompat di dalam halaman dan kontrol halaman itu                                  |
-| `dashboard-footer.tsx`                                     | Footer                                                                                        |
-| `dashboard-route-loading.tsx`, `dashboard-route-error.tsx` | Yang tampil selama halaman dimuat, dan saat halaman gagal                                     |
-| `dashboard-shell-content.ts`                               | Semua teks kerangka dalam satu objek                                                          |
-| `use-dashboard-popover.ts`                                 | Perilaku bersama panel di header (klik di luar, Escape, pindah halaman)                       |
+| Berkas di `src/components/dashboard/` | Isi                                                                                           |
+| ------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `dashboard-navigation.ts`             | Satu-satunya daftar menu: kelompok, item, ikon, peran, dan alamat halaman anak                |
+| `dashboard-shell.tsx`                 | Kerangka: menu, header, isi; bisa diciutkan di layar lebar dan bergeser masuk di layar sempit |
+| `dashboard-sidebar.tsx`               | Logo FTM, menu per kelompok, tombol ciut, kartu bantuan                                       |
+| `dashboard-sidebar-waves.tsx`         | Gelombang merah (SVG)                                                                         |
+| `dashboard-topbar.tsx`                | Header: tombol menu, pencarian, bendera, lonceng, menu akun                                   |
+| `dashboard-search.tsx`                | Pencarian menu dan halaman yang sesuai peran                                                  |
+| `dashboard-notifications.tsx`         | Lonceng: pengingat Telegram, dan keterangan bahwa pusat notifikasi sedang dikembangkan        |
+| `dashboard-user-menu.tsx`             | Tombol akun dan panelnya (profil, keamanan akun, keluar)                                      |
+| `dashboard-language-switch.tsx`       | Bendera bahasa Indonesia (aktif) dan Inggris (belum tersedia)                                 |
+| `dashboard-page.tsx`                  | Lebar halaman, dan kepala halaman berisi judul, jalan kembali, serta tombol halaman itu       |
+| `brand-panel.tsx`                     | Panel biru tua dengan lambang Telkom, paling banyak satu per halaman                          |
+| `dashboard-footer.tsx`                | Footer                                                                                        |
+| `dashboard-route-loading.tsx`         | Yang tampil selama halaman dimuat                                                             |
+| `dashboard-shell-content.ts`          | Semua teks kerangka dalam satu objek                                                          |
+| `use-dashboard-popover.ts`            | Perilaku bersama panel di header (klik di luar, Escape, pindah halaman)                       |
+
+Bila sebuah halaman gagal, `error.tsx` miliknya menampilkan `src/components/ui/page-error.tsx`. Bila sebuah alamat, tangki, atau pengajuan tidak ada, `not-found.tsx` menampilkan `src/components/ui/page-not-found.tsx`; tanpa berkas itu orang melihat halaman bahasa Inggris milik Next.js tanpa jalan kembali.
 
 Peran di setiap item menu harus sama dengan pengaman halamannya di server (`requirePageUser` atau `requirePageAdmin` di `apps/web/src/backend/guards.ts`). Menu hanya menyembunyikan tautan yang tidak boleh dibuka; pengamannya tetap di server. Item aktif ditentukan dari alamat halaman: sama persis dengan `href`, atau diawali salah satu `matchPrefixes`. Pencarian di header membaca daftar yang sama, ditambah halaman profil dan keamanan akun. Tinggi header ada di variabel CSS `--dashboard-header-height` (`globals.css`), yang juga dipakai halaman yang memenuhi layar.
 

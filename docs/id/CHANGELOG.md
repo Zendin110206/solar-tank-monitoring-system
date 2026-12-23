@@ -13,6 +13,10 @@ dirilis ke `main`.
 
 ### Ditambahkan
 
+- Alamat yang tidak ada, atau tautan ke tangki maupun pengajuan perangkat yang sudah dihapus, kini membuka halaman
+  berbahasa Indonesia dengan tombol kembali ke dashboard. Sebelumnya orang melihat tulisan Inggris "This page could not
+  be found." tanpa jalan kembali.
+
 - `/api/ready` memberi tahu bila ada migrasi yang terlupa dan menyebutkan perintahnya (pemeriksaan `mysql-migrations`).
   Tanpa migrasi 010 atau 011 halamannya terbuka dan bacaan tetap masuk, jadi kesalahannya bisa tersembunyi sampai ada
   yang menyetujui alat.
