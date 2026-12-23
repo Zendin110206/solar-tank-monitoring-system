@@ -11,6 +11,11 @@ dirilis ke `main`.
 
 ## [Belum dirilis]
 
+## [0.5.1] - 2026-12-23
+
+Satu tempat yang jelas untuk firmware sebuah alat, dan paket yang selalu berisi versi terbaru. Tanpa migrasi dan tanpa
+setelan baru; perbarui backend sebelum aplikasi web.
+
 ### Diubah
 
 - Halaman pengajuan perangkat kini punya satu tempat untuk firmware alat yang aktif. Kartu baru **Firmware alat**
@@ -832,7 +837,8 @@ Regional/Wilayah/Area/STO, detail tangki dengan grafik dan ekspor CSV, pengajuan
 perangkat sampai paket firmware dan aktivasi kiriman pertama, akun dengan
 verifikasi email, persetujuan admin, OTP admin, integrasi Telegram, dan helpdesk.
 
-[Belum dirilis]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.5.0...dev
+[Belum dirilis]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.5.1...dev
+[0.5.1]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.2.1...v0.3.0
