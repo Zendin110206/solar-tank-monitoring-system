@@ -1,56 +1,35 @@
-# Data contoh MySQL
+# Example data for MySQL
 
-`001_seed_demo_monitoring_reference_mysql.sql` mengisi empat lokasi fiktif beserta
-tangki dan perangkatnya. Berkas ini hanya untuk pengembangan dengan database
-lokal, bukan untuk mengisi atau memperbarui data pilot.
+**English** | [Bahasa Indonesia](../../docs/id/database/seeds/README.md)
 
-Kode lokasi `CONTOH-A` sampai `CONTOH-D`, nama `STO Contoh A` sampai
-`STO Contoh D`, dan area `Area Contoh` tidak mewakili lokasi operasional.
-Koordinat lokasi dikosongkan (`NULL`) agar data contoh tidak menunjuk ke tempat
-nyata pada peta. Pilihan Regional dan Wilayah tetap mengikuti nilai yang diterima
-aplikasi.
+The file `001_seed_demo_monitoring_reference_mysql.sql` fills the database with four invented sites and their tanks and devices. It is only for development with a local database. Do not use it to fill or change the data of the pilot.
 
-ID internal, kode perangkat contoh, kunci contoh, serta hubungan lokasi, tangki,
-dan perangkat tetap memakai identitas yang sudah dikenal simulator. Kapasitas,
-dimensi, konsumsi, ambang status, dan interval kiriman juga tetap sama.
+The site codes `CONTOH-A` to `CONTOH-D`, the names `STO Contoh A` to `STO Contoh D`, and the area `Area Contoh` do not stand for real sites (_contoh_ means example). The coordinates are empty (`NULL`), so that the example data does not point to a real place on the map. The choices for **Regional** and **Wilayah** (two levels of regions) use values that the application accepts.
 
-## Menjalankan
+The internal names, the example device names, the example keys, and the links between sites, tanks, and devices are the ones that the simulator knows. The capacity, the size, the consumption, the limits of the statuses, and the sending interval also stay the same.
 
-Ikuti [panduan menjalankan secara lokal](../../README.md#menjalankan-secara-lokal)
-untuk menyiapkan database dan konfigurasi. Sebelum menjalankan perintah database,
-pastikan host, port, dan nama database menunjuk ke lingkungan lokal.
+## Use it
 
-Untuk database lokal kosong:
+First prepare the database and the settings as described in [Run it locally](../../README.md#run-it-locally). Before you run a database command, make sure that the host, the port, and the name of the database point to your own computer.
 
-```powershell
+For an empty local database:
+
+```sh
 pnpm db:setup:mysql
 ```
 
-Untuk menerapkan ulang data contoh setelah migrasi tersedia:
+To write the example data again after the migrations are applied:
 
-```powershell
+```sh
 pnpm db:seed:mysql
 ```
 
-Seed memakai `INSERT ... ON DUPLICATE KEY UPDATE`: jika ID sudah ada, nilainya
-diperbarui. Menjalankannya dua kali tidak menambah lokasi, tangki, atau perangkat
-yang sama. Perintah ini tetap dapat menimpa konfigurasi contoh yang telah diubah
-secara manual, sehingga hanya digunakan pada database pengembangan.
+The file uses `INSERT ... ON DUPLICATE KEY UPDATE`: if a name already exists, its values are updated. Running it twice does not add the same site, tank, or device again. But it can overwrite example settings that you changed by hand, so only use it on a database for development.
 
-Perubahan seed tidak mengubah database yang sudah berjalan sampai perintahnya
-dijalankan secara eksplisit. Alamat dan cara memakai simulator tetap mengikuti
-panduan di README utama.
+A change in this file does not change a running database until you run the command. How to use the simulator and with which address is explained in [Try it without a device](../../README.md#try-it-without-a-device) in the README.
 
-## Data contoh dalam memori
+## Example data in memory
 
-Mode `SOLAR_TANK_STORAGE_DRIVER="memory"` memakai lima lokasi contoh dari
-`src/features/monitoring/data/mock-sites.ts`, bukan empat lokasi dari seed MySQL.
-Nama, kode tampilan, dan area memakai `STO Contoh A` sampai `STO Contoh E`,
-`CONTOH-A` sampai `CONTOH-E`, serta `Area Contoh`. Koordinat tidak diisi.
-Empat lokasi yang berbagi ID dengan seed MySQL memakai nama dan kode fiktif yang
-sama; satu lokasi tambahan hanya ada di contoh memori.
+The mode `SOLAR_TANK_STORAGE_DRIVER="memory"` uses five example sites from `src/features/monitoring/data/mock-sites.ts`, not the four sites from this folder. The names, the visible codes, and the area are `STO Contoh A` to `STO Contoh E`, `CONTOH-A` to `CONTOH-E`, and `Area Contoh`. There are no coordinates. The four sites that share their internal name with the data for MySQL also have the same invented names and codes; one extra site only exists in memory.
 
-ID internal serta kode perangkat contoh tetap dipertahankan untuk simulator dan
-hubungan data. Nilai tangki, pembacaan, konsumsi, ambang, interval, dan kunci contoh
-juga tetap. Identitas teknis lama tersebut bukan daftar lokasi pilot. Perubahan
-berkas contoh memori tidak memperbarui registry atau data di MySQL.
+The internal names and the example device names stay as they are for the simulator and for the links between the data. The values of the tanks, the readings, the consumption, the limits, the intervals, and the example keys also stay the same. These older technical names are not a list of pilot sites. A change in the example files for memory does not change the registry or the data in MySQL.

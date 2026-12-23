@@ -30,6 +30,7 @@ import {
   countMonitoringReferenceRowsFromMysql,
 } from "./repositories/mysql-reference-repository";
 import { checkMonitoringReadingStorageSchemaFromMysql } from "./repositories/mysql-reading-repository";
+import { listMissingMigrationsFromMysql } from "./repositories/mysql-schema-repository";
 import {
   getMonitoringStorageDriver,
   type MonitoringStorageDriver,
@@ -130,6 +131,16 @@ async function checkReferenceRegistryReadiness(): Promise<DeploymentCheck> {
 
   try {
     const counts = await countMonitoringReferenceRowsFromMysql();
+    if (counts.sites === 0 && counts.tanks === 0 && counts.devices === 0) {
+      return {
+        name: "mysql-reference-registry",
+        ok: true,
+        status: "degraded",
+        message:
+          "Registry MySQL masih kosong. Daftarkan perangkat pertama untuk mulai memantau tangki.",
+        latencyMs: getElapsedMs(startedAtMs),
+      };
+    }
     const ok = counts.sites > 0 && counts.tanks > 0 && counts.devices > 0;
 
     return {
@@ -173,6 +184,37 @@ async function checkReadingStorageSchemaReadiness(): Promise<DeploymentCheck> {
       status: "error",
       message:
         "Schema rollup reading belum siap. Jalankan migration 007 sebelum menerima telemetry MySQL.",
+      latencyMs: getElapsedMs(startedAtMs),
+    };
+  }
+}
+
+// Migrasi yang terlupa saat rilis. Tanpa pemeriksaan ini situsnya tampak sehat:
+// halaman terbuka dan bacaan masuk, tetapi menyetujui alat gagal.
+async function checkMigrationReadiness(): Promise<DeploymentCheck> {
+  const startedAtMs = Date.now();
+  const name = "mysql-migrations";
+
+  try {
+    const missing = await listMissingMigrationsFromMysql();
+    const isBlocked = missing.some((migration) => !migration.isOptional);
+
+    return {
+      name,
+      ok: !isBlocked,
+      status: isBlocked ? "error" : missing.length > 0 ? "degraded" : "ok",
+      message:
+        missing.length === 0
+          ? "Semua migrasi sudah dijalankan."
+          : `Migrasi belum lengkap. Jalankan: ${missing.map((migration) => migration.command).join(", ")}.`,
+      latencyMs: getElapsedMs(startedAtMs),
+    };
+  } catch {
+    return {
+      name,
+      ok: false,
+      status: "error",
+      message: "Migrasi belum bisa diperiksa. Cek hak akses user database.",
       latencyMs: getElapsedMs(startedAtMs),
     };
   }
@@ -598,17 +640,20 @@ export async function getDeploymentReadiness(
       readingRollupCheck,
       authTelegramCheck,
       locationTaxonomyCheck,
+      migrationCheck,
     ] = await Promise.all([
       checkReferenceRegistryReadiness(),
       checkReadingStorageSchemaReadiness(),
       checkAuthTelegramSchemaReadiness(),
       checkLocationTaxonomySchemaReadiness(),
+      checkMigrationReadiness(),
     ]);
     checks.push(
       registryCheck,
       readingRollupCheck,
       authTelegramCheck,
       locationTaxonomyCheck,
+      migrationCheck,
     );
   }
 

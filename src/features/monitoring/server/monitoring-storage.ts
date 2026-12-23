@@ -11,8 +11,17 @@ import {
   listMonitoringReadingsForTankInRangeFromMysql,
   listMonitoringReadingsForTankFromMysql,
   listMonitoringReadingsFromMysql,
+  listTankDailyVolumesFromMysql,
+  listTankVolumeSamplesFromMysql,
   saveMonitoringReadingToMysql,
 } from "./repositories/mysql-reading-repository";
+import {
+  buildDailyHistory,
+  buildTankChartHistory,
+  type ChartHistoryPoint,
+  getChartWindow,
+  type TankChartHistory,
+} from "../domain/chart-history";
 import { selectLatestReadingPerTank } from "../domain/latest-reading";
 
 export type MonitoringStorageDriver = "memory" | "mysql";
@@ -142,6 +151,37 @@ export async function listMonitoringReadingsForTank(
         new Date(second.receivedAt).getTime()
       );
     });
+}
+
+// Riwayat ringkas untuk grafik satu tangki: paling banyak sekitar 490 titik,
+// berapa pun banyaknya bacaan yang tersimpan.
+export async function getTankChartHistory(
+  tankId: string,
+): Promise<TankChartHistory> {
+  const now = new Date();
+  const samples =
+    getMonitoringStorageDriver() === "mysql"
+      ? await listTankVolumeSamplesFromMysql({
+          start: getChartWindow("month", now).start,
+          tankId,
+        })
+      : getMonitoringReadings().filter((reading) => reading.tankId === tankId);
+
+  return buildTankChartHistory(samples, now);
+}
+
+// Riwayat sejak bacaan pertama: satu titik per tanggal. Hanya diminta saat orang
+// memilih rentang "Semua", bukan setiap kali halaman disegarkan.
+export async function getTankDailyHistory(
+  tankId: string,
+): Promise<ChartHistoryPoint[]> {
+  if (getMonitoringStorageDriver() === "mysql") {
+    return listTankDailyVolumesFromMysql(tankId);
+  }
+
+  return buildDailyHistory(
+    getMonitoringReadings().filter((reading) => reading.tankId === tankId),
+  );
 }
 
 export async function listMonitoringReadingsForTankInRange({

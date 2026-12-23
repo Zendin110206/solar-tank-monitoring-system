@@ -4,12 +4,12 @@ import { getRequestSessionUser } from "@/features/auth/server/auth-session";
 import { checkRateLimit } from "@/features/auth/server/rate-limit";
 import {
   addUserHelpdeskMessage,
-  getOrCreateHelpdeskSession,
+  getHelpdeskSession,
   normalizeHelpdeskMessage,
 } from "@/features/helpdesk/server/helpdesk-service";
 import { notifyAdminsHelpdeskMessageCreated } from "@/features/helpdesk/server/helpdesk-notifications";
-import { getSafeErrorMessage } from "@/lib/safe-error-message";
 import {
+  jsonCaughtError,
   jsonError,
   jsonOk,
   jsonTooManyRequests,
@@ -28,22 +28,20 @@ export async function GET(request: NextRequest) {
       return jsonError("Token sesi helpdesk tidak tersedia.", 400);
     }
 
-    const bundle = await getOrCreateHelpdeskSession({
-      pagePath: searchParams.get("pagePath"),
+    const bundle = await getHelpdeskSession({
       sessionToken,
       user: await getRequestSessionUser(request),
     });
 
-    return jsonOk(bundle);
+    return bundle
+      ? jsonOk(bundle)
+      : jsonError("Obrolan bantuan tidak ditemukan.", 404);
   } catch (error) {
-    return jsonError(
-      getSafeErrorMessage(error, {
-        fallbackMessage: "Pesan helpdesk belum bisa dimuat.",
-        internalMessage:
-          "Pesan helpdesk belum bisa dimuat karena layanan database belum siap.",
-      }),
-      500,
-    );
+    return jsonCaughtError(error, {
+      fallbackMessage: "Pesan helpdesk belum bisa dimuat.",
+      internalMessage:
+        "Pesan helpdesk belum bisa dimuat karena layanan database belum siap.",
+    });
   }
 }
 
@@ -78,13 +76,10 @@ export async function POST(request: NextRequest) {
 
     return jsonOk(result);
   } catch (error) {
-    return jsonError(
-      getSafeErrorMessage(error, {
-        fallbackMessage: "Pesan helpdesk belum bisa dikirim.",
-        internalMessage:
-          "Pesan helpdesk belum bisa dikirim karena layanan database belum siap.",
-      }),
-      500,
-    );
+    return jsonCaughtError(error, {
+      fallbackMessage: "Pesan helpdesk belum bisa dikirim.",
+      internalMessage:
+        "Pesan helpdesk belum bisa dikirim karena layanan database belum siap.",
+    });
   }
 }

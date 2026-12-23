@@ -7,6 +7,7 @@ export {
   rowToHardwareProfile,
   rowToDeviceRequest,
   rowToFirmwarePackage,
+  listFirmwareTemplatesFromMysql,
   listHardwareProfilesFromMysql,
   listDeviceRequestsForUserFromMysql,
   listDeviceRequestsForAdminFromMysql,
@@ -17,10 +18,16 @@ export {
   reissueDevicePackageInMysql,
   revokeDeviceProvisioningInMysql,
   activateApprovedDeviceOnFirstPingFromMysql,
+  completeFirmwareChangeFromMysql,
+  findFirmwareChangeForKeyFromMysql,
+  listDeviceFirmwareStatusFromMysql,
+  prepareFirmwareChangePackageInMysql,
   downloadDevicePackageByTokenFromMysql,
+  downloadDevicePackageForAdminFromMysql,
   rejectDeviceRequestInMysql,
 } from "./device-requests/index";
 export type {
   CreateDeviceRequestFromMysqlResult,
   ActivateApprovedDeviceResult,
+  FirmwareChangeKeyCheck,
 } from "./device-requests/index";

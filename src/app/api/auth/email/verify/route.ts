@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { verifyEmailToken } from "@/features/auth/server/auth-service";
+import { getAppBaseUrl } from "@/features/auth/server/auth-config";
 import { getSafeErrorMessage } from "@/lib/safe-error-message";
 
 export const dynamic = "force-dynamic";
@@ -8,7 +9,7 @@ export const runtime = "nodejs";
 
 export async function GET(request: NextRequest) {
   const token = request.nextUrl.searchParams.get("token")?.trim() ?? "";
-  const redirectUrl = new URL("/login", request.url);
+  const redirectUrl = new URL("/login", getAppBaseUrl());
 
   try {
     if (!token) {

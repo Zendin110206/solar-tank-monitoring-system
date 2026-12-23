@@ -1,188 +1,186 @@
 # Roadmap
 
-> **Status dokumen:** riwayat per 14 Juli 2026. Isinya tidak lagi diperbarui. Kondisi
-> terkini ada di [status operasional](current-operational-truth.md) dan arah
-> pengembangan di [catatan keputusan](decisions/README.md).
+**English** | [Bahasa Indonesia](id/roadmap.md)
 
-Roadmap ini menjelaskan rencana pengembangan bertahap.
+> **Historical record of 14 July 2026.** This page describes the past and is no longer updated. The present state is in [operational status](current-operational-truth.md), and the direction of the development in the [decision records](decisions/README.md).
 
-## Fase 1 - Fondasi Repositori
+This roadmap explains the plan for developing FTM in phases.
 
-Status: selesai.
+## Phase 1 - Base of the repository
 
-Isi:
+Status: finished.
 
-- Next.js project;
+Content:
+
+- a Next.js project;
 - TypeScript;
 - Tailwind CSS;
-- struktur dokumentasi;
-- aturan keamanan publik;
-- CI dasar.
+- the structure of the documentation;
+- rules for what is safe to publish;
+- a basic CI.
 
-## Fase 2 - Landing Page
+## Phase 2 - Landing page
 
-Status: selesai untuk versi awal.
+Status: finished for the first version.
 
-Isi:
+Content:
 
-- landing page Bahasa Indonesia;
-- gaya visual bersih;
-- konteks monitoring tangki;
-- tombol masuk dashboard.
+- a landing page in Indonesian;
+- a clean look;
+- the monitoring of tanks as its subject;
+- a button that leads to the dashboard.
 
-## Fase 3 - Dashboard dan Detail Awal
+## Phase 3 - First dashboard and detail page
 
-Status: selesai untuk versi awal.
+Status: finished for the first version.
 
-Isi:
+Content:
 
-- halaman dashboard;
-- halaman detail tangki;
-- peta ilustratif;
-- kartu status;
-- tabel monitoring;
-- visual tangki.
+- the page of the dashboard;
+- the page with the details of a tank;
+- an illustrated map;
+- status cards;
+- a table for monitoring;
+- a picture of the tank.
 
-Catatan:
+Note:
 
 ```text
-UI monitoring dan detail sudah membaca storage aktif yang sama dengan endpoint API. Registry MySQL, alat bantu pilot, dan fondasi auth database sudah tersedia, tetapi hardening production masih perlu dimatangkan.
+The monitoring and detail pages already read the same active storage as the API. The MySQL registry, the tools for the pilot, and the base for accounts in the database exist, but the hardening for production is not finished.
 ```
 
-## Fase 4 - Domain Logic dan Test
+## Phase 4 - Domain logic and tests
 
-Status: selesai untuk versi awal.
+Status: finished for the first version.
 
-Isi:
+Content:
 
-- model data monitoring;
-- perhitungan volume;
-- runtime;
-- status;
-- normalisasi payload;
-- unit test.
+- the data model for monitoring;
+- the calculation of the volume;
+- the remaining hours;
+- the status;
+- tidying up messages;
+- unit tests.
 
-## Fase 5 - API dan Simulator Lokal
+## Phase 5 - API and local simulator
 
-Status: selesai untuk versi awal.
+Status: finished for the first version.
 
-Isi:
+Content:
 
-- API read-only;
-- API ingest;
-- memory store;
-- simulator terminal;
-- verifikasi payload masuk;
-- history bertambah.
+- a read-only API;
+- an ingest API;
+- a memory store;
+- a simulator for the terminal;
+- a check that the messages arrive;
+- a history that grows.
 
-## Fase 6 - Sambungkan UI ke Storage Aktif/API Lokal
+## Phase 6 - Connect the interface with the active storage and the local API
 
-Status: selesai untuk versi awal.
+Status: finished for the first version.
 
-Isi:
+Content:
 
-- dashboard membaca data terbaru dari storage aktif;
-- detail membaca data terbaru dari storage aktif;
-- grafik memakai riwayat yang sama dengan endpoint readings;
-- UI berubah saat simulator mengirim data lalu halaman dirender ulang;
-- endpoint API tetap tersedia untuk kontrak integrasi.
+- the dashboard reads the newest data from the active storage;
+- the detail page reads the newest data from the active storage;
+- the chart uses the same history as the address for readings;
+- the pages change when the simulator sends data and the page is rendered again;
+- the addresses of the API stay available as a contract for other systems.
 
-## Fase 7 - Storage Permanen dan Registry
+## Phase 7 - Permanent storage and registry
 
-Status: dipakai pada pilot operasional, hardening production belum selesai.
+Status: used in the operational pilot; the hardening for production is not finished.
 
-Sudah ada:
+What exists:
 
-- migration MySQL;
-- seed demo MySQL;
-- repository reading MySQL;
-- repository registry MySQL untuk site, tangki, device, dan hash key;
-- storage facade `memory` atau `mysql`;
-- query mengambil data terbaru terlebih dahulu;
-- script apply registry pilot dari file lokal.
+- MySQL migrations;
+- example data for MySQL;
+- a MySQL repository for readings;
+- a MySQL repository for the registry of sites, tanks, devices, and key hashes;
+- one entrance to the storage, `memory` or `mysql`;
+- queries that take the newest data first;
+- a script that applies the pilot registry from a local file.
 
-Yang belum selesai:
+What is not finished:
 
-- rotasi key device;
-- backup terenkripsi dan restore drill;
-- test integrasi database nyata;
-- audit berkala agar data contoh tetap hanya aktif di mode development lokal.
+- replacing device keys regularly;
+- an encrypted backup and a practiced restore;
+- integration tests with a real database;
+- a regular check that the example data is only active in local development.
 
-## Fase 8 - Auth dan Role
+## Phase 8 - Accounts and roles
 
-Status: fondasi utama tersedia, production hardening berlanjut.
+Status: the main base exists; the hardening for production continues.
 
-Yang sudah tersedia:
+What exists:
 
-- login;
-- role `admin` dan `user`;
-- proteksi dashboard dan halaman admin;
-- pengajuan akses pending review admin;
-- OTP admin, reset password, verifikasi email, session management, dan audit log auth.
+- signing in;
+- the roles `admin` and `user`;
+- protection of the dashboard and of the admin pages;
+- a request for access that waits for the review of an admin;
+- one-time codes for admins, password reset, email confirmation, session management, and an audit log of the accounts.
 
-Yang masih perlu dimatangkan:
+What still needs work:
 
-- SMTP production;
-- Turnstile production;
-- role operasional lebih rinci jika memang diperlukan;
-- prosedur recovery akun;
-- audit review berkala.
+- SMTP for production;
+- Turnstile for production;
+- finer operational roles, if they are really needed;
+- a procedure to get an account back;
+- a regular review of the audit log.
 
-## Fase 9 - Integrasi Device Fisik
+## Phase 9 - Physical devices
 
-Status: perangkat fisik sudah mengirim data pada pilot; kalibrasi dan hardening
-lapangan tetap perlu validasi.
+Status: physical devices already send data in the pilot; the calibration and the hardening in the field still have to be checked.
 
-Sudah ada:
+What exists:
 
-- perangkat fisik yang terhubung ke deployment pilot;
-- normalisasi payload real-format;
-- review config payload vs registry;
-- script smoke test ingest;
-- panduan firmware payload minimal;
-- alur pengajuan perangkat oleh user;
-- review admin untuk approve/reject pengajuan;
-- pembuatan device key dan paket firmware ZIP;
-- link download firmware dengan masa berlaku dan batas download;
-- aktivasi device setelah first valid ping.
+- physical devices that are connected to the deployment of the pilot;
+- tidying up messages in the real format;
+- a comparison of the settings in a message with the registry;
+- a smoke test script for receiving data;
+- a guide for the smallest message of a firmware;
+- device requests by users;
+- the review of an admin, who approves or rejects a request;
+- device keys and firmware packages as a ZIP file;
+- a download link for the firmware with a time limit and a limit on the number of downloads;
+- the activation of a device after its first valid message.
 
-Target berikutnya:
+Next targets:
 
-- validasi firmware final bersama tim lapangan;
-- validasi pin dan hardware profile final;
-- uji di lingkungan aman;
-- validasi akurasi sensor;
-- dokumentasi operasional provisioning device setelah flow final disetujui.
+- check the final firmware together with the field team;
+- check the final pins and hardware profile;
+- test in a safe place;
+- check how accurate the sensor is;
+- write operating instructions for new devices after the final flow has been approved.
 
-Catatan:
+Note:
 
-Endpoint ingest dan key per device sudah disiapkan untuk latihan dan pilot awal. Perangkat fisik tetap harus mengikuti validasi payload, jaringan, keamanan, dan safety lapangan.
+The ingest address and a key for each device are ready for practice and for the first pilot. A physical device still has to pass the checks of its messages, the network, the security, and the safety in the field.
 
-## Fase 10 - Deployment Pilot
+## Phase 10 - Deployment of the pilot
 
-Status: Vercel + Aiven MySQL aktif untuk pilot terbatas. Kesiapan produksi final,
-kapasitas target ekspansi, dan SOP jangka panjang belum disetujui.
+Status: Vercel + Aiven MySQL are active for a limited pilot. Being ready for final production, the capacity for the planned growth, and long-term operating procedures are not approved yet.
 
-Sudah ada:
+What exists:
 
-- health check;
-- readiness check;
-- panduan MySQL cloud;
-- alat registry pilot;
-- smoke ingest ke URL lokal atau Vercel;
-- dokumen kebenaran operasional terkini.
-- registry 3 site, 3 tangki, dan 3 device pada verifikasi 14 Juli 2026.
+- a health check;
+- a readiness check;
+- a guide for MySQL in the cloud;
+- a tool for the pilot registry;
+- a smoke test to a local address or to Vercel;
+- a document with the newest operational truth.
+- a registry with 3 sites, 3 tanks, and 3 devices in the check of 14 July 2026.
 
-Target berikutnya:
+Next targets:
 
-- uji backup dan restore MySQL ke database staging/lokal;
-- prosedur update aplikasi tanpa menghapus data;
-- monitoring dasar untuk health, readiness, disk, CPU, RAM, dan log error;
-- checklist go-live 5 device/STO.
+- test the MySQL backup and its restore into a staging or local database;
+- a procedure to update the application without deleting data;
+- basic monitoring of the health, the readiness, the disk, the CPU, the RAM, and the error logs;
+- a checklist for starting with 5 devices/STOs.
 
-## Prinsip Roadmap
+## Principles of the roadmap
 
-- Jangan menambah fitur besar sebelum alur data inti stabil.
-- Jangan memakai data real sebelum keamanan siap.
-- Jangan mengklaim production-ready sebelum validasi lapangan.
-- Setiap fase harus bisa diuji dari terminal.
+- Do not add a large feature before the main flow of the data is stable.
+- Do not use real data before the security is ready.
+- Do not claim that FTM is ready for production before it has been checked in the field.
+- Every phase must be testable from the terminal.

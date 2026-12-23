@@ -21,6 +21,8 @@ export type AuthSafeUser = {
   telegramVerifiedAt: string | null;
   passwordChangedAt: string | null;
   lastLoginAt: string | null;
+  // Diisi hanya untuk halaman: versi foto profil, atau null bila belum ada.
+  photoVersion?: string | null;
 };
 
 export type AuthSessionUser = AuthSafeUser & {
@@ -40,8 +42,10 @@ export type AuthAccessRequest = {
 
 export type AuthAuditEvent = {
   id: string;
+  actorName: string | null;
   actorUserId: string | null;
   eventType: string;
+  targetName: string | null;
   targetUserId: string | null;
   metadata: Record<string, unknown> | null;
   createdAt: string;

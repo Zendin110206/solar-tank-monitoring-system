@@ -66,6 +66,15 @@ function createRegistrySource(
 }
 
 function assertCompleteReferenceData(reference: MonitoringReferenceData): void {
+  // Instalasi baru belum memiliki perangkat. Registry kosong sah; registry
+  // yang sudah terisi sebagian tetap harus diperiksa sebagai inkonsistensi.
+  if (
+    reference.sites.length === 0 &&
+    reference.tanks.length === 0 &&
+    reference.devices.length === 0
+  ) {
+    return;
+  }
   if (
     reference.sites.length === 0 ||
     reference.tanks.length === 0 ||

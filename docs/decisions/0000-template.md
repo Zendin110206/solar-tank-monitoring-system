@@ -1,45 +1,44 @@
-# ADR NNNN — Judul keputusan
+# ADR NNNN — Title of the decision
 
-- **Status:** Diusulkan / Diterima / Ditolak / Digantikan oleh ADR NNNN
-- **Tanggal:** YYYY-MM-DD
-- **Pemilik keputusan:** peran atau tim yang bertanggung jawab
-- **Terkait:** issue, pull request, atau ADR lain
+**English** | [Bahasa Indonesia](../id/decisions/0000-template.md)
 
-## Konteks
+- **Status:** Proposed / Accepted / Rejected / Replaced by ADR NNNN
+- **Date:** YYYY-MM-DD
+- **Owner of the decision:** the role or team that is responsible
+- **Related:** issue, pull request, or another ADR
 
-Jelaskan masalah, kebutuhan, batasan, bukti, dan keadaan saat keputusan dibuat.
-Pembaca baru harus bisa memahami mengapa keputusan ini diperlukan tanpa membaca
-percakapan pribadi.
+## Context
 
-## Keputusan
+Explain the problem, the needs, the limits, the evidence, and the situation at the moment of the decision. A new reader must be able to understand why this decision was needed, without reading private conversations.
 
-Tuliskan satu keputusan yang tegas, dengan bahasa yang bisa dipahami anggota
-nonteknis.
+## Decision
 
-## Pilihan yang dipertimbangkan
+Write one clear decision, in words that people who do not program can understand.
 
-### Pilihan A
+## Options that were considered
 
-- kelebihan;
-- kekurangan;
-- alasan dipilih atau tidak dipilih.
+### Option A
 
-### Pilihan B
+- advantages;
+- disadvantages;
+- why it was chosen or not chosen.
 
-- kelebihan;
-- kekurangan;
-- alasan dipilih atau tidak dipilih.
+### Option B
 
-## Konsekuensi
+- advantages;
+- disadvantages;
+- why it was chosen or not chosen.
 
-- Dampak positif.
-- Biaya dan keterbatasan.
+## Consequences
 
-## Risiko dan mitigasi
+- Positive effects.
+- Costs and limits.
 
-- Risiko: ...
-  - Mitigasi: ...
+## Risks and how to reduce them
 
-## Cara meninjau ulang
+- Risk: ...
+  - Reduced by: ...
 
-Kondisi yang membuat keputusan ini perlu dibahas lagi, dan cara membatalkannya.
+## When to look at it again
+
+The conditions under which this decision has to be discussed again, and how it can be undone.

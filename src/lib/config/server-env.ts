@@ -6,6 +6,18 @@ import "server-only";
 // sehingga perubahan nilai saat tes tetap terbaca. Contoh nilai ada di .env.example.
 // Nilai yang boleh terlihat di browser (NEXT_PUBLIC_*) ada di public-env.ts.
 export const serverEnv = {
+  /** Rahasia khusus koneksi frontend ke backend; minimal 32 karakter. */
+  get FTM_RELAY_SECRET() {
+    return process.env.FTM_RELAY_SECRET;
+  },
+  /** Origin HTTPS backend PC, atau HTTP loopback untuk pengujian lokal. */
+  get FTM_BACKEND_URL() {
+    return process.env.FTM_BACKEND_URL;
+  },
+  /** Origin perangkat; terpisah dari alamat frontend dan tautan email. */
+  get DEVICE_INGEST_BASE_URL() {
+    return process.env.DEVICE_INGEST_BASE_URL;
+  },
   // Lingkungan aplikasi
   /** Diisi Next.js: "development", "production", atau "test". */
   get NODE_ENV() {
@@ -60,6 +72,18 @@ export const serverEnv = {
   /** Kunci enkripsi paket firmware (wajib di produksi). */
   get DEVICE_PACKAGE_ENCRYPTION_KEY() {
     return process.env.DEVICE_PACKAGE_ENCRYPTION_KEY;
+  },
+  /** Folder image firmware untuk pembaruan jarak jauh (di luar repositori). */
+  get FTM_FIRMWARE_IMAGE_DIR() {
+    return process.env.FTM_FIRMWARE_IMAGE_DIR;
+  },
+  /** Ukuran image firmware terbesar yang boleh diunggah, dalam byte. */
+  get FTM_FIRMWARE_IMAGE_MAX_BYTES() {
+    return process.env.FTM_FIRMWARE_IMAGE_MAX_BYTES;
+  },
+  /** Kunci PUBLIK (PEM) pasangan kunci tanda tangan firmware; tanpa ini OTA jarak jauh mati. */
+  get FTM_FIRMWARE_SIGNING_PUBLIC_KEY() {
+    return process.env.FTM_FIRMWARE_SIGNING_PUBLIC_KEY;
   },
   /** Masa berlaku tautan unduh paket dalam hari. */
   get DEVICE_PACKAGE_DOWNLOAD_TTL_DAYS() {

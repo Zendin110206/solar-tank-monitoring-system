@@ -170,7 +170,9 @@ function toTankShapeSupport(value: string): HardwareTankShapeSupport {
   return "any";
 }
 
-function parseMysqlDateTimeAsUtc(value: Date | string | null): string | null {
+export function parseMysqlDateTimeAsUtc(
+  value: Date | string | null,
+): string | null {
   if (!value) {
     return null;
   }
@@ -197,7 +199,7 @@ function parseMysqlDateTimeAsUtc(value: Date | string | null): string | null {
     : null;
 }
 
-function parseRequiredMysqlDateTimeAsUtc(value: Date | string): string {
+export function parseRequiredMysqlDateTimeAsUtc(value: Date | string): string {
   const isoValue = parseMysqlDateTimeAsUtc(value);
 
   if (!isoValue) {
@@ -252,6 +254,11 @@ export function rowToFirmwareTemplate(
     version: row.version,
     displayName: row.display_name,
     sourcePath: row.source_path,
+    expectedReportIntervalSec:
+      row.expected_report_interval_sec === null ||
+      row.expected_report_interval_sec === undefined
+        ? null
+        : toNumber(row.expected_report_interval_sec),
     checksumSha256: row.checksum_sha256,
     isActive: toBoolean(row.is_active),
   };
@@ -341,6 +348,8 @@ export function rowToFirmwarePackage(
     packageStatus: isFirmwarePackageStatus(row.package_status)
       ? row.package_status
       : "failed",
+    packagePurpose:
+      row.package_purpose === "firmware_change" ? "firmware_change" : "initial",
     deviceKeyHash: row.device_key_hash,
     downloadTokenHash: row.download_token_hash,
     downloadExpiresAt: parseRequiredMysqlDateTimeAsUtc(row.download_expires_at),

@@ -17,7 +17,7 @@ type SegmentedControlProps<T extends string> = {
 };
 
 // Tombol pilihan berderet (gaya tab TailAdmin): latar abu-abu muda, pilihan
-// aktif ditandai pil biru yang bergeser halus ke pilihan baru. Setiap tombol
+// aktif ditandai pil biru tua yang bergeser halus ke pilihan baru. Setiap tombol
 // sama lebar dan cukup lebar untuk labelnya.
 export function SegmentedControl<T extends string>({
   className = "",
@@ -42,7 +42,7 @@ export function SegmentedControl<T extends string>({
     >
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-1 left-1 rounded-md bg-blue-600 shadow-sm shadow-blue-600/25 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+        className="pointer-events-none absolute inset-y-1 left-1 rounded-md bg-brand-navy-deep shadow-sm transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
         style={{
           transform: `translateX(${activeIndex * 100}%)`,
           width: `calc((100% - 0.5rem) / ${options.length})`,
@@ -54,7 +54,7 @@ export function SegmentedControl<T extends string>({
         return (
           <button
             aria-pressed={isActive}
-            className={`relative z-10 inline-flex h-full min-w-0 items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 text-sm font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/40 ${
+            className={`relative z-10 inline-flex h-full min-w-0 items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 text-sm font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy-deep/40 ${
               isActive ? "text-white" : "text-zinc-500 hover:text-zinc-900"
             }`}
             key={option.value}

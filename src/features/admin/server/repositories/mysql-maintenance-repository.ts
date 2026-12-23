@@ -31,6 +31,12 @@ type IdRow = RowDataPacket & {
   id: string;
 };
 
+type RequestSubjectRow = IdRow & {
+  device_code: string;
+  request_code: string;
+  site_name: string;
+};
+
 type PackageLinkRow = RowDataPacket & {
   device_id: string | null;
   id: string;
@@ -47,6 +53,27 @@ type TankLinkRow = RowDataPacket & {
   id: string;
   site_id: string;
 };
+
+// Apa yang dihapus, untuk catatan audit. Hanya nama, kode, jumlah, dan rentang
+// waktunya; tidak ada isi bacaan.
+export type DeletionDetails = {
+  deviceCodes: string[];
+  newestReadingAt: string | null;
+  oldestReadingAt: string | null;
+  // Baris riwayat isi tangki yang dihapus.
+  readingRows: number;
+  requestCodes: string[];
+  siteNames: string[];
+  // Semua baris yang dihapus, termasuk paket, pengajuan, dan alat.
+  totalRows: number;
+};
+
+// Dipanggil sebelum transaksinya disimpan, dengan koneksi yang sama: bila
+// catatannya gagal ditulis, penghapusannya ikut batal.
+export type RecordDeletion = (
+  connection: PoolConnection,
+  details: DeletionDetails,
+) => Promise<void>;
 
 type ResetMonitoringDeviceDataResult = {
   counts: Record<ResetMonitoringDeviceDataTable, number>;
@@ -141,23 +168,66 @@ async function countRows({
   return Number(rows[0]?.count ?? 0);
 }
 
-async function countRowsWhere({
-  connection,
-  params,
-  tableName,
-  where,
-}: {
-  connection: PoolConnection;
-  params: string[];
-  tableName: ResetMonitoringDeviceDataTable;
-  where: string;
-}) {
-  const [rows] = await connection.query<CountRow[]>(
-    `SELECT COUNT(*) AS count FROM ${tableName} WHERE ${where}`,
-    params,
+type SubjectRow = RowDataPacket & {
+  device_code: string | null;
+  site_name: string;
+};
+
+type PeriodRow = RowDataPacket & {
+  newest: string | null;
+  oldest: string | null;
+};
+
+// Nama lokasi, kode alat, dan rentang riwayat, dibaca SEBELUM dihapus.
+// tankIds null berarti semua tangki.
+async function describeTanks(
+  connection: PoolConnection,
+  tankIds: string[] | null,
+): Promise<
+  Pick<
+    DeletionDetails,
+    "deviceCodes" | "newestReadingAt" | "oldestReadingAt" | "siteNames"
+  >
+> {
+  const filter = (column: string) =>
+    tankIds ? `WHERE ${column} IN (${buildPlaceholders(tankIds)})` : "";
+  const [subjects] = await connection.query<SubjectRow[]>(
+    `
+      SELECT s.name AS site_name, d.code AS device_code
+      FROM monitoring_tanks t
+      JOIN monitoring_sites s ON s.id = t.site_id
+      LEFT JOIN monitoring_devices d ON d.tank_id = t.id
+      ${filter("t.id")}
+      ORDER BY s.name, d.code
+    `,
+    tankIds ?? [],
+  );
+  const [[period]] = await connection.query<PeriodRow[]>(
+    `
+      SELECT
+        DATE_FORMAT(MIN(received_at), '%Y-%m-%dT%H:%i:%s.000Z') AS oldest,
+        DATE_FORMAT(MAX(received_at), '%Y-%m-%dT%H:%i:%s.000Z') AS newest
+      FROM monitoring_readings
+      ${filter("tank_id")}
+    `,
+    tankIds ?? [],
   );
 
-  return Number(rows[0]?.count ?? 0);
+  return {
+    deviceCodes: uniqueNonEmpty(
+      subjects.map((subject) => subject.device_code ?? ""),
+    ),
+    newestReadingAt: period?.newest ?? null,
+    oldestReadingAt: period?.oldest ?? null,
+    siteNames: uniqueNonEmpty(subjects.map((subject) => subject.site_name)),
+  };
+}
+
+function sumCounts(counts: Record<string, number | undefined>): number {
+  return Object.values(counts).reduce<number>(
+    (total, count) => total + (count ?? 0),
+    0,
+  );
 }
 
 async function getDeletableDeviceRows({
@@ -188,7 +258,9 @@ async function getDeletableDeviceRows({
   return rows;
 }
 
-export async function resetMonitoringDeviceDataInMysql(): Promise<ResetMonitoringDeviceDataResult> {
+export async function resetMonitoringDeviceDataInMysql(
+  recordDeletion: RecordDeletion,
+): Promise<ResetMonitoringDeviceDataResult> {
   const pool = getMysqlPool();
   const connection = await pool.getConnection();
   const counts = {} as Record<ResetMonitoringDeviceDataTable, number>;
@@ -200,19 +272,26 @@ export async function resetMonitoringDeviceDataInMysql(): Promise<ResetMonitorin
       counts[tableName] = await countRows({ connection, tableName });
     }
 
+    const subject = await describeTanks(connection, null);
+
     for (const tableName of RESET_MONITORING_DEVICE_DATA_TABLES) {
       await connection.query(`DELETE FROM ${tableName}`);
     }
 
+    const totalRows = sumCounts(counts);
+
+    if (totalRows > 0) {
+      await recordDeletion(connection, {
+        ...subject,
+        readingRows: counts.monitoring_readings,
+        requestCodes: [],
+        totalRows,
+      });
+    }
+
     await connection.commit();
 
-    return {
-      counts,
-      totalRows: Object.values(counts).reduce(
-        (total, count) => total + count,
-        0,
-      ),
-    };
+    return { counts, totalRows };
   } catch (error) {
     await connection.rollback();
     throw error;
@@ -222,10 +301,12 @@ export async function resetMonitoringDeviceDataInMysql(): Promise<ResetMonitorin
 }
 
 export async function resetMonitoringReadingsInMysql({
+  recordDeletion,
   tankIds,
 }: {
+  recordDeletion: RecordDeletion;
   tankIds?: string[];
-} = {}): Promise<ResetMonitoringReadingsResult> {
+}): Promise<ResetMonitoringReadingsResult> {
   const cleanTankIds =
     typeof tankIds === "undefined" ? null : uniqueNonEmpty(tankIds);
 
@@ -243,44 +324,16 @@ export async function resetMonitoringReadingsInMysql({
   try {
     await connection.beginTransaction();
 
-    if (!cleanTankIds) {
-      const matchedTankCount = await countRows({
-        connection,
-        tableName: "monitoring_tanks",
-      });
-      const readingRows =
-        (await countRows({
-          connection,
-          tableName: "monitoring_latest_readings",
-        })) +
-        (await countRows({
-          connection,
-          tableName: "monitoring_readings",
-        }));
-
-      await connection.query("DELETE FROM monitoring_latest_readings");
-      await connection.query("DELETE FROM monitoring_readings");
-      await connection.commit();
-
-      return {
-        matchedTankCount,
-        readingRows,
-        totalRows: readingRows,
-      };
-    }
-
+    const scope = cleanTankIds
+      ? `WHERE id IN (${buildPlaceholders(cleanTankIds)})`
+      : "";
     const [tankRows] = await connection.query<IdRow[]>(
-      `
-        SELECT id
-        FROM monitoring_tanks
-        WHERE id IN (${buildPlaceholders(cleanTankIds)})
-        FOR UPDATE
-      `,
-      cleanTankIds,
+      `SELECT id FROM monitoring_tanks ${scope} FOR UPDATE`,
+      cleanTankIds ?? [],
     );
     const matchedTankIds = getIds(tankRows);
 
-    if (matchedTankIds.length === 0) {
+    if (cleanTankIds && matchedTankIds.length === 0) {
       await connection.commit();
 
       return {
@@ -290,33 +343,38 @@ export async function resetMonitoringReadingsInMysql({
       };
     }
 
-    const where = `tank_id IN (${buildPlaceholders(matchedTankIds)})`;
-    const readingRows =
-      (await countRowsWhere({
-        connection,
-        params: matchedTankIds,
-        tableName: "monitoring_latest_readings",
-        where,
-      })) +
-      (await countRowsWhere({
-        connection,
-        params: matchedTankIds,
-        tableName: "monitoring_readings",
-        where,
-      }));
-
-    await deleteWhere({
+    const subject = await describeTanks(
       connection,
-      params: matchedTankIds,
+      cleanTankIds ? matchedTankIds : null,
+    );
+    // Tanpa pilihan tangki, bacaan tanpa tangki pun ikut dihapus.
+    const target = cleanTankIds
+      ? {
+          params: matchedTankIds,
+          where: `tank_id IN (${buildPlaceholders(matchedTankIds)})`,
+        }
+      : { params: [], where: "1 = 1" };
+    const latestRows = await deleteWhere({
+      connection,
       tableName: "monitoring_latest_readings",
-      where,
+      ...target,
     });
-    await deleteWhere({
+    const historyRows = await deleteWhere({
       connection,
-      params: matchedTankIds,
       tableName: "monitoring_readings",
-      where,
+      ...target,
     });
+    const readingRows = latestRows + historyRows;
+
+    if (readingRows > 0) {
+      await recordDeletion(connection, {
+        ...subject,
+        readingRows: historyRows,
+        requestCodes: [],
+        totalRows: readingRows,
+      });
+    }
+
     await connection.commit();
 
     return {
@@ -333,8 +391,10 @@ export async function resetMonitoringReadingsInMysql({
 }
 
 export async function cleanupMonitoringDeviceRequestsInMysql({
+  recordDeletion,
   requestIds,
 }: {
+  recordDeletion: RecordDeletion;
   requestIds: string[];
 }): Promise<CleanupMonitoringDeviceRequestsResult> {
   const cleanRequestIds = uniqueNonEmpty(requestIds);
@@ -355,9 +415,9 @@ export async function cleanupMonitoringDeviceRequestsInMysql({
     await connection.beginTransaction();
 
     const requestPlaceholders = buildPlaceholders(cleanRequestIds);
-    const [requestRows] = await connection.query<IdRow[]>(
+    const [requestRows] = await connection.query<RequestSubjectRow[]>(
       `
-        SELECT id
+        SELECT id, request_code, site_name, device_code
         FROM monitoring_device_requests
         WHERE id IN (${requestPlaceholders})
         FOR UPDATE
@@ -407,6 +467,10 @@ export async function cleanupMonitoringDeviceRequestsInMysql({
     const candidateSiteIds = uniqueNonEmpty(
       deletableDeviceRows.map((row) => row.site_id),
     );
+    const period =
+      deletableTankIds.length > 0
+        ? await describeTanks(connection, deletableTankIds)
+        : null;
     const ingestWhere = buildWhereFromIdGroups([
       { column: "request_id", values: matchedRequestIds },
       { column: "device_id", values: deletableDeviceIds },
@@ -511,15 +575,23 @@ export async function cleanupMonitoringDeviceRequestsInMysql({
       counts.monitoring_sites = siteResult.affectedRows;
     }
 
+    const totalRows = sumCounts(counts);
+
+    await recordDeletion(connection, {
+      deviceCodes: uniqueNonEmpty(requestRows.map((row) => row.device_code)),
+      newestReadingAt: period?.newestReadingAt ?? null,
+      oldestReadingAt: period?.oldestReadingAt ?? null,
+      readingRows: counts.monitoring_readings ?? 0,
+      requestCodes: uniqueNonEmpty(requestRows.map((row) => row.request_code)),
+      siteNames: uniqueNonEmpty(requestRows.map((row) => row.site_name)),
+      totalRows,
+    });
     await connection.commit();
 
     return {
       counts,
       matchedRequestCount: matchedRequestIds.length,
-      totalRows: Object.values(counts).reduce(
-        (total, count) => total + (count ?? 0),
-        0,
-      ),
+      totalRows,
     };
   } catch (error) {
     await connection.rollback();
@@ -530,8 +602,10 @@ export async function cleanupMonitoringDeviceRequestsInMysql({
 }
 
 export async function cleanupMonitoringTanksInMysql({
+  recordDeletion,
   tankIds,
 }: {
+  recordDeletion: RecordDeletion;
   tankIds: string[];
 }): Promise<CleanupMonitoringTanksResult> {
   const cleanTankIds = uniqueNonEmpty(tankIds);
@@ -573,6 +647,7 @@ export async function cleanupMonitoringTanksInMysql({
     }
 
     const candidateSiteIds = uniqueNonEmpty(tankRows.map((row) => row.site_id));
+    const subject = await describeTanks(connection, matchedTankIds);
     const [deviceRows] = await connection.query<DeviceLinkRow[]>(
       `
         SELECT id, site_id, tank_id
@@ -733,15 +808,20 @@ export async function cleanupMonitoringTanksInMysql({
       counts.monitoring_sites = siteResult.affectedRows;
     }
 
+    const totalRows = sumCounts(counts);
+
+    await recordDeletion(connection, {
+      ...subject,
+      readingRows: counts.monitoring_readings ?? 0,
+      requestCodes: [],
+      totalRows,
+    });
     await connection.commit();
 
     return {
       counts,
       matchedTankCount: matchedTankIds.length,
-      totalRows: Object.values(counts).reduce(
-        (total, count) => total + (count ?? 0),
-        0,
-      ),
+      totalRows,
     };
   } catch (error) {
     await connection.rollback();

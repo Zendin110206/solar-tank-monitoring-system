@@ -10,7 +10,8 @@ const DEMO_DEVICE_KEYS = new Map([
 ]);
 
 const DEFAULT_OPTIONS = {
-  baseUrl: "http://localhost:3000",
+  // Backend, bukan web: web tidak menerima bacaan alat (HTTP 404).
+  baseUrl: "http://127.0.0.1:3001",
   endpointPath: "/api/ingest",
   device: "demo-tph-01",
   deviceKey: process.env.SOLAR_TANK_DEVICE_KEY?.trim() || "",
@@ -19,7 +20,7 @@ const DEFAULT_OPTIONS = {
   stepPercent: 1.5,
   minPercent: 5,
   capacityLiter: 5000,
-  sensorMountHeightCm: 150,
+  tankHeightCm: 150,
   batteryVolt: 3.86,
   rssiDbm: -55,
   once: false,
@@ -35,7 +36,9 @@ const VALUE_FLAGS = new Map([
   ["--step-percent", "stepPercent"],
   ["--min-percent", "minPercent"],
   ["--capacity-liter", "capacityLiter"],
-  ["--sensor-height-cm", "sensorMountHeightCm"],
+  ["--tank-height-cm", "tankHeightCm"],
+  // Nama lama. Angkanya memang selalu tinggi tangki, bukan letak sensor.
+  ["--sensor-height-cm", "tankHeightCm"],
   ["--battery", "batteryVolt"],
   ["--rssi", "rssiDbm"],
 ]);
@@ -50,7 +53,7 @@ Pemakaian:
   pnpm simulate:device --critical --once
 
 Opsi:
-  --base-url <url>             Default: http://localhost:3000
+  --base-url <url>             Alamat backend. Default: http://127.0.0.1:3001
   --endpoint <path>            Default: /api/ingest
   --device <id>                Default: demo-tph-01
   --key <key>                  Default: env SOLAR_TANK_DEVICE_KEY, key demo device, atau fallback lokal
@@ -59,7 +62,7 @@ Opsi:
   --step-percent <angka>       Default: 1.5
   --min-percent <angka>        Default: 5
   --capacity-liter <angka>     Default: 5000
-  --sensor-height-cm <angka>   Default: 150
+  --tank-height-cm <angka>     Default: 150 (tinggi atau diameter tangki)
   --battery <angka>            Default: 3.86
   --rssi <angka>               Default: -55
   --once                       Kirim sekali lalu berhenti
@@ -181,11 +184,9 @@ function normalizeOptions(options) {
     capacityLiter: toNumber(options.capacityLiter, "--capacity-liter", {
       min: 1,
     }),
-    sensorMountHeightCm: toNumber(
-      options.sensorMountHeightCm,
-      "--sensor-height-cm",
-      { min: 1 },
-    ),
+    tankHeightCm: toNumber(options.tankHeightCm, "--tank-height-cm", {
+      min: 1,
+    }),
     batteryVolt: toNumber(options.batteryVolt, "--battery", { min: 0 }),
     rssiDbm: toNumber(options.rssiDbm, "--rssi"),
   };
@@ -210,8 +211,9 @@ function normalizeOptions(options) {
 function createPayload(options, percent) {
   const fillPercent = round(percent);
   const volumeLiter = round((options.capacityLiter * fillPercent) / 100);
-  const fuelHeightCm = round((options.sensorMountHeightCm * fillPercent) / 100);
-  const sensorDistanceCm = round(options.sensorMountHeightCm - fuelHeightCm);
+  const fuelHeightCm = round((options.tankHeightCm * fillPercent) / 100);
+  // Seperti alat sungguhan: jarak dari garis penuh ke permukaan solar.
+  const sensorDistanceCm = round(options.tankHeightCm - fuelHeightCm);
 
   return {
     device: options.device,

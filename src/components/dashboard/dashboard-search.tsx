@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { PageLink } from "@/components/ui/page-link";
 import { useRouter } from "next/navigation";
 import { CornerDownLeft, Search } from "lucide-react";
 import {
@@ -157,7 +157,7 @@ export function DashboardSearch({
               const isActive = item.id === activeMatch?.id;
 
               return (
-                <Link
+                <PageLink
                   aria-selected={isActive}
                   className={`flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors duration-100 ${
                     isActive ? "bg-zinc-100" : "hover:bg-zinc-50"
@@ -187,7 +187,7 @@ export function DashboardSearch({
                       className="size-4 shrink-0 text-zinc-400"
                     />
                   ) : null}
-                </Link>
+                </PageLink>
               );
             })
           : null}

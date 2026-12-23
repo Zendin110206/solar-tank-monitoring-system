@@ -26,6 +26,8 @@ import {
 } from "./monitoring-storage";
 import {
   activateApprovedDeviceOnFirstPing,
+  completeFirmwareChange,
+  findFirmwareChangeForKey,
   type ActivateApprovedDeviceResult,
 } from "@/features/devices/server/device-request-service";
 
@@ -322,14 +324,38 @@ export async function ingestTelemetry({
     };
   }
 
-  if (
-    !verifyDeviceKey({
-      device,
-      suppliedDeviceKey: cleanDeviceKey,
-      fallbackDeviceKey: expectedDeviceKey,
-      allowGlobalFallback: allowGlobalDeviceKeyFallback,
-    })
-  ) {
+  let deviceKeyAccepted = verifyDeviceKey({
+    device,
+    suppliedDeviceKey: cleanDeviceKey,
+    fallbackDeviceKey: expectedDeviceKey,
+    allowGlobalFallback: allowGlobalDeviceKeyFallback,
+  });
+
+  // Kunci yang tidak cocok bisa jadi kunci baru dari paket ganti firmware yang
+  // baru dipasang di perangkat ini (aturan di firmware-change.ts). Di sini
+  // kunci itu hanya diperiksa; pergantian kunci dan interval baru disimpan
+  // setelah bacaan kiriman ini tersimpan (lihat di bawah). Untuk perangkat
+  // lain, hasilnya tetap 401 seperti sebelumnya.
+  let pendingFirmwareChangePackageId: string | null = null;
+
+  if (!deviceKeyAccepted && getMonitoringStorageDriver() === "mysql") {
+    const firmwareChange = await findFirmwareChangeForKey({
+      deviceId: device.id,
+      deviceKey: cleanDeviceKey,
+    });
+
+    if (firmwareChange.ok) {
+      device = {
+        ...device,
+        apiKeyHash: firmwareChange.apiKeyHash,
+        expectedReportIntervalSec: firmwareChange.expectedReportIntervalSec,
+      };
+      deviceKeyAccepted = true;
+      pendingFirmwareChangePackageId = firmwareChange.pendingPackageId;
+    }
+  }
+
+  if (!deviceKeyAccepted) {
     return {
       ok: false,
       status: 401,
@@ -398,6 +424,18 @@ export async function ingestTelemetry({
       deviceId: device.id,
       tankId: tank.id,
     });
+
+    // Kiriman pertama dengan kunci paket ganti firmware sudah lolos semua
+    // pemeriksaan dan bacaannya tersimpan: baru sekarang kunci dan interval
+    // diganti. Bila langkah ini gagal, jawabannya galat seperti penyimpanan
+    // gagal, kunci lama tetap berlaku, dan kiriman berikutnya mencoba lagi.
+    if (pendingFirmwareChangePackageId) {
+      await completeFirmwareChange({
+        deviceId: device.id,
+        packageId: pendingFirmwareChangePackageId,
+        receivedAt,
+      });
+    }
 
     return {
       ok: true,

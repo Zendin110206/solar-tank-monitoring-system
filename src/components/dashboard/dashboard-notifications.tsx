@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { PageLink } from "@/components/ui/page-link";
 import { Bell, ChevronRight, Construction, Send } from "lucide-react";
 import { useId } from "react";
 
@@ -67,7 +67,7 @@ export function DashboardNotifications({
 
           <div className="p-2">
             {needsTelegramBinding ? (
-              <Link
+              <PageLink
                 className="flex items-start gap-3 rounded-xl px-3 py-3 transition-colors duration-150 hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy-deep/40"
                 href="/dashboard/account/security"
                 onClick={close}
@@ -87,7 +87,7 @@ export function DashboardNotifications({
                     <ChevronRight aria-hidden="true" className="size-3.5" />
                   </span>
                 </span>
-              </Link>
+              </PageLink>
             ) : (
               <div className="grid justify-items-center px-4 pb-2 pt-5 text-center">
                 <span className="grid size-11 place-items-center rounded-full bg-zinc-100 text-zinc-500 ring-[6px] ring-zinc-50">

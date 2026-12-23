@@ -12,10 +12,22 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 import type {
+  FirmwarePackagePurpose,
   MonitoringDeviceRequest,
   MonitoringFirmwareTemplate,
   MonitoringHardwareProfile,
 } from "@/features/monitoring/types/monitoring";
+import { isFirmwareV2Template } from "../domain/firmware-catalog";
+import {
+  FIRMWARE_V2_SKETCH_FOLDER,
+  createOtaPassword,
+  readFirmwareV2Release,
+  readFirmwareV2SourceFiles,
+  renderFirmwareV2ConfigAppendix,
+  renderFirmwareV2Manifest,
+  renderFirmwareV2Readme,
+} from "./firmware-package-v2";
+import { getFirmwareSigningPublicKeyPem } from "./firmware-signing-key";
 
 const DEFAULT_PACKAGE_PREFIX = "solartank";
 const DEFAULT_DEVICE_SEGMENT = "device";
@@ -53,6 +65,8 @@ type FirmwarePackageContext = {
   deviceKey: string;
   firmwareTemplate: MonitoringFirmwareTemplate;
   hardwareProfile: MonitoringHardwareProfile;
+  // Hanya dipakai paket v2 (catatan pemasangan dan manifest); paket v1 tetap sama.
+  packagePurpose?: FirmwarePackagePurpose;
   request: MonitoringDeviceRequest;
 };
 
@@ -300,6 +314,37 @@ function createFirmwareZipBuffer({
   endHeader.writeUInt16LE(0, 20);
 
   return Buffer.concat([...localParts, centralDirectory, endHeader]);
+}
+
+// Nama berkas di dalam ZIP buatan createFirmwareZipBuffer (tanpa komentar, jadi
+// catatan penutupnya selalu 22 byte terakhir).
+export function listFirmwarePackagePaths(zipBuffer: Buffer): string[] {
+  const endOffset = zipBuffer.length - 22;
+
+  if (
+    endOffset < 0 ||
+    zipBuffer.readUInt32LE(endOffset) !== ZIP_END_OF_CENTRAL_DIRECTORY_SIGNATURE
+  ) {
+    return [];
+  }
+
+  const paths: string[] = [];
+  let offset = zipBuffer.readUInt32LE(endOffset + 16);
+
+  while (
+    offset < endOffset &&
+    zipBuffer.readUInt32LE(offset) === ZIP_CENTRAL_DIRECTORY_SIGNATURE
+  ) {
+    const nameStart = offset + 46;
+    const nameEnd = nameStart + zipBuffer.readUInt16LE(offset + 28);
+    paths.push(zipBuffer.subarray(nameStart, nameEnd).toString("utf8"));
+    offset =
+      nameEnd +
+      zipBuffer.readUInt16LE(offset + 30) +
+      zipBuffer.readUInt16LE(offset + 32);
+  }
+
+  return paths;
 }
 
 export function sanitizeFirmwareFileSegment(
@@ -609,16 +654,103 @@ function renderFirmwareManifest({
   );
 }
 
-export async function createFirmwarePackageBundle({
+// Paket v2: semua berkas sketsa v2 di dalam satu folder, ditambah berkas buatan
+// server. Lihat firmware-package-v2.ts.
+async function createFirmwareV2Files({
   appBaseUrl,
   deviceKey,
   firmwareTemplate,
+  generatedAt,
+  hardwareProfile,
+  packagePurpose,
+  request,
+}: FirmwarePackageContext & {
+  generatedAt: Date;
+  packagePurpose: FirmwarePackagePurpose;
+}): Promise<FirmwarePackageFile[]> {
+  const sources = await readFirmwareV2SourceFiles(
+    resolveFirmwareTemplatePath(firmwareTemplate.sourcePath),
+  );
+  const programRelease = readFirmwareV2Release(sources);
+  const inFolder = (name: string) => `${FIRMWARE_V2_SKETCH_FOLDER}/${name}`;
+  // Kunci PUBLIK saja; tanpa kunci ini pembaruan program lewat internet mati.
+  const publicKeyPem = getFirmwareSigningPublicKeyPem();
+  const remoteUpdateEnabled = publicKeyPem !== null;
+  const deviceConfig =
+    renderDeviceConfigHeader({ appBaseUrl, deviceKey, request }) +
+    renderFirmwareV2ConfigAppendix(createOtaPassword());
+
+  return [
+    ...sources.map((source) => ({
+      path: inFolder(source.name),
+      content: Buffer.from(source.content, "utf8"),
+    })),
+    {
+      path: inFolder("device_config.h"),
+      content: Buffer.from(deviceConfig, "utf8"),
+    },
+    {
+      path: inFolder("hardware_profile.h"),
+      content: Buffer.from(
+        renderHardwareProfileHeader({ hardwareProfile }),
+        "utf8",
+      ),
+    },
+    ...(publicKeyPem
+      ? [
+          {
+            path: inFolder("public.key"),
+            content: Buffer.from(publicKeyPem, "utf8"),
+          },
+        ]
+      : []),
+    {
+      path: inFolder("README_LANGKAH_UPLOAD.md"),
+      content: Buffer.from(
+        renderFirmwareV2Readme({
+          hardwareProfile,
+          packagePurpose,
+          programRelease,
+          remoteUpdateEnabled,
+          request,
+        }),
+        "utf8",
+      ),
+    },
+    {
+      path: inFolder("manifest.json"),
+      content: Buffer.from(
+        renderFirmwareV2Manifest({
+          baseManifest: renderFirmwareManifest({
+            firmwareTemplate,
+            generatedAt,
+            hardwareProfile,
+            request,
+          }),
+          firmwareTemplate,
+          packagePurpose,
+          programRelease,
+          remoteUpdateEnabled,
+          sourceNames: sources.map((source) => source.name),
+        }),
+        "utf8",
+      ),
+    },
+  ];
+}
+
+async function createFirmwareV1Files({
+  appBaseUrl,
+  deviceKey,
+  firmwareTemplate,
+  generatedAt,
   hardwareProfile,
   request,
-}: FirmwarePackageContext): Promise<FirmwarePackageBundle> {
-  const generatedAt = new Date();
+}: FirmwarePackageContext & {
+  generatedAt: Date;
+}): Promise<FirmwarePackageFile[]> {
   const firmwareSource = await readFirmwareTemplateSource(firmwareTemplate);
-  const files: FirmwarePackageFile[] = [
+  return [
     {
       path: "solar_tank_firmware.ino",
       content: Buffer.from(firmwareSource, "utf8"),
@@ -657,6 +789,29 @@ export async function createFirmwarePackageBundle({
       ),
     },
   ];
+}
+
+export async function createFirmwarePackageBundle({
+  appBaseUrl,
+  deviceKey,
+  firmwareTemplate,
+  hardwareProfile,
+  packagePurpose = "initial",
+  request,
+}: FirmwarePackageContext): Promise<FirmwarePackageBundle> {
+  const generatedAt = new Date();
+  const isV2 = isFirmwareV2Template(firmwareTemplate);
+  const context = {
+    appBaseUrl,
+    deviceKey,
+    firmwareTemplate,
+    generatedAt,
+    hardwareProfile,
+    request,
+  };
+  const files = isV2
+    ? await createFirmwareV2Files({ ...context, packagePurpose })
+    : await createFirmwareV1Files(context);
 
   assertNoUnresolvedPlaceholders(files);
 
@@ -668,6 +823,7 @@ export async function createFirmwarePackageBundle({
     filename: createFirmwarePackageFilename({
       deviceCode: request.deviceCode,
       generatedAt,
+      ...(isV2 ? { prefix: "solartank-v2" } : {}),
     }),
     generatedAt,
     zipBuffer,

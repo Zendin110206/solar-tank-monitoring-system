@@ -1,171 +1,148 @@
-# Status Operasional Saat Ini
+# Operational status
 
-Tanggal status: 2026-11-08 (bagian "Status per November 2026"). Bagian lain di
-bawahnya berasal dari pemeriksaan 14 Juli 2026 dan disimpan sebagai riwayat.
+**English** | [Bahasa Indonesia](id/current-operational-truth.md)
 
-Dokumen ini menjadi acuan status operasional FTM. Informasi bertanggal
-merepresentasikan kondisi pada saat verifikasi dan diperbarui ketika cakupan,
-deployment, atau tingkat kesiapan sistem berubah.
+> **State on 22 December 2026.** This page answers one question: what is really running today? Every fact has a date. The facts about the server and the devices in the field were confirmed by the maintainer of FTM, because nobody can check them from this repository. The page is updated when the size of the pilot, the server, or the release changes.
 
-## Status per November 2026
+## Today
 
-| Butir                          | Keadaan                                                                                             | Sumber dan tanggal                                                              |
-| ------------------------------ | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Tahap                          | Pilot operasional aktif; belum dikeraskan untuk produksi penuh, tanpa SLA dan tanpa dukungan 24 jam | Kondisi kode dan operasi per 25 Oktober 2026                                    |
-| Cakupan                        | 9 lokasi terdaftar, 8 perangkat aktif, masing-masing mengirim data ±20 detik sekali                 | Snapshot database baca-saja 11 Oktober 2026                                     |
-| Kode yang berjalan di produksi | Rilis 0.2.1 (commit `2ac4593`, 8 November 2026) di branch `main`, berjalan di Node.js 24            | Riwayat deployment GitHub dan pengaturan proyek Vercel, 8 November 2026         |
-| Alur kerja repositori          | Perubahan masuk lewat pull request ke `dev`; `main` hanya menerima rilis yang disetujui             | Sejak 25 Oktober 2026                                                           |
-| Backup                         | Belum otomatis; pemulihan belum diuji berkala                                                       | Kondisi per 25 Oktober 2026                                                     |
-| Alarm otomatis                 | Belum ada                                                                                           | Kondisi kode per 25 Oktober 2026                                                |
-| Akses per lokasi               | Belum ada; semua akun aktif melihat semua lokasi                                                    | Kondisi kode per 25 Oktober 2026                                                |
-| Dependensi                     | Tidak ada kerentanan yang diketahui, baik pada dependensi produksi maupun alat pengembangan         | `pnpm audit` pada `main` dan peringatan Dependabot (0 terbuka), 8 November 2026 |
+| Topic                        | State                                                                                                                                                                                                                                                                                                                                                                                                       | Date of the fact                       |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| Stage                        | A pilot with real sites and real devices. It is not hardened for full production: there is no service guarantee (SLA) and no 24-hour support                                                                                                                                                                                                                                                                | 22 December 2026                       |
+| Size                         | 9 registered sites and 8 active devices                                                                                                                                                                                                                                                                                                                                                                     | Snapshot of 11 October 2026, only read |
+| Server                       | The database and the backend of the pilot run on a self-managed server on site. The managed cloud database was retired. The web application runs on Vercel                                                                                                                                                                                                                                                  | Since 19 December 2026                 |
+| Devices in the field         | They run firmware v1 and send about every 20 seconds. Connecting them to the new server is not finished yet. The move to firmware v2 waits for more tests on real hardware                                                                                                                                                                                                                                  | 22 December 2026                       |
+| Latest release               | 0.5.0, on the branch `main`, which only receives approved releases. It splits FTM into a web application and a backend API, and it contains firmware v2 with remote settings and remote updates                                                                                                                                                                                                             | 23 December 2026                       |
+| Firmware v2 on real hardware | The first real ESP8266 with firmware v2 connected to a **test** server. Its readings were accepted, it took over new settings that were sent over the internet, and it installed one signed program update in the same way. That update took more than three hours, because the connection was silent for long periods. Not proven yet: memory use, updates over a weak connection, and long-term stability | 22 December 2026                       |
+| Changes to the repository    | They arrive through pull requests into `dev`                                                                                                                                                                                                                                                                                                                                                                | Since 25 October 2026                  |
+| Backups                      | The server has a daily schedule for backups. A backup of the pilot was restored into a separate test database on 7 and 19 December 2026. Restoring is not tested regularly yet                                                                                                                                                                                                                              | Since 19 December 2026                 |
+| Alarms                       | None. Nobody is warned automatically about a critical tank or an offline device                                                                                                                                                                                                                                                                                                                             | Code on 22 December 2026               |
+| Access for each site         | None. Every active account sees all sites                                                                                                                                                                                                                                                                                                                                                                   | Code on 22 December 2026               |
+| Known vulnerabilities        | `pnpm audit` finds none in the dependencies of release 0.5.0. This check only knows problems that are already on its public list. The pilot only gets a security update when a new version is installed there                                                                                                                                                                                               | `pnpm audit` on 23 December 2026       |
 
-Arah perbaikan dicatat di [catatan keputusan arsitektur](decisions/README.md).
+The reasons behind the direction of the project are in the [decision records](decisions/README.md). The [README](../README.md#why-ftm-exists) says where the pilot runs and why FTM exists.
 
-## Status Produk (riwayat, 14 Juli 2026)
+## What FTM can do
 
-FTM adalah **pilot operasional internal yang aktif**. Sistem menerima telemetry
-perangkat fisik melalui deployment Vercel, menyimpannya di Aiven MySQL, dan
-menampilkannya kepada pengguna yang telah memperoleh akses. Konteks penerapannya
-berada di lingkungan Telkom
-Indonesia/Telkominfra untuk TIF area Pasuruan–Sidoarjo.
+All of this is in release 0.5.0. The last group is new in it.
 
-Sistem sudah memiliki alur monitoring, auth, pengajuan device, pembuatan paket
-firmware, first valid ping activation, reset reading aman, export CSV berbasis
-periode, backup MySQL, Telegram, helpdesk, serta cleanup data device.
+**Accounts**
 
-Sistem belum boleh disebut production-ready penuh karena hardening firmware,
-restore drill, kalibrasi device lapangan, alerting, pembatasan akses per lokasi,
-dan SOP operasional belum selesai diuji.
+- Sign in, request access, confirm an email address, and set a new password after forgetting the old one.
+- Sessions in a cookie that scripts in the browser cannot read (`httpOnly`), and the two roles `admin` and `user`.
+- A one-time code by email when an admin signs in. Only `AUTH_REQUIRE_ADMIN_OTP="false"` switches it off.
+- Cloudflare Turnstile, a check against robots, in the public forms if its settings are filled in.
+- Admins approve or reject requests for access, change a role, switch an account on or off, end its sessions, and send a link for a new password.
+- An audit log (a list of security events) for the accounts and for what admins do with them.
+- A security page for every account: change the password, see the sessions, end the other sessions, and link Telegram.
 
-## Snapshot Terverifikasi 13–14 Juli 2026 (riwayat)
+**New devices**
 
-| Indikator                                      | Hasil                                                    |
-| ---------------------------------------------- | -------------------------------------------------------- |
-| Halaman utama dan pemeriksaan kesehatan Vercel | HTTP 200                                                 |
-| Pemeriksaan kesiapan tanpa akses admin         | HTTP 401, sesuai desain                                  |
-| Penyimpanan operasional                        | Aiven MySQL aktif                                        |
-| Registri MySQL                                 | 3 lokasi, 3 tangki, 3 perangkat                          |
-| Riwayat telemetri pada snapshot 13 Juli        | 9.272 pembacaan                                          |
-| Kesegaran perangkat pada snapshot              | 2 perangkat mengirim data terbaru, 1 perangkat terlambat |
-| Snapshot langsung dan agregat 5 menit          | Siap digunakan                                           |
-| Regional, Wilayah, Area, dan STO               | Skema siap digunakan                                     |
+- A user requests a device, and an admin reviews the request on the website.
+- FTM creates the site code, the device name, and the device key by itself.
+- FTM calculates the capacity from the size of the tank, and the consumption per hour from the load of the site, the capacity of the diesel engine, and cos phi. Nobody types them in.
+- The low limit, the critical limit, and the sending interval are standard values, and not a free choice of the user.
+- After the approval FTM makes the firmware package as a ZIP file. It is stored encrypted, and the download link is limited.
+- A new device only becomes active after its first message with the right key.
 
-Angka tersebut adalah snapshot bertanggal, bukan janji bahwa semua perangkat
-selalu online. Target awal 5 STO dan arah ekspansi hingga 29 STO harus dibaca
-sebagai rencana bertahap, bukan jumlah deployment yang sudah tercapai.
+**Readings**
 
-## Yang Sudah Ada
+- `POST /api/ingest` accepts the messages of the devices and stores the readings. With MySQL there is a limit on the number of requests.
+- With MySQL, one message updates one live snapshot for each device and one summary for each 5 minutes, in one transaction.
+- The overview, the detailed pages, and the API choose the newest reading by the same rule, also next to older readings that were stored before the 5-minute summaries existed.
 
-- Login, register request, email verification, forgot/reset password.
-- Session cookie `httpOnly` dan role dasar `admin` / `user`.
-- Admin OTP email jika `AUTH_REQUIRE_ADMIN_OTP` aktif.
-- Cloudflare Turnstile untuk form publik jika env diaktifkan.
-- Admin user management: approve/reject request akses, ubah role, aktivasi/nonaktif, cabut sesi, kirim reset password.
-- Audit log auth/admin.
-- Account security page: ganti password, lihat sesi, revoke sesi lain, binding Telegram.
-- Device request dari user.
-- Admin review device request lewat web.
-- Sistem membuat site code/device code/device key otomatis.
-- Kapasitas tangki dihitung dari dimensi, bukan input manual user.
-- Konsumsi solar per jam dihitung dari beban lokasi, kapasitas diesel engine, dan cos phi.
-- Low level, critical level, dan interval kirim memakai standar sistem/profile, bukan input bebas user.
-- Firmware ZIP dibuat setelah admin approve.
-- Firmware ZIP disimpan terenkripsi dan didownload lewat token terbatas.
-- Device baru aktif setelah first valid ping dengan key yang cocok.
-- `POST /api/ingest` menerima payload device dan menyimpan reading.
-- Ingest MySQL menyimpan satu snapshot live per device dan satu rollup history per bucket 5 menit dalam satu transaksi.
-- Halaman ringkasan, halaman detail, dan API memilih waktu terbaru secara konsisten selama transisi penyimpanan lama ke agregat baru.
-- Ingest punya rate limit saat storage MySQL aktif.
-- Dashboard ringkas, dashboard detail, peta, detail tangki, dan grafik trend.
-- Lokasi dikelompokkan berurutan sebagai Regional, Wilayah, Area, lalu STO; dashboard dapat mencari dan memfilter setiap tingkat tersebut.
-- Download CSV reading dari halaman detail tangki dengan periode 1 hari, 7 hari, atau 30 hari mengikuti pilihan grafik.
-- Admin reset reading per STO dan reset semua reading tanpa menghapus registry/device.
-- Admin cleanup untuk data STO/device/uji tanpa menghapus akun user/admin, template firmware, atau hardware profile.
-- Script backup MySQL `pnpm db:backup:mysql` dan wrapper Task Scheduler `scripts/run-mysql-backup-task.ps1`.
-- Health check `/api/health` dan readiness check `/api/ready`.
-- Test suite dan CI `pnpm check`.
+**Dashboard**
 
-## Yang Belum Final
+- A short dashboard, a detailed dashboard, a map, and pages with charts for each tank.
+- Sites in four levels: Regional, Wilayah, Area, and STO. The dashboard can search and filter by each of them.
+- A CSV file with the readings of a tank for 1 day, 7 days, or 30 days, the same period as the chart.
+- Admins can reset the readings of one STO or of all STOs without deleting sites, tanks, or devices.
+- Admins can delete the data of an STO, a device, or a test without deleting accounts, firmware templates, or hardware profiles.
 
-- Persetujuan production final dan SOP operasional jangka panjang.
-- Restore database yang diuji rutin.
-- Monitoring/log service production.
-- Alert operasional level kritis/offline.
-- Telegram approve/reject device request. Saat ini Telegram untuk binding dan notifikasi, bukan approval utama.
-- RTU/Modbus/OPNIMUS integration. Ini fase lanjutan setelah rollout awal stabil.
-- Firmware TLS validation final. Template ESP8266 saat ini masih perlu keputusan security sebelum production.
-- One-click firmware compile/upload untuk user lapangan.
-- Role operasional lebih rinci di luar `admin` dan `user`.
-- CRUD UI untuk hardware profile dan firmware template.
-- Kalibrasi tangki/device real yang terdokumentasi.
+**Operation**
 
-## Alur Resmi Perangkat Baru Saat Ini
+- The backup command `pnpm db:backup:mysql`, and `scripts/run-mysql-backup-task.ps1` for the Windows Task Scheduler.
+- `/api/health` shows that the backend runs, and `/api/ready` shows that it is ready to work.
+- Automatic tests. GitHub runs `pnpm check` for every pull request into `dev` or `main`.
+- A help window whose questions admins can answer through Telegram.
 
-```text
-User login
-  -> ajukan perangkat
-  -> sistem hitung kapasitas dan konsumsi
-  -> request pending admin
-  -> admin approve/reject lewat web
-  -> jika approve, sistem buat key dan firmware ZIP
-  -> user download firmware dari email/link
-  -> user compile/upload firmware
-  -> device kirim first valid ping
-  -> device aktif dan tampil di dashboard
-```
+**New in release 0.5.0**
 
-Telegram belum menjadi jalur approve/reject resmi.
+- The website and the backend API as two separate programs.
+- Firmware v2, which checks the certificate of the server and sends less often.
+- Remote settings and signed remote updates for one device.
 
-## Alur Data Pemantauan Saat Ini
+## What is not finished
 
-```text
-Device atau simulator
-  -> POST /api/ingest
-  -> validasi device id dan key
-  -> aktivasi first ping jika memenuhi lifecycle request
-  -> normalisasi payload
-  -> review config payload vs registry
-  -> simpan ke memory; atau pada MySQL:
-       -> UPSERT snapshot live per device
-       -> UPSERT agregat history 5 menit
-  -> dashboard/detail membaca registry dan reading
-```
+- a final approval for production, and long-term operating procedures;
+- a restore of the database that is tested regularly;
+- a service that watches the server and keeps its logs;
+- alarms for a critical tank or an offline device;
+- approving or rejecting a device request through Telegram. Today admins decide on the website; Telegram is only for linking an account, notifications, and the help window;
+- a connection to other systems through RTU, Modbus, or OPNIMUS. This is a later step, after the first installations are stable;
+- a check of the server certificate on the installed devices. Firmware v1 does not do it; firmware v2 does, but it is not on the installed devices yet;
+- compiling and uploading the firmware with one click, for people in the field;
+- more detailed roles than `admin` and `user`, and access limited to certain sites;
+- pages to manage the hardware profiles and the firmware templates;
+- a documented calibration of the real tanks and devices.
 
-Registry tetap menjadi sumber kebenaran jika payload membawa config yang berbeda jauh.
+[Limits and safety](safety-and-limitations.md) describes what these gaps mean for people who use FTM.
 
-## Kondisi Penerapan
+## How things run today
 
-Untuk development:
+- **A new device:** the user requests it, an admin approves it on the website, FTM makes the key and the package, the user uploads the firmware, and the first message with the right key switches the device on. [Connect a device](connect-a-device.md) shows every step.
+- **A reading:** the backend checks the device and its key, tidies up the message, compares its tank settings with the registry, and stores it in memory or in MySQL. The dashboard reads the registry and the readings. If the settings in a message are very different, the registry stays the source of truth. [How readings arrive](device-ingestion.md) shows every step.
 
-- `memory` boleh dipakai.
-- data hilang saat server restart.
+## Rules for running FTM
 
-Untuk pilot/operasional yang berjalan saat ini:
+For development, the storage `memory` is fine. Its data is gone when the backend starts again.
 
-- aplikasi aktif di Vercel;
-- database aktif memakai Aiven MySQL;
-- gunakan `SOLAR_TANK_STORAGE_DRIVER=mysql`;
-- matikan fallback global device key;
-- siapkan SMTP, auth secret, package encryption key, backup output dir, dan admin bootstrap;
-- cek `/api/ready` sebelum menganggap sistem siap;
-- jalankan `pnpm db:backup:mysql` sebelum migration besar, cleanup besar, atau deploy;
-- jalankan `pnpm db:migrate:reading-rollup` sebelum men-deploy writer snapshot/rollup;
-- uji restore backup ke database staging/lokal sebelum mengklaim SOP backup final.
+For the pilot and every other real operation:
 
-Deployment Vercel aktif dipakai untuk pilot dan peninjauan tim, tetapi belum
-menjadi bukti bahwa seluruh SOP produksi final sudah selesai. Migration
-Regional/Wilayah telah diterapkan pada database yang diperiksa dan pemeriksaan
-`mysql-location-taxonomy` lulus pada 14 Juli 2026. Environment baru tetap wajib
-menjalankan migration yang sama sebelum kode deployment digunakan.
+- use `SOLAR_TANK_STORAGE_DRIVER=mysql`;
+- switch off the common key for all devices: `SOLAR_TANK_ALLOW_GLOBAL_DEVICE_KEY_FALLBACK="false"`;
+- prepare the email server (SMTP), the secret for the accounts, the key that encrypts the packages, the folder for the backups, and the first admin;
+- check `/api/ready` before you call the system ready;
+- run `pnpm db:backup:mysql` before a big migration, a big cleanup, or a new version;
+- run all migrations of the new version before its code starts, for example `pnpm db:migrate:reading-rollup` before the first version that stores 5-minute summaries. This is also true for a new, empty environment;
+- restore a backup into a local or separate test database before you call the backup procedure finished.
 
-## Catatan Data
+A server that works is not a proof that all operating procedures are finished. [Put FTM online](deployment.md) has the complete steps and the checklist.
 
-Data demo, data pilot, dan data real harus dipisahkan.
+## Rules for data
 
-- `config/pilot-registry.example.json` hanya template aman.
-- `config/pilot-registry.local.json` jika ada adalah private dan tidak boleh commit.
-- Seed MySQL demo bukan bukti data real.
-- Screenshot/chat lama tidak boleh dijadikan sumber data operasional tanpa verifikasi.
-- Angka pada README atau landing harus menyebut tanggal snapshot dan tidak boleh
-  mengubah target rollout menjadi klaim deployment aktual.
+Example data, data of the pilot, and other real data stay apart.
+
+- `config/pilot-registry.example.json` is only a safe template.
+- `config/pilot-registry.local.json` is private if it exists, and must never be committed.
+- The example data in MySQL proves nothing about the field.
+- Old screenshots and chats are not a source for operational data until someone has checked them.
+- A number in the README or on the home page of the website has to name the date of its snapshot. A target must never look like something that has already been reached.
+
+## How the pilot got here
+
+| Date               | What happened                                                                                                                                               |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 13–14 July 2026    | The first checked snapshot (below). Real devices already sent their data to FTM on Vercel, with a managed MySQL database at Aiven                           |
+| 11 October 2026    | The database had 9 registered sites and 8 active devices                                                                                                    |
+| 25 October 2026    | Changes started to arrive through pull requests into `dev`                                                                                                  |
+| 8 November 2026    | Releases 0.2.0 and 0.2.1 (commit `2ac4593`), on Node.js 24. On that day `pnpm audit` found no known vulnerabilities on `main`, and there were 0 open alerts |
+| 9–10 November 2026 | Releases 0.3.0 and 0.4.0. What changed is in the [CHANGELOG](../CHANGELOG.md)                                                                               |
+| 19 December 2026   | The database and the backend moved to a self-managed server on site                                                                                         |
+| 22 December 2026   | The first real ESP8266 with firmware v2 connected to a test server, took over new settings from there, and installed one program update                     |
+| 23 December 2026   | Release 0.5.0. What changed is in the [CHANGELOG](../CHANGELOG.md)                                                                                          |
+
+### The snapshot of 13–14 July 2026
+
+| What was checked                     | Result                                                                            |
+| ------------------------------------ | --------------------------------------------------------------------------------- |
+| Home page and health check           | HTTP 200                                                                          |
+| Readiness check without admin access | HTTP 401, as intended                                                             |
+| Storage                              | The managed MySQL database was in use                                             |
+| Registry                             | 3 sites, 3 tanks, 3 devices                                                       |
+| History on 13 July                   | 9,272 readings                                                                    |
+| Devices                              | 2 sent new data, 1 was late                                                       |
+| Live snapshot and 5-minute summaries | Ready for use                                                                     |
+| Regional, Wilayah, Area, and STO     | The migration was done, and the check `mysql-location-taxonomy` passed on 14 July |
+
+These numbers show one moment. They do not promise that all devices are always online. The first target of 5 STOs and the direction of up to 29 STOs were a plan in steps, and not a number that had been reached.

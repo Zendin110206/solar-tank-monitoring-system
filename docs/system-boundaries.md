@@ -1,135 +1,129 @@
-# Batas Sistem
+# What belongs in FTM and in this repository
 
-> **Status dokumen:** dicocokkan dengan kode pada 31 Oktober 2026. Arah pengembangan ada di
-> [catatan keputusan](decisions/README.md).
+**English** | [Bahasa Indonesia](id/system-boundaries.md)
 
-Dokumen ini menjelaskan hal yang masuk dan tidak masuk ke repositori.
+> **Compared with the code on the branch `dev` on 22 December 2026.** The direction of the work is in the [decision records](decisions/README.md).
 
-## Masuk Scope Saat Ini
+This page says what belongs in this repository, what does not, and which statements about FTM are allowed.
 
-Yang masuk:
+## What is there
 
-- landing page;
-- dashboard operasional, peta, filter lokasi, dan detail tangki;
-- data contoh public-safe khusus development;
-- API baca dan API ingest;
-- normalisasi payload;
-- simulator terminal;
-- memory store development;
-- snapshot live dan rollup 5 menit MySQL;
-- registry MySQL untuk site, tangki, device, dan hash key;
-- template registry pilot yang public-safe;
-- script validasi/apply registry pilot lokal;
-- script smoke test payload real-format;
-- validasi key per device untuk data contoh development;
-- auth database untuk login, session, OTP admin, reset password, email verification, Telegram binding, audit auth, dan rate limit;
-- pengajuan perangkat baru dari user;
-- review pengajuan perangkat dari admin lewat web;
-- pembuatan device key dan paket firmware ZIP setelah approval;
-- first valid ping activation;
-- pembersihan satu pengajuan perangkat/uji oleh admin tanpa menghapus akun;
-- export CSV, reset reading, backup MySQL, Telegram, dan helpdesk;
-- tes unit, tes karakterisasi, dan tes integrasi MySQL;
-- dokumentasi Bahasa Indonesia.
+- pages for signing in, a forgotten password, and asking for access; the main address opens the sign-in page, or the dashboard for people who are signed in;
+- a dashboard for the operation, a map, filters for the sites, and pages with the details of a tank;
+- example data that is safe for the public, only for development;
+- an API for reading data and one for receiving it;
+- tidying up the messages of devices;
+- a simulator for the terminal;
+- storage in memory for development;
+- the newest snapshot and the 5-minute summary in MySQL;
+- the registry in MySQL: sites, tanks, devices, and the hash of each device key;
+- a template for the registry of a pilot that is safe for the public;
+- a script that checks and applies a local pilot registry;
+- a test script that sends one reading in the format of a real device;
+- a key for each device of the example data;
+- accounts in the database: signing in, sessions, one-time codes for admins, password reset, email confirmation, linking Telegram, an audit log, and limits on the number of requests;
+- requests for new devices from users;
+- the review of these requests by an admin on the website;
+- device keys and firmware packages as a ZIP file after the approval;
+- activation at the first message with the right key;
+- cleaning up a single request or test device by an admin, without deleting an account;
+- the CSV export, deleting readings, the MySQL backup, Telegram, and the help desk;
+- unit tests, characterization tests, and integration tests with MySQL;
+- new in release 0.5.0: firmware v2, a new firmware package for an active device, and settings and program updates over the internet;
+- documentation in English and in Indonesian.
 
-## Belum Masuk Scope Saat Ini
+## What is not there yet
 
-Yang belum masuk:
+- everything that full production needs, such as a practiced restore and a written procedure for a recovery;
+- roles that are finer than `admin` and `user`;
+- a firmware that has been proven on real hardware over a long time, and a way to install it with one click. Firmware v2 already checks the certificate of the server and the signature of an update, but the person who installs it still compiles it in the Arduino IDE;
+- real data in Git;
+- alarms when a tank is critical or a device is offline;
+- approving or rejecting a device through Telegram;
+- hardware with a final calibration;
+- a connection to RTU, Modbus, or OPNIMUS (other industrial and monitoring systems);
+- the details of the final place for production;
+- a mobile app.
 
-- hardening production penuh, termasuk restore drill dan SOP recovery;
-- role operasional yang lebih rinci di luar `admin` dan `user`;
-- firmware final yang sudah hardening TLS dan one-click compile;
-- data real di Git;
-- alert operasional level kritis/offline;
-- approval/reject device lewat Telegram;
-- integrasi hardware yang sudah dikalibrasi final;
-- integrasi RTU/Modbus/OPNIMUS;
-- detail deployment production final;
-- mobile app.
+## What must never be in the public repository
 
-## Tidak Boleh Masuk Repo Publik
+- private working notes and things that have not been published;
+- credentials;
+- real API keys;
+- passwords;
+- internal IP addresses;
+- internal domain names that are not meant for the public;
+- private network settings;
+- real, sensitive device messages;
+- a local registry file with real coordinates or hashes;
+- backup files;
+- sensitive information about a site.
 
-Yang tidak boleh masuk:
+## What may be said about FTM
 
-- catatan kerja privat dan konteks yang belum dipublikasikan;
-- credential;
-- API key asli;
-- password;
-- IP internal;
-- domain internal yang tidak ditujukan untuk akses publik;
-- konfigurasi jaringan privat;
-- payload real yang sensitif;
-- file registry lokal berisi koordinat/hash asli;
-- file backup;
-- informasi sensitif lokasi.
-
-## Batas Klaim
-
-Klaim yang aman:
+This statement is safe:
 
 ```text
-FTM adalah pilot operasional internal yang aktif dengan perangkat, akun,
-deployment Vercel, dan database MySQL nyata dalam cakupan terbatas.
+FTM is an active internal operational pilot with real devices, accounts, and
+a real MySQL database, on a small scale.
 ```
 
-Klaim yang belum boleh:
+These statements are not allowed yet:
 
 ```text
-Sistem sudah production-ready.
-Sistem sudah diterapkan secara nasional.
-Seluruh perangkat selalu online.
-Sensor sudah aman untuk tangki nyata.
-Data real sudah final dan tervalidasi lapangan.
-FTM telah mendapat persetujuan formal sebagai sistem produksi Telkom Indonesia.
+The system is ready for production.
+The system is used in the whole country.
+All devices are always online.
+The sensors are safe for real tanks.
+The real data is final and has been validated in the field.
+FTM has been formally approved as a production system of a company.
 ```
 
-## Batas Brand dan Data Institusi
+## Names and data of the organization
 
-Dokumentasi publik memakai istilah umum seperti:
+Public documents use general words such as:
 
-- lokasi operasional;
+- operational site;
 - site;
 - STO;
-- perangkat;
-- tangki;
-- dashboard monitoring.
+- device;
+- tank;
+- monitoring dashboard.
 
-Jangan menaruh detail institusi, jaringan, atau data internal yang belum disetujui.
+Do not add details about the organization, its network, or internal data that has not been approved. There is one exception, which the owner approved in December 2026: the README says where the pilot takes place and with which field team.
 
-## Batas Memory Store
+## Limits of the storage in memory
 
-Memory store hanya untuk development.
+The storage in memory is only for development. That means:
 
-Artinya:
+- the data is gone when the server starts again;
+- it is not suitable for an audit;
+- it is not suitable for more than one server;
+- it is not suitable for production.
 
-- data hilang saat server restart;
-- tidak cocok untuk audit;
-- tidak cocok untuk multi-server;
-- tidak cocok untuk production.
+The final storage has to be a database.
 
-Storage final harus memakai database.
+## Limits of MySQL now
 
-## Batas MySQL Saat Ini
+The pilot already uses MySQL, but an active database does not mean that the whole system is ready for production.
 
-MySQL sudah dipakai pada pilot, tetapi keberadaan database aktif belum berarti
-seluruh sistem siap production.
+What is there:
 
-Yang sudah masuk:
+- migrations for the monitoring and account tables;
+- example data;
+- the newest snapshot and the 5-minute history;
+- queries for the dashboard, the details, and the CSV export;
+- the registry of sites, tanks, devices, and key hashes;
+- a script that applies a pilot registry from a local file that is not committed;
+- tables for accounts, sessions, one-time codes, the audit log, and request limits;
+- tables for device requests, firmware packages, hardware profiles, firmware templates, device events, and received messages;
+- tables for remote maintenance;
+- tables for the help desk (sessions and messages).
 
-- migration tabel monitoring dan auth;
-- seed demo;
-- snapshot live dan history agregat 5 menit;
-- query dashboard, detail, dan CSV;
-- registry site, tangki, device, dan hash key;
-- script apply registry pilot dari file lokal yang tidak di-commit.
-- tabel auth, session, OTP, audit, dan rate limit;
-- tabel pengajuan perangkat, firmware package, hardware profile, firmware template, event provisioning, dan event ingest;
-- tabel helpdesk (sesi dan pesan).
+What is not final:
 
-Yang belum final:
-
-- rotasi key device dari UI admin;
-- backup terenkripsi dan restore drill;
-- role operasional lebih rinci;
-- SOP pemisahan data contoh dan data real untuk operasional harian.
-- monitoring server dan alerting.
+- replacing a device key from the admin pages at any time. A new key only comes with a new firmware package;
+- an encrypted backup and a practiced restore;
+- finer roles;
+- a written procedure that keeps example data and real data apart in daily work;
+- monitoring of the server, and alarms.

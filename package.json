@@ -1,25 +1,28 @@
 {
   "name": "solar-tank-monitoring-system",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "packageManager": "pnpm@9.15.3",
   "engines": {
     "node": "24.x"
   },
   "scripts": {
-    "dev": "next dev",
+    "dev": "node scripts/start-backend.mjs dev",
     "dev:lan": "next dev --hostname 0.0.0.0 -p 3000",
     "dev:webpack": "next dev --webpack",
     "build": "next build",
-    "start": "next start",
+    "start": "node scripts/start-backend.mjs start",
     "lint": "eslint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "tsc --noEmit",
+    "docs:check": "node scripts/check-docs.mjs",
+    "typecheck": "tsc --noEmit && pnpm --filter @ftm/web typecheck",
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest --passWithNoTests",
     "test:integration": "vitest run --config vitest.integration.config.mts",
     "simulate:device": "node scripts/simulate-device.mjs",
+    "firmware:test": "node scripts/firmware-host-test.mjs",
+    "firmware:compile": "node scripts/firmware-compile.mjs",
     "pilot:hash-key": "node scripts/generate-device-key.mjs",
     "pilot:registry": "node scripts/apply-pilot-registry.mjs",
     "pilot:smoke": "node scripts/smoke-pilot-ingest.mjs",
@@ -32,17 +35,25 @@
     "db:migrate:reading-rollup": "node scripts/apply-mysql-schema.mjs database/migrations/007_create_reading_rollup_mysql.sql",
     "db:migrate:auth-telegram": "node scripts/apply-mysql-schema.mjs database/migrations/008_enforce_unique_telegram_binding_mysql.sql",
     "db:migrate:site-taxonomy": "node scripts/apply-mysql-schema.mjs database/migrations/009_extend_site_location_taxonomy_mysql.sql",
+    "db:migrate:firmware-v2": "node scripts/apply-mysql-schema.mjs database/migrations/010_add_firmware_v2_catalog_mysql.sql",
+    "db:migrate:remote-maintenance": "node scripts/apply-mysql-schema.mjs database/migrations/011_add_device_remote_maintenance_mysql.sql",
+    "db:migrate:user-photos": "node scripts/apply-mysql-schema.mjs database/migrations/012_add_user_photos_mysql.sql",
     "db:seed:mysql": "node scripts/apply-mysql-schema.mjs database/seeds/001_seed_demo_monitoring_reference_mysql.sql",
-    "db:setup:mysql": "pnpm db:migrate:mysql && pnpm db:migrate:auth && pnpm db:migrate:auth-recovery && pnpm db:migrate:device-provisioning && pnpm db:migrate:device-request-fields && pnpm db:migrate:helpdesk && pnpm db:migrate:reading-rollup && pnpm db:migrate:auth-telegram && pnpm db:migrate:site-taxonomy && pnpm db:seed:mysql",
+    "db:setup:mysql": "pnpm db:migrate:mysql && pnpm db:migrate:auth && pnpm db:migrate:auth-recovery && pnpm db:migrate:device-provisioning && pnpm db:migrate:device-request-fields && pnpm db:migrate:helpdesk && pnpm db:migrate:reading-rollup && pnpm db:migrate:auth-telegram && pnpm db:migrate:site-taxonomy && pnpm db:migrate:firmware-v2 && pnpm db:migrate:remote-maintenance && pnpm db:migrate:user-photos && pnpm db:seed:mysql",
     "db:backup:mysql": "node scripts/backup-mysql.mjs",
     "auth:create-admin": "node scripts/create-auth-admin.mjs",
-    "check": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build"
+    "check": "pnpm format:check && pnpm docs:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm build:web",
+    "dev:backend": "node scripts/start-backend.mjs dev",
+    "start:backend": "node scripts/start-backend.mjs start",
+    "dev:web": "pnpm --filter @ftm/web dev",
+    "build:web": "pnpm --filter @ftm/web build && node scripts/check-web-boundary.mjs",
+    "start:web": "pnpm --filter @ftm/web start"
   },
   "dependencies": {
     "argon2": "^0.44.0",
     "lucide-react": "^1.21.0",
-    "mysql2": "^3.23.4",
-    "next": "16.4.3",
+    "mysql2": "~3.25.0",
+    "next": "16.5.3",
     "nodemailer": "^10.1.7",
     "react": "19.2.4",
     "react-dom": "19.2.4",
@@ -50,23 +61,23 @@
     "three": "^0.185.0"
   },
   "devDependencies": {
-    "@commitlint/cli": "21.2.4",
-    "@commitlint/config-conventional": "21.2.4",
-    "@next/env": "^16.4.3",
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "@next/env": "^16.5.3",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/three": "^0.185.0",
     "eslint": "^9",
-    "eslint-config-next": "16.4.3",
-    "eslint-config-prettier": "10.1.8",
-    "lefthook": "2.2.2",
-    "prettier": "3.9.10",
+    "eslint-config-next": "16.5.3",
+    "eslint-config-prettier": "10.2.0",
+    "lefthook": "2.3.3",
+    "prettier": "3.10.3",
     "tailwindcss": "^4",
     "typescript": "^6.0.3",
-    "vite": "^8.1.6",
-    "vitest": "^5.1.0"
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
   },
   "pnpm": {
     "overrides": {
@@ -77,8 +88,12 @@
       "js-yaml@>=4.0.0 <4.3.2": "4.3.2",
       "brace-expansion@<1.1.21": "1.1.21",
       "brace-expansion@>=5.0.0 <5.0.12": "5.0.12",
-      "minimatch@>=10.0.0 <11.0.1": "11.0.1",
-      "zod@>=4.0.0 <4.6.6": "4.6.6"
+      "zod@>=4.0.0 <4.6.6": "4.6.6",
+      "minimatch@>=10.0.0 <11.0.10": "11.0.10",
+      "cross-spawn@>=7.0.0 <7.1.2": "7.1.2",
+      "es-toolkit@>=1.26.0 <1.53.1": "1.53.2",
+      "semver@>=6.0.0 <6.3.2": "6.3.2",
+      "semver@>=7.0.0 <7.8.6": "7.8.6"
     }
   }
 }

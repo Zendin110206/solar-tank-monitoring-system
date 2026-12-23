@@ -6,7 +6,10 @@ export {
   rowToDeviceRequest,
   rowToFirmwarePackage,
 } from "./row-mappers";
-export { listHardwareProfilesFromMysql } from "./catalog";
+export {
+  listFirmwareTemplatesFromMysql,
+  listHardwareProfilesFromMysql,
+} from "./catalog";
 export {
   listDeviceRequestsForUserFromMysql,
   listDeviceRequestsForAdminFromMysql,
@@ -22,8 +25,16 @@ export {
   refreshDevicePackageDownloadTokenInMysql,
   reissueDevicePackageInMysql,
   downloadDevicePackageByTokenFromMysql,
+  downloadDevicePackageForAdminFromMysql,
 } from "./packages";
 export { activateApprovedDeviceOnFirstPingFromMysql } from "./activation";
+export {
+  completeFirmwareChangeFromMysql,
+  findFirmwareChangeForKeyFromMysql,
+  prepareFirmwareChangePackageInMysql,
+} from "./firmware-change";
+export type { FirmwareChangeKeyCheck } from "./firmware-change";
+export { listDeviceFirmwareStatusFromMysql } from "./firmware-status";
 export type {
   CreateDeviceRequestFromMysqlResult,
   ActivateApprovedDeviceResult,

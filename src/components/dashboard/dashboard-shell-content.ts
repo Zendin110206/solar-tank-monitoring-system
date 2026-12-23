@@ -39,12 +39,12 @@ export const DASHBOARD_SHELL_CONTENT = {
   },
   account: {
     open: "Buka menu akun",
-    roleAdmin: "Administrator",
-    roleUser: "Pengguna",
     profile: "Profil Saya",
     security: "Keamanan Akun",
     signOut: "Keluar",
     signingOut: "Keluar...",
+    signOutFailed:
+      "Belum bisa keluar karena server tidak menjawab. Coba lagi sebentar lagi.",
   },
   helpCard: {
     title: "Butuh bantuan?",

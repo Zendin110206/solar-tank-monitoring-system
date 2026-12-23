@@ -20,6 +20,12 @@ export {
   touchAuthSessionIfStale,
 } from "./accounts/sessions";
 export {
+  deleteUserPhoto,
+  findUserPhoto,
+  listUserPhotoVersions,
+  saveUserPhoto,
+} from "./accounts/photos";
+export {
   completeTelegramBindingInMysql,
   createTelegramBindTokenRecord,
   listActiveAdminTelegramChatIds,

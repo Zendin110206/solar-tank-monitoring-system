@@ -3,7 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { TankFallbackVisual } from "./tank-fallback-visual";
-import { createSafeWebGlRenderer, disposeObject } from "./three-helpers";
+import {
+  createSafeWebGlRenderer,
+  createTurntable,
+  disposeObject,
+  frameTank,
+} from "./three-helpers";
 import { clamp } from "@/lib/math";
 
 type TankRectangularScene3DProps = {
@@ -52,8 +57,7 @@ export function TankRectangularScene3D({
     scene.background = new THREE.Color(0xf8fafc);
 
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
-    camera.position.set(4.8, 3.2, 5.8);
-    camera.lookAt(0, 0.45, 0);
+    const cameraDirection = new THREE.Vector3(4.8, 2.75, 5.8);
 
     const root = new THREE.Group();
     scene.add(root);
@@ -170,65 +174,41 @@ export function TankRectangularScene3D({
     grid.position.y = -tankHeight / 2 - 0.03;
     root.add(grid);
 
-    let pointerDown = false;
-    let lastX = 0;
-    let targetRotationY = -0.45;
-    let currentRotationY = -0.45;
     root.rotation.x = -0.12;
 
-    const onPointerDown = (event: PointerEvent) => {
-      pointerDown = true;
-      lastX = event.clientX;
-      canvas.setPointerCapture(event.pointerId);
-    };
-    const onPointerMove = (event: PointerEvent) => {
-      if (!pointerDown) {
-        return;
-      }
-
-      targetRotationY += (event.clientX - lastX) * 0.008;
-      lastX = event.clientX;
-    };
-    const onPointerUp = (event: PointerEvent) => {
-      pointerDown = false;
-      canvas.releasePointerCapture(event.pointerId);
-    };
-
-    canvas.addEventListener("pointerdown", onPointerDown);
-    canvas.addEventListener("pointermove", onPointerMove);
-    canvas.addEventListener("pointerup", onPointerUp);
-    canvas.addEventListener("pointercancel", onPointerUp);
+    const turntable = createTurntable({
+      canvas,
+      render: () => renderer.render(scene, camera),
+      root,
+      startAngle: -0.45,
+    });
 
     const resize = () => {
       const rect = container.getBoundingClientRect();
       const width = Math.max(rect.width, 1);
       const height = Math.max(rect.height, 1);
-      camera.aspect = width / height;
-      camera.updateProjectionMatrix();
+      frameTank(
+        camera,
+        cameraDirection,
+        {
+          halfLength: tankLength / 2,
+          halfWidth: tankWidth / 2,
+          maxY: sensorY + 0.2,
+          minY: -tankHeight / 2,
+        },
+        width / height,
+      );
       renderer.setSize(width, height, false);
+      turntable.requestDraw();
     };
 
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(container);
     resize();
 
-    let frameId = 0;
-    const animate = () => {
-      currentRotationY += (targetRotationY - currentRotationY) * 0.08;
-      root.rotation.y = currentRotationY;
-      sensor.rotation.z += 0.006;
-      renderer.render(scene, camera);
-      frameId = window.requestAnimationFrame(animate);
-    };
-    animate();
-
     return () => {
-      window.cancelAnimationFrame(frameId);
+      turntable.stop();
       resizeObserver.disconnect();
-      canvas.removeEventListener("pointerdown", onPointerDown);
-      canvas.removeEventListener("pointermove", onPointerMove);
-      canvas.removeEventListener("pointerup", onPointerUp);
-      canvas.removeEventListener("pointercancel", onPointerUp);
       disposeObject(root);
       grid.geometry.dispose();
       if (Array.isArray(grid.material)) {
@@ -254,7 +234,7 @@ export function TankRectangularScene3D({
       ) : (
         <canvas
           ref={canvasRef}
-          className="h-full w-full cursor-grab touch-none active:cursor-grabbing"
+          className="h-full w-full cursor-grab touch-pan-y active:cursor-grabbing"
           aria-label={`Visual 3D tangki balok dengan isi ${fillPercent}%`}
         />
       )}

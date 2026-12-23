@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import { PageLink } from "@/components/ui/page-link";
 import { ChevronLeft, ChevronRight, Headset, X } from "lucide-react";
 import type { Ref } from "react";
 
@@ -48,7 +48,7 @@ export function DashboardSidebar({
 
       {/* Merek: satu logo FTM */}
       <div className="relative z-10 flex h-[5.5rem] shrink-0 items-center gap-3 border-b border-white/10 px-5 group-data-[collapsed=true]/shell:nav:justify-center group-data-[collapsed=true]/shell:nav:px-0">
-        <Link
+        <PageLink
           aria-label={copy.homeLabel}
           className="flex min-w-0 flex-1 items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white group-data-[collapsed=true]/shell:nav:flex-none"
           href="/dashboard"
@@ -72,7 +72,7 @@ export function DashboardSidebar({
               {copy.productFullName}
             </span>
           </span>
-        </Link>
+        </PageLink>
 
         <button
           aria-label={copy.closeMenu}
@@ -122,7 +122,7 @@ export function DashboardSidebar({
 
                 return (
                   <li key={item.id}>
-                    <Link
+                    <PageLink
                       aria-current={isActive ? "page" : undefined}
                       className={`group/item flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-[0.92rem] font-medium transition-[background-color,color,box-shadow] duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white group-data-[collapsed=true]/shell:nav:justify-center group-data-[collapsed=true]/shell:nav:px-0 ${
                         isActive
@@ -144,7 +144,7 @@ export function DashboardSidebar({
                       <span className="min-w-0 truncate group-data-[collapsed=true]/shell:nav:sr-only">
                         {item.label}
                       </span>
-                    </Link>
+                    </PageLink>
                   </li>
                 );
               })}

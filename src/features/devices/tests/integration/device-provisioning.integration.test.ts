@@ -101,7 +101,7 @@ describe("alur pemasangan perangkat di MySQL (integrasi)", () => {
         lengthCm: 150,
         widthCm: 80,
         heightCm: 100,
-        sensorMountHeightCm: 110,
+        sensorMountHeightCm: 10,
         loadValue: 20,
         loadUnit: "kw",
         dieselEngineCapacityKva: 40,

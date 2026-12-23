@@ -1,70 +1,97 @@
-# Kontrak API
+# API contract
 
-> **Status dokumen:** dicocokkan dengan kode dan balasan API lokal pada 31 Oktober 2026.
+**English** | [Bahasa Indonesia](id/api-contract.md)
 
-Dokumen ini menjelaskan endpoint yang tersedia dan bentuk data yang diharapkan.
+> **Compared with the code on the branch `dev` on 22 December 2026.** The answers for `/api/ingest`, `/api/health`, and the access rules were produced by the real code with the example data.
 
-Base URL lokal:
+This page lists the addresses of the FTM API, who may use them, and which data they expect and return. API means that a program, and not a person, calls these addresses.
 
-```text
-http://localhost:3000
+## Two base addresses
+
+FTM runs as two programs, and each has its own address. On your own computer:
+
+| Program         | Address                 | Who uses it                                                               |
+| --------------- | ----------------------- | ------------------------------------------------------------------------- |
+| Web application | `http://localhost:3000` | People and their browser. A relay passes allowed addresses to the backend |
+| Backend API     | `http://127.0.0.1:3001` | Devices and the simulator                                                 |
+
+The backend refuses calls that do not come from the web application, except the health check and the three addresses for devices. The web application refuses the addresses for devices with HTTP `404`. [Architecture](architecture.md#who-may-talk-to-the-backend) explains these rules.
+
+For every request to the web application that changes something, the header `Origin` must be the address of the web application itself. A browser sends it automatically; with `curl` you have to add it. Without it the answer is HTTP `403`.
+
+## All addresses
+
+What the column "Access" means: **public** (no sign-in), **session** (a signed-in user or admin), **admin**, **device** (the key of a device), **token** (a one-time token in the address or the content), **Telegram** (a secret that only Telegram and FTM know).
+
+| Method        | Address                               | Access         | What it does                                                     |
+| ------------- | ------------------------------------- | -------------- | ---------------------------------------------------------------- |
+| `GET`         | `/api/health`                         | public         | Shows that the application is alive, without the database        |
+| `GET`         | `/api/ready`                          | admin or token | Shows whether the storage and the settings are ready             |
+| `GET`         | `/api/dashboard/overview`             | session        | Summary of all sites and tanks                                   |
+| `GET`         | `/api/tanks/[tankId]`                 | session        | Details of one tank                                              |
+| `GET`         | `/api/tanks/[tankId]/readings`        | session        | Newest readings of one tank                                      |
+| `GET`         | `/api/tanks/[tankId]/readings/daily`  | session        | Returns one average per day since the first reading              |
+| `GET`         | `/api/tanks/[tankId]/readings/export` | session        | Downloads the readings of one tank as a CSV file                 |
+| `GET`         | `/api/device-packages/download`       | token          | Downloads a firmware package (ZIP) from the link in the email    |
+| `POST`        | `/api/device-packages/admin-download` | admin          | Downloads the newest package of a device request, without a link |
+| `POST`        | `/api/device-maintenance/images`      | admin          | Uploads a program update for one device                          |
+| `POST`        | `/api/helpdesk/session`               | public         | Opens or continues a help desk session                           |
+| `GET`, `POST` | `/api/helpdesk/messages`              | public         | Reads and sends help desk messages                               |
+
+Addresses for devices, only on the backend:
+
+| Method | Address                            | Access | What it does                                              |
+| ------ | ---------------------------------- | ------ | --------------------------------------------------------- |
+| `POST` | `/api/ingest`                      | device | Receives a reading from a device or the simulator         |
+| `POST` | `/api/device-maintenance/check-in` | device | Firmware v2 reports its settings and may receive an order |
+| `GET`  | `/api/device-maintenance/firmware` | device | Firmware v2 downloads one piece of a program update       |
+
+Addresses for accounts, all under `/api/auth/`:
+
+| Method          | Address                               | Access   | What it does                                              |
+| --------------- | ------------------------------------- | -------- | --------------------------------------------------------- |
+| `POST`          | `/api/auth/login`                     | public   | Signs in with an email address or username and a password |
+| `POST`          | `/api/auth/login/verify-otp`          | public   | Checks the one-time code of an admin                      |
+| `POST`          | `/api/auth/logout`                    | public   | Signs out and ends the present session                    |
+| `GET`           | `/api/auth/me`                        | session  | Shows who is signed in                                    |
+| `PUT`, `DELETE` | `/api/auth/me/photo`                  | session  | Saves or deletes the own profile photo                    |
+| `GET`           | `/api/auth/photos/{userId}`           | session  | Shows a profile photo, only to its owner and to admins    |
+| `POST`          | `/api/auth/register-request`          | public   | Asks for access as a new user                             |
+| `GET`           | `/api/auth/email/verify`              | token    | Confirms an email address, then opens the sign-in page    |
+| `POST`          | `/api/auth/email/resend-verification` | public   | Sends the confirmation email again                        |
+| `POST`          | `/api/auth/password/forgot`           | public   | Asks for a link to reset the password                     |
+| `POST`          | `/api/auth/password/reset`            | token    | Sets a new password with the token from the link          |
+| `POST`          | `/api/auth/password/change`           | session  | Changes the password of the signed-in user                |
+| `GET`           | `/api/auth/sessions`                  | session  | Lists the active sessions of the user                     |
+| `POST`          | `/api/auth/sessions/revoke`           | session  | Ends another session of the user                          |
+| `POST`          | `/api/auth/telegram/bind/start`       | session  | Makes a token that links Telegram to the account          |
+| `POST`          | `/api/auth/telegram/webhook`          | Telegram | Linking, bot commands, and help desk answers              |
+
+Two more addresses, `/api/internal/query` and `/api/internal/action`, exist only for the web application. They need its secret key, and their content can change at any time. Do not build anything on them.
+
+Almost every answer has one of these two forms. The error text is Indonesian and meant for the user:
+
+```json
+{ "ok": true, "data": {} }
 ```
 
-## Ringkasan Endpoint
+```json
+{ "ok": false, "error": "Autentikasi diperlukan." }
+```
 
-Kolom "Akses": **publik** (tanpa sesi), **sesi** (user atau admin yang login), **admin**,
-**perangkat** (kunci perangkat), **token** (token sekali pakai di alamat).
-
-| Method        | Endpoint                              | Akses     | Fungsi                                          |
-| ------------- | ------------------------------------- | --------- | ----------------------------------------------- |
-| `GET`         | `/api/health`                         | publik    | Mengecek aplikasi hidup tanpa mengecek database |
-| `GET`         | `/api/ready`                          | admin     | Mengecek kesiapan storage dan konfigurasi       |
-| `GET`         | `/api/dashboard/overview`             | sesi      | Ringkasan semua lokasi/tangki                   |
-| `GET`         | `/api/tanks/[tankId]`                 | sesi      | Detail satu tangki                              |
-| `GET`         | `/api/tanks/[tankId]/readings`        | sesi      | Riwayat pembacaan satu tangki                   |
-| `GET`         | `/api/tanks/[tankId]/readings/export` | sesi      | Download CSV reading satu tangki                |
-| `POST`        | `/api/ingest`                         | perangkat | Menerima data device atau simulator             |
-| `GET`         | `/api/device-packages/download`       | token     | Mengunduh paket firmware (ZIP) dari email       |
-| `POST`        | `/api/helpdesk/session`               | publik    | Membuka atau melanjutkan sesi helpdesk          |
-| `GET`, `POST` | `/api/helpdesk/messages`              | publik    | Membaca dan mengirim pesan helpdesk             |
-
-Endpoint auth (semua di bawah `/api/auth/`):
-
-| Method | Endpoint                              | Akses    | Fungsi                                      |
-| ------ | ------------------------------------- | -------- | ------------------------------------------- |
-| `POST` | `/api/auth/login`                     | publik   | Login dengan email/username dan password    |
-| `POST` | `/api/auth/login/verify-otp`          | publik   | Verifikasi OTP login admin                  |
-| `POST` | `/api/auth/logout`                    | publik   | Keluar dan mencabut session aktif           |
-| `GET`  | `/api/auth/me`                        | sesi     | Membaca user session aktif                  |
-| `POST` | `/api/auth/register-request`          | publik   | Mengajukan akses pengguna baru              |
-| `GET`  | `/api/auth/email/verify`              | token    | Verifikasi email dari link token            |
-| `POST` | `/api/auth/email/resend-verification` | publik   | Kirim ulang email verifikasi                |
-| `POST` | `/api/auth/password/forgot`           | publik   | Meminta link reset kata sandi               |
-| `POST` | `/api/auth/password/reset`            | token    | Mengganti kata sandi memakai token reset    |
-| `POST` | `/api/auth/password/change`           | sesi     | Mengganti kata sandi user yang sedang login |
-| `GET`  | `/api/auth/sessions`                  | sesi     | Melihat sesi aktif milik user               |
-| `POST` | `/api/auth/sessions/revoke`           | sesi     | Mencabut sesi lain milik user               |
-| `POST` | `/api/auth/telegram/bind/start`       | sesi     | Membuat token binding Telegram              |
-| `POST` | `/api/auth/telegram/webhook`          | Telegram | Binding, perintah bot, dan balasan helpdesk |
+`Autentikasi diperlukan.` (please sign in) comes with HTTP `401` and is the answer of every "session" address without a sign-in.
 
 ## GET /api/health
 
-Fungsi:
+Shows that the application is alive. It does not check the database, so it helps to find out whether a problem is in the application or in the storage.
 
-```text
-Mengecek apakah aplikasi Next.js hidup.
+```sh
+curl http://localhost:3000/api/health
 ```
 
-Endpoint ini tidak mengecek database. Gunakan endpoint ini untuk membedakan
-apakah masalah ada di aplikasi atau di storage.
+In the older Windows PowerShell, write `curl.exe` instead of `curl`.
 
-Contoh:
-
-```powershell
-curl.exe http://localhost:3000/api/health
-```
-
-Response sukses:
+Answer (HTTP `200`):
 
 ```json
 {
@@ -72,41 +99,30 @@ Response sukses:
   "data": {
     "status": "ok",
     "service": "solar-tank-monitoring-system",
-    "timestamp": "2026-07-08T00:00:00.000Z"
+    "timestamp": "2026-12-22T07:03:53.563Z"
   }
 }
 ```
 
+If the backend is off or not set up, the web application answers HTTP `503` with `Backend belum tersedia. Coba lagi beberapa saat.` (the backend is not available yet).
+
 ## GET /api/ready
 
-Fungsi:
+Shows whether the storage and the important settings are ready.
 
-```text
-Mengecek apakah storage aktif dan konfigurasi penting siap dipakai.
-```
+The answer contains details of the operation, so the access is limited:
 
-Endpoint ini berisi detail operasional, jadi aksesnya dibatasi:
+- with a token: the header `x-solar-tank-readiness-token` or `Authorization: Bearer <token>` with the value of `READINESS_CHECK_TOKEN`;
+- or with the session of an **admin**;
+- outside production, without a value for `READINESS_CHECK_TOKEN`, everyone may open it.
 
-- dengan token: header `x-solar-tank-readiness-token` atau `Authorization: Bearer <token>` yang
-  cocok dengan `READINESS_CHECK_TOKEN`;
-- atau dengan sesi **admin**;
-- di lingkungan non-produksi yang tidak mengatur `READINESS_CHECK_TOKEN`, endpoint ini terbuka.
+Otherwise the answer is HTTP `401` with `Readiness operasional hanya tersedia untuk admin.` (only for admins).
 
-Tanpa akses yang sah, balasannya HTTP `401` dengan pesan
-`"Readiness operasional hanya tersedia untuk admin."`.
+`data` contains `ok`, `status` (`ready`, `degraded`, or `not_ready`), `service`, `timestamp`, `appEnv`, `nodeEnv`, `storageDriver`, and the list `checks`. The HTTP status is `200` when `ok` is `true`, and `503` when a check has failed. Each check has a `name`, `ok`, `status` (`ok`, `degraded`, or `error`), a `message`, and sometimes `latencyMs`.
 
-Balasan berisi `ok`, `status` (`ready`, `degraded`, atau `not_ready`), `service`, `timestamp`,
-`appEnv`, `nodeEnv`, `storageDriver`, dan daftar `checks`. HTTP `200` bila `ok` bernilai
-`true`, HTTP `503` bila ada pemeriksaan yang gagal. Setiap pemeriksaan berisi `name`, `ok`,
-`status` (`ok`, `degraded`, `error`), `message`, dan kadang `latencyMs`.
+The checks are: `mysql` (or `memory-storage` when the storage is in memory), `auth-secret`, `app-base-url`, `admin-otp`, `auth-email-flow`, `auth-captcha`, `auth-telegram`, `device-key-policy`, `device-auto-provisioning`, `device-package-encryption`, `database-backup`, `mysql-reference-registry`, `mysql-reading-rollup`, `mysql-auth-telegram`, `mysql-location-taxonomy`, and `mysql-migrations` (names the commands of migrations that were forgotten).
 
-Pemeriksaan yang ada (per Oktober 2026): `mysql` (atau `memory-storage` bila memakai storage
-memory), `auth-secret`, `app-base-url`, `admin-otp`, `auth-email-flow`, `auth-captcha`,
-`auth-telegram`, `device-key-policy`, `device-auto-provisioning`, `device-package-encryption`,
-`database-backup`, `mysql-reference-registry`, `mysql-reading-rollup`, `mysql-auth-telegram`,
-dan `mysql-location-taxonomy`.
-
-Contoh (dipotong):
+Example (shortened):
 
 ```json
 {
@@ -128,26 +144,13 @@ Contoh (dipotong):
 }
 ```
 
-Bila koneksi MySQL gagal, pemeriksaan `mysql` berisi pesan "Koneksi MySQL gagal. Cek
-MYSQL_DATABASE_URL, status database, SSL, network, dan allowlist provider." dan balasannya
-HTTP `503`.
+When the connection to MySQL fails, the check `mysql` says `Koneksi MySQL gagal. Cek MYSQL_DATABASE_URL, status database, SSL, network, dan allowlist provider.` (connection failed; check the address, the database, its encryption, the network, and the list of allowed addresses), and the HTTP status is `503`.
 
 ## GET /api/dashboard/overview
 
-Fungsi:
+Returns the summary of the dashboard. It needs a session. `curl` without the sign-in cookie gets HTTP `401`, so open `http://localhost:3000/api/dashboard/overview` in the browser in which you are signed in.
 
-```text
-Mengambil ringkasan dashboard. Wajib sesi user atau admin; tanpa sesi balasannya HTTP `401`
-(`"Autentikasi diperlukan."`).
-```
-
-Contoh:
-
-```powershell
-curl.exe http://localhost:3000/api/dashboard/overview
-```
-
-Response sukses:
+Answer (shortened):
 
 ```json
 {
@@ -169,8 +172,7 @@ Response sukses:
     "priorityRows": [],
     "latestRow": null,
     "healthCards": [],
-    "healthSegments": [],
-    "trendBars": []
+    "healthSegments": []
   },
   "meta": {
     "storage": {
@@ -189,40 +191,29 @@ Response sukses:
 }
 ```
 
-Catatan:
-
-```text
-Field data berisi isi dashboard. Field meta.storage membantu melihat apakah reading sedang dibaca dari MySQL atau memory lokal. Jika mode MySQL aktif tetapi tabel reading masih kosong, API tetap memakai MySQL dan mengembalikan daftar reading kosong; dashboard akan menampilkan STO dari registry dengan status belum ada data. Field meta.registry membantu melihat apakah referensi site/tangki/device sedang dibaca dari memory lokal atau MySQL. Pada MySQL, overview membandingkan snapshot live dengan kandidat history terbaru lalu memilih `receivedAt` paling baru agar status konsisten selama transisi deployment.
-```
+- `data` is the content of the dashboard, with one entry in `rows` for each tank.
+- `meta.storage` shows whether the readings come from MySQL or from memory, and `meta.registry` shows the same for the list of sites, tanks, and devices.
+- With MySQL and no readings yet, the answer still comes from MySQL. The sites of the registry appear without a reading.
+- With MySQL, the newest snapshot of a device and its newest entry in the history are compared, and the one with the later `receivedAt` is used.
 
 ## GET /api/tanks/[tankId]
 
-Fungsi:
+Returns the details of one tank. It needs a session. Example: `http://localhost:3000/api/tanks/tank-tph-main`.
 
-```text
-Mengambil detail satu tangki. Wajib sesi user atau admin.
-```
+The answer contains:
 
-Contoh:
+- the name and technical name of the tank;
+- the site;
+- the status;
+- the volume in liters;
+- the fill level in percent;
+- the remaining hours;
+- the settings of the sensor;
+- the newest data;
+- a short history;
+- the position on the map.
 
-```powershell
-curl.exe http://localhost:3000/api/tanks/tank-tph-main
-```
-
-Response sukses berisi:
-
-- identitas tangki;
-- lokasi;
-- status;
-- volume liter;
-- persen isi;
-- runtime;
-- parameter sensor;
-- data terakhir;
-- riwayat ringkas;
-- titik lokasi contoh.
-
-Jika `tankId` tidak ditemukan:
+If the `tankId` does not exist, the answer is HTTP `404`:
 
 ```json
 {
@@ -233,30 +224,15 @@ Jika `tankId` tidak ditemukan:
 
 ## GET /api/tanks/[tankId]/readings
 
-Fungsi:
+Returns the newest readings of one tank, at most 24. It needs a session. Example: `http://localhost:3000/api/tanks/tank-tph-main/readings`.
 
-```text
-Mengambil riwayat pembacaan satu tangki.
-```
+- With MySQL, one entry is the summary of 5 minutes: each value is the average of that time.
+- `measuredAt` and `receivedAt` are in UTC (universal time, in ISO format). `timeLabel` is the time in Jakarta.
+- `status` is `critical` below 15%, `low` below 30%, and otherwise `received`.
+- Without any reading, the answer is HTTP `404` with `Riwayat tangki tidak ditemukan.` (no history found).
+- The parameter `range` (usually `24h`) only comes back in the answer. It does **not** filter anything.
 
-Catatan:
-
-- `measuredAt` dan `receivedAt` adalah ISO UTC.
-- UI boleh menampilkan label WIB, tetapi API tetap mengirim waktu standar UTC.
-- Endpoint ini membaca history tank terkait, bukan daftar global dashboard.
-- Wajib sesi user atau admin. Bila tangki tidak punya riwayat, balasannya HTTP `404`
-  (`"Riwayat tangki tidak ditemukan."`).
-- Parameter `range` (bawaan `24h`) saat ini hanya dikembalikan apa adanya di balasan dan
-  **tidak** menyaring data.
-- Setelah migration rollup, item history baru mewakili bucket 5 menit dan dapat membawa `resolution`, `bucketStart`, `bucketEnd`, `sampleCount`, nilai mean, min, dan max.
-
-Contoh:
-
-```powershell
-curl.exe "http://localhost:3000/api/tanks/tank-tph-main/readings?range=24h"
-```
-
-Response sukses:
+Answer:
 
 ```json
 {
@@ -281,68 +257,66 @@ Response sukses:
 }
 ```
 
+## GET /api/tanks/[tankId]/readings/daily
+
+Returns the whole history of one tank as one average per day in Jakarta time, starting with the first reading. It needs a session. The button **Semua** (all) of the charts uses it.
+
+```json
+{
+  "ok": true,
+  "data": {
+    "generatedAt": "2026-12-22T18:45:00.000Z",
+    "items": [
+      {
+        "receivedAt": "2026-06-30T17:00:00.000Z",
+        "sampleCount": 4320,
+        "volumeLiter": 812.4
+      }
+    ],
+    "tankId": "tank-tph-main"
+  }
+}
+```
+
+- `receivedAt` is the beginning of the day (00:00 in Jakarta) in UTC, and `sampleCount` is the number of readings on that day.
+- A day without readings has no entry. A tank without readings gives an empty list.
+- An unknown tank gives HTTP `404`.
+
 ## GET /api/tanks/[tankId]/readings/export
 
-Fungsi:
+Downloads the readings of one tank as a CSV file (a table that opens in Excel). It needs a session.
 
-```text
-Mengunduh CSV reading satu tangki sesuai periode yang dipilih.
-```
+| `range` | Period, the same as in the chart                         | Rows                     |
+| ------- | -------------------------------------------------------- | ------------------------ |
+| `day`   | The last 24 hours. This is used when there is no `range` | One for each 5 minutes   |
+| `week`  | The last 7 days in Jakarta time, including today         | One for each 5 minutes   |
+| `month` | The last 30 days in Jakarta time, including today        | One for each 5 minutes   |
+| `all`   | Everything since the first reading                       | One average for each day |
 
-Endpoint ini wajib memakai session user/admin aktif (tanpa sesi: HTTP `401`). Data CSV memakai header
-bahasa Indonesia, menyertakan waktu UTC dan WIB, dan nama file otomatis memuat
-site, tangki, rentang, serta tanggal periode.
+These other names also work: `1d`, `24h`, `daily`, and `harian` for `day`; `7d`, `weekly`, and `mingguan` for `week`; `30d`, `monthly`, and `bulanan` for `month`; `semua` for `all`.
 
-CSV juga menyertakan resolusi reading, batas bucket, jumlah sampel, mean pada
-kolom nilai utama, serta min/max volume dan persentase. Raw history lama tetap
-dapat diekspor berdampingan dengan row rollup.
+**The period ends now**, not at the newest reading. If a device has been silent for a week, the file for `day` only has the row with the names of the columns.
 
-Query:
-
-| Parameter | Nilai                  | Default | Keterangan                                                 |
-| --------- | ---------------------- | ------- | ---------------------------------------------------------- |
-| `range`   | `day`, `week`, `month` | `day`   | Periode 1 hari, 7 hari, atau 30 hari berbasis kalender WIB |
-
-Alias yang juga diterima:
-
-- `1d` dan `24h` untuk `day`;
-- `7d` untuk `week`;
-- `30d` untuk `month`.
-
-Contoh:
-
-```powershell
-curl.exe -L "http://localhost:3000/api/tanks/tank-tph-main/readings/export?range=week"
-```
-
-Contoh nama file:
+The file for `all` has 4 columns: the date, the average volume, the average percent, and the number of readings. The other files have 28 columns with Indonesian names. They hold the times in UTC and in Jakarta time, the values, the resolution, the limits of each 5 minutes, the number of readings, and the lowest and highest volume and percent. The main value of a 5-minute row is the average. Older single readings stand next to the 5-minute rows, with the resolution `raw`. The file name contains the site, the tank, the range, and the dates:
 
 ```text
 solartank_contoh-a_tangki-utama_reading_7-hari_2026-07-01_sampai_2026-07-07.csv
 ```
 
-Jika `range` tidak dikenal:
+An unknown tank gives HTTP `404`. An unknown `range` gives HTTP `400`:
 
 ```json
 {
   "ok": false,
-  "error": "Range export tidak dikenal. Gunakan day, week, atau month."
+  "error": "Range export tidak dikenal. Gunakan day, week, month, atau all."
 }
 ```
 
 ## POST /api/ingest
 
-Fungsi:
+Receives a reading from a device, the simulator, or the test script. **This is device contract v1. It is frozen**: the address, the headers, the way the content is read, the status codes, and the answers must not change. The test `ingest-route-contract.test.ts` locks them. How the content is checked and tidied up is described in [How readings arrive](device-ingestion.md).
 
-```text
-Menerima payload dari device, simulator, atau smoke test pilot.
-```
-
-Pada storage MySQL, satu request yang valid memperbarui snapshot live dan
-agregat 5 menit dalam satu transaksi. Response sukses hanya dikirim setelah
-kedua operasi berhasil di-commit.
-
-Header wajib:
+Headers:
 
 ```http
 Content-Type: application/json
@@ -350,15 +324,15 @@ X-Device-Id: demo-tph-01
 X-Api-Key: demo-tph-key
 ```
 
-`X-Device-Key` juga diterima sebagai alternatif `X-Api-Key`.
+`X-Device-Key` also works instead of `X-Api-Key`.
 
-Catatan key:
+About the keys:
 
-- setiap device contoh memiliki key development sendiri;
-- fallback `local-development-key` hanya untuk development lokal;
-- untuk mode yang lebih dekat pilot, set `SOLAR_TANK_ALLOW_GLOBAL_DEVICE_KEY_FALLBACK="false"`.
+- every example device has its own key for development;
+- the common key `local-development-key` is only for local work;
+- for anything closer to the pilot, switch the common key off: `SOLAR_TANK_ALLOW_GLOBAL_DEVICE_KEY_FALLBACK="false"`.
 
-Payload contoh:
+A short example. Save this as `reading.json`:
 
 ```json
 {
@@ -375,7 +349,48 @@ Payload contoh:
 }
 ```
 
-Payload pilot real-format juga didukung. Payload ini dapat membawa config tangki dari device:
+Send it to the **backend**:
+
+```sh
+curl -X POST http://127.0.0.1:3001/api/ingest -H "Content-Type: application/json" -H "X-Device-Id: demo-tph-01" -H "X-Api-Key: demo-tph-key" --data "@reading.json"
+```
+
+Answer (HTTP `201`):
+
+```json
+{
+  "ok": true,
+  "data": {
+    "readingId": "reading-device-tph-main-1797923033508",
+    "deviceId": "demo-tph-01",
+    "deviceInternalId": "device-tph-main",
+    "tankId": "tank-tph-main",
+    "receivedAt": "2026-12-22T07:03:53.508Z",
+    "measuredAt": "2026-12-22T07:03:53.508Z",
+    "sensorDistanceCm": 40.5,
+    "fuelHeightCm": 109.5,
+    "volumeLiter": 3650,
+    "fillPercent": 73,
+    "runtimeHour": 146,
+    "batteryVolt": 3.86,
+    "rssiDbm": -55,
+    "configStatus": "normal",
+    "needsReview": false,
+    "warnings": [
+      "Volume dari device berbeda lebih dari 5% kapasitas terhadap hitungan backend."
+    ],
+    "storage": "mysql",
+    "provisioned": false,
+    "activated": false
+  }
+}
+```
+
+The warning says that the volume of the device differs by more than 5% of the capacity from the calculation of the backend. The reading is stored all the same.
+
+With MySQL, one reading updates the newest snapshot and the 5-minute summary in one transaction. The answer `201` is only sent after both have been stored.
+
+A real device also sends the settings of its tank, for example:
 
 ```json
 {
@@ -385,7 +400,7 @@ Payload pilot real-format juga didukung. Payload ini dapat membawa config tangki
   "length_cm": 150,
   "width_cm": 60,
   "height_cm": 60,
-  "sensor_mount_height_cm": 60,
+  "sensor_mount_height_cm": 10,
   "consumption_liter_per_hour": 25,
   "distance": 10.2,
   "voltage": 3.7,
@@ -398,85 +413,41 @@ Payload pilot real-format juga didukung. Payload ini dapat membawa config tangki
 }
 ```
 
-Regional, Wilayah, dan Area tidak dikirim pada setiap reading. Data tersebut
-berasal dari registry site yang sudah disetujui, lalu digabungkan oleh server
-berdasarkan identitas device. Dengan demikian, satu salah ketik pada firmware
-tidak memindahkan STO ke kelompok lokasi yang berbeda.
+The firmware also sends the name of the site, its region (**Regional**, **Wilayah**, and area), and its coordinates. For a registered device the server does **not** use them: they always come from the registry. So a typing mistake in a device cannot move a site to another region.
 
-Contoh curl:
+`provisioned` is `true` when this message created a new device automatically. `activated` is `true` when it activated a device that came from an approved request.
 
-```powershell
-curl.exe -X POST http://localhost:3000/api/ingest `
-  -H "Content-Type: application/json" `
-  -H "X-Device-Id: demo-tph-01" `
-  -H "X-Api-Key: demo-tph-key" `
-  -d "{\"device\":\"demo-tph-01\",\"ts\":0,\"distance\":40.5,\"voltage\":3.86,\"raw\":{\"H_cm\":109.5,\"volume\":3650,\"percent\":73,\"wifi_rssi\":-55}}"
-```
+The value of `storage`:
 
-Response sukses (HTTP `201`):
+| Value    | Meaning                                     |
+| -------- | ------------------------------------------- |
+| `memory` | The reading is only kept in the memory      |
+| `mysql`  | The reading is stored in the MySQL database |
 
-```json
-{
-  "ok": true,
-  "data": {
-    "readingId": "reading-device-jto-main-1793183045269",
-    "deviceId": "demo-jto-01",
-    "deviceInternalId": "device-jto-main",
-    "tankId": "tank-jto-main",
-    "receivedAt": "2026-10-28T10:24:05.269Z",
-    "measuredAt": "2026-10-28T10:24:05.269Z",
-    "sensorDistanceCm": 40,
-    "fuelHeightCm": 110,
-    "volumeLiter": 3930.42,
-    "fillPercent": 78.61,
-    "runtimeHour": 157.22,
-    "batteryVolt": null,
-    "rssiDbm": -60,
-    "configStatus": "normal",
-    "needsReview": false,
-    "warnings": [],
-    "storage": "mysql",
-    "provisioned": false,
-    "activated": false
-  }
-}
-```
+The value of `configStatus` shows whether the tank settings in the message match the registry:
 
-`provisioned` bernilai `true` bila kiriman ini membuat perangkat baru secara otomatis, dan
-`activated` bernilai `true` bila kiriman ini mengaktifkan perangkat hasil pengajuan (kiriman
-valid pertama).
+| Value                     | Meaning                                                                               |
+| ------------------------- | ------------------------------------------------------------------------------------- |
+| `normal`                  | The message has no tank settings, or they match the registry                          |
+| `minor_config_difference` | There is a small difference; the settings of the message are still used               |
+| `config_mismatch`         | There is a big difference; the server uses the registry, and `needsReview` is `true`  |
+| `invalid_config`          | The settings are not valid; the server uses the registry, and `needsReview` is `true` |
 
-Nilai `storage` bisa berisi:
+The value `needs_review` exists in the data type, but the server never produces it today.
 
-| Nilai    | Arti                                                   |
-| -------- | ------------------------------------------------------ |
-| `memory` | Reading disimpan sementara di memory store development |
-| `mysql`  | Reading disimpan ke MySQL sesuai `MYSQL_DATABASE_URL`  |
+### Errors of /api/ingest
 
-Nilai `configStatus` membantu melihat apakah config payload cocok dengan registry:
+| Status | Cause                                                                                                                                                         |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `400`  | `X-Device-Id` is missing, the content is not a valid JSON object, the name in the content differs from the header, or data for an automatic device is missing |
+| `401`  | The key of the device is missing or wrong, or the key for creating devices automatically is wrong                                                             |
+| `403`  | The device is not active, its package has not been downloaded yet, or its package or access is no longer valid                                                |
+| `404`  | The device is not registered, or it has no tank                                                                                                               |
+| `405`  | Another method than `POST`                                                                                                                                    |
+| `429`  | More than 120 messages per minute for one device and address (only with MySQL). The header `Retry-After` says how many seconds to wait                        |
+| `500`  | The reading could not be stored, the registry could not be read, or a device could not be created automatically                                               |
 
-| Nilai                     | Arti                                                                                         |
-| ------------------------- | -------------------------------------------------------------------------------------------- |
-| `normal`                  | Payload tidak membawa config tangki, atau config-nya cocok dengan registry                   |
-| `minor_config_difference` | Ada beda kecil; config payload tetap boleh dipakai                                           |
-| `config_mismatch`         | Ada beda besar; server memakai config registry dan `needsReview` bernilai `true`             |
-| `invalid_config`          | Config payload tidak valid; server memakai config registry dan `needsReview` bernilai `true` |
-
-Nilai `needs_review` ada di tipe data, tetapi saat ini tidak pernah dihasilkan server.
-
-## Error yang Mungkin Muncul
-
-| Status | Penyebab                                                                                  |
-| ------ | ----------------------------------------------------------------------------------------- |
-| `400`  | `X-Device-Id` kosong, body bukan JSON valid/bukan object, atau identitas payload ≠ header |
-| `401`  | Kunci perangkat kosong atau salah, atau kunci provisioning salah                          |
-| `403`  | Perangkat tidak aktif, atau paket/akses perangkat sudah tidak berlaku                     |
-| `404`  | Perangkat tidak terdaftar, atau konfigurasi tangki untuk perangkat tidak ditemukan        |
-| `405`  | Method selain `POST`                                                                      |
-| `429`  | Lebih dari 120 kiriman per menit per perangkat dan alamat (hanya storage MySQL)           |
-| `500`  | Gagal menyimpan data ke storage aktif, atau gagal membuat perangkat otomatis              |
-
-Contoh response error:
+Example:
 
 ```json
 {
@@ -485,90 +456,151 @@ Contoh response error:
 }
 ```
 
+## Device maintenance
+
+These addresses are new in release 0.5.0 and only for firmware v2. They need MySQL; with the storage in memory they answer HTTP `503`. On 22 December 2026 one real ESP8266 used all of them with a test server: it took over new settings, and it downloaded and installed one program update. [Firmware v2](firmware-v2.md) describes the whole flow.
+
+Both device addresses use the same headers as `/api/ingest`: `X-Device-Id` and `X-Api-Key` (or `X-Device-Key`).
+
+**`POST /api/device-maintenance/check-in`** reads and returns plain text, one `name=value` per line, with at most 2,048 bytes.
+
+| Direction            | Names                                                                                                                                                                 |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Device, required     | `release`, `profile`, `remote_ota` (`0` or `1`), `sample_sec`, `heartbeat_sec`, `change_percent`                                                                      |
+| Device, if it fits   | `change_liter`, `config_id`, `config_rejected` with `config_reason`, `update_installed`, `update_failed` with `update_reason` and, for newer reasons, `update_detail` |
+| Server, always       | `ftm_check_in=1`, `check_in_sec` (normally `3600`)                                                                                                                    |
+| Server, new settings | `config_id`, `sample_sec`, `heartbeat_sec`, `change_percent`                                                                                                          |
+| Server, new program  | `update_id`, `update_release`, `update_size`, `update_sha256`, `update_profile`, `update_device`, `update_chunk`, `update_layout`                                     |
+
+The server only accepts settings inside these limits: measuring every 5 to 300 seconds, a heartbeat every 30 to 600 seconds and at least 2 times the measuring interval, and a change threshold of 1.0 to 20.0 percent of the capacity.
+
+**`GET /api/device-maintenance/firmware?update=<id>&offset=<byte>&length=<byte>`** returns one piece of the program for this device, at most 16,384 bytes. The header `X-Ftm-Image-Size` gives the size of the whole program.
+
+**`POST /api/device-maintenance/images`** is for an admin on the website, through the web application. It takes a form with the file `image` and the fields `requestId`, `release`, `sha256`, and `csrfToken`. The server checks the size (at most 1 MB), the SHA-256 value (a fingerprint of the file), the signature, and that the program was made for exactly this device.
+
+| Status | Cause                                                                                    |
+| ------ | ---------------------------------------------------------------------------------------- |
+| `400`  | The report, the piece, or the uploaded program is not valid                              |
+| `401`  | The key of the device is wrong, or nobody is signed in                                   |
+| `403`  | The device is not active, the user is not an admin, or the page is too old (`csrfToken`) |
+| `404`  | This update does not exist for this device                                               |
+| `409`  | The update is not running, or the device or the server is not ready for it               |
+| `413`  | The report or the program is too large                                                   |
+| `416`  | The piece lies outside the program                                                       |
+| `429`  | More than 20 reports or 90 pieces per minute for one device and address                  |
+| `500`  | The server could not read or store something                                             |
+| `503`  | The storage is not MySQL, or the settings on the server are not complete                 |
+
 ## GET /api/device-packages/download
 
-Mengunduh paket firmware (ZIP) memakai token dari email "Firmware FTM siap":
+Downloads a firmware package (ZIP) with the token from the email:
 
 ```text
 /api/device-packages/download?token=<token>
 ```
 
-- Hanya berjalan dengan storage MySQL (memory: HTTP `503`).
-- Sukses: HTTP `200`, `Content-Type: application/zip`, `Cache-Control: no-store`, dan
-  `X-Content-Type-Options: nosniff`.
-- Gagal (balasan `{ "error": "..." }`): `400` token tidak valid, `404` paket tidak ditemukan,
-  `410` tautan sudah tidak berlaku atau kedaluwarsa, `429` batas unduh habis, `500` paket
-  belum bisa dibuka.
+- It only works with MySQL; with the storage in memory the answer is HTTP `503`.
+- Success: HTTP `200`, `Content-Type: application/zip`, `Cache-Control: no-store`, and `X-Content-Type-Options: nosniff`.
+- Failure, with the answer `{ "error": "..." }`: `400` the token is not valid, `404` the package does not exist, `410` the link is no longer valid or has expired, `429` the number of downloads is used up, `500` the package cannot be opened, `503` the database is not ready. A person who opens the link in a browser (`Accept: text/html`) gets a small page with the same status, which says what to do.
+- A link that has expired only ends a package that nobody has downloaded yet. A package that was already downloaded stays valid, because a technician may have installed it, and its device may be about to send for the first time.
 
-## Helpdesk
+## POST /api/device-packages/admin-download
 
-- `POST /api/helpdesk/session` membuka atau melanjutkan sesi helpdesk dari widget bantuan.
-- `GET /api/helpdesk/messages` membaca pesan sesi; `POST /api/helpdesk/messages` mengirim
-  pesan baru. Token sesi dikirim dari widget; tanpa token balasannya HTTP `400`.
-- Ketiganya publik. Pembukaan sesi dan pengiriman pesan dibatasi jumlah permintaannya per
-  alamat (HTTP `429` bila terlampaui).
+Downloads the newest usable package of a device request for an admin. Only for admins, with a form that holds `requestId` and `csrfToken`.
 
-## Endpoint Auth
+- It is a `POST`, because a download also marks the package as downloaded; the server only accepts the key in a package after that. There is no token in the address or in the history of the browser.
+- The link in the email stays valid, and its number of downloads does not change.
+- A package that is ready, downloaded, or installed can be downloaded. An installed package is useful when a device has to be programmed again. After a withdrawal, a rejection, or an expired link the answer is HTTP `404`.
+- The download is written to the events of the request, with the admin who made it.
+- Failures have the same form as above, plus `401` without a session, `403` for people who are not admins or with a wrong `csrfToken`, and `400` without a `requestId`.
 
-Endpoint auth memakai response JSON umum:
+## Help desk
+
+- `POST /api/helpdesk/session` opens a session for the help window, or continues one if `sessionToken` is sent. The answer contains the session and its token.
+- `GET /api/helpdesk/messages?sessionToken=<token>` reads the messages of a session. Without a token the answer is HTTP `400`; with a token that is not known it is HTTP `404`, and no session is made.
+- `POST /api/helpdesk/messages` sends `message` (up to 1,500 characters) with the `sessionToken`. Without a token a new session is opened. An empty message or a closed session gives HTTP `400` with an explanation.
+- All three are public, also for people who cannot sign in. A session that was opened by a signed-in person is only given to that person; for everybody else its token counts as not known.
+
+## Accounts
+
+Content of the requests:
+
+| Address                     | Fields                                                                                                                                                                     |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `login`                     | `identity` (email address or username), `password`                                                                                                                         |
+| `login/verify-otp`          | `challengeId` (from the answer of `login`), `code` (6 digits)                                                                                                              |
+| `register-request`          | `fullName`, `username`, `email`, `phone` (an Indonesian mobile number), `password`, `confirmPassword`, `requestedRole` (`user` or `admin`), `accessReason`, `captchaToken` |
+| `email/resend-verification` | `identity`, `captchaToken`                                                                                                                                                 |
+| `password/forgot`           | `identity`, `captchaToken`                                                                                                                                                 |
+| `password/reset`            | `token`, `password`, `confirmPassword`                                                                                                                                     |
+| `password/change`           | `currentPassword`, `password`, `confirmPassword`                                                                                                                           |
+| `sessions/revoke`           | `sessionId`                                                                                                                                                                |
+
+What to know:
+
+- A new password has 10 to 256 characters, with at least one letter and one digit.
+- `login` answers `{ "requiresOtp": true, "challengeId": "...", "delivery": "email" }` for an admin. The code goes out by email and is then checked at `login/verify-otp`. For a user, and for an admin when one-time codes are switched off, the answer is `{ "requiresOtp": false, "redirectTo": "/dashboard" }`.
+- The session is a cookie with the property `httpOnly`, which scripts in the page cannot read.
+- `register-request`, `password/forgot`, and `email/resend-verification` can be protected with Turnstile (`AUTH_CAPTCHA_PROVIDER="turnstile"`). The proof is sent as `captchaToken`.
+- `password/forgot` and `email/resend-verification` give the same answer whether the account exists or not.
+- The server checks the role for every admin page and action. Hiding a button is not the protection.
+- `PUT /api/auth/me/photo` takes the photo itself as the body (`Content-Type: image/jpeg`). The page has already cut it to 320 x 320 pixels; anything else is refused with `400`, `413`, or `415`. Because the browser draws the photo again, hidden data of the original file, such as the place where it was taken, does not reach the server.
+- `GET /api/auth/photos/{userId}?v=<version>` may be kept by the browser, because a new photo has a new version and so a new address. The photo of someone else gives `404`, just like a photo that does not exist.
+- The tokens for resetting a password, confirming an email address, and linking Telegram work once and are stored as a hash.
+- A wrong sign-in gives HTTP `401`, wrong content `400`, a closed registration `403`, too many tries `429`, and Telegram without settings `503`.
+
+To sign in with `curl`, save `{ "identity": "admin@example.test", "password": "YOUR_PASSWORD" }` as `login.json`. The header `Origin` is required:
+
+```sh
+curl -X POST http://localhost:3000/api/auth/login -H "Content-Type: application/json" -H "Origin: http://localhost:3000" --data "@login.json"
+```
+
+An example for `register-request`. The phone number must be an Indonesian mobile number:
 
 ```json
 {
-  "ok": true,
-  "data": {}
+  "fullName": "Operator Contoh",
+  "username": "operator_1",
+  "email": "operator@example.com",
+  "phone": "081234567890",
+  "password": "YOUR_PASSWORD",
+  "confirmPassword": "YOUR_PASSWORD",
+  "requestedRole": "user",
+  "accessReason": "STO Contoh A",
+  "captchaToken": "token-turnstile"
 }
 ```
 
-Jika gagal:
+## Limits on the number of requests
 
-```json
-{
-  "ok": false,
-  "error": "Pesan error"
-}
-```
+A request above the limit gets HTTP `429`. The header `Retry-After` says how many seconds to wait. The limits need MySQL.
 
-Catatan keamanan auth:
+| Address                               | Limit           | Counted for         |
+| ------------------------------------- | --------------- | ------------------- |
+| `/api/ingest`                         | 120 per minute  | device and address  |
+| `/api/device-maintenance/check-in`    | 20 per minute   | device and address  |
+| `/api/device-maintenance/firmware`    | 90 per minute   | device and address  |
+| `/api/auth/login`                     | 8 in 15 minutes | address and account |
+| `/api/auth/login/verify-otp`          | 8 in 15 minutes | one sign-in attempt |
+| `/api/auth/register-request`          | 5 per hour      | address             |
+| `/api/auth/password/forgot`           | 5 per hour      | address and account |
+| `/api/auth/email/resend-verification` | 5 per hour      | address and account |
+| `/api/auth/password/reset`            | 8 per hour      | address             |
+| `/api/auth/password/change`           | 8 per hour      | user                |
+| `/api/auth/me/photo` (saving)         | 20 per hour     | user                |
+| `/api/auth/telegram/bind/start`       | 5 per hour      | user                |
+| `/api/helpdesk/session`               | 60 per hour     | address             |
+| `/api/helpdesk/messages` (sending)    | 30 per hour     | address             |
 
-- `/api/auth/register-request`, `/api/auth/password/forgot`, dan
-  `/api/auth/email/resend-verification` dapat dilindungi Turnstile jika
-  `AUTH_CAPTCHA_PROVIDER="turnstile"`;
-- token verifikasi keamanan dikirim sebagai `captchaToken`;
-- login admin membalas `{ "requiresOtp": true }` bila OTP admin aktif; kode OTP dikirim
-  lewat email lalu diverifikasi di `/api/auth/login/verify-otp`;
-- session dikirim sebagai cookie `httpOnly`;
-- halaman admin tetap divalidasi server-side memakai role admin, bukan hanya
-  disembunyikan dari UI;
-- reset password, verifikasi email, dan Telegram binding memakai token sekali
-  pakai yang disimpan sebagai hash di database.
+## About versions
 
-Contoh login:
+Only `/api/ingest` is a fixed contract (device contract v1). The other addresses are used for development and for the pilot, and can still change. They are not a lasting promise for devices in the whole country.
 
-```powershell
-curl.exe -X POST http://localhost:3000/api/auth/login `
-  -H "Content-Type: application/json" `
-  -d "{\"identity\":\"admin@example.com\",\"password\":\"Password12345\"}"
-```
+Before full production, this still has to be added or improved:
 
-Contoh pengajuan akses:
-
-```powershell
-curl.exe -X POST http://localhost:3000/api/auth/register-request `
-  -H "Content-Type: application/json" `
-  -d "{\"fullName\":\"Operator Monitoring\",\"username\":\"operator_1\",\"email\":\"operator@example.com\",\"phone\":\"081234567890\",\"password\":\"Password12345\",\"confirmPassword\":\"Password12345\",\"requestedRole\":\"user\",\"accessReason\":\"Perlu memantau STO area contoh\",\"captchaToken\":\"token-turnstile\"}"
-```
-
-## Catatan Versi
-
-Kontrak API ini dipakai untuk development dan pilot web monitoring. Ia belum
-menjadi kontrak permanen untuk seluruh perangkat nasional.
-
-Sebelum production, perlu ditambah atau dimatangkan:
-
-- halaman manajemen registry site/tank/device;
-- aturan versi API sebelum banyak model perangkat dipasang;
-- perlindungan jaringan tambahan di luar rate limit aplikasi;
-- rotasi key device;
-- latihan restore database secara rutin;
-- SMTP dan Turnstile production;
-- versioning API jika device sudah banyak.
+- pages to manage the list of sites, tanks, and devices;
+- rules for versions of the API, before many kinds of devices are installed;
+- a protection in the network, in addition to the limits in the application;
+- replacing device keys regularly;
+- practicing the restore of the database regularly;
+- SMTP and Turnstile for production.

@@ -24,7 +24,10 @@ import {
   parseResetPasswordPayload,
 } from "../domain/auth-validation";
 
-describe("auth crypto", () => {
+// Hash kata sandi di sini sengaja berat (argon2id dan PBKDF2 600.000 putaran). Saat semua
+// berkas tes berjalan paralel di mesin yang sibuk, satu tes bisa melewati batas bawaan 5 detik
+// walau sendirian selesai di bawah 1 detik. Isi pemeriksaannya tidak berubah.
+describe("auth crypto", { timeout: 30_000 }, () => {
   it("memverifikasi password hanya untuk input yang benar", async () => {
     const hash = await hashPassword("password-operator-kuat");
 

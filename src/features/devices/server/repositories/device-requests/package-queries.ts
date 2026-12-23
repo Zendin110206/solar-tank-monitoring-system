@@ -4,7 +4,10 @@ import {
   getDevicePackageMaxDownloads,
   hashDownloadToken,
 } from "../../firmware-package";
-import type { MonitoringFirmwarePackage } from "@/features/monitoring/types/monitoring";
+import type {
+  FirmwarePackagePurpose,
+  MonitoringFirmwarePackage,
+} from "@/features/monitoring/types/monitoring";
 import { rowToFirmwarePackage } from "./row-mappers";
 import { formatMysqlDateTime } from "./shared";
 import type { FirmwarePackageRow } from "./types";
@@ -54,6 +57,30 @@ export async function findLatestPackageForRequestForUpdate({
   return rows[0] ?? null;
 }
 
+// Paket terbaru yang masih berguna: siap, sudah diunduh, atau terpasang di alat.
+export async function findUsablePackageForRequestForUpdate({
+  connection,
+  requestId,
+}: {
+  connection: PoolConnection;
+  requestId: string;
+}): Promise<FirmwarePackageRow | null> {
+  const [rows] = await connection.execute<FirmwarePackageRow[]>(
+    `
+      SELECT *
+      FROM monitoring_device_packages
+      WHERE request_id = ?
+        AND package_status IN ('ready', 'downloaded', 'activated')
+      ORDER BY generated_at DESC, id DESC
+      LIMIT 1
+      FOR UPDATE
+    `,
+    [requestId],
+  );
+
+  return rows[0] ?? null;
+}
+
 export async function findPackageById({
   connection,
   packageId,
@@ -91,6 +118,7 @@ export async function insertFirmwarePackage({
   hardwareProfileId,
   packageChecksumSha256,
   packageFilename,
+  packagePurpose = "initial",
   packageSizeBytes,
   requestId,
 }: {
@@ -109,11 +137,17 @@ export async function insertFirmwarePackage({
   hardwareProfileId: string;
   packageChecksumSha256: string;
   packageFilename: string;
+  packagePurpose?: FirmwarePackagePurpose;
   packageSizeBytes: number;
   requestId: string;
 }): Promise<MonitoringFirmwarePackage> {
   const packageId = `device_package_${randomBytes(18).toString("base64url")}`;
   const maxDownloadCount = getDevicePackageMaxDownloads();
+  // Paket awal memakai nilai bawaan kolom (initial), jadi perintah INSERT-nya
+  // tetap sama seperti sebelum kolom package_purpose ada.
+  const purposeColumn =
+    packagePurpose === "firmware_change" ? ",\n        package_purpose" : "";
+  const purposeValue = packagePurpose === "firmware_change" ? ", ?" : "";
 
   await connection.execute(
     `
@@ -136,9 +170,9 @@ export async function insertFirmwarePackage({
         content_type,
         firmware_template_id,
         hardware_profile_id,
-        generated_at
+        generated_at${purposeColumn}
       )
-      VALUES (?, ?, ?, 'ready', ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, 'application/zip', ?, ?, ?)
+      VALUES (?, ?, ?, 'ready', ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, 'application/zip', ?, ?, ?${purposeValue})
     `,
     [
       packageId,
@@ -157,6 +191,7 @@ export async function insertFirmwarePackage({
       firmwareTemplateId,
       hardwareProfileId,
       formatMysqlDateTime(generatedAt),
+      ...(packagePurpose === "firmware_change" ? [packagePurpose] : []),
     ],
   );
 

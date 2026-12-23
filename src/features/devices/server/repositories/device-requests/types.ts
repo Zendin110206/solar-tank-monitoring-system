@@ -16,6 +16,7 @@ export type FirmwareTemplateRow = RowDataPacket & {
   version: string;
   display_name: string;
   source_path: string;
+  expected_report_interval_sec: number | string | null;
   checksum_sha256: string | null;
   is_active: number | boolean;
 };
@@ -80,6 +81,7 @@ export type FirmwarePackageRow = RowDataPacket & {
   request_id: string;
   device_id: string | null;
   package_status: string;
+  package_purpose?: string | null;
   device_key_hash: string;
   download_token_hash: string;
   download_expires_at: Date | string;
@@ -165,13 +167,6 @@ export type CreateDeviceRequestFromMysqlResult =
       message: string;
     };
 
-export type ApprovedDeviceRequestPackageResult = {
-  downloadExpiresAt: string;
-  downloadToken: string;
-  package: MonitoringFirmwarePackage;
-  request: MonitoringDeviceRequest;
-};
-
 export type DownloadDevicePackageResult =
   | {
       ok: true;
@@ -188,7 +183,10 @@ export type DownloadDevicePackageResult =
 export type DevicePackageAdminMutationResult = {
   downloadExpiresAt: string;
   downloadToken: string;
+  // Versi firmware dan nama berkas di dalam ZIP, untuk isi email.
+  firmwareVersion: string;
   package: MonitoringFirmwarePackage;
+  packagePaths: string[];
   request: MonitoringDeviceRequest;
 };
 

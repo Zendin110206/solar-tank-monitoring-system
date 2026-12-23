@@ -4,14 +4,13 @@ import { Menu, Search, X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { type Ref, useEffect, useMemo, useRef, useState } from "react";
 
-import type { AuthSafeUser } from "@/features/auth/types/auth";
 import { DashboardLanguageSwitch } from "./dashboard-language-switch";
 import { getSearchItemsForRole } from "./dashboard-navigation";
 import { DashboardNotifications } from "./dashboard-notifications";
 import { DashboardSearch } from "./dashboard-search";
 import { DASHBOARD_SHELL_CONTENT } from "./dashboard-shell-content";
 import { DASHBOARD_SIDEBAR_ID } from "./dashboard-sidebar";
-import { DashboardUserMenu } from "./dashboard-user-menu";
+import { type DashboardUser, DashboardUserMenu } from "./dashboard-user-menu";
 
 const copy = DASHBOARD_SHELL_CONTENT;
 // Ctrl+K juga berlaku sebagai Cmd+K di Mac.
@@ -21,10 +20,7 @@ type DashboardTopbarProps = {
   isDrawerOpen: boolean;
   menuButtonRef: Ref<HTMLButtonElement>;
   onOpenDrawer: () => void;
-  user: Pick<
-    AuthSafeUser,
-    "email" | "fullName" | "role" | "telegramVerifiedAt" | "username"
-  >;
+  user: DashboardUser;
 };
 
 // Header semua halaman dashboard: tombol menu (layar sempit), pencarian,

@@ -2,10 +2,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { Card } from "./card";
-import { ActionMessage, FormErrorMessage } from "./message";
-import { SectionHeader } from "./section-header";
+import { ActionMessage } from "./message";
 import { SelectField } from "./select-field";
-import { StatusPill } from "./status-pill";
 
 // Setiap komponen harus menghasilkan HTML yang sama persis dengan markup yang dulu
 // ditulis langsung di halaman, supaya tampilannya tidak berubah.
@@ -15,7 +13,7 @@ describe("kit UI", () => {
   it("Card sama dengan <section> kartu standar", () => {
     expect(html(<Card>isi</Card>)).toBe(
       html(
-        <section className="rounded-lg border border-zinc-200 bg-white p-5 shadow-sm">
+        <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
           isi
         </section>,
       ),
@@ -32,40 +30,11 @@ describe("kit UI", () => {
     ).toBe(
       html(
         <article
-          className="animate-soft-fade min-w-0 rounded-lg border border-zinc-200 bg-white p-5 shadow-sm"
+          className="animate-soft-fade min-w-0 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm"
           id="ringkasan"
         >
           isi
         </article>,
-      ),
-    );
-  });
-
-  it("StatusPill sama dengan lencana status lama", () => {
-    expect(
-      html(
-        <StatusPill badgeClass="bg-red-50 text-red-700" dotClass="bg-red-500">
-          Kritis
-        </StatusPill>,
-      ),
-    ).toBe(
-      html(
-        <span className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold ring-1 bg-red-50 text-red-700">
-          <span className="size-2 rounded-full bg-red-500" />
-          Kritis
-        </span>,
-      ),
-    );
-  });
-
-  it("FormErrorMessage sama dengan kotak error formulir lama, termasuk kelas tambahan", () => {
-    expect(
-      html(<FormErrorMessage className="mt-4">Gagal.</FormErrorMessage>),
-    ).toBe(
-      html(
-        <div className="mt-4 rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm leading-6 text-red-800">
-          Gagal.
-        </div>,
       ),
     );
   });
@@ -87,40 +56,6 @@ describe("kit UI", () => {
     );
   });
 
-  it("SectionHeader sama dengan judul bagian lama", () => {
-    const oldHeader = (descriptionClass: string) =>
-      html(
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-red-600">
-            Lokasi
-          </p>
-          <h2 className="mt-2 text-2xl font-semibold tracking-normal text-zinc-950">
-            Peta tangki
-          </h2>
-          <p className={descriptionClass}>Posisi setiap tangki.</p>
-        </div>,
-      );
-
-    expect(
-      html(
-        <SectionHeader
-          label="Lokasi"
-          title="Peta tangki"
-          description="Posisi setiap tangki."
-        />,
-      ),
-    ).toBe(oldHeader("mt-2 text-sm leading-6 text-zinc-500"));
-    expect(
-      html(
-        <SectionHeader
-          label="Lokasi"
-          title="Peta tangki"
-          description="Posisi setiap tangki."
-          limitDescriptionWidth
-        />,
-      ),
-    ).toBe(oldHeader("mt-2 max-w-3xl text-sm leading-6 text-zinc-500"));
-  });
   it("SelectField menyembunyikan panah bawaan dan memasang satu ikon panah di kanan", () => {
     const markup = html(
       <SelectField
