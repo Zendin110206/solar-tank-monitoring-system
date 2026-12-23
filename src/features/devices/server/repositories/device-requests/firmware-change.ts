@@ -197,7 +197,9 @@ export async function prepareFirmwareChangePackageInMysql({
     return {
       downloadExpiresAt: downloadExpiresAt.toISOString(),
       downloadToken,
+      firmwareVersion: chosenTemplate.version,
       package: devicePackage,
+      packagePaths: firmwarePackage.files.map((file) => file.path),
       request: updatedRequest,
     };
   } catch (error) {

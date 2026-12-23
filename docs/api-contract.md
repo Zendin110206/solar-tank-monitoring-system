@@ -23,19 +23,20 @@ For every request to the web application that changes something, the header `Ori
 
 What the column "Access" means: **public** (no sign-in), **session** (a signed-in user or admin), **admin**, **device** (the key of a device), **token** (a one-time token in the address or the content), **Telegram** (a secret that only Telegram and FTM know).
 
-| Method        | Address                               | Access         | What it does                                                  |
-| ------------- | ------------------------------------- | -------------- | ------------------------------------------------------------- |
-| `GET`         | `/api/health`                         | public         | Shows that the application is alive, without the database     |
-| `GET`         | `/api/ready`                          | admin or token | Shows whether the storage and the settings are ready          |
-| `GET`         | `/api/dashboard/overview`             | session        | Summary of all sites and tanks                                |
-| `GET`         | `/api/tanks/[tankId]`                 | session        | Details of one tank                                           |
-| `GET`         | `/api/tanks/[tankId]/readings`        | session        | Newest readings of one tank                                   |
-| `GET`         | `/api/tanks/[tankId]/readings/daily`  | session        | Returns one average per day since the first reading           |
-| `GET`         | `/api/tanks/[tankId]/readings/export` | session        | Downloads the readings of one tank as a CSV file              |
-| `GET`         | `/api/device-packages/download`       | token          | Downloads a firmware package (ZIP) from the link in the email |
-| `POST`        | `/api/device-maintenance/images`      | admin          | Uploads a program update for one device                       |
-| `POST`        | `/api/helpdesk/session`               | public         | Opens or continues a help desk session                        |
-| `GET`, `POST` | `/api/helpdesk/messages`              | public         | Reads and sends help desk messages                            |
+| Method        | Address                               | Access         | What it does                                                     |
+| ------------- | ------------------------------------- | -------------- | ---------------------------------------------------------------- |
+| `GET`         | `/api/health`                         | public         | Shows that the application is alive, without the database        |
+| `GET`         | `/api/ready`                          | admin or token | Shows whether the storage and the settings are ready             |
+| `GET`         | `/api/dashboard/overview`             | session        | Summary of all sites and tanks                                   |
+| `GET`         | `/api/tanks/[tankId]`                 | session        | Details of one tank                                              |
+| `GET`         | `/api/tanks/[tankId]/readings`        | session        | Newest readings of one tank                                      |
+| `GET`         | `/api/tanks/[tankId]/readings/daily`  | session        | Returns one average per day since the first reading              |
+| `GET`         | `/api/tanks/[tankId]/readings/export` | session        | Downloads the readings of one tank as a CSV file                 |
+| `GET`         | `/api/device-packages/download`       | token          | Downloads a firmware package (ZIP) from the link in the email    |
+| `POST`        | `/api/device-packages/admin-download` | admin          | Downloads the newest package of a device request, without a link |
+| `POST`        | `/api/device-maintenance/images`      | admin          | Uploads a program update for one device                          |
+| `POST`        | `/api/helpdesk/session`               | public         | Opens or continues a help desk session                           |
+| `GET`, `POST` | `/api/helpdesk/messages`              | public         | Reads and sends help desk messages                               |
 
 Addresses for devices, only on the backend:
 
@@ -499,6 +500,17 @@ Downloads a firmware package (ZIP) with the token from the email:
 - It only works with MySQL; with the storage in memory the answer is HTTP `503`.
 - Success: HTTP `200`, `Content-Type: application/zip`, `Cache-Control: no-store`, and `X-Content-Type-Options: nosniff`.
 - Failure, with the answer `{ "error": "..." }`: `400` the token is not valid, `404` the package does not exist, `410` the link is no longer valid or has expired, `429` the number of downloads is used up, `500` the package cannot be opened.
+- A link that has expired only ends a package that nobody has downloaded yet. A package that was already downloaded stays valid, because a technician may have installed it, and its device may be about to send for the first time.
+
+## POST /api/device-packages/admin-download
+
+Downloads the newest usable package of a device request for an admin. Only for admins, with a form that holds `requestId` and `csrfToken`.
+
+- It is a `POST`, because a download also marks the package as downloaded; the server only accepts the key in a package after that. There is no token in the address or in the history of the browser.
+- The link in the email stays valid, and its number of downloads does not change.
+- A package that is ready, downloaded, or installed can be downloaded. An installed package is useful when a device has to be programmed again. After a withdrawal, a rejection, or an expired link the answer is HTTP `404`.
+- The download is written to the events of the request, with the admin who made it.
+- Failures have the same form as above, plus `401` without a session, `403` for people who are not admins or with a wrong `csrfToken`, and `400` without a `requestId`.
 
 ## Help desk
 

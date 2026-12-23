@@ -167,13 +167,6 @@ export type CreateDeviceRequestFromMysqlResult =
       message: string;
     };
 
-export type ApprovedDeviceRequestPackageResult = {
-  downloadExpiresAt: string;
-  downloadToken: string;
-  package: MonitoringFirmwarePackage;
-  request: MonitoringDeviceRequest;
-};
-
 export type DownloadDevicePackageResult =
   | {
       ok: true;
@@ -190,7 +183,10 @@ export type DownloadDevicePackageResult =
 export type DevicePackageAdminMutationResult = {
   downloadExpiresAt: string;
   downloadToken: string;
+  // Versi firmware dan nama berkas di dalam ZIP, untuk isi email.
+  firmwareVersion: string;
   package: MonitoringFirmwarePackage;
+  packagePaths: string[];
   request: MonitoringDeviceRequest;
 };
 

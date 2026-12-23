@@ -33,6 +33,7 @@ Arti kolom "Akses": **publik** (tanpa masuk), **sesi** (user atau admin yang sud
 | `GET`         | `/api/tanks/[tankId]/readings/daily`  | sesi             | Memberikan satu rata-rata per tanggal sejak bacaan pertama |
 | `GET`         | `/api/tanks/[tankId]/readings/export` | sesi             | Mengunduh bacaan satu tangki sebagai berkas CSV            |
 | `GET`         | `/api/device-packages/download`       | token            | Mengunduh paket firmware (ZIP) dari tautan di email        |
+| `POST`        | `/api/device-packages/admin-download` | admin            | Mengunduh paket terbaru sebuah pengajuan, tanpa tautan     |
 | `POST`        | `/api/device-maintenance/images`      | admin            | Mengunggah pembaruan program untuk satu perangkat          |
 | `POST`        | `/api/helpdesk/session`               | publik           | Membuka atau melanjutkan sesi helpdesk                     |
 | `GET`, `POST` | `/api/helpdesk/messages`              | publik           | Membaca dan mengirim pesan helpdesk                        |
@@ -499,6 +500,17 @@ Mengunduh paket firmware (ZIP) dengan token dari email:
 - Hanya berfungsi dengan MySQL; dengan penyimpanan di memori jawabannya HTTP `503`.
 - Berhasil: HTTP `200`, `Content-Type: application/zip`, `Cache-Control: no-store`, dan `X-Content-Type-Options: nosniff`.
 - Gagal, dengan jawaban `{ "error": "..." }`: `400` tokennya tidak valid, `404` paketnya tidak ada, `410` tautannya sudah tidak berlaku atau kedaluwarsa, `429` jatah unduhannya habis, `500` paketnya tidak bisa dibuka.
+- Tautan yang kedaluwarsa hanya mengakhiri paket yang belum pernah diunduh siapa pun. Paket yang sudah diunduh tetap berlaku, karena teknisi mungkin sudah memasangnya, dan alatnya mungkin sebentar lagi mengirim untuk pertama kali.
+
+## POST /api/device-packages/admin-download
+
+Mengunduh paket terbaru yang masih berguna dari sebuah pengajuan, untuk admin. Hanya untuk admin, dengan formulir berisi `requestId` dan `csrfToken`.
+
+- Memakai `POST`, karena unduhan juga menandai paketnya terunduh; server baru menerima kunci di dalam paket sesudah itu. Tidak ada token di alamat atau di riwayat browser.
+- Tautan di email tetap berlaku, dan jumlah unduhannya tidak berubah.
+- Paket yang siap, sudah diunduh, atau sudah terpasang bisa diunduh. Paket yang sudah terpasang berguna bila alatnya harus diprogram ulang. Setelah pencabutan, penolakan, atau tautan yang kedaluwarsa, jawabannya HTTP `404`.
+- Unduhannya dicatat di riwayat pengajuan, beserta admin yang melakukannya.
+- Bentuk jawaban gagalnya sama seperti di atas, ditambah `401` tanpa sesi, `403` untuk orang yang bukan admin atau dengan `csrfToken` yang salah, dan `400` tanpa `requestId`.
 
 ## Helpdesk
 

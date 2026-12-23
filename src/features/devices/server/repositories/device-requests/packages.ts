@@ -6,14 +6,17 @@ import {
   decryptFirmwarePackage,
   getDevicePackageMaxDownloads,
   hashDownloadToken,
+  listFirmwarePackagePaths,
 } from "../../firmware-package";
 import { getMysqlPool } from "@/lib/database/mysql-connection";
+import { findFirmwareTemplateById } from "./catalog";
 import { insertProvisioningEvent } from "./events";
 import { createPackageForRequest } from "./package-generation";
 import {
   findLatestPackageForRequestForUpdate,
   findPackageById,
   findPackageForUpdateByToken,
+  findUsablePackageForRequestForUpdate,
 } from "./package-queries";
 import { findDeviceRequestById, findDeviceRequestForUpdate } from "./requests";
 import { rowToFirmwarePackage } from "./row-mappers";
@@ -21,7 +24,40 @@ import { formatMysqlDateTime } from "./shared";
 import type {
   DevicePackageAdminMutationResult,
   DownloadDevicePackageResult,
+  FirmwarePackageRow,
 } from "./types";
+import type { PoolConnection } from "mysql2/promise";
+
+type PackageContentColumns =
+  "package_auth_tag" | "package_ciphertext" | "package_iv";
+
+function hasPackageContent(
+  row: FirmwarePackageRow,
+): row is FirmwarePackageRow & Record<PackageContentColumns, Buffer> {
+  return [row.package_ciphertext, row.package_iv, row.package_auth_tag].every(
+    (part) => Buffer.isBuffer(part) && part.length > 0,
+  );
+}
+
+// Nama berkas di dalam ZIP untuk isi email. Kosong bila paketnya tidak terbaca,
+// supaya emailnya tidak menjanjikan apa pun.
+function readPackagePaths(row: FirmwarePackageRow): string[] {
+  if (!hasPackageContent(row)) {
+    return [];
+  }
+
+  try {
+    return listFirmwarePackagePaths(
+      decryptFirmwarePackage({
+        authTag: row.package_auth_tag,
+        ciphertext: row.package_ciphertext,
+        iv: row.package_iv,
+      }),
+    );
+  } catch {
+    return [];
+  }
+}
 
 export async function recordFirmwarePackageEmailDeliveryInMysql({
   adminUserId,
@@ -173,6 +209,10 @@ export async function refreshDevicePackageDownloadTokenInMysql({
       requestId,
     });
 
+    const firmwareTemplate = await findFirmwareTemplateById({
+      connection,
+      firmwareTemplateId: devicePackage.firmwareTemplateId,
+    });
     const updatedPackage = await findPackageById({
       connection,
       packageId: devicePackage.id,
@@ -186,7 +226,9 @@ export async function refreshDevicePackageDownloadTokenInMysql({
     return {
       downloadExpiresAt: downloadExpiresAt.toISOString(),
       downloadToken,
+      firmwareVersion: firmwareTemplate.version,
       package: updatedPackage,
+      packagePaths: readPackagePaths(packageRow),
       request: updatedRequest,
     };
   } catch (error) {
@@ -291,6 +333,164 @@ export async function reissueDevicePackageInMysql({
   }
 }
 
+// Membuka isi paket, menandainya terunduh, dan mencatatnya. Kunci di dalam paket
+// baru diterima server setelah paketnya terunduh, jadi tautan di email dan unduhan
+// admin harus lewat jalan yang sama. Pemanggil yang menyimpan transaksinya.
+async function deliverPackage({
+  actorUserId = null,
+  connection,
+  packageRow,
+  through,
+}: {
+  actorUserId?: string | null;
+  connection: PoolConnection;
+  packageRow: FirmwarePackageRow;
+  // Hanya unduhan lewat tautan yang mengurangi jatah tautannya.
+  through: "admin" | "link";
+}): Promise<DownloadDevicePackageResult> {
+  const devicePackage = rowToFirmwarePackage(packageRow);
+
+  if (!hasPackageContent(packageRow)) {
+    await connection.execute(
+      `
+        UPDATE monitoring_device_packages
+        SET package_status = 'failed'
+        WHERE id = ?
+          AND package_status <> 'activated'
+      `,
+      [devicePackage.id],
+    );
+    await insertProvisioningEvent({
+      actorUserId,
+      connection,
+      eventType: "firmware_package_missing_content",
+      packageId: devicePackage.id,
+      requestId: devicePackage.requestId,
+    });
+
+    return {
+      ok: false,
+      status: 410,
+      message:
+        "Paket firmware lama belum memiliki file ZIP. Admin perlu membuat pengajuan baru agar paket firmware bisa diunduh.",
+    };
+  }
+
+  let zipBuffer: Buffer;
+
+  try {
+    zipBuffer = decryptFirmwarePackage({
+      authTag: packageRow.package_auth_tag,
+      ciphertext: packageRow.package_ciphertext,
+      iv: packageRow.package_iv,
+    });
+  } catch {
+    await insertProvisioningEvent({
+      actorUserId,
+      connection,
+      eventType: "firmware_package_decrypt_failed",
+      packageId: devicePackage.id,
+      requestId: devicePackage.requestId,
+    });
+
+    return {
+      ok: false,
+      status: 500,
+      message: "Paket firmware belum bisa dibuka.",
+    };
+  }
+
+  const linkDownloads = through === "link" ? 1 : 0;
+  await connection.execute(
+    `
+      UPDATE monitoring_device_packages
+      SET
+        -- Unduh ulang paket yang sudah aktif tidak mengembalikannya ke downloaded.
+        package_status = CASE
+          WHEN package_status = 'activated' THEN 'activated'
+          ELSE 'downloaded'
+        END,
+        download_count = download_count + ?,
+        first_downloaded_at = COALESCE(first_downloaded_at, ?)
+      WHERE id = ?
+    `,
+    [linkDownloads, formatMysqlDateTime(new Date()), devicePackage.id],
+  );
+  await connection.execute(
+    `
+      UPDATE monitoring_device_requests
+      SET status = 'waiting_first_valid_ping'
+      WHERE id = ?
+        AND status IN ('approved_package_ready', 'waiting_firmware_download')
+    `,
+    [devicePackage.requestId],
+  );
+  await insertProvisioningEvent({
+    actorUserId,
+    connection,
+    eventType: "firmware_package_downloaded",
+    metadata: {
+      downloadCount: devicePackage.downloadCount + linkDownloads,
+      maxDownloadCount: devicePackage.maxDownloadCount,
+      ...(through === "admin" ? { through } : {}),
+    },
+    packageId: devicePackage.id,
+    requestId: devicePackage.requestId,
+  });
+
+  return {
+    ok: true,
+    content: zipBuffer,
+    contentType: packageRow.content_type || "application/zip",
+    filename: devicePackage.packageFilename,
+  };
+}
+
+// Unduhan dari halaman admin: tanpa token, dengan sesi admin. Tautan yang sudah
+// dikirim ke pengaju tetap berlaku.
+export async function downloadDevicePackageForAdminFromMysql({
+  adminUserId,
+  requestId,
+}: {
+  adminUserId: string;
+  requestId: string;
+}): Promise<DownloadDevicePackageResult> {
+  const connection = await getMysqlPool().getConnection();
+
+  try {
+    await connection.beginTransaction();
+    const packageRow = await findUsablePackageForRequestForUpdate({
+      connection,
+      requestId,
+    });
+
+    if (!packageRow) {
+      await connection.rollback();
+      return {
+        ok: false,
+        status: 404,
+        message:
+          "Belum ada paket yang bisa diunduh untuk pengajuan ini. Buat ulang paketnya bila masih diperlukan.",
+      };
+    }
+
+    const result = await deliverPackage({
+      actorUserId: adminUserId,
+      connection,
+      packageRow,
+      through: "admin",
+    });
+    await connection.commit();
+
+    return result;
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
 export async function downloadDevicePackageByTokenFromMysql(
   downloadToken: string,
 ): Promise<DownloadDevicePackageResult> {
@@ -341,14 +541,15 @@ export async function downloadDevicePackageByTokenFromMysql(
     }
 
     if (!Number.isFinite(expiresAt) || expiresAt < now) {
-      // Paket yang sudah aktif (sudah terpasang di perangkat) tetap activated;
-      // hanya link unduhnya yang tidak berlaku lagi.
+      // Hanya paket yang belum pernah diunduh yang mati bersama tautannya. Paket
+      // yang sudah diunduh mungkin sudah dipasang teknisi dan menunggu kiriman
+      // pertama; bila ikut dimatikan, alatnya ditolak sampai diprogram ulang.
       await connection.execute(
         `
           UPDATE monitoring_device_packages
           SET package_status = 'expired'
           WHERE id = ?
-            AND package_status <> 'activated'
+            AND package_status = 'ready'
         `,
         [devicePackage.id],
       );
@@ -376,106 +577,14 @@ export async function downloadDevicePackageByTokenFromMysql(
       };
     }
 
-    if (
-      !Buffer.isBuffer(packageRow.package_ciphertext) ||
-      !Buffer.isBuffer(packageRow.package_iv) ||
-      !Buffer.isBuffer(packageRow.package_auth_tag) ||
-      packageRow.package_ciphertext.length === 0 ||
-      packageRow.package_iv.length === 0 ||
-      packageRow.package_auth_tag.length === 0
-    ) {
-      await connection.execute(
-        `
-          UPDATE monitoring_device_packages
-          SET package_status = 'failed'
-          WHERE id = ?
-            AND package_status <> 'activated'
-        `,
-        [devicePackage.id],
-      );
-      await insertProvisioningEvent({
-        connection,
-        eventType: "firmware_package_missing_content",
-        packageId: devicePackage.id,
-        requestId: devicePackage.requestId,
-      });
-      await connection.commit();
-
-      return {
-        ok: false,
-        status: 410,
-        message:
-          "Paket firmware lama belum memiliki file ZIP. Admin perlu membuat pengajuan baru agar paket firmware bisa diunduh.",
-      };
-    }
-
-    let zipBuffer: Buffer;
-
-    try {
-      zipBuffer = decryptFirmwarePackage({
-        authTag: packageRow.package_auth_tag,
-        ciphertext: packageRow.package_ciphertext,
-        iv: packageRow.package_iv,
-      });
-    } catch {
-      await insertProvisioningEvent({
-        connection,
-        eventType: "firmware_package_decrypt_failed",
-        packageId: devicePackage.id,
-        requestId: devicePackage.requestId,
-      });
-      await connection.commit();
-
-      return {
-        ok: false,
-        status: 500,
-        message: "Paket firmware belum bisa dibuka.",
-      };
-    }
-
-    await connection.execute(
-      `
-        UPDATE monitoring_device_packages
-        SET
-          -- Unduh ulang paket yang sudah aktif tidak mengembalikannya ke downloaded.
-          package_status = CASE
-            WHEN package_status = 'activated' THEN 'activated'
-            ELSE 'downloaded'
-          END,
-          download_count = download_count + 1,
-          first_downloaded_at = COALESCE(first_downloaded_at, ?)
-        WHERE id = ?
-      `,
-      [formatMysqlDateTime(new Date()), devicePackage.id],
-    );
-    await connection.execute(
-      `
-        UPDATE monitoring_device_requests
-        SET status = 'waiting_first_valid_ping'
-        WHERE id = ?
-          AND status IN ('approved_package_ready', 'waiting_firmware_download')
-      `,
-      [devicePackage.requestId],
-    );
-    await insertProvisioningEvent({
+    const result = await deliverPackage({
       connection,
-      eventType: "firmware_package_downloaded",
-      metadata: {
-        downloadCount: devicePackage.downloadCount + 1,
-        maxDownloadCount: devicePackage.maxDownloadCount,
-      },
-      packageId: devicePackage.id,
-      requestId: devicePackage.requestId,
+      packageRow,
+      through: "link",
     });
-
     await connection.commit();
 
-    return {
-      ok: true,
-      content: zipBuffer,
-      contentType: packageRow.content_type || "application/zip",
-      filename: devicePackage.packageFilename,
-    };
+    return result;
   } catch (error) {
     await connection.rollback();
     throw error;

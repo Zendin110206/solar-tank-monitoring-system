@@ -13,6 +13,9 @@ dirilis ke `main`.
 
 ### Ditambahkan
 
+- Admin bisa mengunduh paket terbaru sebuah pengajuan tanpa tautan di email
+  (`POST /api/device-packages/admin-download`). Tautannya tetap berlaku, dan unduhannya dicatat beserta nama adminnya.
+
 - Grafik tangki bisa menampilkan seluruh riwayatnya. Tombol baru **Semua** menggambar satu rata-rata per tanggal sejak
   bacaan pertama, jadi isi ulang dan gangguan panjang selama setahun terlihat sekali pandang. Datanya baru dimuat saat
   tombolnya ditekan: bacaan 13 bulan butuh sekitar setengah detik dan 31 KB dalam pengujian. Berkas CSV-nya berisi satu
@@ -75,6 +78,10 @@ dirilis ke `main`.
   (kompilasi ESP8266 lokal). Penjelasan di [docs/id/firmware-v2.md](firmware-v2.md).
 
 ### Diubah
+
+- Email berisi paket perangkat menyebutkan yang benar untuk firmware yang dipilih: versinya, jumlah berkas, dan folder di
+  dalam ZIP. Dulu email itu selalu menyebut lima berkas v1. Paket ganti firmware punya teksnya sendiri, karena alat itu
+  sudah lama disetujui.
 
 - Jendela bantuan berbahasa Indonesia dan memakai warna FTM. Isinya tiga awal kalimat untuk pertanyaan yang paling
   sering, Enter untuk mengirim, pesan yang dikelompokkan per hari, dan angka di tombol bulat saat admin sudah membalas.
@@ -232,6 +239,15 @@ dirilis ke `main`.
   berubah, dan aplikasi yang dipakai pengguna tidak terpengaruh.
 
 ### Diperbaiki
+
+- Membuka tautan unduh yang lama tidak lagi mengunci alat. Bila tautan sebuah paket sudah kedaluwarsa lalu dibuka
+  sekali lagi, paketnya dulu ditandai kedaluwarsa walaupun teknisi sudah memasangnya. Server lalu menolak semua kiriman
+  alat itu, baik alat baru maupun yang berganti firmware, sampai seseorang memprogramnya lagi dengan kabel. Sekarang
+  tautan yang kedaluwarsa hanya mengakhiri paket yang belum pernah diunduh.
+
+- Persetujuan tidak lagi terlihat gagal saat server email tidak menjawab. Paketnya disimpan sebelum email dikirim, jadi
+  FTM kini mengatakan bahwa persetujuannya berhasil dan emailnya belum. FTM menunggu server email 10 detik, dulu sampai
+  2 menit.
 
 - Percakapan di jendela bantuan bersifat pribadi di komputer yang dipakai beberapa orang. Percakapan itu hanya tampil
   untuk orang yang memulainya, dan browser melupakannya saat orang itu keluar.

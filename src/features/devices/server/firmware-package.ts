@@ -316,6 +316,37 @@ function createFirmwareZipBuffer({
   return Buffer.concat([...localParts, centralDirectory, endHeader]);
 }
 
+// Nama berkas di dalam ZIP buatan createFirmwareZipBuffer (tanpa komentar, jadi
+// catatan penutupnya selalu 22 byte terakhir).
+export function listFirmwarePackagePaths(zipBuffer: Buffer): string[] {
+  const endOffset = zipBuffer.length - 22;
+
+  if (
+    endOffset < 0 ||
+    zipBuffer.readUInt32LE(endOffset) !== ZIP_END_OF_CENTRAL_DIRECTORY_SIGNATURE
+  ) {
+    return [];
+  }
+
+  const paths: string[] = [];
+  let offset = zipBuffer.readUInt32LE(endOffset + 16);
+
+  while (
+    offset < endOffset &&
+    zipBuffer.readUInt32LE(offset) === ZIP_CENTRAL_DIRECTORY_SIGNATURE
+  ) {
+    const nameStart = offset + 46;
+    const nameEnd = nameStart + zipBuffer.readUInt16LE(offset + 28);
+    paths.push(zipBuffer.subarray(nameStart, nameEnd).toString("utf8"));
+    offset =
+      nameEnd +
+      zipBuffer.readUInt16LE(offset + 30) +
+      zipBuffer.readUInt16LE(offset + 32);
+  }
+
+  return paths;
+}
+
 export function sanitizeFirmwareFileSegment(
   value: string,
   fallback = DEFAULT_DEVICE_SEGMENT,

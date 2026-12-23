@@ -10,6 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- An admin can download the newest package of a device request without the link in the email (`POST /api/device-packages/admin-download`). The link stays valid, and the download is written down with the name of the admin.
+
 - The chart of a tank can show its whole history. The new button **Semua** (all) draws one average per day since the first reading, so refills and longer interruptions of a whole year can be seen at a glance. The data is only loaded when the button is pressed: 13 months of readings took about half a second and 31 KB in a test. Its CSV file has one row per day. The new address is `GET /api/tanks/[tankId]/readings/daily`.
 
 - The README is now complete in English (`README.md`) and in Indonesian (`README.id.md`), with the same content. It was compared with the code again and tried from the beginning: running FTM locally with the same commands on every operating system, trying FTM without a device, and the state of the pilot on 22 December 2026. The logo that did not appear before is repaired. There are two new pages, also in two languages: connecting a device (`docs/connect-a-device.md`), and commands and folders (`docs/commands.md`, where the long tables of the old README are now).
@@ -27,6 +29,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The template of firmware v2, which "sends only when needed", next to v1 (`firmware/templates/solartank-esp8266-ultrasonic-v2/`). The device still measures every 20 seconds, but only sends when it starts, when the volume changes, for 5 minutes after a change, and a heartbeat every 2 minutes (simulation of a stable day: 720 messages, 83% fewer than v1). A valid measurement needs at least 3 of 5 echoes, the settings can be stored in LittleFS, and OTA needs a password. The content of a message is exactly the same as in v1, so the server does not change. The dashboard still makes v1 packages, and v2 has not been tested on a physical device yet. New commands: `pnpm firmware:test` (tests and a simulation on the computer, also run by CI) and `pnpm firmware:compile` (compiles for the ESP8266 locally). Explained in [docs/firmware-v2.md](docs/firmware-v2.md).
 
 ### Changed
+
+- The email with a device package says what is true for the chosen firmware: its version, the number of files, and the folder in the ZIP. Before, it always listed the five files of v1. A package to change the firmware has its own text, because that device was approved long ago.
 
 - The help window speaks Indonesian and uses the colors of FTM. It offers three beginnings for the most common questions, sends with Enter, groups messages by day, and shows a number on the round button when an admin has answered. The dot next to the name is only green while the server answers. An open window asks for new messages every 5 seconds; a closed one only once a minute, and only while an answer is still missing. Before, a window that had been opened once kept asking every 5 seconds until the page was closed.
 
@@ -91,6 +95,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Development tools were updated: Prettier 3.10.2 to 3.10.3 (formats the code), lefthook 2.2.4 to 2.3.3 (automatic checks at a commit and a push), eslint-config-prettier 10.1.9 to 10.2.0, and `@types/node` 24.19.2 to 24.19.5. The code format does not change, and the application that people use is not affected.
 
 ### Fixed
+
+- Opening an old download link no longer locks out a device. When the link of a package had expired and somebody opened it once more, the package was marked as expired even if a technician had already installed it. The server then refused every message of that device, for a new device and for a change of firmware, until somebody programmed it again with a cable. Now an expired link only ends a package that was never downloaded.
+
+- An approval no longer looks like a failure when the mail server does not answer. The package is saved before the email is sent, so FTM now says that the approval worked and the email did not. It waits 10 seconds for the mail server instead of up to 2 minutes.
 
 - A conversation in the help window is private on a computer that several people use. It is only shown to the person who started it, and signing out makes the browser forget it.
 

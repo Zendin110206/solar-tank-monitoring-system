@@ -216,8 +216,13 @@ describe("ganti firmware perangkat aktif dari v1 ke v2 (integrasi)", () => {
       is_active: 1,
     });
     expect(await readingCount()).toBe(3);
-    expect(await listDeviceFirmwareStatus()).toEqual([
-      { requestId, installedVersion: "v1", pendingChange: null },
+    expect(await listDeviceFirmwareStatus()).toMatchObject([
+      {
+        requestId,
+        installedVersion: "v1",
+        package: { firmwareVersion: "v1", state: "installed" },
+        pendingChange: null,
+      },
     ]);
   });
 
@@ -278,10 +283,11 @@ describe("ganti firmware perangkat aktif dari v1 ke v2 (integrasi)", () => {
       { status: "active", firmware_template_id: FIRMWARE_V1_TEMPLATE_ID },
     ]);
     expect((await deviceState()).interval_sec).toBe(20);
-    expect(await listDeviceFirmwareStatus()).toEqual([
+    expect(await listDeviceFirmwareStatus()).toMatchObject([
       {
         requestId,
         installedVersion: "v1",
+        package: { firmwareVersion: "v2", state: "downloaded" },
         pendingChange: expect.objectContaining({
           firmwareVersion: "v2",
           downloaded: true,
@@ -314,8 +320,13 @@ describe("ganti firmware perangkat aktif dari v1 ke v2 (integrasi)", () => {
         [requestId],
       ),
     ).toEqual([{ firmware_template_id: FIRMWARE_V2_TEMPLATE_ID }]);
-    expect(await listDeviceFirmwareStatus()).toEqual([
-      { requestId, installedVersion: "v2", pendingChange: null },
+    expect(await listDeviceFirmwareStatus()).toMatchObject([
+      {
+        requestId,
+        installedVersion: "v2",
+        package: { firmwareVersion: "v2", state: "installed" },
+        pendingChange: null,
+      },
     ]);
   });
 

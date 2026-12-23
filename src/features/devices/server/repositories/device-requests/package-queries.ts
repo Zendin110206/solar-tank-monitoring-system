@@ -57,6 +57,30 @@ export async function findLatestPackageForRequestForUpdate({
   return rows[0] ?? null;
 }
 
+// Paket terbaru yang masih berguna: siap, sudah diunduh, atau terpasang di alat.
+export async function findUsablePackageForRequestForUpdate({
+  connection,
+  requestId,
+}: {
+  connection: PoolConnection;
+  requestId: string;
+}): Promise<FirmwarePackageRow | null> {
+  const [rows] = await connection.execute<FirmwarePackageRow[]>(
+    `
+      SELECT *
+      FROM monitoring_device_packages
+      WHERE request_id = ?
+        AND package_status IN ('ready', 'downloaded', 'activated')
+      ORDER BY generated_at DESC, id DESC
+      LIMIT 1
+      FOR UPDATE
+    `,
+    [requestId],
+  );
+
+  return rows[0] ?? null;
+}
+
 export async function findPackageById({
   connection,
   packageId,

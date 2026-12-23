@@ -7,7 +7,7 @@ const allowedRoutes = [
   /^\/api\/helpdesk\/(?:session|messages)$/,
   /^\/api\/dashboard\/overview$/,
   /^\/api\/tanks\/[^/]+(?:\/readings(?:\/(?:daily|export))?)?$/,
-  /^\/api\/device-packages\/download$/,
+  /^\/api\/device-packages\/(?:admin-download|download)$/,
   /^\/api\/device-maintenance\/images$/,
   /^\/api\/(?:ready|health)$/,
 ];

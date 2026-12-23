@@ -58,6 +58,7 @@ export function getFirmwareVersionLabel(
 //   bukan waktu aktif (yang berasal dari waktu terima kiriman), karena paket
 //   ganti firmware selalu dibuat sesudah paket sebelumnya.
 // - pendingChange: paket ganti firmware yang sudah dibuat tetapi belum terpasang.
+// - package: paket terbaru yang masih berguna, yaitu yang diberikan tombol unduh.
 export type DeviceFirmwarePackageSummaryInput = {
   requestId: string;
   packagePurpose: "initial" | "firmware_change";
@@ -66,6 +67,16 @@ export type DeviceFirmwarePackageSummaryInput = {
   generatedAt: string;
   activatedAt: string | null;
   firstDownloadedAt: string | null;
+  filename: string;
+};
+
+export type DownloadableDevicePackage = {
+  filename: string;
+  firmwareVersion: string;
+  generatedAt: string;
+  // ready = belum diunduh, downloaded = menunggu kiriman pertama dari alat,
+  // installed = alat sudah mengirim dengan paket ini.
+  state: "downloaded" | "installed" | "ready";
 };
 
 export type DeviceFirmwareStatus = {
@@ -76,6 +87,13 @@ export type DeviceFirmwareStatus = {
     downloaded: boolean;
     generatedAt: string;
   } | null;
+  package: DownloadableDevicePackage | null;
+};
+
+const PACKAGE_STATES: Record<string, DownloadableDevicePackage["state"]> = {
+  activated: "installed",
+  downloaded: "downloaded",
+  ready: "ready",
 };
 
 function isLater(left: string | null, right: string | null): boolean {
@@ -89,6 +107,7 @@ export function summarizeDeviceFirmware(
     string,
     {
       installed: DeviceFirmwarePackageSummaryInput | null;
+      latest: DeviceFirmwarePackageSummaryInput | null;
       pending: DeviceFirmwarePackageSummaryInput | null;
     }
   >();
@@ -96,8 +115,16 @@ export function summarizeDeviceFirmware(
   for (const item of packages) {
     const entry = byRequest.get(item.requestId) ?? {
       installed: null,
+      latest: null,
       pending: null,
     };
+
+    if (
+      item.packageStatus in PACKAGE_STATES &&
+      (!entry.latest || isLater(item.generatedAt, entry.latest.generatedAt))
+    ) {
+      entry.latest = item;
+    }
 
     if (
       item.packageStatus === "activated" &&
@@ -126,6 +153,14 @@ export function summarizeDeviceFirmware(
           firmwareVersion: entry.pending.firmwareVersion,
           downloaded: entry.pending.packageStatus === "downloaded",
           generatedAt: entry.pending.generatedAt,
+        }
+      : null,
+    package: entry.latest
+      ? {
+          filename: entry.latest.filename,
+          firmwareVersion: entry.latest.firmwareVersion,
+          generatedAt: entry.latest.generatedAt,
+          state: PACKAGE_STATES[entry.latest.packageStatus]!,
         }
       : null,
   }));

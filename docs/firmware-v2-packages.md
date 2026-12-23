@@ -28,7 +28,7 @@ Content of the v2 package (all inside the folder `solar_tank_firmware/`, so that
 | `README_LANGKAH_UPLOAD.md`                    | Short notes for the installation, for Indonesian readers: the program version, the choices in the menu **Tools** of the Arduino IDE, and what the serial output must show |
 | `manifest.json`                               | Summary of the package with the program version (`programRelease`), without the device key and without the OTA password                                                   |
 
-With `public.key` there are 22 files. The email with the download link only names the five files of a v1 package; that does not mean that the package is wrong.
+With `public.key` there are 22 files. The email with the download link names the firmware, the number of files, and the folder of this package.
 
 The v2 part in `device_config.h`:
 
