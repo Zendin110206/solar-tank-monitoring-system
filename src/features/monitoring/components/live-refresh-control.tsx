@@ -4,16 +4,21 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
+  useSyncExternalStore,
   useTransition,
 } from "react";
-import { Pause, Play, RefreshCw } from "lucide-react";
+import { Pause, Play, RefreshCw, TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 
+import { formatClockTime } from "@/lib/format";
+import { isBackendAnswering } from "./backend-answer";
 import {
   DEFAULT_MONITORING_REFRESH_INTERVAL_MS,
   formatMonitoringRefreshInterval,
   normalizeMonitoringRefreshInterval,
+  startRefreshSchedule,
 } from "./refresh-interval";
 
 type LiveRefreshControlProps = {
@@ -22,6 +27,15 @@ type LiveRefreshControlProps = {
   className?: string;
 };
 
+function subscribeToVisibility(onChange: () => void) {
+  document.addEventListener("visibilitychange", onChange);
+
+  return () => document.removeEventListener("visibilitychange", onChange);
+}
+
+// Menyegarkan halaman berkala selama tabnya terlihat. Bila server tidak menjawab,
+// angka terakhir tetap tampil dengan peringatan, dan dicoba lagi pada giliran
+// berikutnya.
 export function LiveRefreshControl({
   intervalMs = DEFAULT_MONITORING_REFRESH_INTERVAL_MS,
   lastSyncedLabel,
@@ -29,8 +43,17 @@ export function LiveRefreshControl({
 }: LiveRefreshControlProps) {
   const router = useRouter();
   const [isPaused, setIsPaused] = useState(false);
-  const [isPageVisible, setIsPageVisible] = useState(true);
+  const isPageVisible = useSyncExternalStore(
+    subscribeToVisibility,
+    () => document.visibilityState === "visible",
+    () => true,
+  );
   const [isPending, startTransition] = useTransition();
+  const [isChecking, setIsChecking] = useState(false);
+  const [staleSince, setStaleSince] = useState<string | null>(null);
+  const checkingRef = useRef(false);
+  const lastLoadedAtRef = useRef(0);
+  const lastTriedAtRef = useRef(0);
 
   const normalizedIntervalMs = useMemo(
     () => normalizeMonitoringRefreshInterval(intervalMs),
@@ -42,23 +65,35 @@ export function LiveRefreshControl({
   );
   const isAutoRefreshActive = !isPaused && isPageVisible;
 
-  const refreshNow = useCallback(() => {
+  const refreshNow = useCallback(async () => {
+    if (checkingRef.current) {
+      return;
+    }
+
+    checkingRef.current = true;
+    lastTriedAtRef.current = Date.now();
+    setIsChecking(true);
+    const isAnswering = await isBackendAnswering();
+    checkingRef.current = false;
+    setIsChecking(false);
+
+    if (!isAnswering) {
+      setStaleSince(
+        (current) => current ?? formatClockTime(lastLoadedAtRef.current),
+      );
+      return;
+    }
+
+    lastLoadedAtRef.current = Date.now();
+    setStaleSince(null);
     startTransition(() => {
       router.refresh();
     });
   }, [router, startTransition]);
 
   useEffect(() => {
-    function handleVisibilityChange() {
-      setIsPageVisible(document.visibilityState === "visible");
-    }
-
-    handleVisibilityChange();
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-
-    return () => {
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-    };
+    lastLoadedAtRef.current = Date.now();
+    lastTriedAtRef.current = Date.now();
   }, []);
 
   useEffect(() => {
@@ -66,18 +101,19 @@ export function LiveRefreshControl({
       return;
     }
 
-    const intervalId = window.setInterval(refreshNow, normalizedIntervalMs);
-
-    return () => {
-      window.clearInterval(intervalId);
-    };
+    return startRefreshSchedule({
+      getLastTriedAt: () => lastTriedAtRef.current,
+      intervalMs: normalizedIntervalMs,
+      refresh: refreshNow,
+    });
   }, [isAutoRefreshActive, normalizedIntervalMs, refreshNow]);
 
+  const isRefreshing = isChecking || isPending;
   const stateLabel = isPaused
     ? "Penyegaran dijeda"
     : !isPageVisible
       ? "Tab tidak aktif"
-      : isPending
+      : isRefreshing
         ? "Memperbarui..."
         : `Otomatis tiap ${intervalLabel}`;
 
@@ -88,10 +124,29 @@ export function LiveRefreshControl({
     >
       <span
         className={`size-2 shrink-0 rounded-full ${
-          isAutoRefreshActive ? "bg-emerald-500" : "bg-zinc-300"
+          staleSince
+            ? "bg-amber-500"
+            : isAutoRefreshActive
+              ? "bg-emerald-500"
+              : "bg-zinc-300"
         }`}
         aria-hidden="true"
       />
+      {staleSince ? (
+        <p className="fixed bottom-5 left-4 right-20 z-40 flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900 shadow-lg sm:left-1/2 sm:right-auto sm:w-[28rem] sm:-translate-x-1/2">
+          <TriangleAlert
+            aria-hidden="true"
+            className="mt-0.5 size-5 shrink-0"
+          />
+          <span>
+            <strong className="font-semibold">
+              Server FTM tidak menjawab.
+            </strong>{" "}
+            Angka di layar ini dari pukul {staleSince} WIB dan belum diperbarui.
+            {isPaused ? "" : " FTM mencoba lagi sendiri."}
+          </span>
+        </p>
+      ) : null}
 
       <div className="hidden min-w-0 text-left lg:block">
         <p className="truncate text-xs font-semibold text-zinc-950">
@@ -104,12 +159,12 @@ export function LiveRefreshControl({
         <button
           type="button"
           className="grid size-8 place-items-center rounded-md text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy-deep/40"
-          onClick={refreshNow}
+          onClick={() => void refreshNow()}
           title="Perbarui sekarang"
           aria-label="Perbarui sekarang"
         >
           <RefreshCw
-            className={`size-4 ${isPending ? "animate-spin" : ""}`}
+            className={`size-4 ${isRefreshing ? "animate-spin" : ""}`}
             aria-hidden="true"
           />
         </button>

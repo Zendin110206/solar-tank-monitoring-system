@@ -1,23 +1,16 @@
 "use client";
 
-import { DashboardRouteError } from "@/components/dashboard/dashboard-route-error";
+import type { ErrorInfo } from "next/error";
 
-type DashboardErrorProps = {
-  error: Error & { digest?: string };
-  unstable_retry: () => void;
-};
+import { PageError } from "@/components/ui/page-error";
 
-export default function DashboardError({
-  error,
-  unstable_retry,
-}: DashboardErrorProps) {
+// Berlaku untuk semua halaman di bawah /dashboard.
+export default function DashboardError({ error, retry }: ErrorInfo) {
   return (
-    <DashboardRouteError
+    <PageError
       error={error}
-      onRetry={unstable_retry}
-      label="Dashboard belum siap"
-      title="Data operasional belum bisa dibaca"
-      description="Aplikasi hidup, tetapi dashboard gagal mengambil data dari storage aktif. Cek endpoint /api/ready, konfigurasi MYSQL_DATABASE_URL, status database, dan koneksi jaringan. Jika baru mengubah .env.local, hentikan lalu jalankan ulang pnpm dev karena env dibaca saat proses server dimulai."
+      retry={retry}
+      title="Halaman ini belum bisa dibuka"
     />
   );
 }

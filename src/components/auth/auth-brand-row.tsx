@@ -5,13 +5,13 @@ import { AUTH_CONTENT } from "./auth-content";
 
 const { brand } = AUTH_CONTENT;
 
-// Logo Telkom Indonesia dan Infranexia; seluruh baris kembali ke beranda.
+// Logo Telkom Indonesia dan Infranexia; seluruh baris membuka halaman masuk.
 export function AuthBrandRow() {
   return (
     <Link
       aria-label={brand.homeLabel}
       className="inline-flex w-fit max-w-full items-center gap-[calc(18*var(--auth-u))] max-sm:gap-3 rounded-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-red/25"
-      href="/"
+      href="/login"
     >
       <Image
         alt={brand.telkomAlt}

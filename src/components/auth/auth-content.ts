@@ -3,7 +3,7 @@
 
 export const AUTH_CONTENT = {
   brand: {
-    homeLabel: "Beranda FTM",
+    homeLabel: "Halaman masuk FTM",
     telkomAlt: "Telkom Indonesia",
     infranexiaAlt: "Infranexia",
   },

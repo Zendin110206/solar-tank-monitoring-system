@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatDateTimeJakarta, formatNumber } from "./format";
+import { formatClockTime, formatDateTimeJakarta, formatNumber } from "./format";
 
 // Cara lama yang disatukan ke src/lib/format.ts; hasilnya harus sama persis.
 const legacyNumber = (value: number, maximumFractionDigits?: number) =>
@@ -64,5 +64,14 @@ describe("formatDateTimeJakarta", () => {
         legacyDateOrderA(value),
       );
     }
+  });
+});
+
+describe("jam Jakarta", () => {
+  it("menulis jam dan menit di zona Jakarta", () => {
+    expect(formatClockTime(new Date("2026-12-22T19:05:59.000Z"))).toBe("02.05");
+    expect(formatClockTime(Date.parse("2026-12-23T10:30:00.000Z"))).toBe(
+      "17.30",
+    );
   });
 });

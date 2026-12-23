@@ -36,3 +36,41 @@ export function formatMonitoringRefreshInterval(intervalMs: number): string {
 
   return seconds > 0 ? `${minutes} mnt ${seconds} dtk` : `${minutes} mnt`;
 }
+
+// Giliran berikutnya dihitung dari percobaan terakhir. Jadi tab yang lama tidak
+// dilihat langsung diperbarui saat dibuka lagi, dan percobaan yang gagal tidak
+// diulang lebih cepat dari jaraknya.
+export function startRefreshSchedule({
+  getLastTriedAt,
+  intervalMs,
+  refresh,
+}: {
+  getLastTriedAt: () => number;
+  intervalMs: number;
+  refresh: () => Promise<void>;
+}): () => void {
+  let isActive = true;
+  let timeoutId: ReturnType<typeof setTimeout>;
+
+  function schedule() {
+    const age = Date.now() - getLastTriedAt();
+
+    timeoutId = setTimeout(
+      async () => {
+        await refresh();
+
+        if (isActive) {
+          schedule();
+        }
+      },
+      Math.max(0, intervalMs - age),
+    );
+  }
+
+  schedule();
+
+  return () => {
+    isActive = false;
+    clearTimeout(timeoutId);
+  };
+}

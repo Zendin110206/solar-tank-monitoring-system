@@ -28,6 +28,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- The main address `/` opens the sign-in page right away, and the dashboard for people who are already signed in. The old front page with its pictures and texts is gone. The company logos on the pages for signing in now lead to the sign-in page, so no link goes round in a circle.
+
+- When the server does not answer, a page that is already open keeps its last numbers and says since what time they are old. Before, one failed refresh replaced the whole dashboard with an error page, and it stayed there. The error pages now use plain words, and they try again by themselves every 30 seconds, so a screen that is left open recovers on its own. A tab that was in the background for a while is refreshed as soon as it is opened again.
+
 - Every chart is now drawn from stored readings. The page **Analisis Teknis** (technical analysis) showed bars under "Pergerakan stok 24 jam" (movement of the stock over 24 hours) that were calculated from one single reading; now it shows the real history of a tank that you choose. The periods of 24 hours, 7 days, and 30 days end now instead of at the newest reading, and time without data is marked with diagonal lines, so a silent device no longer looks like a working one. The CSV download uses the same periods. The field `trendBars` with the invented values is gone from `GET /api/dashboard/overview`.
 
 - The two pages of a tank were rebuilt. They begin with the fill level in percent, the drawing of the tank always fits in its frame, and the chart uses the full width. The page for admins shows the size of the tank, the device, and how each number is made. It warns when the stored distance from the sensor to the line of a full tank cannot be right, also for devices that are already installed. The map on that page was a decoration with invented roads; a link to the real map replaces it. On a phone, the drawing no longer holds the page when you scroll.
@@ -85,6 +89,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Development tools were updated: Prettier 3.10.2 to 3.10.3 (formats the code), lefthook 2.2.4 to 2.3.3 (automatic checks at a commit and a push), eslint-config-prettier 10.1.9 to 10.2.0, and `@types/node` 24.19.2 to 24.19.5. The code format does not change, and the application that people use is not affected.
 
 ### Fixed
+
+- The button **Coba lagi** (try again) on the error pages works. In 0.4.0 it did nothing, because a function of Next.js had got a new name. The type that Next.js offers for error pages is used now, so a new name would be noticed by the type check.
+
+- **Keluar** (sign out) only shows the sign-in page after the server has ended the session. Before, it also did so when the server did not answer, although the session was still open.
 
 - The distance from the sensor to the full line can no longer be filled in wrongly without anybody noticing. The form showed `60` as an example, and an empty value silently became the height of the tank; then an empty tank could show 92%. The field now says what to measure, with a small drawing, and the website and the server refuse an empty value, 0, less than 2 cm, and a value that is not smaller than the height of the tank. A value of half the height or more is accepted with a warning for the admin, which also appears for older requests and devices. An old request with an impossible value can no longer be approved. The example registry, the test script, and the simulator now use the same meaning. The messages of the devices do not change.
 

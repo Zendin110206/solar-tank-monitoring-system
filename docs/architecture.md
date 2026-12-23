@@ -149,7 +149,7 @@ The shared database connection is in `src/lib/database/mysql-connection.ts`, bec
 
 `devices` uses data types and formulas of `monitoring` (tanks, sites, numbers). `monitoring/server/ingest-telemetry.ts` activates a device at its first message through the service of `devices`, not directly through its repository. An import from another module always uses the alias `@/features/<module>/...`; an import inside a module uses a relative path. ESLint refuses an alias that points to the own module.
 
-A screen part that only one page uses is in the folder `_components/` next to its `page.tsx`, for example `apps/web/src/app/_components/` (parts of the front page) and `apps/web/src/app/dashboard/tanks/[tankId]/_components/`. Because of the `_`, Next.js does not make a page address of it (_private folder_). Parts that several pages use stay in the `components/` folder of their module or in `src/components/`.
+A screen part that only one page uses is in the folder `_components/` next to its `page.tsx`, for example `apps/web/src/app/dashboard/tanks/[tankId]/_components/`. Because of the `_`, Next.js does not make a page address of it (_private folder_). Parts that several pages use stay in the `components/` folder of their module or in `src/components/`.
 
 ## Layers and their direction
 
@@ -230,7 +230,7 @@ The account pages (`/login`, `/forgot-password`, `/reset-password`, `/register`)
 | ------------------------- | ----------------------------------------------------------------------------------- |
 | `auth-layout.tsx`         | `AuthLayout` (form on the left, brand panel on the right) and `AuthNote` (hint box) |
 | `auth-content.ts`         | All texts of the four pages in one object                                           |
-| `auth-brand-row.tsx`      | The company logos, which are also the link to the front page                        |
+| `auth-brand-row.tsx`      | The company logos, which are also the link to the sign-in page                      |
 | `auth-brand-panel.tsx`    | Photo, red waves, logo and name of FTM, and the slogan                              |
 | `auth-photo.tsx`          | The background photo; only loaded on screens of 1024 px or more                     |
 | `auth-form-classes.ts`    | Classes for labels, inputs, hints, buttons, and links of the forms                  |
@@ -292,8 +292,7 @@ A value is read when it is used, just like reading `process.env` directly. ESLin
 These points were checked again on 22 December 2026. All of them wait for a decision of the owner, because tidying them up changes how something looks or behaves:
 
 - The limits for the remaining hours are written in two places with different classes: `status.ts`, and `runtime-levels.ts` for the pages of a tank.
-- The error pages of the dashboard and the tank page show hints for developers to users (`MYSQL_DATABASE_URL`, `.env.local`, `pnpm dev`).
-- The front page shows three site codes of the pilot. The device request form uses examples for a site name, a town, and coordinates near the pilot. Both are texts that users see (FTM-028).
+- The device request form uses examples for a site name, a town, and coordinates near the pilot. They are texts that users see (FTM-028).
 - Other places also refer to real locations: an office name on the profile page, and the middle of the map when no site has coordinates. The technical names of the example data (`site-tph`, `tank-tph-main`, `demo-tph-01`) are used by the seed, the storage in memory, and tests; changing them also changes example addresses (FTM-028).
 - `pnpm pilot:smoke` uses a device name with a pilot site code when `--device` and `PILOT_DEVICE_ID` are empty.
 - The `--help` text of `pnpm pilot:smoke` and `pnpm pilot:registry` still shows `pnpm <script> -- --option`. The scripts refuse that form (`Argumen tidak dikenal: --`, unknown argument), because pnpm 9 passes the `--` on. The right form is `pnpm <script> --option`.

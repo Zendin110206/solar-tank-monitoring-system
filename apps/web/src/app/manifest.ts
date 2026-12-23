@@ -8,6 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Aplikasi manajemen telemetri tangki bahan bakar berbasis IoT.",
     lang: "id",
     dir: "ltr",
+    // "/" meneruskan ke dashboard atau halaman masuk. Nilai ini juga menjadi
+    // identitas aplikasi yang sudah dipasang di HP, jadi jangan diganti.
     start_url: "/",
     scope: "/",
     display: "standalone",
