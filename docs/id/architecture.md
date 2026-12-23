@@ -361,7 +361,7 @@ Format ini adalah **kontrak perangkat v1**. Formatnya dibekukan (lihat [kontrak 
 
 1. Petugas mengisi formulir pengajuan (lokasi, ukuran tangki, beban genset).
 2. Server menghitung kapasitas dan perkiraan konsumsi, lalu menyimpan pengajuannya.
-3. Admin memilih firmware dan menyetujui. Dalam satu transaksi dengan penguncian baris, server membuat lokasi, tangki, dan perangkat (belum aktif), kunci perangkat, dan paket firmware berupa berkas ZIP, yang disimpan terenkripsi.
+3. Admin menyetujui. Paketnya berisi firmware terbaru yang cocok untuk perangkat itu. Dalam satu transaksi dengan penguncian baris, server membuat lokasi, tangki, dan perangkat (belum aktif), kunci perangkat, dan paket firmware berupa berkas ZIP, yang disimpan terenkripsi.
 4. Tautan unduh dengan token dikirim ke alamat email petugas. Tautannya dibatasi waktu dan jumlah unduhan.
 5. Petugas mengisi jaringan Wi-Fi, meng-_compile_ firmware, dan mengunggahnya ke perangkat.
 6. Kiriman pertama dengan kunci yang benar mengaktifkan lokasi, tangki, dan perangkat itu.

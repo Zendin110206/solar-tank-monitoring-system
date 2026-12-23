@@ -361,7 +361,7 @@ This format is **device contract v1**. It is frozen (see the [API contract](api-
 
 1. A staff member fills in the request form (site, size of the tank, load of the generator).
 2. The server calculates the capacity and an estimate of the consumption, and stores the request.
-3. An admin chooses the firmware and approves. In one transaction with row locks, the server creates the site, the tank, and the device (not active yet), the key of the device, and the firmware package as a ZIP file, which is stored encrypted.
+3. An admin approves. The package gets the newest firmware that fits the device. In one transaction with row locks, the server creates the site, the tank, and the device (not active yet), the key of the device, and the firmware package as a ZIP file, which is stored encrypted.
 4. A download link with a token goes to the email address of the staff member. It is limited in time and in the number of downloads.
 5. The staff member fills in the Wi-Fi network, compiles the firmware, and uploads it to the device.
 6. The first message with the right key activates the site, the tank, and the device.

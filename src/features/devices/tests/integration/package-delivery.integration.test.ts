@@ -251,6 +251,64 @@ describe("penyerahan paket perangkat di MySQL (integrasi)", () => {
     expect(await download()).toMatchObject({ ok: false, status: 404 });
   });
 
+  it("menolak paket dari server lama dengan jelas, dan paket penggantinya bisa dibuka", async () => {
+    const request = await submit("STO Contoh Pindah Server");
+    const { deviceKey, token } = await approve(request.id);
+    const download = () =>
+      downloadDevicePackageForAdmin({
+        adminUserId: "usr_admin",
+        requestId: request.id,
+      });
+    await downloadDevicePackage(token);
+    expect(await sendReading(request.deviceCode, deviceKey)).toBe(201);
+
+    // Data dipindahkan ke server lain yang punya kunci paket sendiri.
+    vi.stubEnv(
+      "DEVICE_PACKAGE_ENCRYPTION_KEY",
+      Buffer.alloc(32, 8).toString("base64url"),
+    );
+
+    try {
+      expect(await download()).toMatchObject({
+        message: expect.stringContaining("Pilih Buat ulang paket"),
+        ok: false,
+        status: 410,
+      });
+      expect(await downloadDevicePackage(token)).toMatchObject({
+        message: expect.stringContaining("Minta admin FTM membuat paket baru"),
+        ok: false,
+        status: 410,
+      });
+      // Alat yang terpasang tidak terganggu, dan percobaannya tercatat.
+      expect(await packageStatuses(request.id)).toEqual(["activated"]);
+      expect(await sendReading(request.deviceCode, deviceKey)).toBe(201);
+      expect(
+        await rows(
+          `SELECT actor_user_id FROM monitoring_device_provisioning_events
+           WHERE request_id = ? AND event_type = 'firmware_package_decrypt_failed'
+           ORDER BY created_at, id`,
+          [request.id],
+        ),
+      ).toHaveLength(2);
+
+      await prepareFirmwareChangePackage({
+        adminUserId: "usr_admin",
+        appBaseUrl: "https://ftm.example.test",
+        firmwareTemplateId: FIRMWARE_V2_TEMPLATE_ID,
+        requestId: request.id,
+      });
+      expect(await download()).toMatchObject({
+        filename: expect.stringContaining(".zip"),
+        ok: true,
+      });
+    } finally {
+      vi.stubEnv(
+        "DEVICE_PACKAGE_ENCRYPTION_KEY",
+        Buffer.alloc(32, 9).toString("base64url"),
+      );
+    }
+  });
+
   it("menyebut isi paket yang sebenarnya, juga saat tautannya dikirim ulang", async () => {
     const request = await submit("STO Contoh Isi Paket");
     const approved = await approveDeviceRequest({

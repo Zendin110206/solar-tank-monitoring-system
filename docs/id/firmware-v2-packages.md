@@ -9,15 +9,15 @@ Paket firmware adalah berkas ZIP berisi program untuk satu perangkat. Halaman in
 ## Paket v2 dari dashboard
 
 Sejak 21 Desember 2026, firmware v2 terdaftar di katalog template firmware (migrasi
-`010_add_firmware_v2_catalog_mysql.sql`) dan bisa dipilih admin saat **menyetujui** pengajuan
-perangkat baru:
+`010_add_firmware_v2_catalog_mysql.sql`). Paket selalu berisi firmware terbaru yang cocok untuk
+alatnya, jadi tidak ada yang perlu memilih versi. Sekarang itu berarti v2:
 
-1. Admin membuka pengajuan di menu **Tinjau Pengajuan**, memilih **Firmware untuk alat ini** (bawaannya firmware v1), lalu klik **Setujui**.
+1. Admin membuka pengajuan di menu **Tinjau Pengajuan**, lalu klik **Setujui**.
 2. Server membuat paket ZIP, mengirim link unduhnya ke pengaju, dan mendaftarkan perangkat
    (belum aktif) dengan interval lapor sesuai firmware: **20 detik untuk v1, 120 detik untuk v2**.
 3. Perangkat aktif seperti biasa pada kiriman pertama dengan kunci dari paket itu.
 
-Formulir pengajuan untuk pengguna biasa **tidak berubah**: profil hardware tetap memakai v1, dan pilihan firmware hanya ada di halaman admin.
+Formulir pengajuan untuk pengguna biasa **tidak berubah**. Server masih menerima versi lama dari keluarga firmware yang sama, tetapi tidak ada halaman yang menawarkannya.
 
 Isi paket v2 (semua di dalam folder `solar_tank_firmware/`, supaya Arduino IDE langsung bisa
 membuka dan mengompilasinya):
@@ -58,15 +58,23 @@ Sejak 21 Desember 2026, admin bisa memindahkan perangkat yang **sudah aktif** ke
 (misalnya dari v1 ke v2) tanpa mendaftarkannya ulang. ID perangkat, STO, tangki, dan semua
 riwayat bacaan tetap sama; tidak ada yang dihapus atau dibuat ulang.
 
-1. Admin membuka pengajuan berstatus **Perangkat aktif** di menu **Tinjau Pengajuan**. Kartu **Paket untuk alat** menunjukkan firmware yang sekarang terbukti terpasang.
-2. Admin memilih **Firmware baru**, klik **Siapkan paket**, lalu mengonfirmasi.
+1. Admin membuka pengajuan berstatus **Perangkat aktif** di menu **Tinjau Pengajuan**. Kartu **Firmware alat** menunjukkan firmware yang sekarang terbukti terpasang.
+2. Admin klik **Siapkan paket firmware v2** di kartu itu.
    Server membuat paket baru (dengan kunci perangkat baru) dan mengirim link unduhnya ke pengaju.
-   Admin juga bisa mengunduhnya dari kartu **Paket untuk alat**. Status pengajuan tetap **Perangkat aktif**.
+   Kartu yang sama lalu menampilkan paketnya dengan tombol **Unduh paket**. Status pengajuan tetap **Perangkat aktif**.
 3. Teknisi mengunduh paket, mengisi Wi-Fi, dan meng-upload lewat kabel USB.
 4. Kiriman pertama dari firmware baru menyelesaikan pergantian (aturan di bawah).
 
 Hanya admin yang bisa menyiapkan paket ini; pengguna biasa mendapat penolakan yang sama seperti
 aksi admin lain.
+
+Paket yang sudah terpasang tidak ditawarkan lagi. Untuk alat yang diganti atau harus diprogram
+ulang, siapkan paket baru. **Buat ulang paket** di menu kecil kartu itu mengganti paket yang
+masih menunggu dipasang.
+
+Paket hanya bisa dibuka dengan `DEVICE_PACKAGE_ENCRYPTION_KEY` yang dipakai saat membuatnya.
+Setelah pindah ke server dengan kunci lain, FTM menolak paket dari server lama dan menyebutkan
+apa yang harus dilakukan. Alat yang sudah terpasang tidak terpengaruh.
 
 ### Aturan kunci perangkat
 
@@ -80,9 +88,9 @@ aksi admin lain.
   (`firmware_change_activated` di catatan provisioning).
 - Bila upload gagal atau alat dengan firmware baru tidak pernah tersambung, firmware lama tetap
   bisa mengirim dengan kunci lama. Tidak ada yang terkunci.
-- Jalan kembali: admin bisa menyiapkan paket ganti firmware lagi kapan saja, termasuk kembali ke
-  v1. Paket ganti firmware sebelumnya yang belum terpasang otomatis dicabut, sehingga hanya
-  kunci baru terakhir yang bisa berlaku. **Cabut akses** tetap ada seperti sebelumnya.
+- Admin bisa menyiapkan paket ganti firmware lagi kapan saja. Paket ganti firmware sebelumnya yang
+  belum terpasang otomatis dicabut, sehingga hanya kunci baru terakhir yang bisa berlaku.
+  **Cabut akses** tetap ada seperti sebelumnya.
 
 ### Aturan interval lapor
 

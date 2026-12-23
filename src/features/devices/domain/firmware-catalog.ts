@@ -17,6 +17,24 @@ export function isFirmwareV2Template(
   return template.version.trim().toLowerCase() === "v2";
 }
 
+// Versi terbaru dari keluarga firmware yang sama (pin dan sensornya sama). Paket
+// alat selalu memakai versi ini, jadi versi lama tidak ditawarkan di halaman mana pun.
+export function findNewestFirmware(
+  templates: MonitoringFirmwareTemplate[],
+  currentTemplateId: string,
+): MonitoringFirmwareTemplate | null {
+  const current = templates.find((item) => item.id === currentTemplateId);
+  const family = templates.filter(
+    (item) => item.isActive && item.templateKey === current?.templateKey,
+  );
+
+  return (
+    family.toSorted((first, second) =>
+      second.version.localeCompare(first.version, "en", { numeric: true }),
+    )[0] ?? null
+  );
+}
+
 // Interval lapor yang diharapkan dari perangkat (detik), dipakai dashboard untuk
 // status online / terlambat / offline. Template yang punya nilai sendiri (v2:
 // tanda hidup tiap 120 detik) memakai nilai itu. Template tanpa nilai (v1)

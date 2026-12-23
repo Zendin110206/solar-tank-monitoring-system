@@ -20,7 +20,7 @@ Firmware v1 sends a reading to the server every 20 seconds, which is 4,320 messa
 
 v2 still **measures** the tank every 20 seconds, but only **sends** when there is a reason. The server did not have to change for this, because its messages have exactly the same content as those of v1.
 
-The template of v2 stands next to the template of v1, which stays frozen. An admin can choose v2 when approving a new device; the usual choice is still v1. A device that is already active can move to v2 without being registered again.
+The template of v2 stands next to the template of v1, which stays frozen. A package for a new device always holds the newest firmware, now v2. A device that is already active can move to v2 without being registered again.
 
 ## Before → after
 
