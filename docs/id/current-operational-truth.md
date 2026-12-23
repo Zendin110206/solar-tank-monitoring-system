@@ -12,20 +12,19 @@
 | Ukuran                        | 9 lokasi terdaftar dan 8 perangkat aktif                                                                                                                                                                                                                                                                                                                                                                                      | Snapshot 11 Oktober 2026, hanya dibaca |
 | Server                        | Database dan backend pilot berjalan di server yang dikelola sendiri di lokasi. Database awan terkelola yang lama sudah dihentikan. Aplikasi webnya berjalan di Vercel                                                                                                                                                                                                                                                         | Sejak 19 Desember 2026                 |
 | Perangkat di lapangan         | Memakai firmware v1 dan mengirim kira-kira setiap 20 detik. Penyambungannya ke server baru belum selesai. Pemindahan ke firmware v2 menunggu uji lanjutan di alat sungguhan                                                                                                                                                                                                                                                   | 22 Desember 2026                       |
-| Rilis terbaru                 | 0.4.0, di branch `main`, yang hanya menerima rilis yang sudah disetujui                                                                                                                                                                                                                                                                                                                                                       | 10 November 2026                       |
-| Belum dirilis                 | Pemisahan menjadi aplikasi web dan backend API, serta firmware v2 dengan pengaturan jarak jauh dan pembaruan jarak jauh. Semuanya ada di branch `dev`                                                                                                                                                                                                                                                                         | 22 Desember 2026                       |
+| Rilis terbaru                 | 0.5.0, di branch `main`, yang hanya menerima rilis yang sudah disetujui. Rilis ini memisahkan FTM menjadi aplikasi web dan backend API, dan memuat firmware v2 dengan pengaturan jarak jauh dan pembaruan jarak jauh                                                                                                                                                                                                          | 23 Desember 2026                       |
 | Firmware v2 di alat sungguhan | ESP8266 sungguhan pertama dengan firmware v2 tersambung ke server **uji**. Bacaannya diterima, alat itu memakai pengaturan baru yang dikirim lewat internet, dan memasang satu pembaruan program bertanda tangan dengan cara yang sama. Pembaruan itu butuh lebih dari tiga jam, karena sambungannya lama terdiam. Yang belum terbukti: pemakaian memori, pembaruan lewat sambungan yang lemah, dan kestabilan jangka panjang | 22 Desember 2026                       |
 | Perubahan pada repositori     | Masuk lewat pull request ke `dev`                                                                                                                                                                                                                                                                                                                                                                                             | Sejak 25 Oktober 2026                  |
 | Backup                        | Server punya jadwal backup harian. Satu backup pilot dipulihkan ke database uji terpisah pada 7 dan 19 Desember 2026. Pemulihan belum diuji berkala                                                                                                                                                                                                                                                                           | Sejak 19 Desember 2026                 |
 | Alarm                         | Tidak ada. Tidak ada yang diberi tahu otomatis tentang tangki kritis atau perangkat offline                                                                                                                                                                                                                                                                                                                                   | Kode pada 22 Desember 2026             |
 | Akses per lokasi              | Tidak ada. Setiap akun aktif melihat semua lokasi                                                                                                                                                                                                                                                                                                                                                                             | Kode pada 22 Desember 2026             |
-| Kerentanan yang diketahui     | `pnpm audit` tidak menemukannya pada dependensi di `dev`. Pemeriksaan ini hanya mengenal masalah yang sudah ada di daftar publiknya. Pilot baru mendapat pembaruan keamanan bila versi baru dipasang di sana                                                                                                                                                                                                                  | `pnpm audit` pada 22 Desember 2026     |
+| Kerentanan yang diketahui     | `pnpm audit` tidak menemukannya pada dependensi rilis 0.5.0. Pemeriksaan ini hanya mengenal masalah yang sudah ada di daftar publiknya. Pilot baru mendapat pembaruan keamanan bila versi baru dipasang di sana                                                                                                                                                                                                               | `pnpm audit` pada 23 Desember 2026     |
 
 Alasan di balik arah proyek ada di [catatan keputusan](decisions/README.md). [README](../../README.id.md#kenapa-ftm-dibuat) menyebut di mana pilotnya berjalan dan kenapa FTM dibuat.
 
 ## Yang bisa dilakukan FTM
 
-Semua ini ada di rilis 0.4.0, kecuali kelompok terakhir.
+Semua ini ada di rilis 0.5.0. Kelompok terakhir baru ada sejak rilis itu.
 
 **Akun**
 
@@ -67,7 +66,7 @@ Semua ini ada di rilis 0.4.0, kecuali kelompok terakhir.
 - Tes otomatis. GitHub menjalankan `pnpm check` untuk setiap pull request ke `dev` atau `main`.
 - Jendela bantuan yang pertanyaannya bisa dijawab admin lewat Telegram.
 
-**Hanya di branch `dev`**
+**Baru di rilis 0.5.0**
 
 - Situs web dan backend API sebagai dua program terpisah.
 - Firmware v2, yang memeriksa sertifikat server dan lebih jarang mengirim.
@@ -81,7 +80,7 @@ Semua ini ada di rilis 0.4.0, kecuali kelompok terakhir.
 - alarm untuk tangki kritis atau perangkat offline;
 - menyetujui atau menolak pengajuan perangkat lewat Telegram. Sekarang admin memutuskan di situs web; Telegram hanya untuk menghubungkan akun, notifikasi, dan jendela bantuan;
 - sambungan ke sistem lain lewat RTU, Modbus, atau OPNIMUS. Ini langkah lanjutan, setelah pemasangan awal stabil;
-- pemeriksaan sertifikat server di perangkat yang terpasang. Firmware v1 tidak melakukannya; firmware v2 melakukannya, tetapi belum dirilis;
+- pemeriksaan sertifikat server di perangkat yang terpasang. Firmware v1 tidak melakukannya; firmware v2 melakukannya, tetapi belum ada di perangkat yang terpasang;
 - kompilasi dan unggah firmware dengan satu klik, untuk orang di lapangan;
 - peran yang lebih rinci dari `admin` dan `user`, dan akses yang dibatasi ke lokasi tertentu;
 - halaman untuk mengelola profil perangkat keras dan templat firmware;
@@ -131,6 +130,7 @@ Data contoh, data pilot, dan data sungguhan yang lain tetap dipisahkan.
 | 9–10 November 2026 | Rilis 0.3.0 dan 0.4.0. Perubahannya ada di [CHANGELOG](CHANGELOG.md)                                                                                                  |
 | 19 Desember 2026   | Database dan backend pindah ke server yang dikelola sendiri di lokasi                                                                                                 |
 | 22 Desember 2026   | ESP8266 sungguhan pertama dengan firmware v2 tersambung ke server uji, memakai pengaturan baru dari sana, dan memasang satu pembaruan program                         |
+| 23 Desember 2026   | Rilis 0.5.0. Perubahannya ada di [CHANGELOG](CHANGELOG.md)                                                                                                            |
 
 ### Snapshot 13–14 Juli 2026
 

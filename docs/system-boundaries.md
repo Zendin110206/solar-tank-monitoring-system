@@ -29,7 +29,7 @@ This page says what belongs in this repository, what does not, and which stateme
 - cleaning up a single request or test device by an admin, without deleting an account;
 - the CSV export, deleting readings, the MySQL backup, Telegram, and the help desk;
 - unit tests, characterization tests, and integration tests with MySQL;
-- on `dev`, not in release 0.4.0: firmware v2, a new firmware package for an active device, and settings and program updates over the internet;
+- new in release 0.5.0: firmware v2, a new firmware package for an active device, and settings and program updates over the internet;
 - documentation in English and in Indonesian.
 
 ## What is not there yet
@@ -117,7 +117,7 @@ What is there:
 - a script that applies a pilot registry from a local file that is not committed;
 - tables for accounts, sessions, one-time codes, the audit log, and request limits;
 - tables for device requests, firmware packages, hardware profiles, firmware templates, device events, and received messages;
-- tables for remote maintenance (on `dev`);
+- tables for remote maintenance;
 - tables for the help desk (sessions and messages).
 
 What is not final:

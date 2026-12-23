@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-23
+
+Release for the first devices with firmware v2. FTM now runs as two programs, a web application and a backend. A database of 0.4.0 needs the migrations 010, 011, and 012 before the new backend starts, and the backend has to be updated before the web application ([steps](docs/deployment.md#prepare-the-database)). Firmware 2.3.0 has passed all tests on a computer, but it has not run on a real device yet.
+
 ### Added
 
 - `pnpm docs:check`, a part of `pnpm check` and therefore of the checks on GitHub. It fails when a link in a document leads nowhere, when a page has no counterpart in the other language, or when the English and the Indonesian page differ in their headings, tables, lists, commands, or numbers.
@@ -350,7 +354,8 @@ First release from the branch `dev`. It contains the base for the work (the stru
 
 The version that ran in the pilot from 2 August 2026 on (commit `4bda023`). It receives device data (`/api/ingest`) with a key for each device, and keeps the newest snapshot and the 5-minute summary. The dashboard has a map and the filters Regional/Wilayah/Area/STO (region, district, area, telephone exchange building), and the tank details have charts and CSV export. A device request leads to a firmware package and to the activation with the first message. Accounts have email verification, approval by an admin, and one-time codes for admins. The connection to Telegram and the help desk are part of it, too.
 
-[Unreleased]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.4.0...dev
+[Unreleased]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.5.0...dev
+[0.5.0]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.2.0...v0.2.1

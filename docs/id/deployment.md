@@ -11,7 +11,7 @@ Halaman ini menjelaskan apa yang dibutuhkan FTM di server, cara menyiapkan datab
 Keadaan per 22 Desember 2026:
 
 - Sejak 19 Desember 2026 database dan backend pilot berjalan di server yang dikelola sendiri di lokasi. Database awan terkelola yang sebelumnya sudah dihentikan.
-- Rilis terbaru adalah 0.4.0. Versi itu masih satu program (`pnpm build`, lalu `pnpm start`). Pemisahan menjadi dua program, yang dijelaskan halaman ini, ada di `dev` dan belum dirilis.
+- Rilis terbaru adalah 0.5.0 dari 23 Desember 2026. Sejak rilis itu FTM adalah dua program, seperti yang dijelaskan halaman ini. Rilis 0.4.0 masih satu program (`pnpm build`, lalu `pnpm start`).
 - Pilot belum dikeraskan untuk produksi penuh. Untuk itu dibutuhkan pemulihan backup yang teruji, perangkat yang terkalibrasi, pemantauan server, alarm, akses yang dibatasi per lokasi, dan cara kembali ke versi sebelumnya yang teruji.
 
 ## FTM terdiri dari apa saja
@@ -52,7 +52,7 @@ pnpm db:migrate:user-photos
 
 Itu migrasi 001–012 dalam urutan yang benar. Baris bertuliskan `object sudah ada, statement dilewati` itu wajar, juga di database baru.
 
-Database rilis 0.4.0 sudah punya 001–009. Sebelum menyalakan versi dari `dev` dengannya, terapkan tiga yang terakhir: `pnpm db:migrate:firmware-v2`, `pnpm db:migrate:remote-maintenance`, dan `pnpm db:migrate:user-photos`.
+Database rilis 0.4.0 sudah punya 001–009. Sebelum menyalakan rilis 0.5.0 dengannya, terapkan tiga yang terakhir: `pnpm db:migrate:firmware-v2`, `pnpm db:migrate:remote-maintenance`, dan `pnpm db:migrate:user-photos`.
 
 `pnpm db:migrate:auth-telegram` memastikan satu chat Telegram hanya milik satu akun FTM. Bila di database lama satu chat tersambung ke beberapa akun, sambungan yang paling akhir dikonfirmasi dipertahankan, dan pelepasan yang lain dicatat di log audit. `/api/ready` memeriksa aturan ini.
 

@@ -13,7 +13,7 @@ isi repositori harus aman dibaca siapa pun.
 | `dev`       | Perubahan yang menunggu rilis | Ya: perbaikan dikerjakan di sini lalu dirilis ke `main` |
 | branch lain | Pekerjaan sementara           | Tidak                                                   |
 
-Hanya rilis terbaru yang didukung; per 22 Desember 2026 itu 0.4.0. Rilis lama tidak mendapat perbaikan tersendiri. Semua perubahan tercatat di [CHANGELOG](CHANGELOG.md).
+Hanya rilis terbaru yang didukung; per 23 Desember 2026 itu 0.5.0. Rilis lama tidak mendapat perbaikan tersendiri. Semua perubahan tercatat di [CHANGELOG](CHANGELOG.md).
 
 ## Melaporkan celah keamanan
 
@@ -77,7 +77,7 @@ Dicocokkan dengan kode di branch `dev` pada 22 Desember 2026:
 - Webhook Telegram diperiksa dengan header rahasia.
 - Kegiatan masuk, perubahan akun, aksi admin pada akun, dan setiap penghapusan bacaan, tangki, atau pengajuan perangkat dicatat di log audit. Pengajuan perangkat dan paket firmware punya log sendiri.
 
-Bagian berikut juga sudah ada di `dev`, tetapi belum ada di rilis 0.4.0:
+Bagian berikut baru ada sejak rilis 0.5.0:
 
 - Backend hanya menjawab permintaan yang membawa kunci rahasia aplikasi web. Tanpa kunci itu yang terbuka hanya pemeriksaan kesehatan dan alamat untuk perangkat, dan perangkat menunjukkan kuncinya sendiri.
 - Firmware v2 memeriksa sertifikat server dan hanya memasang pembaruan jarak jauh yang tanda tangannya sah. Satu pembaruan jarak jauh berhasil di satu alat sungguhan dengan server uji pada 22 Desember 2026; masih perlu uji lagi sebelum dipakai perangkat di lapangan.
@@ -87,7 +87,7 @@ Bagian berikut juga sudah ada di `dev`, tetapi belum ada di rilis 0.4.0:
 Ringkasan ini sengaja tidak memuat rincian teknis yang bisa disalahgunakan. Keadaan per 22 Desember 2026:
 
 - Pilot belum dikeraskan untuk produksi penuh, dan belum ada uji penetrasi (serangan terencana untuk mencari titik lemah).
-- `pnpm audit --prod` tidak menemukan celah yang diketahui pada pustaka produksi di `dev`. Rilis 0.4.0, dari 10 November 2026, masih memakai versi lama dari sebagian pustaka. Versi yang lebih baru tercatat di [CHANGELOG](CHANGELOG.md) dan ikut rilis berikutnya. Pemeriksaan pustaka seperti ini tidak menggantikan uji keamanan aplikasi.
+- `pnpm audit --prod` tidak menemukan celah yang diketahui pada pustaka produksi rilis 0.5.0 pada 23 Desember 2026. Rilis 0.4.0 memakai versi lama yang celahnya sudah diketahui, jadi pemasangannya perlu diperbarui. [CHANGELOG](CHANGELOG.md) mencatat versi yang lebih baru. Pemeriksaan pustaka seperti ini tidak menggantikan uji keamanan aplikasi.
 - FTM tidak membuat backup sendiri: skrip backup harus dijalankan atau dijadwalkan. Sejak 19 Desember 2026 server pilot punya jadwal backup harian. Pemulihannya belum diuji secara berkala.
 - Akses data belum dibatasi per lokasi: setiap akun aktif melihat semua lokasi.
 - Firmware v1, yang dipakai perangkat terpasang, tidak memeriksa sertifikat server dan tidak bisa diperbarui lewat internet. Firmware v2 menutup kedua kekurangan itu, tetapi belum ada di perangkat terpasang.

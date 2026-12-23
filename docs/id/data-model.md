@@ -2,7 +2,7 @@
 
 [English](../data-model.md) | **Bahasa Indonesia**
 
-> **Dicocokkan dengan migrasi 001–012, tipe data (`src/features/monitoring/types/monitoring.ts`), dan repositori pada 22 Desember 2026.** Rilis 0.4.0 punya migrasi 001–009; 010, 011, dan 012 ada di `dev`.
+> **Dicocokkan dengan migrasi 001–012, tipe data (`src/features/monitoring/types/monitoring.ts`), dan repositori pada 22 Desember 2026.** Rilis 0.4.0 punya migrasi 001–009; 010, 011, dan 012 baru ada sejak rilis 0.5.0.
 
 Halaman ini menjelaskan data apa yang disimpan FTM, arti isian pentingnya, dan di tabel mana letaknya.
 

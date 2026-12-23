@@ -2,7 +2,7 @@
 
 [English](../firmware-v2.md) | **Bahasa Indonesia**
 
-> **Keadaan per 23 Desember 2026, versi program 2.3.0, di branch `dev` (belum dirilis).** Dicocokkan dengan kode di `firmware/templates/solartank-esp8266-ultrasonic-v2/`; tes dan simulasi 24 jamnya dijalankan ulang pada hari itu. Satu alat sungguhan bekerja dengan firmware v2 di server **uji**. Perangkat di lapangan masih memakai firmware v1.
+> **Keadaan per 23 Desember 2026, versi program 2.3.0, bagian dari rilis 0.5.0 FTM.** Dicocokkan dengan kode di `firmware/templates/solartank-esp8266-ultrasonic-v2/`; tes dan simulasi 24 jamnya dijalankan ulang pada hari itu. Satu alat sungguhan bekerja dengan firmware v2 di server **uji**. Perangkat di lapangan masih memakai firmware v1.
 
 Firmware adalah program yang berjalan di alat di atas tangki. Firmware v2 adalah yang lebih baru. Halaman ini menjelaskan apa yang dilakukannya, bagaimana pengaturannya, dan apa yang sudah terbukti. Rinciannya ada di halaman lain:
 
