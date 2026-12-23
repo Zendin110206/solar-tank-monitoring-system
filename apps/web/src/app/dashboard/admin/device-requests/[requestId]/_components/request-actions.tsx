@@ -43,6 +43,7 @@ import type {
   DeviceRequestStatus,
   MonitoringFirmwareTemplate,
 } from "@/features/monitoring/types/monitoring";
+import { formatNumber } from "@/lib/format";
 import {
   approveDeviceRequestAction,
   cleanupDeviceRequestsAction,
@@ -54,6 +55,10 @@ import {
   type DeviceRequestAdminActionState,
 } from "../../actions";
 import { savePackage } from "./save-package";
+import {
+  SensorReferenceField,
+  type TankForSensorReference,
+} from "./sensor-reference-field";
 
 const IDLE: DeviceRequestAdminActionState = IDLE_RESULT;
 
@@ -65,6 +70,9 @@ export type RequestForActions = {
   requesterEmail: string;
   siteName: string;
   status: DeviceRequestStatus;
+  // Ukuran dan jarak sensor tangkinya, untuk membetulkan jarak sensor alat yang
+  // aktif. null bila backend belum mengirimnya (versi sebelumnya).
+  tank: TankForSensorReference | null;
 };
 
 type NewestFirmware = MonitoringFirmwareTemplate | null;
@@ -202,12 +210,14 @@ function PackageDownload({
   children,
   csrfToken,
   devicePackage,
+  note,
   report,
   requestId,
 }: {
   children?: ReactNode;
   csrfToken: string;
   devicePackage: DownloadableDevicePackage;
+  note?: string;
   report: ReportRequest;
   requestId: string;
 }) {
@@ -237,6 +247,9 @@ function PackageDownload({
       <p className="mt-2 text-sm leading-6 text-zinc-600">
         {PACKAGE_STATE_TEXT[devicePackage.state]}
       </p>
+      {note ? (
+        <p className="mt-2 text-sm leading-6 text-zinc-600">{note}</p>
+      ) : null}
       <div className="mt-4 grid gap-2">
         <button
           className={PRIMARY_BUTTON_CLASS}
@@ -341,6 +354,11 @@ function FirmwareCard({
   );
   const isNewest =
     newestFirmware !== null && newestFirmware.version === installedVersion;
+  const { tank } = request;
+  const waitingReferenceNote =
+    tank && tank.waitingCm !== null && tank.waitingCm !== tank.currentCm
+      ? `Jarak sensor di paket ini ${formatNumber(tank.waitingCm, 2)} cm. FTM tetap memakai ${formatNumber(tank.currentCm, 2)} cm sampai alat mengirim dengan firmware barunya.`
+      : undefined;
 
   return (
     <Card className="min-w-0">
@@ -358,16 +376,20 @@ function FirmwareCard({
         <PackageDownload
           csrfToken={csrfToken}
           devicePackage={waitingPackage}
+          note={waitingReferenceNote}
           report={report}
           requestId={request.id}
         />
       ) : newestFirmware ? (
-        <form action={prepare} className="mt-4 grid gap-3">
+        <form className="mt-4 grid gap-3" onSubmit={keepInputs(prepare)}>
           <HiddenFields
             csrfToken={csrfToken}
             firmware={newestFirmware}
             requestId={request.id}
           />
+          {tank ? (
+            <SensorReferenceField key={tank.currentCm} tank={tank} />
+          ) : null}
           <button
             className={isNewest ? SECONDARY_BUTTON_CLASS : PRIMARY_BUTTON_CLASS}
             disabled={isPreparing}
@@ -387,7 +409,7 @@ function FirmwareCard({
           </button>
           <p className="text-sm leading-6 text-zinc-500">
             {isNewest
-              ? "Siapkan paket lagi hanya bila alatnya diganti atau harus diprogram ulang."
+              ? "Siapkan paket lagi hanya bila alatnya diganti, harus diprogram ulang, atau jarak sensornya berubah."
               : "Sesudah disiapkan, paketnya diunduh di kartu ini. Riwayat tangki tetap, dan alat tetap mengirim seperti biasa sampai firmware barunya terpasang."}
           </p>
         </form>
@@ -572,6 +594,11 @@ function OtherActions({
                 </label>
               ) : null}
             </>
+          ) : null}
+          {open === "reissue" && status === "active" && request.tank ? (
+            <div className="mb-2">
+              <SensorReferenceField tank={request.tank} />
+            </div>
           ) : null}
         </AdminConfirmationDialog>
       ) : null}
