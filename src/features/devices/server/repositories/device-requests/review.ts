@@ -3,59 +3,15 @@ import "server-only";
 import { getMysqlPool } from "@/lib/database/mysql-connection";
 import type { MonitoringDeviceRequest } from "@/features/monitoring/types/monitoring";
 import { checkSensorReference } from "../../../domain/sensor-reference";
-import { findFirmwareTemplateById } from "./catalog";
 import { insertProvisioningEvent } from "./events";
+import { applyChosenFirmwareTemplate } from "./firmware-choice";
 import { createPackageForRequest } from "./package-generation";
 import { findDeviceRequestById, findDeviceRequestForUpdate } from "./requests";
 import { formatMysqlDateTime } from "./shared";
 import type { DevicePackageAdminMutationResult } from "./types";
-import type { PoolConnection } from "mysql2/promise";
 
 function normalizeRejectionReason(value: string): string {
   return value.trim().replace(/\s+/g, " ");
-}
-
-// Firmware yang dipilih admin saat menyetujui. Tanpa pilihan (atau pilihan sama),
-// pengajuan memakai firmware dari profil hardware-nya seperti sebelumnya.
-async function applyChosenFirmwareTemplate({
-  connection,
-  firmwareTemplateId,
-  request,
-}: {
-  connection: PoolConnection;
-  firmwareTemplateId?: string;
-  request: MonitoringDeviceRequest;
-}): Promise<MonitoringDeviceRequest> {
-  const chosenId = firmwareTemplateId?.trim();
-
-  if (!chosenId || chosenId === request.firmwareTemplateId) {
-    return request;
-  }
-
-  const current = await findFirmwareTemplateById({
-    connection,
-    firmwareTemplateId: request.firmwareTemplateId,
-  });
-  const chosen = await findFirmwareTemplateById({
-    connection,
-    firmwareTemplateId: chosenId,
-  });
-
-  // Hanya versi lain dari keluarga firmware yang sama (pin dan sensor sama).
-  if (!chosen.isActive || chosen.templateKey !== current.templateKey) {
-    throw new Error("Firmware yang dipilih tidak cocok untuk perangkat ini.");
-  }
-
-  await connection.execute(
-    `
-      UPDATE monitoring_device_requests
-      SET firmware_template_id = ?
-      WHERE id = ?
-    `,
-    [chosen.id, request.id],
-  );
-
-  return { ...request, firmwareTemplateId: chosen.id };
 }
 
 export async function approveDeviceRequestInMysql({

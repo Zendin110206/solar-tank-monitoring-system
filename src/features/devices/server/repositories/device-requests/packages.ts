@@ -11,6 +11,7 @@ import {
 import { getMysqlPool } from "@/lib/database/mysql-connection";
 import { findFirmwareTemplateById } from "./catalog";
 import { insertProvisioningEvent } from "./events";
+import { applyChosenFirmwareTemplate } from "./firmware-choice";
 import { createPackageForRequest } from "./package-generation";
 import {
   findLatestPackageForRequestForUpdate,
@@ -242,10 +243,12 @@ export async function refreshDevicePackageDownloadTokenInMysql({
 export async function reissueDevicePackageInMysql({
   adminUserId,
   appBaseUrl,
+  firmwareTemplateId,
   requestId,
 }: {
   adminUserId: string;
   appBaseUrl: string;
+  firmwareTemplateId?: string;
   requestId: string;
 }): Promise<DevicePackageAdminMutationResult> {
   const pool = getMysqlPool();
@@ -286,7 +289,11 @@ export async function reissueDevicePackageInMysql({
     const packageResult = await createPackageForRequest({
       appBaseUrl,
       connection,
-      request,
+      request: await applyChosenFirmwareTemplate({
+        connection,
+        firmwareTemplateId,
+        request,
+      }),
     });
 
     await connection.execute(
@@ -393,10 +400,15 @@ async function deliverPackage({
       requestId: devicePackage.requestId,
     });
 
+    // Kunci paket server ini bukan kunci yang dipakai saat paketnya dibuat,
+    // misalnya setelah FTM pindah server. Mencoba lagi tidak akan menolong.
     return {
       ok: false,
-      status: 500,
-      message: "Paket firmware belum bisa dibuka.",
+      status: 410,
+      message:
+        through === "admin"
+          ? "Paket ini tidak bisa dibuka lagi karena dibuat sebelum FTM pindah server. Pilih Buat ulang paket di menu titik tiga."
+          : "Paket ini tidak bisa dibuka lagi. Minta admin FTM membuat paket baru.",
     };
   }
 

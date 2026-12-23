@@ -8,13 +8,13 @@ A firmware package is a ZIP file with the program for one device. This page expl
 
 ## The v2 package from the dashboard
 
-Since 21 December 2026 firmware v2 is in the catalog of firmware templates (migration `010_add_firmware_v2_catalog_mysql.sql`), and an admin can choose it when **approving** the request for a new device:
+Since 21 December 2026 firmware v2 is in the catalog of firmware templates (migration `010_add_firmware_v2_catalog_mysql.sql`). A package always holds the newest firmware that fits the device, so nobody has to choose a version. That is v2 now:
 
-1. An admin opens the request in the menu **Tinjau Pengajuan** (review of requests), chooses **Firmware untuk alat ini** (firmware for this device; usually firmware v1), and clicks **Setujui** (approve).
+1. An admin opens the request in the menu **Tinjau Pengajuan** (review of requests) and clicks **Setujui** (approve).
 2. The server makes the ZIP package, sends its download link to the person who asked, and registers the device (not active yet) with the interval that belongs to the firmware: **20 seconds for v1, 120 seconds for v2**.
 3. The device becomes active as usual, with its first message that uses the key from this package.
 
-The request form for normal users **does not change**: the hardware profile still uses v1, and only the admin page has the choice of a firmware.
+The request form for normal users **does not change**. The server still accepts an older version of the same firmware family, but no page offers it.
 
 Content of the v2 package (all inside the folder `solar_tank_firmware/`, so that the Arduino IDE can open and compile it right away):
 
@@ -44,12 +44,16 @@ A v1 package stays the same byte for byte (snapshot test of the v1 package).
 
 Since 21 December 2026 an admin can move a device that is **already active** to another firmware (for example from v1 to v2) without registering it again. The ID of the device, the STO, the tank, and all readings stay the same; nothing is deleted or made again.
 
-1. An admin opens a request with the status **Perangkat aktif** (active device) in the menu **Tinjau Pengajuan**. The card **Paket untuk alat** (package for the device) shows which firmware is proven to be installed now.
-2. The admin chooses **Firmware baru** (new firmware), clicks **Siapkan paket** (prepare the package), and confirms. The server makes a new package (with a new device key) and sends its download link to the person who asked. An admin can also download it from the card **Paket untuk alat**. The status of the request stays **Perangkat aktif**.
+1. An admin opens a request with the status **Perangkat aktif** (active device) in the menu **Tinjau Pengajuan**. The card **Firmware alat** (firmware of the device) shows which firmware is proven to be installed now.
+2. The admin clicks **Siapkan paket firmware v2** (prepare the package) in this card. The server makes a new package (with a new device key) and sends its download link to the person who asked. The same card then shows the package with the button **Unduh paket** (download the package). The status of the request stays **Perangkat aktif**.
 3. The technician downloads the package, fills in the Wi-Fi, and uploads it with a USB cable.
 4. The first message of the new firmware completes the change (rules below).
 
 Only an admin can prepare this package; a normal user is refused in the same way as for other admin actions.
+
+A package that is already installed is not offered again. For a device that was replaced, or that has to be programmed again, prepare a new package. **Buat ulang paket** (make the package again) in the small menu of the card replaces a package that is still waiting.
+
+A package can only be opened with the `DEVICE_PACKAGE_ENCRYPTION_KEY` it was made with. After a move to a server with another key, FTM refuses packages from the old server and says what to do. The devices that are installed are not affected.
 
 ### Rules for the device key
 
@@ -61,7 +65,7 @@ Only an admin can prepare this package; a normal user is refused in the same way
 
 - The key changes after the first message with the new key was stored, in one database transaction. A message that is refused or cannot be stored changes nothing. Two messages that arrive at the same time are both accepted, and the change is recorded only once (`firmware_change_activated` in the events of the device).
 - If the upload fails, or the device never connects with the new firmware, the old firmware can still send with the old key. Nobody is locked out.
-- The way back: an admin can prepare another package at any time, also back to v1. An earlier package that was not installed is withdrawn automatically, so only the newest new key can become valid. **Cabut akses** (withdraw the access) still exists as before.
+- An admin can prepare another package at any time. An earlier package that was not installed is withdrawn automatically, so only the newest new key can become valid. **Cabut akses** (withdraw the access) still exists as before.
 
 ### Rules for the interval
 

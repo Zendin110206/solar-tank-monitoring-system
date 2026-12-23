@@ -23,7 +23,7 @@ Kiriman sebanyak itu menghabiskan kuota layanan hosting.
 v2 tetap **mengukur** tangki setiap 20 detik, tetapi hanya **mengirim** bila ada alasan. Server
 tidak perlu diubah untuk ini, karena isi kirimannya sama persis dengan v1.
 
-Templat v2 berdiri di samping templat v1, yang tetap dibekukan. Admin bisa memilih v2 saat menyetujui perangkat baru; pilihan bawaannya tetap v1. Perangkat yang sudah aktif bisa pindah ke v2 tanpa didaftarkan ulang.
+Templat v2 berdiri di samping templat v1, yang tetap dibekukan. Paket untuk perangkat baru selalu berisi firmware terbaru, sekarang v2. Perangkat yang sudah aktif bisa pindah ke v2 tanpa didaftarkan ulang.
 
 ## Sebelum → sesudah
 
