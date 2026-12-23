@@ -1,9 +1,13 @@
-import { CircleCheck, ExternalLink, TriangleAlert } from "lucide-react";
+import {
+  ChevronRight,
+  CircleCheck,
+  ExternalLink,
+  TriangleAlert,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import type { ReactNode } from "react";
 
 import {
   DashboardPage,
@@ -59,15 +63,13 @@ function withUnit(value: number | null, unit: string): string {
   return value === null ? "-" : `${formatNumber(value, 2)} ${unit}`;
 }
 
-function Notice({
-  children,
-  title,
-  tone,
-}: {
-  children?: ReactNode;
+type ConfigNotice = {
+  messages: string[];
   title: string;
   tone: "ok" | "warning";
-}) {
+};
+
+function Notice({ messages, title, tone }: ConfigNotice) {
   const Icon = tone === "ok" ? CircleCheck : TriangleAlert;
 
   return (
@@ -81,7 +83,9 @@ function Notice({
       <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
       <div className="min-w-0">
         <p className="font-semibold">{title}</p>
-        {children}
+        {messages.map((message) => (
+          <p key={message}>{message}</p>
+        ))}
       </div>
     </div>
   );
@@ -89,36 +93,66 @@ function Notice({
 
 // Hasil membandingkan ukuran, lalu acuan sensor yang membuat isi tangki tampil
 // lebih banyak dari sebenarnya bila angkanya terlalu besar.
-function ConfigNotices({ review }: { review: TankConfigReview }) {
+function getConfigNotices(review: TankConfigReview): ConfigNotice[] {
   const config = review.appliedTankConfig;
   const sensorReference = config.shape
     ? checkSensorReference({ ...config, tankShape: config.shape })
     : null;
+  const notices: ConfigNotice[] = [
+    {
+      messages: review.issues.map((issue) => issue.message),
+      title: review.payloadTankConfig
+        ? review.summaryLabel
+        : "Alat tidak mengirim ukuran tangki, jadi data FTM yang dipakai.",
+      tone:
+        review.needsReview || review.status === "invalid_config"
+          ? "warning"
+          : "ok",
+    },
+  ];
 
+  if (sensorReference && sensorReference.status !== "ok") {
+    notices.push({
+      messages: [sensorReference.message],
+      title: "Periksa jarak sensor ke garis penuh",
+      tone: "warning",
+    });
+  }
+
+  return notices;
+}
+
+type CalculationStep = { label: string; source: string; value: string };
+
+// Urutan hitungan dari kiri ke kanan; di layar kecil dari atas ke bawah.
+function CalculationSteps({ steps }: { steps: CalculationStep[] }) {
   return (
-    <>
-      <Notice
-        title={
-          review.payloadTankConfig
-            ? review.summaryLabel
-            : "Alat tidak mengirim ukuran tangki, jadi data FTM yang dipakai."
-        }
-        tone={
-          review.needsReview || review.status === "invalid_config"
-            ? "warning"
-            : "ok"
-        }
-      >
-        {review.issues.map((issue) => (
-          <p key={`${issue.field}-${issue.message}`}>{issue.message}</p>
-        ))}
-      </Notice>
-      {sensorReference && sensorReference.status !== "ok" ? (
-        <Notice title="Periksa jarak sensor ke garis penuh" tone="warning">
-          <p>{sensorReference.message}</p>
-        </Notice>
-      ) : null}
-    </>
+    <ol className="mt-4 grid text-sm lg:grid-cols-5">
+      {steps.map((step, index) => (
+        <li
+          className="relative flex items-baseline justify-between gap-4 border-zinc-200 py-3 max-lg:border-t max-lg:first:border-t-0 lg:block lg:border-l lg:px-6 lg:py-1 lg:first:border-l-0 lg:first:pl-0"
+          key={step.label}
+        >
+          {index > 0 ? (
+            <span className="absolute -left-3 top-1/2 hidden size-6 -translate-y-1/2 place-items-center rounded-full border border-zinc-200 bg-white text-zinc-500 lg:grid">
+              <ChevronRight aria-hidden="true" className="size-3.5" />
+            </span>
+          ) : null}
+          <span className="min-w-0 text-zinc-600">
+            {step.label}
+            <span className="block text-xs text-zinc-500 lg:hidden">
+              {step.source}
+            </span>
+          </span>
+          <span className="block shrink-0 font-semibold tabular-nums text-brand-navy-deep lg:mt-1 lg:text-xl">
+            {step.value}
+          </span>
+          <span className="mt-1 hidden text-xs text-zinc-500 lg:block">
+            {step.source}
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -153,6 +187,8 @@ export default async function TechnicalTankPage({
   }
 
   const trends = buildTankChartTrends(chartHistory, now);
+  const notices = getConfigNotices(tank.configReview);
+  const warnings = notices.filter((notice) => notice.tone === "warning");
   const { latitude, longitude } = tank.coordinate;
   const sources = tank.dataSources;
   const steps = [
@@ -209,107 +245,97 @@ export default async function TechnicalTankPage({
         title={tank.siteName}
       />
 
-      <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
-        <div className="grid min-w-0 gap-5">
-          <Card className="min-w-0 overflow-hidden">
-            <CardTitle>Ukuran tangki dan batasnya</CardTitle>
-            <div className="mt-4 grid gap-4">
-              <ConfigNotices review={tank.configReview} />
-              <ConfigTable review={tank.configReview} />
-            </div>
-          </Card>
-          <Card className="min-w-0">
-            <CardTitle>Riwayat isi tangki</CardTitle>
-            <div className="mt-4">
-              <SimpleTankVolumeChart
-                capacityLiter={tank.capacityLiter}
-                tankId={tank.id}
-                trends={trends}
-              />
-            </div>
-          </Card>
+      {warnings.length > 0 ? (
+        <div className="grid gap-3">
+          {warnings.map((notice) => (
+            <Notice key={notice.title} {...notice} />
+          ))}
         </div>
-        <div className="grid min-w-0 gap-5">
-          <Card className="min-w-0">
-            <CardTitle>Alat</CardTitle>
-            <div className="mt-4">
-              <InfoList
-                items={[
-                  { label: "Kode", value: tank.deviceCode },
-                  { label: "Nama", value: tank.deviceLabel },
-                  {
-                    label: "Jeda kirim",
-                    value: formatInterval(tank.expectedIntervalSec),
-                  },
-                  { label: "Diukur", value: tank.measuredAtLabel },
-                  { label: "Diterima", value: tank.receivedAtLabel },
-                  {
-                    label: "Sinyal Wi-Fi",
-                    value: withUnit(tank.rssiDbm, "dBm"),
-                  },
-                  { label: "Tegangan", value: withUnit(tank.batteryVolt, "V") },
-                  {
-                    label: "Lokasi",
-                    value:
-                      latitude === null || longitude === null ? (
-                        "Koordinat belum diisi"
-                      ) : (
-                        <a
-                          className="inline-flex items-center gap-1 font-semibold text-brand-navy-deep underline-offset-4 hover:underline"
-                          href={`https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=16/${latitude}/${longitude}`}
-                          rel="noreferrer"
-                          target="_blank"
-                        >
-                          {tank.coordinate.label}
-                          <ExternalLink
-                            aria-hidden="true"
-                            className="size-3.5"
-                          />
-                        </a>
-                      ),
-                  },
-                ]}
-              />
-            </div>
-          </Card>
-          <Card className="min-w-0">
-            <CardTitle description="Urutan hitungan dari bacaan terakhir.">
-              Dari sensor ke angka
-            </CardTitle>
-            {tank.hasReading ? (
-              <ol className="mt-4 divide-y divide-zinc-100 text-sm">
-                {steps.map((step) => (
-                  <li
-                    className="flex items-baseline justify-between gap-4 py-2.5"
-                    key={step.label}
-                  >
-                    <span className="min-w-0 text-zinc-600">
-                      {step.label}
-                      <span className="block text-xs text-zinc-400">
-                        {step.source}
-                      </span>
-                    </span>
-                    <span className="shrink-0 font-medium tabular-nums text-zinc-900">
-                      {step.value}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <p className="mt-4 text-sm leading-6 text-zinc-500">
-                Belum ada bacaan dari alat ini.
-              </p>
-            )}
-            {sources.warnings.length > 0 ? (
-              <ul className="mt-3 grid gap-2 rounded-lg bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900">
-                {sources.warnings.map((warning) => (
-                  <li key={warning}>{warning}</li>
-                ))}
-              </ul>
-            ) : null}
-          </Card>
-        </div>
+      ) : null}
+
+      <Card className="min-w-0">
+        <CardTitle description="Urutan hitungan dari bacaan terakhir.">
+          Dari sensor ke angka
+        </CardTitle>
+        {tank.hasReading ? (
+          <CalculationSteps steps={steps} />
+        ) : (
+          <p className="mt-4 text-sm leading-6 text-zinc-500">
+            Belum ada bacaan dari alat ini.
+          </p>
+        )}
+        {sources.warnings.length > 0 ? (
+          <ul className="mt-4 grid gap-2 rounded-lg bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900">
+            {sources.warnings.map((warning) => (
+              <li key={warning}>{warning}</li>
+            ))}
+          </ul>
+        ) : null}
+      </Card>
+
+      <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <Card className="min-w-0">
+          <CardTitle>Riwayat isi tangki</CardTitle>
+          <div className="mt-4">
+            <SimpleTankVolumeChart
+              capacityLiter={tank.capacityLiter}
+              tankId={tank.id}
+              trends={trends}
+            />
+          </div>
+        </Card>
+        <Card className="min-w-0">
+          <CardTitle>Alat</CardTitle>
+          <div className="mt-4">
+            <InfoList
+              items={[
+                { label: "Kode", value: tank.deviceCode },
+                { label: "Nama", value: tank.deviceLabel },
+                {
+                  label: "Jeda kirim",
+                  value: formatInterval(tank.expectedIntervalSec),
+                },
+                { label: "Diukur", value: tank.measuredAtLabel },
+                { label: "Diterima", value: tank.receivedAtLabel },
+                {
+                  label: "Sinyal Wi-Fi",
+                  value: withUnit(tank.rssiDbm, "dBm"),
+                },
+                { label: "Tegangan", value: withUnit(tank.batteryVolt, "V") },
+                {
+                  label: "Lokasi",
+                  value:
+                    latitude === null || longitude === null ? (
+                      "Koordinat belum diisi"
+                    ) : (
+                      <a
+                        className="inline-flex items-center gap-1 font-semibold text-brand-navy-deep underline-offset-4 hover:underline"
+                        href={`https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=16/${latitude}/${longitude}`}
+                        rel="noreferrer"
+                        target="_blank"
+                      >
+                        {tank.coordinate.label}
+                        <ExternalLink aria-hidden="true" className="size-3.5" />
+                      </a>
+                    ),
+                },
+              ]}
+            />
+          </div>
+        </Card>
       </div>
+
+      <Card className="min-w-0 overflow-hidden">
+        <CardTitle>Ukuran tangki dan batasnya</CardTitle>
+        <div className="mt-4 grid gap-4">
+          {notices
+            .filter((notice) => notice.tone === "ok")
+            .map((notice) => (
+              <Notice key={notice.title} {...notice} />
+            ))}
+          <ConfigTable review={tank.configReview} />
+        </div>
+      </Card>
 
       <Card className="min-w-0 overflow-hidden">
         <CardTitle description="Rata-rata per 5 menit, yang terbaru di atas. Data lengkapnya ada di berkas CSV.">

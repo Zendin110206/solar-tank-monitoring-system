@@ -84,10 +84,14 @@ dirilis ke `main`.
 
 ### Diubah
 
-- Halaman **Profil**, **Keamanan Akun**, **Kontak**, dan **Manajemen Pengguna** dibangun ulang dengan gaya halaman lain
-  dan kata-kata yang mudah. Orang yang meminta akses ada di bagian atas manajemen pengguna. Aksi untuk sebuah akun ada
-  di menu kecil dengan nama lengkapnya, bukan lagi deretan ikon kecil, dan hasilnya tampil di tempat yang terlihat dari
-  baris mana pun. Kartu yang berdampingan kini berakhir di garis yang sama.
+- Halaman **Profil**, **Keamanan Akun**, **Kontak**, **Manajemen Pengguna**, dan **Pengajuan Perangkat** dibangun ulang
+  dengan gaya halaman lain dan kata-kata yang mudah. Orang yang meminta akses ada di bagian atas manajemen pengguna.
+  Aksi untuk sebuah akun ada di menu kecil dengan nama lengkapnya, bukan lagi deretan ikon kecil, dan hasilnya tampil
+  di tempat yang terlihat dari baris mana pun. Formulir pengajuan punya tiga langkah bernomor, menggambar tangki dengan
+  angka yang diketik, dan menampilkan kapasitas, pemakaian solar, serta sisa jamnya sebelum dikirim. Kartu yang
+  berdampingan kini berakhir di garis yang sama di semua halaman.
+
+- Halaman teknis tangki dimulai dari peringatannya, lalu hitungan dari sensor sampai sisa jam dalam lima langkah.
 
 - Halaman **Audit Keamanan** menampilkan nama dan kalimat biasa, bukan lagi nama teknis, nomor internal, dan data mentah.
   Catatannya bisa ditampilkan per kelompok: penghapusan data, akun, dan masuk. Dulu 100 catatan terbaru kebanyakan berisi
@@ -263,6 +267,12 @@ dirilis ke `main`.
   berubah, dan aplikasi yang dipakai pengguna tidak terpengaruh.
 
 ### Diperbaiki
+
+- Formulir pengajuan menyimpan semua yang sudah diketik saat server menolaknya atau tidak menjawab. Kolom yang salah
+  ditandai dan langsung dibuka. Sebelumnya nama lokasi, regional, dan koordinatnya hilang.
+
+- Tanggal di kode pengajuan perangkat dan kode chat bantuan mengikuti kalender Jakarta. Sebelumnya pengajuan yang
+  dikirim sebelum pukul 07.00 memuat tanggal hari sebelumnya.
 
 - Halaman profil tidak lagi menulis bahwa semua orang bekerja di kantor yang sama.
 

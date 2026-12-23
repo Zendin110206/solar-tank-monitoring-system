@@ -32,7 +32,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
-- The pages **Profil**, **Keamanan Akun**, **Kontak**, and **Manajemen Pengguna** were rebuilt in the style of the other pages, with plain words. People who ask for access stand at the top of the user management. Actions on an account are in a small menu with their full names instead of a row of small icons, and the result is shown where it can be seen from every row. Cards that stand side by side now end at the same line.
+- The pages **Profil**, **Keamanan Akun**, **Kontak**, **Manajemen Pengguna**, and **Pengajuan Perangkat** were rebuilt in the style of the other pages, with plain words. People who ask for access stand at the top of the user management. Actions on an account are in a small menu with their full names instead of a row of small icons, and the result is shown where it can be seen from every row. The request form has three numbered steps, draws the tank with the numbers that were typed, and shows the capacity, the fuel use, and the remaining hours before the request is sent. Cards that stand side by side now end at the same line on every page.
+
+- The technical page of a tank starts with its warnings, followed by the calculation from the sensor to the remaining hours in five steps.
 
 - The page **Audit Keamanan** (security audit) shows names and plain sentences instead of technical names, internal numbers, and raw data. Entries can be shown by group: deletions, accounts, and signing in. Before, the newest 100 entries were mostly sign-ins, so that a rare but important one was soon out of sight.
 
@@ -105,6 +107,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Development tools were updated: Prettier 3.10.2 to 3.10.3 (formats the code), lefthook 2.2.4 to 2.3.3 (automatic checks at a commit and a push), eslint-config-prettier 10.1.9 to 10.2.0, and `@types/node` 24.19.2 to 24.19.5. The code format does not change, and the application that people use is not affected.
 
 ### Fixed
+
+- The request form keeps everything that was typed when the server refuses it or does not answer. It marks the field that is wrong and goes to it. Before, the name of the site, the region, and the coordinates were lost.
+
+- The date in the code of a device request and of a help chat follows the calendar of Jakarta. Before, a request that was sent before 07:00 carried the date of the day before.
 
 - The profile page no longer says that everyone works in the same office.
 

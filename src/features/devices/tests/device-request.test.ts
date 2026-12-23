@@ -294,6 +294,21 @@ describe("device request foundation", () => {
     expect(result.request.firmwareTemplateId).toBe(firmwareTemplate.id);
   });
 
+  it("dates the request code by the Jakarta calendar", () => {
+    const result = buildPendingDeviceRequest({
+      draft: baseDraft,
+      firmwareTemplates: [firmwareTemplate],
+      hardwareProfiles: [rectangularProfile],
+      now: new Date("2026-07-04T20:15:00.000Z"),
+      requesterEmail: "user@example.com",
+      requesterUserId: "user_demo",
+    });
+
+    expect(result.ok && result.request.requestCode).toMatch(
+      /^REQ-CONTOH-T-20260705-/,
+    );
+  });
+
   it("keeps simple Indonesian labels for request status", () => {
     expect(getDeviceRequestStatusLabel("pending_admin_review")).toBe(
       "Menunggu admin",

@@ -220,7 +220,7 @@ The shared parts are in `src/components/ui/`:
 
 The test `ui-kit.test.tsx` makes sure that every part gives exactly the same HTML as the older markup.
 
-Every new choice list (dropdown) uses `SelectField` instead of a plain `<select>`. The arrow of the browser is hidden (`appearance-none`) and replaced by one arrow, 16 px from the right edge and in the middle, so that it is in the same place in every browser. One older place still has a plain one: the device request form.
+Every new choice list (dropdown) uses `SelectField` instead of a plain `<select>`. The arrow of the browser is hidden (`appearance-none`) and replaced by one arrow, 16 px from the right edge and in the middle, so that it is in the same place in every browser.
 
 Every page under `/dashboard` uses `DashboardPage` and `PageHeader` (`src/components/dashboard/dashboard-page.tsx`). The title of a page is the name of its menu item. Cards that stand side by side end at the same line: let the grid stretch them, and do not use `items-start`. A page may have one `BrandPanel` (navy with the red ribbon) for its most important part. A part that waits for someone is yellow, and a long list has a gray row with the names of its columns.
 

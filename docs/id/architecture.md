@@ -220,7 +220,7 @@ Bagian bersamanya ada di `src/components/ui/`:
 
 Tes `ui-kit.test.tsx` memastikan setiap bagian menghasilkan HTML yang sama persis dengan markup lama.
 
-Setiap pilihan (dropdown) baru memakai `SelectField`, bukan `<select>` polos. Panah bawaan browser disembunyikan (`appearance-none`) dan diganti satu ikon panah, 16 px dari tepi kanan dan di tengah, supaya posisinya sama di semua browser. Satu tempat lama masih memakai yang polos: formulir pengajuan perangkat.
+Setiap pilihan (dropdown) baru memakai `SelectField`, bukan `<select>` polos. Panah bawaan browser disembunyikan (`appearance-none`) dan diganti satu ikon panah, 16 px dari tepi kanan dan di tengah, supaya posisinya sama di semua browser.
 
 Setiap halaman di bawah `/dashboard` memakai `DashboardPage` dan `PageHeader` (`src/components/dashboard/dashboard-page.tsx`). Judul halaman sama dengan nama menunya. Kartu yang berdampingan berakhir di garis yang sama: biarkan grid menariknya, jangan memakai `items-start`. Satu halaman boleh punya satu `BrandPanel` (navy dengan pita merah) untuk bagian terpentingnya. Bagian yang menunggu tindakan berwarna kuning, dan daftar panjang punya baris abu-abu berisi nama kolomnya.
 
