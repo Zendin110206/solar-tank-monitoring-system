@@ -13,6 +13,10 @@ dirilis ke `main`.
 
 ### Ditambahkan
 
+- `/api/ready` memberi tahu bila ada migrasi yang terlupa dan menyebutkan perintahnya (pemeriksaan `mysql-migrations`).
+  Tanpa migrasi 010 atau 011 halamannya terbuka dan bacaan tetap masuk, jadi kesalahannya bisa tersembunyi sampai ada
+  yang menyetujui alat.
+
 - Setiap orang bisa punya foto profil. Di halaman **Profil** kamu memilih berkasnya, lalu menggeser, memperbesar, dan
   memutarnya sampai pas di lingkaran; bisa juga dengan dua jari atau dengan papan ketik. Fotonya tampil di header dan
   di manajemen pengguna, dan hanya bisa dilihat pemiliknya dan admin. Sebelum dikirim, browser memotongnya menjadi
