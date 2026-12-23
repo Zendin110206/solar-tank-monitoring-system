@@ -94,6 +94,7 @@ export type SimpleTankDetail = {
   wilayahLabel?: string;
   tankName: string;
   hasReading: boolean;
+  hasUnusualReading: boolean;
   status: TankDetailStatus;
   statusLabel: string;
   deviceStatus: DeviceStatus;
@@ -526,6 +527,7 @@ export function buildSimpleTankDetail(
     wilayahLabel: view.wilayahLabel,
     tankName: view.tankName,
     hasReading: view.hasReading,
+    hasUnusualReading: view.unusualReading !== null,
     status: view.status,
     statusLabel: view.statusLabel,
     deviceStatus: view.statuses.deviceStatus,

@@ -12,7 +12,7 @@ FTM is used as an operational pilot, and this repository is public. Everything i
 | `dev`          | Changes on their way to a release | Yes: repairs are made here and then released to `main` |
 | other branches | Temporary work                    | No                                                     |
 
-Only the newest release is supported; on 23 December 2026 that is 0.5.1. Older releases do not get their own repairs. All changes are listed in the [CHANGELOG](CHANGELOG.md).
+Only the newest release is supported; on 24 December 2026 that is 0.5.2. Older releases do not get their own repairs. All changes are listed in the [CHANGELOG](CHANGELOG.md).
 
 ## Report a security hole
 

@@ -11,6 +11,10 @@ import {
   parseMysqlDateTimeAsUtc,
   parseRequiredMysqlDateTimeAsUtc,
 } from "./row-mappers";
+import {
+  PACKAGED_SENSOR_REFERENCE_SQL,
+  toPackagedSensorReference,
+} from "./sensor-reference-change";
 
 type FirmwareStatusRow = RowDataPacket & {
   request_id: string;
@@ -21,6 +25,8 @@ type FirmwareStatusRow = RowDataPacket & {
   activated_at: Date | string | null;
   first_downloaded_at: Date | string | null;
   package_filename: string;
+  packaged_sensor_reference: string | null;
+  tank_sensor_reference: number | string | null;
 };
 
 // Firmware terpasang, paket ganti firmware yang menunggu, dan paket yang bisa
@@ -40,9 +46,13 @@ export async function listDeviceFirmwareStatusFromMysql(): Promise<
         p.generated_at,
         p.activated_at,
         p.first_downloaded_at,
-        p.package_filename
+        p.package_filename,
+        ${PACKAGED_SENSOR_REFERENCE_SQL} AS packaged_sensor_reference,
+        t.sensor_mount_height_cm AS tank_sensor_reference
       FROM monitoring_device_packages p
       JOIN monitoring_firmware_templates ft ON ft.id = p.firmware_template_id
+      LEFT JOIN monitoring_devices d ON d.id = p.device_id
+      LEFT JOIN monitoring_tanks t ON t.id = d.tank_id
       WHERE p.package_status IN ('ready', 'downloaded', 'activated')
     `,
   );
@@ -60,6 +70,13 @@ export async function listDeviceFirmwareStatusFromMysql(): Promise<
       activatedAt: parseMysqlDateTimeAsUtc(row.activated_at),
       firstDownloadedAt: parseMysqlDateTimeAsUtc(row.first_downloaded_at),
       filename: row.package_filename,
+      sensorMountHeightCm: toPackagedSensorReference(
+        row.packaged_sensor_reference,
+      ),
+      tankSensorMountHeightCm:
+        row.tank_sensor_reference === null
+          ? null
+          : Number(row.tank_sensor_reference),
     })),
   );
 }

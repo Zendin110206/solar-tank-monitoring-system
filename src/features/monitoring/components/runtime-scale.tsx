@@ -22,9 +22,11 @@ const LABEL_CLASS = {
 export function RuntimeScale({
   consumptionLiterPerHour,
   runtimeHour,
+  unknownNote = "Dihitung setelah alat mengirim bacaan pertama.",
 }: {
   consumptionLiterPerHour: number;
   runtimeHour: number | null;
+  unknownNote?: string;
 }) {
   const level = runtimeHour === null ? null : getRuntimeLevel(runtimeHour);
 
@@ -42,7 +44,7 @@ export function RuntimeScale({
             {level.description}
           </>
         ) : (
-          "Dihitung setelah alat mengirim bacaan pertama."
+          unknownNote
         )}
       </p>
 

@@ -7,6 +7,7 @@ import { ChevronRight, Crosshair, MapPin, Minus, Plus } from "lucide-react";
 import { useMemo, useRef, useState, type PointerEvent } from "react";
 import { formatCoordinatePair } from "../domain/number";
 import type { SimpleDashboardSite } from "../domain/simple-dashboard-model";
+import { UNUSUAL_READING_TEXT } from "../domain/unusual-reading";
 import { PRIMARY_BUTTON_CLASS } from "@/components/ui/button-class";
 import { formatNumber } from "@/lib/format";
 import { clamp } from "@/lib/math";
@@ -21,6 +22,7 @@ import {
   worldPixelToLatLng,
   wrapTileX,
 } from "./map-tiles";
+import { UnusualReadingMark } from "./unusual-reading-mark";
 const MAP_WIDTH = 1024;
 const MAP_HEIGHT = 560;
 const MIN_ZOOM = 7;
@@ -150,7 +152,19 @@ const PIN_CLASS = {
   online: "text-emerald-600",
 } as const;
 
+// Kuning juga untuk alat yang online tetapi bacaannya tidak wajar: titik hijau
+// akan terbaca aman.
+function getPinClass(site: SimpleDashboardSite): string {
+  return site.hasUnusualReading && site.connection === "online"
+    ? PIN_CLASS.delayed
+    : PIN_CLASS[site.connection];
+}
+
 function getReadingLabel(site: SimpleDashboardSite): string {
+  if (site.hasUnusualReading) {
+    return UNUSUAL_READING_TEXT.label;
+  }
+
   return site.hasReading
     ? `${formatNumber(site.fillPercent, 0)}% · ${formatNumber(site.volumeLiter, 0)} dari ${formatNumber(site.capacityLiter, 0)} L`
     : "Belum ada bacaan";
@@ -332,7 +346,7 @@ export function SimpleDashboardMap({
                   >
                     <MapPin
                       aria-hidden="true"
-                      className={`size-8 ${PIN_CLASS[site.connection]}`}
+                      className={`size-8 ${getPinClass(site)}`}
                       fill="currentColor"
                       stroke="white"
                       strokeWidth={2.3}
@@ -412,17 +426,31 @@ export function SimpleDashboardMap({
               <ConnectionBadge connection={activeSite.connection} />
             </div>
 
-            <p className="mt-4 text-xl font-semibold tabular-nums text-brand-navy-deep">
-              {activeSite.hasReading
-                ? `${formatNumber(activeSite.fillPercent, 0)}%`
-                : "Belum ada bacaan"}
-            </p>
-            {activeSite.hasReading ? (
-              <p className="mt-1 text-sm text-zinc-600">
-                {formatNumber(activeSite.volumeLiter, 0)} dari{" "}
-                {formatNumber(activeSite.capacityLiter, 0)} L
-              </p>
-            ) : null}
+            {activeSite.hasUnusualReading ? (
+              <div className="mt-4">
+                <UnusualReadingMark />
+                <p className="mt-2.5 text-xl font-semibold text-brand-navy-deep">
+                  {UNUSUAL_READING_TEXT.level}
+                </p>
+                <p className="mt-1 text-sm text-zinc-600">
+                  {UNUSUAL_READING_TEXT.advice}
+                </p>
+              </div>
+            ) : (
+              <>
+                <p className="mt-4 text-xl font-semibold tabular-nums text-brand-navy-deep">
+                  {activeSite.hasReading
+                    ? `${formatNumber(activeSite.fillPercent, 0)}%`
+                    : "Belum ada bacaan"}
+                </p>
+                {activeSite.hasReading ? (
+                  <p className="mt-1 text-sm text-zinc-600">
+                    {formatNumber(activeSite.volumeLiter, 0)} dari{" "}
+                    {formatNumber(activeSite.capacityLiter, 0)} L
+                  </p>
+                ) : null}
+              </>
+            )}
 
             <dl className="mt-4 divide-y divide-zinc-100 border-t border-zinc-100 text-sm">
               {[

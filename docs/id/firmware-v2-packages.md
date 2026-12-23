@@ -2,7 +2,7 @@
 
 [English](../firmware-v2-packages.md) | **Bahasa Indonesia**
 
-> **Dicocokkan dengan kode di branch `dev` (versi program 2.3.0) pada 23 Desember 2026.** [Firmware v2](firmware-v2.md) adalah halaman utamanya. Baca dulu di sana [syarat sebelum alat dipasangi v2](firmware-v2.md#syarat-sebelum-alat-dipasangi-v2).
+> **Dicocokkan dengan kode di branch `dev` (versi program 2.3.0) pada 24 Desember 2026.** [Firmware v2](firmware-v2.md) adalah halaman utamanya. Baca dulu di sana [syarat sebelum alat dipasangi v2](firmware-v2.md#syarat-sebelum-alat-dipasangi-v2).
 
 Paket firmware adalah berkas ZIP berisi program untuk satu perangkat. Halaman ini menjelaskan cara mendapat paket v2 untuk perangkat baru, dan cara memindahkan perangkat yang sudah aktif ke firmware lain.
 
@@ -22,15 +22,15 @@ Formulir pengajuan untuk pengguna biasa **tidak berubah**. Server masih menerima
 Isi paket v2 (semua di dalam folder `solar_tank_firmware/`, supaya Arduino IDE langsung bisa
 membuka dan mengompilasinya):
 
-| Berkas                                   | Asal                                                                                                                    |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `solar_tank_firmware.ino` dan tab `.ino` | Salinan apa adanya dari templat v2                                                                                      |
-| Semua berkas `.h` templat v2             | Salinan apa adanya (tanpa folder `contoh-konfigurasi`)                                                                  |
-| `device_config.h`                        | Dibuat server: isi sama dengan paket v1 (alamat, ID, kunci perangkat, tangki), ditambah bagian v2                       |
-| `hardware_profile.h`                     | Dibuat server, sama dengan paket v1                                                                                     |
-| `public.key`                             | Hanya bila server punya kunci publik tanda tangan (`FTM_FIRMWARE_SIGNING_PUBLIC_KEY`)                                   |
-| `README_LANGKAH_UPLOAD.md`               | Catatan pemasangan singkat: versi program, pilihan di menu **Tools** Arduino IDE, dan apa yang harus terlihat di serial |
-| `manifest.json`                          | Ringkasan paket dengan versi program (`programRelease`), tanpa kunci perangkat dan tanpa sandi OTA                      |
+| Berkas                                   | Asal                                                                                                                                  |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `solar_tank_firmware.ino` dan tab `.ino` | Salinan apa adanya dari templat v2                                                                                                    |
+| Semua berkas `.h` templat v2             | Salinan apa adanya (tanpa folder `contoh-konfigurasi`)                                                                                |
+| `device_config.h`                        | Dibuat server: isi sama dengan paket v1 (alamat, ID, kunci perangkat, tangki), ditambah bagian v2                                     |
+| `hardware_profile.h`                     | Dibuat server, sama dengan paket v1                                                                                                   |
+| `public.key`                             | Hanya bila server punya kunci publik tanda tangan (`FTM_FIRMWARE_SIGNING_PUBLIC_KEY`)                                                 |
+| `README_LANGKAH_UPLOAD.md`               | Catatan pemasangan singkat: versi program, jarak sensor, pilihan di menu **Tools** Arduino IDE, dan apa yang harus terlihat di serial |
+| `manifest.json`                          | Ringkasan paket dengan versi program (`programRelease`), tanpa kunci perangkat dan tanpa sandi OTA                                    |
 
 Dengan `public.key` semuanya berjumlah 22 berkas. Email dengan tautan unduhnya menyebut firmware, jumlah berkas, dan folder paket ini.
 
@@ -59,7 +59,7 @@ Sejak 21 Desember 2026, admin bisa memindahkan perangkat yang **sudah aktif** ke
 riwayat bacaan tetap sama; tidak ada yang dihapus atau dibuat ulang.
 
 1. Admin membuka pengajuan berstatus **Perangkat aktif** di menu **Tinjau Pengajuan**. Kartu **Firmware alat** menunjukkan firmware yang sekarang terbukti terpasang.
-2. Admin klik **Siapkan paket firmware v2** di kartu itu.
+2. Admin memeriksa jarak sensor di kartu itu ([aturannya](#aturan-jarak-sensor)), lalu klik **Siapkan paket firmware v2**.
    Server membuat paket baru (dengan kunci perangkat baru) dan mengirim link unduhnya ke pengaju.
    Kartu yang sama lalu menampilkan paketnya dengan tombol **Unduh paket**. Status pengajuan tetap **Perangkat aktif**.
 3. Teknisi mengunduh paket, mengisi Wi-Fi, dan meng-upload lewat kabel USB.
@@ -68,8 +68,8 @@ riwayat bacaan tetap sama; tidak ada yang dihapus atau dibuat ulang.
 Hanya admin yang bisa menyiapkan paket ini; pengguna biasa mendapat penolakan yang sama seperti
 aksi admin lain.
 
-Paket yang sudah terpasang tidak ditawarkan lagi. Untuk alat yang diganti atau harus diprogram
-ulang, siapkan paket baru. **Buat ulang paket** di menu kecil kartu itu mengganti paket yang
+Paket yang sudah terpasang tidak ditawarkan lagi. Untuk alat yang diganti, harus diprogram ulang,
+atau jarak sensornya berubah, siapkan paket baru. **Buat ulang paket** di menu kecil kartu itu mengganti paket yang
 masih menunggu dipasang.
 
 Paket hanya bisa dibuka dengan `DEVICE_PACKAGE_ENCRYPTION_KEY` yang dipakai saat membuatnya.
@@ -106,6 +106,30 @@ Interval lapor perangkat (dasar status online / terlambat / offline) mengikuti f
 Firmware terpasang yang tampil di halaman admin diambil dari paket terakhir yang sudah aktif
 (berurutan menurut waktu pembuatan paket di server).
 
+### Aturan jarak sensor
+
+Jarak sensor adalah jarak dari sensor ke garis tangki penuh ([acuan sensor](domain-model.md#acuan-sensor)). Alat mengurangkannya sendiri, dengan angka di dalam programnya. Jadi angka yang salah hanya bisa dibetulkan bersama program baru:
+
+1. Seseorang mengukur jaraknya di lokasi, dari sensor ke permukaan solar saat tangki penuh.
+2. Admin mengisinya di kartu **Firmware alat**, di kolom **Jarak sensor ke garis penuh**, lalu menyiapkan paketnya. Kolomnya dimulai dari angka yang dipakai FTM sekarang. Bila angka itu tidak mungkin benar, kolomnya dimulai kosong.
+3. Teknisi memasang paketnya. Angka baru mulai berlaku pada kiriman pertama program barunya.
+
+FTM menolak angka yang tidak mungkin benar, dengan pesan yang sama seperti di formulir pengajuan: isian kosong, kurang dari 2 cm, atau angka yang tidak lebih kecil dari tinggi (atau diameter) tangki. Mulai setengah tingginya, angkanya diterima tetapi admin diminta memeriksanya.
+
+| Saat                                                               | Angka di program alat | Angka di FTM |
+| ------------------------------------------------------------------ | --------------------- | ------------ |
+| Paket baru disiapkan atau diunduh, dan program lama masih berjalan | Lama                  | Lama         |
+| Kiriman pertama program baru ditolak atau gagal disimpan           | Baru                  | Lama         |
+| Sesudah kiriman pertama program baru tersimpan                     | Baru                  | **Baru**     |
+
+- FTM mengambil angka baru dalam transaksi yang sama dengan kunci dan interval, untuk tangkinya dan untuk pengajuannya. Semuanya berganti, atau tidak satu pun.
+- Kiriman pertama program baru sudah dibandingkan dengan angkanya sendiri. Jadi kiriman itu tidak ditandai berbeda, walaupun saat itu yang tersimpan masih angka lama.
+- Bacaan yang sudah tersimpan tetap seperti semula. Tidak ada yang dihitung ulang.
+- **Buat ulang paket** dimulai dari angka di paket yang menunggu, jadi pembetulannya tidak hilang.
+- Halaman **Audit Keamanan** punya dua catatan di bawah **Setelan tangki**: siapa yang menyiapkan angka baru, dan kapan FTM mulai memakainya. Keduanya menyebut angka lama dan angka baru.
+- `README_LANGKAH_UPLOAD.md` di dalam paket menyebut angkanya, supaya teknisi bisa mencocokkannya dengan keadaan di lokasi sebelum upload.
+- Selama paketnya menunggu, angkanya disimpan di catatan pembuatan paket itu (`firmware_change_package_created`), jadi database tidak butuh kolom baru. Paket buatan FTM versi sebelumnya tidak punya angka di sana, dan membiarkan angka di FTM seperti semula.
+
 ### Yang belum terbukti di alat sungguhan
 
-Semua aturan di atas dibuktikan dengan tes otomatis dan uji di komputer dengan database lokal. Yang belum terbukti: paket ganti firmware dari dashboard dipasang di ESP8266 sungguhan, lalu kiriman pertamanya lewat TLS ke alamat server sungguhan mengganti kunci dan interval seperti di atas.
+Semua aturan di atas dibuktikan dengan tes otomatis dan uji di komputer dengan database lokal. Yang belum terbukti: paket ganti firmware dari dashboard dipasang di ESP8266 sungguhan, lalu kiriman pertamanya lewat TLS ke alamat server sungguhan mengganti kunci, interval, dan jarak sensor seperti di atas.

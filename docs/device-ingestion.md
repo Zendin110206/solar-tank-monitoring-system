@@ -73,18 +73,18 @@ The short form:
 }
 ```
 
-| Field           | Meaning                                                                                            |
-| --------------- | -------------------------------------------------------------------------------------------------- |
-| `device`        | Name of the device                                                                                 |
-| `ts`            | Time of the measurement; `0` means: use the time of the server                                     |
-| `distance`      | Height of the **empty space** in cm: from the line of a full tank down to the fuel. `0` means full |
-| `voltage`       | Voltage of the device                                                                              |
-| `raw.H_cm`      | Height of the fuel in cm                                                                           |
-| `raw.volume`    | Volume in liters                                                                                   |
-| `raw.percent`   | Fill level in percent                                                                              |
-| `raw.wifi_rssi` | Strength of the Wi-Fi signal in dBm; closer to 0 is better                                         |
+| Field           | Meaning                                                                                                                           |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `device`        | Name of the device                                                                                                                |
+| `ts`            | Time of the measurement; `0` means: use the time of the server                                                                    |
+| `distance`      | Height of the **empty space** in cm: from the line of a full tank down to the fuel. `0` means full, but only with the proof below |
+| `voltage`       | Voltage of the device                                                                                                             |
+| `raw.H_cm`      | Height of the fuel in cm                                                                                                          |
+| `raw.volume`    | Volume in liters                                                                                                                  |
+| `raw.percent`   | Fill level in percent                                                                                                             |
+| `raw.wifi_rssi` | Strength of the Wi-Fi signal in dBm; closer to 0 is better                                                                        |
 
-A sensor usually hangs a little above the line of a full tank. The firmware takes this part off the measured distance before it sends `distance`. It sends the untouched measurement as `raw.distance_raw_cm`; FTM stores it, but does not calculate with it.
+A sensor usually hangs a little above the line of a full tank. The firmware takes this part off the measured distance before it sends `distance`. It sends the untouched measurement as `raw.distance_raw_cm`. FTM stores it and does not calculate the level with it, but it is the proof that a tank with a distance of `0` is really full. Without this proof the pages show the mark **Bacaan tidak wajar** (unusual reading) instead of a full tank ([the rule](domain-model.md#unusual-readings)). So a device with its own program should send `raw.distance_raw_cm` too, and `sensor_mount_height_cm` with it.
 
 About the time:
 
@@ -146,7 +146,7 @@ After that the numbers are tidied up. Tank settings that differ too much from th
 
 Three things are written down as they are, because tests lock them on purpose:
 
-- A message **without a distance** is accepted. The distance counts as **0 cm**, so the tank looks full. There is a warning in `warnings`, but the message is not refused.
+- A message **without a distance** is accepted. The distance counts as **0 cm**, so the stored level is 100%. There is a warning in `warnings`, but the message is not refused. The same happens with a negative distance. The pages do not show such a tank as full; they mark the reading as [unusual](domain-model.md#unusual-readings).
 - An approved device is activated in step 5, so before its content is checked. A first message with a wrong name in the content is refused, but the device is active from then on.
 - The message that **arrives last** is shown as the present state, even if it was measured earlier.
 
@@ -178,6 +178,12 @@ Another device:
 
 ```sh
 pnpm simulate:device --device demo-nja-01 --once
+```
+
+A reading with the mark **Bacaan tidak wajar**, because the simulator sends a distance of 0 without the untouched measurement:
+
+```sh
+pnpm simulate:device --start-percent 100 --once
 ```
 
 All options (`--help` also lists them):

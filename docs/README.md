@@ -10,19 +10,20 @@ Every document is complete in English and in Indonesian. English is the main ver
 
 The website of FTM is in Indonesian, and some Indonesian words also appear in the code. Read the first one carefully, because it misleads English readers.
 
-| Indonesian                     | English                     | What it means in FTM                                                                                                    |
-| ------------------------------ | --------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| solar                          | diesel fuel                 | The fuel of the generators. It has nothing to do with solar energy, also not in the name `solar-tank-monitoring-system` |
-| STO (_Sentral Telepon Otomat_) | telephone exchange building | The building where the generator and its tank are                                                                       |
-| genset                         | backup generator            | Keeps the building running when the power fails                                                                         |
-| tangki                         | tank                        | The diesel tank of the generator                                                                                        |
-| sisa jam                       | remaining runtime           | An estimate of how many hours the generator can still run                                                               |
-| pengajuan perangkat            | device request              | The form with which someone asks for a new device. An admin approves it                                                 |
-| ambang                         | threshold                   | The limit at which a status changes, for example 15%                                                                    |
-| tanda hidup                    | heartbeat                   | A message that a device sends after some time even when nothing has changed, to show that it still works                |
-| kontrak perangkat              | device contract             | The fixed format in which devices send data and the server answers                                                      |
-| **Kritis**, **Waspada**        | critical, needs attention   | Statuses on the page **Analisis Teknis** (technical analysis)                                                           |
-| **Terlambat**                  | late                        | A device that has not sent anything for a while, but not long enough to be **Offline**                                  |
+| Indonesian                     | English                     | What it means in FTM                                                                                                                                      |
+| ------------------------------ | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| solar                          | diesel fuel                 | The fuel of the generators. It has nothing to do with solar energy, also not in the name `solar-tank-monitoring-system`                                   |
+| STO (_Sentral Telepon Otomat_) | telephone exchange building | The building where the generator and its tank are                                                                                                         |
+| genset                         | backup generator            | Keeps the building running when the power fails                                                                                                           |
+| tangki                         | tank                        | The diesel tank of the generator                                                                                                                          |
+| sisa jam                       | remaining runtime           | An estimate of how many hours the generator can still run                                                                                                 |
+| pengajuan perangkat            | device request              | The form with which someone asks for a new device. An admin approves it                                                                                   |
+| ambang                         | threshold                   | The limit at which a status changes, for example 15%                                                                                                      |
+| tanda hidup                    | heartbeat                   | A message that a device sends after some time even when nothing has changed, to show that it still works                                                  |
+| kontrak perangkat              | device contract             | The fixed format in which devices send data and the server answers                                                                                        |
+| **Kritis**, **Waspada**        | critical, needs attention   | Statuses on the page **Analisis Teknis** (technical analysis)                                                                                             |
+| **Terlambat**                  | late                        | A device that has not sent anything for a while, but not long enough to be **Offline**                                                                    |
+| **Bacaan tidak wajar**         | unusual reading             | The sensor reports an empty space of 0 cm or less, and nothing proves that the tank is full. The level is not shown until somebody has checked the sensor |
 
 Technical words such as API, branch, and firmware are explained in [how FTM works](how-ftm-works.md#words).
 
@@ -53,7 +54,7 @@ Technical words such as API, branch, and firmware are explained in [how FTM work
 | [device-ingestion.md](device-ingestion.md)               | How readings arrive, are checked, and are stored; simulator and test script                | Current | 22 Dec 2026 |
 | [firmware-v2.md](firmware-v2.md)                         | Firmware v2: what it does, its settings, what is proven on a real device, and its limits   | Current | 22 Dec 2026 |
 | [firmware-v2-connection.md](firmware-v2-connection.md)   | Firmware v2: how it recognizes the server, its memory, and network problems                | Current | 22 Dec 2026 |
-| [firmware-v2-packages.md](firmware-v2-packages.md)       | Firmware v2: packages, and changing the firmware of an active device                       | Current | 22 Dec 2026 |
+| [firmware-v2-packages.md](firmware-v2-packages.md)       | Firmware v2: packages, and changing the firmware of an active device                       | Current | 24 Dec 2026 |
 | [firmware-v2-maintenance.md](firmware-v2-maintenance.md) | Firmware v2: remote settings, remote updates, and recovery with a USB cable                | Current | 22 Dec 2026 |
 | [firmware-v2-signing.md](firmware-v2-signing.md)         | Firmware v2: signing a program, and keeping the key                                        | Current | 22 Dec 2026 |
 | [firmware-v2-tests.md](firmware-v2-tests.md)             | Firmware v2: tests, simulation, and compiling                                              | Current | 22 Dec 2026 |

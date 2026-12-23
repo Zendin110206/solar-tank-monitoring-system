@@ -10,19 +10,20 @@ Setiap dokumen lengkap dalam bahasa Inggris dan bahasa Indonesia. Bahasa Inggris
 
 Situs web FTM berbahasa Indonesia, dan sebagian kata Indonesia juga muncul di kode. Perhatikan kata yang pertama, karena kata itu menyesatkan pembaca Inggris.
 
-| Indonesia                      | Inggris                     | Artinya di FTM                                                                                                               |
-| ------------------------------ | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| solar                          | diesel fuel                 | Bahan bakar genset. Tidak ada hubungannya dengan tenaga surya, juga tidak di nama `solar-tank-monitoring-system`             |
-| STO (_Sentral Telepon Otomat_) | telephone exchange building | Gedung tempat genset dan tangkinya berada                                                                                    |
-| genset                         | backup generator            | Menjaga gedung tetap menyala saat listrik padam                                                                              |
-| tangki                         | tank                        | Tangki solar genset                                                                                                          |
-| sisa jam                       | remaining runtime           | Perkiraan berapa jam lagi genset bisa menyala                                                                                |
-| pengajuan perangkat            | device request              | Formulir untuk meminta perangkat baru. Admin yang menyetujuinya                                                              |
-| ambang                         | threshold                   | Batas saat status berubah, misalnya 15%                                                                                      |
-| tanda hidup                    | heartbeat                   | Kiriman perangkat sesudah beberapa waktu walaupun tidak ada yang berubah, untuk menunjukkan bahwa perangkatnya masih bekerja |
-| kontrak perangkat              | device contract             | Format tetap yang dipakai perangkat untuk mengirim data dan server untuk menjawab                                            |
-| **Kritis**, **Waspada**        | critical, needs attention   | Status di halaman **Analisis Teknis**                                                                                        |
-| **Terlambat**                  | late                        | Perangkat yang sudah beberapa waktu tidak mengirim, tetapi belum cukup lama untuk disebut **Offline**                        |
+| Indonesia                      | Inggris                     | Artinya di FTM                                                                                                                               |
+| ------------------------------ | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| solar                          | diesel fuel                 | Bahan bakar genset. Tidak ada hubungannya dengan tenaga surya, juga tidak di nama `solar-tank-monitoring-system`                             |
+| STO (_Sentral Telepon Otomat_) | telephone exchange building | Gedung tempat genset dan tangkinya berada                                                                                                    |
+| genset                         | backup generator            | Menjaga gedung tetap menyala saat listrik padam                                                                                              |
+| tangki                         | tank                        | Tangki solar genset                                                                                                                          |
+| sisa jam                       | remaining runtime           | Perkiraan berapa jam lagi genset bisa menyala                                                                                                |
+| pengajuan perangkat            | device request              | Formulir untuk meminta perangkat baru. Admin yang menyetujuinya                                                                              |
+| ambang                         | threshold                   | Batas saat status berubah, misalnya 15%                                                                                                      |
+| tanda hidup                    | heartbeat                   | Kiriman perangkat sesudah beberapa waktu walaupun tidak ada yang berubah, untuk menunjukkan bahwa perangkatnya masih bekerja                 |
+| kontrak perangkat              | device contract             | Format tetap yang dipakai perangkat untuk mengirim data dan server untuk menjawab                                                            |
+| **Kritis**, **Waspada**        | critical, needs attention   | Status di halaman **Analisis Teknis**                                                                                                        |
+| **Terlambat**                  | late                        | Perangkat yang sudah beberapa waktu tidak mengirim, tetapi belum cukup lama untuk disebut **Offline**                                        |
+| **Bacaan tidak wajar**         | unusual reading             | Sensornya melaporkan ruang kosong 0 cm atau kurang, dan tidak ada bukti tangkinya penuh. Isinya tidak ditampilkan sampai sensornya diperiksa |
 
 Istilah teknis seperti API, branch, dan firmware dijelaskan di [cara kerja FTM](cara-kerja-ftm.md#istilah).
 
@@ -54,7 +55,7 @@ Istilah teknis seperti API, branch, dan firmware dijelaskan di [cara kerja FTM](
 | [device-ingestion.md](device-ingestion.md)               | Cara bacaan masuk, diperiksa, dan disimpan; simulator dan skrip uji                                  | Terkini | 22 Des 2026 |
 | [firmware-v2.md](firmware-v2.md)                         | Firmware v2: apa yang dilakukannya, pengaturannya, apa yang terbukti di alat sungguhan, dan batasnya | Terkini | 22 Des 2026 |
 | [firmware-v2-connection.md](firmware-v2-connection.md)   | Firmware v2: cara mengenali server, memorinya, dan masalah jaringan                                  | Terkini | 22 Des 2026 |
-| [firmware-v2-packages.md](firmware-v2-packages.md)       | Firmware v2: paket, dan mengganti firmware perangkat aktif                                           | Terkini | 22 Des 2026 |
+| [firmware-v2-packages.md](firmware-v2-packages.md)       | Firmware v2: paket, dan mengganti firmware perangkat aktif                                           | Terkini | 24 Des 2026 |
 | [firmware-v2-maintenance.md](firmware-v2-maintenance.md) | Firmware v2: setelan jarak jauh, pembaruan jarak jauh, dan pemulihan lewat kabel USB                 | Terkini | 22 Des 2026 |
 | [firmware-v2-signing.md](firmware-v2-signing.md)         | Firmware v2: menandatangani program, dan menyimpan kuncinya                                          | Terkini | 22 Des 2026 |
 | [firmware-v2-tests.md](firmware-v2-tests.md)             | Firmware v2: tes, simulasi, dan kompilasi                                                            | Terkini | 22 Des 2026 |

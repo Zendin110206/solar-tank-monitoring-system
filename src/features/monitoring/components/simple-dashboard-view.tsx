@@ -6,6 +6,7 @@ import {
   MapPinned,
   RotateCcw,
   Search,
+  TriangleAlert,
 } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 
@@ -67,6 +68,16 @@ const STATUS_TILES: readonly {
     ),
     value: "low",
   },
+  {
+    label: "Tidak wajar",
+    marker: (
+      <TriangleAlert
+        aria-hidden="true"
+        className="-ml-0.5 size-4 text-amber-600"
+      />
+    ),
+    value: "unusual",
+  },
 ];
 
 const VIEW_MODES = [
@@ -86,7 +97,8 @@ const VIEW_MODES = [
   value: DashboardViewMode;
 }[];
 
-// Kotak angka yang sekaligus menjadi tombol saring.
+// Kotak angka yang sekaligus menjadi tombol saring. Kotak "Tidak wajar" baru ada
+// saat dibutuhkan, supaya angka 0 yang jarang berubah tidak memenuhi layar.
 function StatusTiles({
   counts,
   onChange,
@@ -96,19 +108,24 @@ function StatusTiles({
   onChange: (value: SimpleDashboardStatusFilter) => void;
   value: SimpleDashboardStatusFilter;
 }) {
+  const hasUnusualTile = counts.unusual > 0 || value === "unusual";
+  const tiles = STATUS_TILES.filter(
+    (tile) => tile.value !== "unusual" || hasUnusualTile,
+  );
+
   return (
     <div
       aria-label="Saring STO menurut status"
-      className="grid min-w-0 grid-cols-2 gap-px overflow-hidden rounded-xl border border-zinc-200 bg-zinc-200 shadow-sm @2xl:grid-cols-5"
+      className={`grid min-w-0 grid-cols-2 gap-px overflow-hidden rounded-xl border border-zinc-200 bg-zinc-200 shadow-sm ${hasUnusualTile ? "@2xl:grid-cols-3 @3xl:grid-cols-6" : "@2xl:grid-cols-5"}`}
       role="group"
     >
-      {STATUS_TILES.map((tile) => {
+      {tiles.map((tile) => {
         const isActive = tile.value === value;
 
         return (
           <button
             aria-pressed={isActive}
-            className="relative flex min-w-0 items-center justify-between gap-2 bg-white px-4 py-2 text-left transition-colors first:col-span-2 hover:bg-zinc-50 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-navy-deep/50 @2xl:flex-col @2xl:items-start @2xl:gap-0.5 @2xl:py-3 @2xl:first:col-span-1"
+            className={`relative flex min-w-0 items-center justify-between gap-2 bg-white px-4 py-2 text-left transition-colors hover:bg-zinc-50 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-navy-deep/50 @2xl:flex-col @2xl:items-start @2xl:gap-0.5 @2xl:py-3 ${hasUnusualTile ? "" : "first:col-span-2 @2xl:first:col-span-1"}`}
             key={tile.value}
             onClick={() => onChange(isActive ? "all" : tile.value)}
             type="button"

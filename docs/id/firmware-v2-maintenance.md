@@ -108,7 +108,9 @@ hanya menyimpan dan melayani program, dan hanya memegang kunci **publik**.
 Program yang dikirim lewat internet harus **image pembaruan**: dikompilasi TANPA identitas (nama
 dan sandi Wi-Fi, ID alat, kunci alat, alamat server), karena alat memakai identitas yang sudah
 tersimpan. Isi tangki dan lokasi tetap dari paket alat itu, jadi **setiap image pembaruan khusus
-satu alat**. Cara membuatnya (di komputer pengembang):
+satu alat**. Pakai folder dari paket yang sekarang terpasang: paket yang lebih lama bisa masih
+memuat [jarak sensor](firmware-v2-packages.md#aturan-jarak-sensor) yang lama. Cara membuatnya (di
+komputer pengembang):
 
 ```sh
 node scripts/firmware-update-image.mjs <folder solar_tank_firmware dari paket alat itu> \

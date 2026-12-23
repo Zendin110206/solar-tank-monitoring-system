@@ -190,6 +190,11 @@ export type DevicePackageAdminMutationResult = {
   request: MonitoringDeviceRequest;
 };
 
+export type FirmwareChangePackageResult = DevicePackageAdminMutationResult & {
+  // Diisi bila paketnya membawa jarak sensor yang berbeda dari yang dipakai FTM.
+  sensorReferenceChange: { fromCm: number; toCm: number } | null;
+};
+
 export type ActivateApprovedDeviceResult =
   | {
       ok: true;

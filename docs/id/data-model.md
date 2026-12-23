@@ -75,7 +75,7 @@ Nilai yang mungkin untuk `regionalLabel` dan `wilayahLabel` tertanam di kode (`l
 | `criticalLevelPercent`    | Batas kritis; ditampilkan dan dibandingkan, tetapi tidak dipakai untuk status |
 | `isActive`                | Apakah tangkinya aktif                                                        |
 
-[Model domain dan perhitungan](domain-model.md#acuan-sensor) menjelaskan kenapa `sensorMountHeightCm` yang salah membuat tangki terlihat terlalu penuh. Situs web dan server menolak angka yang kosong, 0, atau tidak lebih kecil dari tinggi tangki.
+[Model domain dan perhitungan](domain-model.md#acuan-sensor) menjelaskan kenapa `sensorMountHeightCm` yang salah membuat tangki terlihat terlalu penuh. Situs web dan server menolak angka yang kosong, 0, atau tidak lebih kecil dari tinggi tangki. Untuk perangkat aktif, angkanya baru berganti pada kiriman pertama program baru ([aturan jarak sensor](firmware-v2-packages.md#aturan-jarak-sensor)).
 
 ## Perangkat
 
@@ -159,27 +159,27 @@ Isian `package_purpose` menyebut kegunaan paketnya: `initial` untuk perangkat ba
 
 ## Bacaan (reading)
 
-| Isian                              | Arti                                                                               |
-| ---------------------------------- | ---------------------------------------------------------------------------------- |
-| `id`                               | Nama bacaan                                                                        |
-| `deviceId`                         | Perangkat pengirimnya                                                              |
-| `tankId`                           | Tangki yang diukur                                                                 |
-| `measuredAt`                       | Waktu pengukuran, dari perangkat atau dari server                                  |
-| `receivedAt`                       | Waktu server menerimanya                                                           |
-| `sensorDistanceCm`                 | Tinggi ruang kosong: dari garis tangki penuh ke permukaan solar                    |
-| `fuelHeightCm`                     | Tinggi solar                                                                       |
-| `volumeLiter`                      | Perkiraan volume                                                                   |
-| `fillPercent`                      | Isi dalam persen                                                                   |
-| `runtimeHour`                      | Perkiraan sisa jam                                                                 |
-| `batteryVolt`                      | Tegangan perangkat, bila dikirim                                                   |
-| `rssiDbm`                          | Kekuatan sinyal Wi-Fi, bila dikirim                                                |
-| `rawPayload`                       | Kiriman lengkapnya, untuk mencari kesalahan                                        |
-| `quality`                          | Asal setiap angka, dan apakah pengaturan tangkinya perlu ditinjau                  |
-| `resolution`                       | `raw` (bacaan tunggal), `5m` (ringkasan 5 menit), atau `latest` (snapshot terbaru) |
-| `bucketStart`, `bucketEnd`         | Awal dan akhir 5 menitnya                                                          |
-| `sampleCount`                      | Jumlah bacaan dalam satu ringkasan                                                 |
-| `volumeLiterMin`, `volumeLiterMax` | Volume terendah dan tertinggi dalam 5 menit itu                                    |
-| `fillPercentMin`, `fillPercentMax` | Persen terendah dan tertinggi dalam 5 menit itu                                    |
+| Isian                              | Arti                                                                                                                       |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `id`                               | Nama bacaan                                                                                                                |
+| `deviceId`                         | Perangkat pengirimnya                                                                                                      |
+| `tankId`                           | Tangki yang diukur                                                                                                         |
+| `measuredAt`                       | Waktu pengukuran, dari perangkat atau dari server                                                                          |
+| `receivedAt`                       | Waktu server menerimanya                                                                                                   |
+| `sensorDistanceCm`                 | Tinggi ruang kosong: dari garis tangki penuh ke permukaan solar. Jarak negatif atau yang tidak dikirim tersimpan sebagai 0 |
+| `fuelHeightCm`                     | Tinggi solar                                                                                                               |
+| `volumeLiter`                      | Perkiraan volume                                                                                                           |
+| `fillPercent`                      | Isi dalam persen                                                                                                           |
+| `runtimeHour`                      | Perkiraan sisa jam                                                                                                         |
+| `batteryVolt`                      | Tegangan perangkat, bila dikirim                                                                                           |
+| `rssiDbm`                          | Kekuatan sinyal Wi-Fi, bila dikirim                                                                                        |
+| `rawPayload`                       | Kiriman lengkapnya, untuk mencari kesalahan                                                                                |
+| `quality`                          | Asal setiap angka, dan apakah pengaturan tangkinya perlu ditinjau                                                          |
+| `resolution`                       | `raw` (bacaan tunggal), `5m` (ringkasan 5 menit), atau `latest` (snapshot terbaru)                                         |
+| `bucketStart`, `bucketEnd`         | Awal dan akhir 5 menitnya                                                                                                  |
+| `sampleCount`                      | Jumlah bacaan dalam satu ringkasan                                                                                         |
+| `volumeLiterMin`, `volumeLiterMax` | Volume terendah dan tertinggi dalam 5 menit itu                                                                            |
+| `fillPercentMin`, `fillPercentMax` | Persen terendah dan tertinggi dalam 5 menit itu                                                                            |
 
 `quality` menjawab pertanyaan ini:
 
@@ -228,7 +228,7 @@ Ada 26 tabel. Migrasi adalah skrip bernomor yang mengubah struktur database.
 | `monitoring_hardware_profiles`          | Jenis perangkat keras: model ESP8266, sensor, dan pin                                                                            | 004           |
 | `monitoring_device_requests`            | Pengajuan perangkat                                                                                                              | 004, 005, 009 |
 | `monitoring_device_packages`            | Paket firmware, terenkripsi                                                                                                      | 004, 010      |
-| `monitoring_device_provisioning_events` | Peristiwa pengajuan, paket, email, dan pemeliharaan jarak jauh                                                                   | 004           |
+| `monitoring_device_provisioning_events` | Peristiwa pengajuan, paket, email, dan pemeliharaan jarak jauh; juga jarak sensor di paket yang menunggu                         | 004           |
 | `monitoring_ingest_events`              | Disiapkan untuk kiriman yang tidak biasa; belum ada yang menulis ke sana                                                         | 004           |
 | `monitoring_device_maintenance_state`   | Laporan terakhir sebuah perangkat: program dan setelannya                                                                        | 011           |
 | `monitoring_device_config_changes`      | Setelan jarak jauh yang diminta admin, dan apakah perangkat sudah mengonfirmasi                                                  | 011           |
@@ -239,7 +239,7 @@ Ada 26 tabel. Migrasi adalah skrip bernomor yang mengubah struktur database.
 | `auth_access_requests`                  | Pengajuan akses                                                                                                                  | 002           |
 | `auth_sessions`                         | Sesi yang sudah masuk, dengan hash tokennya                                                                                      | 002           |
 | `auth_otp_codes`                        | Kode sekali pakai, berupa hash                                                                                                   | 002           |
-| `auth_audit_events`                     | Log audit akun dan penghapusan                                                                                                   | 002           |
+| `auth_audit_events`                     | Log audit akun, penghapusan, dan jarak sensor yang baru                                                                          | 002           |
 | `auth_rate_limits`                      | Penghitung untuk batas permintaan                                                                                                | 002           |
 | `auth_password_reset_tokens`            | Token untuk kata sandi baru, berupa hash                                                                                         | 003           |
 | `auth_email_verification_tokens`        | Token untuk mengonfirmasi alamat email, berupa hash                                                                              | 003           |

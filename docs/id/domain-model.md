@@ -47,7 +47,7 @@ Sensor sungguhan tergantung di atas garis tangki penuh. Firmware mengurangkan ba
 jarak yang dikirim = jarak terukur - sensorMountHeightCm
 ```
 
-Jadi `sensorMountHeightCm` di pengajuan perangkat (isian **Jarak sensor ke garis penuh (cm)** di situs web) adalah **jarak dari sensor ke garis tangki penuh**, bukan tinggi tangkinya. Bila nilainya terlalu besar, tangkinya terlihat lebih penuh dari yang sebenarnya. Karena itu FTM menolak angka yang kosong, 0, di bawah 2 cm, atau tidak lebih kecil dari tinggi (atau diameter) tangki. Mulai setengah tinggi tangki, FTM menerima angkanya tetapi meminta admin memeriksanya. Sampai 22 Desember 2026 isian kosong disimpan sebagai tinggi tangki; halaman perangkat seperti itu sekarang menampilkan peringatan. [Menyambungkan perangkat](connect-a-device.md) menunjukkan cara mengukurnya.
+Jadi `sensorMountHeightCm` di pengajuan perangkat (isian **Jarak sensor ke garis penuh (cm)** di situs web) adalah **jarak dari sensor ke garis tangki penuh**, bukan tinggi tangkinya. Bila nilainya terlalu besar, tangkinya terlihat lebih penuh dari yang sebenarnya. Karena itu FTM menolak angka yang kosong, 0, di bawah 2 cm, atau tidak lebih kecil dari tinggi (atau diameter) tangki. Mulai setengah tinggi tangki, FTM menerima angkanya tetapi meminta admin memeriksanya. Sampai 22 Desember 2026 isian kosong disimpan sebagai tinggi tangki; halaman perangkat seperti itu sekarang menampilkan peringatan. [Menyambungkan perangkat](connect-a-device.md) menunjukkan cara mengukurnya. Perangkat mengurangkan angkanya sendiri, jadi admin membetulkan angka perangkat yang sudah aktif bersama [paket firmware baru](firmware-v2-packages.md#aturan-jarak-sensor).
 
 ## Volume silinder tidur
 
@@ -203,6 +203,40 @@ Contoh: perangkat dengan jeda 20 detik dianggap online selama data terakhirnya b
 
 Dashboard utama menampilkan **Online** (`online`), **Terlambat** (`delayed`), dan **Offline** (`offline`, dan juga perangkat yang belum pernah mengirim apa pun).
 
+## Bacaan tidak wajar
+
+Jarak 0 cm berarti tangkinya penuh. Tetapi sensor yang rusak, atau perangkat dengan program lain, juga bisa melaporkan 0 cm atau kurang, dan server juga menyimpan jarak negatif atau jarak yang tidak dikirim sebagai 0 cm. Kalau halaman mempercayai setiap 0 cm, tangki yang hampir kosong bisa tampil penuh, dan tidak ada yang mengisinya.
+
+Jadi FTM meminta bukti: ukuran asli sensor `raw.distance_raw_cm`, yang selalu dikirim firmware v1 dan v2. Di tangki yang sungguh penuh, pantulannya datang dari garis tangki penuh, jadi ukuran ini kira-kira sama dengan [acuan sensor](#acuan-sensor). Selisih sampai 3 cm diterima, karena sensor maupun meteran tidak pernah persis.
+
+Di contoh ini garis tangki penuh berada 10 cm di bawah sensor:
+
+| Jarak yang dikirim | Ukuran asli sensor | Jarak tersimpan | Tampil di halaman      |
+| ------------------ | ------------------ | --------------- | ---------------------- |
+| 40 cm              | 50 cm              | 40 cm           | Isinya, seperti biasa  |
+| 0 cm               | 10 cm              | 0 cm            | 100%, seperti biasa    |
+| 0 cm               | 2,6 cm             | 0 cm            | **Bacaan tidak wajar** |
+| 0 cm               | tidak dikirim      | 0 cm            | **Bacaan tidak wajar** |
+| -5 cm              | tidak dikirim      | 0 cm            | **Bacaan tidak wajar** |
+| tidak dikirim      | tidak dikirim      | 0 cm            | **Bacaan tidak wajar** |
+
+Yang terjadi pada tangki dengan tanda **Bacaan tidak wajar**:
+
+- Sebagai ganti persen, liter, dan jam, halaman menampilkan **Isi belum diketahui** dan **Periksa sensor di lokasi**.
+- Tangkinya dihitung sebagai yang perlu ditindak. Di daftar letaknya tepat setelah tangki yang kritis, dan dashboard utama menghitungnya di kotak sendiri selama ada.
+- Yang tersimpan tidak berubah. `/api/ingest` menjawab seperti sebelumnya, dan grafik serta berkas CSV tetap memuat semua bacaan.
+
+Dua batasnya:
+
+- Bila sensornya tergantung 5 cm atau kurang di atas garis tangki penuh, FTM tidak bisa membedakan benda tepat di depan sensor dari tangki yang penuh.
+- Yang dinilai hanya bacaan terbaru, karena riwayat 5 menit tidak menyimpan ukuran asli sensor.
+
+Kodenya ada di:
+
+```text
+src/features/monitoring/domain/unusual-reading.ts
+```
+
 ## Status keseluruhan
 
 Status gabungannya (`operationalStatus`):
@@ -211,7 +245,7 @@ Status gabungannya (`operationalStatus`):
 - `warning` bila sisa jamnya tidak diketahui, `warning`, atau `limited`, bila isi tangkinya `low` atau `warning`, atau bila perangkatnya terlambat atau tidak diketahui;
 - `safe` bila tidak ada yang berlaku.
 
-Halaman **Analisis Teknis** menampilkannya begini: **Offline** bila perangkatnya offline, selebihnya **Kritis**, **Waspada**, atau **Online**. Tangki yang pengaturannya perlu ditinjau minimal **Waspada**.
+Halaman **Analisis Teknis** menampilkannya begini: **Offline** bila perangkatnya offline, selebihnya **Kritis**, **Waspada**, atau **Online**. Tangki yang pengaturannya perlu ditinjau, atau yang bacaan terbarunya [tidak wajar](#bacaan-tidak-wajar), minimal **Waspada**.
 
 ## Merapikan kiriman
 
@@ -219,7 +253,7 @@ Perangkat bisa memakai nama yang berbeda untuk nilai yang sama. Kode menerjemahk
 
 - Tinggi, volume, dan persen **dari perangkat dipakai bila dikirim** dan pengaturan tangkinya cocok dengan registry. Kalau tidak, server menghitungnya dari jarak. `quality` mencatat asal setiap angka (`device` atau `backend`).
 - Bila angka dari perangkat berbeda lebih dari 5% kapasitas dari hitungan server, ada peringatan di `warnings`.
-- Jarak yang tidak dikirim dihitung 0 cm (ditulis apa adanya), jarak negatif menjadi 0, dan jarak di atas tinggi terbesar menjadi tinggi terbesar.
+- Jarak yang tidak dikirim dihitung 0 cm (ditulis apa adanya), jarak negatif menjadi 0, dan jarak di atas tinggi terbesar menjadi tinggi terbesar. Halaman menandai dua yang pertama sebagai [bacaan tidak wajar](#bacaan-tidak-wajar).
 - Nilai persen di luar 0 sampai 100 diabaikan, dan server menghitungnya.
 - Tegangan di luar 0 sampai 60 V dan sinyal Wi-Fi di luar `-120…0` dBm diabaikan, dengan peringatan.
 - Waktu yang tidak valid, atau berselisih lebih dari 24 jam dari waktu server, diganti waktu server, dengan peringatan.

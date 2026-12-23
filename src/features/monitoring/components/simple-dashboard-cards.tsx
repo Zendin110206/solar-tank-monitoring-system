@@ -7,12 +7,15 @@ import { PageLink } from "@/components/ui/page-link";
 import { ActionMenu } from "@/components/ui/action-menu";
 import { formatNumber } from "@/lib/format";
 import {
+  isLevelKnown,
   isLevelLow,
   type SimpleDashboardSite,
 } from "../domain/simple-dashboard-model";
+import { UNUSUAL_READING_TEXT } from "../domain/unusual-reading";
 import { ConnectionBadge } from "./connection-badge";
 import type { MaintenanceRequest } from "./simple-dashboard-maintenance";
 import { TankLevelGlyph } from "./tank-level-glyph";
+import { UnusualReadingMark } from "./unusual-reading-mark";
 
 function getPercentClass(site: SimpleDashboardSite): string {
   if (site.connection === "offline") {
@@ -52,6 +55,20 @@ function TankReading({ site }: { site: SimpleDashboardSite }) {
         <p className="text-lg font-semibold text-zinc-500">Belum ada bacaan</p>
         <p className="mt-1 text-sm leading-5 text-zinc-500">
           Alat di lokasi ini belum pernah mengirim data.
+        </p>
+      </div>
+    );
+  }
+
+  if (site.hasUnusualReading) {
+    return (
+      <div className="min-w-0">
+        <UnusualReadingMark />
+        <p className="mt-2.5 text-lg font-semibold leading-6 text-zinc-900">
+          {UNUSUAL_READING_TEXT.level}
+        </p>
+        <p className="mt-1 text-sm leading-5 text-zinc-600">
+          {UNUSUAL_READING_TEXT.advice}
         </p>
       </div>
     );
@@ -140,7 +157,7 @@ export function SimpleDashboardCards({
             <TankLevelGlyph
               className="mt-1 h-[4.5rem] w-[6.5rem] shrink-0"
               fillPercent={site.fillPercent}
-              hasReading={site.hasReading}
+              hasReading={isLevelKnown(site)}
               isStale={site.connection === "offline"}
               levelStatus={site.levelStatus}
               shape={site.tankShape}

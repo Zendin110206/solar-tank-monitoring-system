@@ -27,6 +27,7 @@ export const runtime = "nodejs";
 const GROUPS: readonly (AuditEventGroup | null)[] = [
   null,
   "deletions",
+  "tank-settings",
   "accounts",
   "sign-in",
 ];

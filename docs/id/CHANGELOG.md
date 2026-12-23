@@ -11,6 +11,38 @@ dirilis ke `main`.
 
 ## [Belum dirilis]
 
+## [0.5.2] - 2026-12-24
+
+Admin bisa membetulkan jarak sensor alat yang sudah aktif, dan sensor yang rusak tidak lagi tampil sebagai tangki penuh.
+Tanpa migrasi dan tanpa setelan baru; perbarui backend sebelum aplikasi web.
+
+### Ditambahkan
+
+- Admin bisa membetulkan jarak sensor ke garis penuh milik alat yang sudah aktif. Kartu **Firmware alat** punya kolom
+  untuk itu: isi jarak yang diukur di lokasi, lalu siapkan paketnya. Alat mengurangkan jarak ini sendiri, jadi FTM tetap
+  memakai angka lama sampai kiriman pertama program barunya tersimpan, lalu menggantinya bersama kunci alat. Bacaan yang
+  sudah tersimpan tetap seperti semula. Angka yang tidak mungkin benar ditolak dengan pesan yang sama seperti di formulir
+  pengajuan, juga bila itu angka yang sebelumnya tersimpan. Sampai sekarang jarak yang salah hanya bisa dibetulkan dengan
+  mendaftarkan alatnya ulang. Tanpa migrasi; perbarui backend sebelum aplikasi web.
+
+- Halaman **Audit Keamanan** menampilkan jarak sensor yang baru di bawah **Setelan tangki**: siapa yang menyiapkan
+  angkanya, kapan FTM mulai memakainya, serta angka lama dan angka barunya.
+
+### Diubah
+
+- Catatan di dalam paket firmware v2 (`README_LANGKAH_UPLOAD.md`) menyebut jarak sensor paket itu, supaya teknisi bisa
+  mencocokkannya dengan keadaan di lokasi sebelum upload.
+
+### Diperbaiki
+
+- Tangki yang sensornya melaporkan ruang kosong 0 cm atau kurang tidak lagi tampil penuh 100%. Semua halaman menandainya
+  **Bacaan tidak wajar**, tidak menampilkan persen, liter, maupun jam, dan meminta sensornya diperiksa di lokasi. Tangkinya
+  dihitung sebagai yang perlu ditindak: letaknya tepat setelah tangki yang kritis, dan dashboard utama menghitungnya di
+  kotak sendiri selama ada. Tangki yang sungguh penuh tampil sama seperti sebelumnya. Firmware juga mengirim 0 cm untuknya,
+  tetapi disertai ukuran asli sensornya, dan FTM kini membandingkannya dengan garis tangki penuh
+  ([aturannya](domain-model.md#bacaan-tidak-wajar)). `GET /api/dashboard/overview` dan `GET /api/tanks/[tankId]` punya isian
+  baru untuk tanda ini. `/api/ingest`, database, grafik, dan berkas CSV tidak berubah.
+
 ## [0.5.1] - 2026-12-23
 
 Satu tempat yang jelas untuk firmware sebuah alat, dan paket yang selalu berisi versi terbaru. Tanpa migrasi dan tanpa
@@ -837,7 +869,8 @@ Regional/Wilayah/Area/STO, detail tangki dengan grafik dan ekspor CSV, pengajuan
 perangkat sampai paket firmware dan aktivasi kiriman pertama, akun dengan
 verifikasi email, persetujuan admin, OTP admin, integrasi Telegram, dan helpdesk.
 
-[Belum dirilis]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.5.1...dev
+[Belum dirilis]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.5.2...dev
+[0.5.2]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.3.0...v0.4.0

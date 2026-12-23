@@ -24,6 +24,10 @@ import { SimpleTankVolumeChart } from "@/features/monitoring/components/simple-t
 import { getConnection } from "@/features/monitoring/domain/simple-dashboard-model";
 import { buildTankChartTrends } from "@/features/monitoring/domain/simple-tank-detail-model";
 import { buildTankDetail } from "@/features/monitoring/domain/tank-detail-view-model";
+import {
+  UNUSUAL_READING_TEXT,
+  type UnusualReading,
+} from "@/features/monitoring/domain/unusual-reading";
 import type {
   ReadingValueSource,
   TankConfigReview,
@@ -122,6 +126,22 @@ function getConfigNotices(review: TankConfigReview): ConfigNotice[] {
   return notices;
 }
 
+function getUnusualReadingNotice({
+  fullLineDistanceCm,
+  measuredDistanceCm,
+}: UnusualReading): ConfigNotice {
+  return {
+    messages: [
+      measuredDistanceCm === null
+        ? "Jarak dari sensor tercatat 0 cm. Alatnya tidak mengirim ukuran asli sensor, jadi tidak ada bukti tangkinya penuh."
+        : `Sensor mengukur ${withUnit(measuredDistanceCm, "cm")}, padahal garis penuh berjarak ${withUnit(fullLineDistanceCm, "cm")} dari sensor.`,
+      `${UNUSUAL_READING_TEXT.level}. Periksa sensor di lokasi, juga jaraknya ke garis penuh.`,
+    ],
+    title: UNUSUAL_READING_TEXT.label,
+    tone: "warning",
+  };
+}
+
 type CalculationStep = { label: string; source: string; value: string };
 
 // Urutan hitungan dari kiri ke kanan; di layar kecil dari atas ke bawah.
@@ -188,7 +208,12 @@ export default async function TechnicalTankPage({
 
   const trends = buildTankChartTrends(chartHistory, now);
   const notices = getConfigNotices(tank.configReview);
-  const warnings = notices.filter((notice) => notice.tone === "warning");
+  const warnings = [
+    ...(tank.unusualReading
+      ? [getUnusualReadingNotice(tank.unusualReading)]
+      : []),
+    ...notices.filter((notice) => notice.tone === "warning"),
+  ];
   const { latitude, longitude } = tank.coordinate;
   const sources = tank.dataSources;
   const steps = [
@@ -218,6 +243,14 @@ export default async function TechnicalTankPage({
       value: withUnit(tank.runtimeHour, "jam"),
     },
   ];
+  // Semua angka sesudah jarak sensor dihitung dari jarak itu.
+  const shownSteps = tank.unusualReading
+    ? steps.map((step, index) =>
+        index === 0
+          ? step
+          : { ...step, source: SOURCE_LABEL.unknown, value: "-" },
+      )
+    : steps;
 
   return (
     <DashboardPage>
@@ -258,7 +291,7 @@ export default async function TechnicalTankPage({
           Dari sensor ke angka
         </CardTitle>
         {tank.hasReading ? (
-          <CalculationSteps steps={steps} />
+          <CalculationSteps steps={shownSteps} />
         ) : (
           <p className="mt-4 text-sm leading-6 text-zinc-500">
             Belum ada bacaan dari alat ini.
@@ -275,7 +308,13 @@ export default async function TechnicalTankPage({
 
       <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <Card className="min-w-0">
-          <CardTitle>Riwayat isi tangki</CardTitle>
+          <CardTitle
+            description={
+              tank.unusualReading ? UNUSUAL_READING_TEXT.history : undefined
+            }
+          >
+            Riwayat isi tangki
+          </CardTitle>
           <div className="mt-4">
             <SimpleTankVolumeChart
               capacityLiter={tank.capacityLiter}
@@ -338,7 +377,11 @@ export default async function TechnicalTankPage({
       </Card>
 
       <Card className="min-w-0 overflow-hidden">
-        <CardTitle description="Rata-rata per 5 menit, yang terbaru di atas. Data lengkapnya ada di berkas CSV.">
+        <CardTitle
+          description={`Rata-rata per 5 menit, yang terbaru di atas. Data lengkapnya ada di berkas CSV.${
+            tank.unusualReading ? ` ${UNUSUAL_READING_TEXT.history}` : ""
+          }`}
+        >
           Bacaan satu jam terakhir
         </CardTitle>
         <div className="mt-4">
