@@ -13,9 +13,11 @@ import { SimpleTankVolumeChart } from "@/features/monitoring/components/simple-t
 import { buildDashboardOverview } from "@/features/monitoring/domain/dashboard-view-model";
 import {
   createSimpleDashboardSites,
+  isLevelKnown,
   sortSimpleDashboardSites,
 } from "@/features/monitoring/domain/simple-dashboard-model";
 import { buildTankChartTrends } from "@/features/monitoring/domain/simple-tank-detail-model";
+import { UNUSUAL_READING_TEXT } from "@/features/monitoring/domain/unusual-reading";
 import { formatNumber } from "@/lib/format";
 import { requirePageAdmin } from "@web/backend/guards";
 import { getMonitoringReferenceDataWithSource } from "@web/backend/registry";
@@ -109,7 +111,7 @@ export default async function TechnicalAnalysisPage({
     now,
   );
   const shortest = rows
-    .filter(({ site }) => site.hasReading && site.runtimeHour > 0)
+    .filter(({ site }) => isLevelKnown(site) && site.runtimeHour > 0)
     .sort((first, second) => first.site.runtimeHour - second.site.runtimeHour)
     .at(0)?.site;
   const configCount = rows.filter(
@@ -171,6 +173,11 @@ export default async function TechnicalAnalysisPage({
                   )}
                 value={chartTank.tankId}
               />
+            }
+            description={
+              chartTank.hasUnusualReading
+                ? UNUSUAL_READING_TEXT.history
+                : undefined
             }
           >
             Isi tangki {chartTank.name}

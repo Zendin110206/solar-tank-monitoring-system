@@ -22,6 +22,7 @@ import {
   getOperationalStatus,
   getRuntimeStatus,
 } from "./status";
+import { findUnusualReading, UNUSUAL_READING_TEXT } from "./unusual-reading";
 import { buildMapPositionsFromCoordinates } from "./map-position";
 import { STATUS_DOT_CLASS } from "@/components/ui/status-tone";
 import { formatNumber } from "@/lib/format";
@@ -46,6 +47,8 @@ export type DashboardMonitoringSite = {
   deviceStatus: DeviceStatus;
   runtimeStatus: RuntimeStatus;
   operationalStatus: OperationalStatus;
+  // Bila true, isi, volume, dan sisa jam di bawah ini tidak boleh dipercaya.
+  hasUnusualReading: boolean;
   fillPercent: number;
   volumeLiter: number;
   runtimeHour: number;
@@ -142,6 +145,7 @@ function toDashboardStatus(
 function buildStatusNote(row: {
   status: DashboardSiteStatus;
   hasReading: boolean;
+  hasUnusualReading: boolean;
   fillPercent: number;
   runtimeHour: number;
   updateLabel: string;
@@ -152,6 +156,12 @@ function buildStatusNote(row: {
 }): string {
   if (!row.hasReading) {
     return "Belum pernah mengirim data. Periksa Wi-Fi dan kunci alatnya.";
+  }
+
+  if (row.hasUnusualReading) {
+    return row.status === "offline"
+      ? `${UNUSUAL_READING_TEXT.note} Alatnya juga berhenti mengirim, terakhir ${row.updateLabel}.`
+      : UNUSUAL_READING_TEXT.note;
   }
 
   if (row.configNeedsReview) {
@@ -179,15 +189,20 @@ function buildStatusNote(row: {
   return level;
 }
 
-function getPriorityRank(status: DashboardSiteStatus): number {
+// Bacaan tidak wajar tepat di bawah kritis: isinya tidak diketahui, jadi
+// tangkinya bisa saja hampir kosong.
+function getPriorityRank({
+  hasUnusualReading,
+  status,
+}: DashboardMonitoringSite): number {
   const rank: Record<DashboardSiteStatus, number> = {
     critical: 0,
-    offline: 1,
-    warning: 2,
-    online: 3,
+    offline: 2,
+    warning: 3,
+    online: 4,
   };
 
-  return rank[status];
+  return hasUnusualReading ? 1 : rank[status];
 }
 
 function getPercentWidth(value: number, total: number): string {
@@ -228,10 +243,12 @@ export function buildDashboardOverview({
     const fillPercent = reading?.fillPercent ?? 0;
     const volumeLiter = reading?.volumeLiter ?? 0;
     const runtimeHour = reading?.runtimeHour ?? 0;
-    const runtimeStatus = reading
-      ? getRuntimeStatus(reading.runtimeHour)
-      : getRuntimeStatus(null);
-    const levelStatus = reading ? getLevelStatus(reading.fillPercent) : "low";
+    const unusualReading = reading && findUnusualReading(reading, tank);
+    const levelReading = unusualReading ? null : reading;
+    const runtimeStatus = getRuntimeStatus(levelReading?.runtimeHour ?? null);
+    const levelStatus = levelReading
+      ? getLevelStatus(levelReading.fillPercent)
+      : "low";
     const deviceStatus = reading
       ? getDeviceStatus({
           lastReceivedAt: reading.receivedAt,
@@ -264,6 +281,7 @@ export function buildDashboardOverview({
       deviceStatus,
       runtimeStatus,
       operationalStatus,
+      hasUnusualReading: unusualReading !== null,
       fillPercent,
       volumeLiter,
       runtimeHour,
@@ -308,7 +326,7 @@ export function buildDashboardOverview({
     .filter((row) => row.status !== "online")
     .sort(
       (a, b) =>
-        getPriorityRank(a.status) - getPriorityRank(b.status) ||
+        getPriorityRank(a) - getPriorityRank(b) ||
         a.runtimeHour - b.runtimeHour,
     );
 

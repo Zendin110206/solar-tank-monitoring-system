@@ -14,9 +14,10 @@ export const SIMPLE_DASHBOARD_ALL_WILAYAHS = "all";
 // Sambungan alat. Alat yang belum pernah mengirim dihitung offline.
 export type SimpleDashboardConnection = "online" | "delayed" | "offline";
 
-// Pilihan di kotak ringkasan; "low" = isi tangki rendah atau kritis.
+// Pilihan di kotak ringkasan; "low" = isi tangki rendah atau kritis, "unusual" =
+// bacaan terakhirnya tidak wajar.
 export type SimpleDashboardStatusFilter =
-  "all" | SimpleDashboardConnection | "low";
+  "all" | SimpleDashboardConnection | "low" | "unusual";
 
 export type SimpleDashboardSite = {
   code: string;
@@ -28,6 +29,8 @@ export type SimpleDashboardSite = {
   tankShape: TankShape;
   connection: SimpleDashboardConnection;
   hasReading: boolean;
+  // Bila true, isi, volume, dan sisa jamnya tidak boleh ditampilkan.
+  hasUnusualReading: boolean;
   fillPercent: number;
   levelStatus: LevelStatus;
   runtimeHour: number;
@@ -72,11 +75,21 @@ function getUpdateLabel(lastReceivedAt: string, now: Date): string {
   return label.endsWith("dtk lalu") ? "baru saja" : label;
 }
 
+// Isi tangki hanya ditulis sebagai angka bila bacaannya ada dan wajar.
+export function isLevelKnown(
+  site: Pick<SimpleDashboardSite, "hasReading" | "hasUnusualReading">,
+): boolean {
+  return site.hasReading && !site.hasUnusualReading;
+}
+
 export function isLevelLow(
-  site: Pick<SimpleDashboardSite, "hasReading" | "levelStatus">,
+  site: Pick<
+    SimpleDashboardSite,
+    "hasReading" | "hasUnusualReading" | "levelStatus"
+  >,
 ): boolean {
   return (
-    site.hasReading &&
+    isLevelKnown(site) &&
     (site.levelStatus === "critical" || site.levelStatus === "low")
   );
 }
@@ -97,6 +110,7 @@ export function createSimpleDashboardSites(
     tankShape: shapeByTankId.get(site.tankId) ?? "horizontal-cylinder",
     connection: getConnection(site.deviceStatus),
     hasReading: site.lastReceivedAt !== "",
+    hasUnusualReading: site.hasUnusualReading,
     fillPercent: site.fillPercent,
     levelStatus: getLevelStatus(site.fillPercent),
     runtimeHour: site.runtimeHour,
@@ -122,6 +136,7 @@ export function getSimpleDashboardSummary(
     delayed: count("delayed"),
     offline: count("offline"),
     low: sites.filter(isLevelLow).length,
+    unusual: sites.filter((site) => site.hasUnusualReading).length,
   };
 }
 
@@ -169,9 +184,14 @@ export function filterSimpleDashboardSites(
       return false;
     }
 
+    if (filters.status === "unusual" && !site.hasUnusualReading) {
+      return false;
+    }
+
     if (
       filters.status !== "all" &&
       filters.status !== "low" &&
+      filters.status !== "unusual" &&
       site.connection !== filters.status
     ) {
       return false;
@@ -215,27 +235,29 @@ export function filterSimpleDashboardSites(
 }
 
 function getAttentionRank(site: SimpleDashboardSite): number {
+  if (site.hasUnusualReading) {
+    return 1;
+  }
+
   if (isLevelLow(site)) {
-    return site.levelStatus === "critical" ? 0 : 1;
+    return site.levelStatus === "critical" ? 0 : 2;
   }
 
   if (site.connection === "offline") {
-    return 2;
+    return 3;
   }
 
-  return site.connection === "delayed" ? 3 : 4;
+  return site.connection === "delayed" ? 4 : 5;
 }
 
-// Yang perlu perhatian lebih dulu: isi kritis, isi rendah, offline, terlambat,
-// lalu sisanya menurut nama. Waktu kiriman sengaja tidak ikut, supaya kartu
-// tidak berpindah tempat setiap kali halaman disegarkan.
+// Yang perlu perhatian lebih dulu: isi kritis, bacaan tidak wajar, isi rendah,
+// offline, terlambat, lalu sisanya menurut nama. Waktu kiriman sengaja tidak
+// ikut, supaya kartu tidak berpindah tempat setiap kali halaman disegarkan.
 export function sortSimpleDashboardSites(sites: SimpleDashboardSite[]) {
   return [...sites].sort((first, second) => {
-    const rank = getAttentionRank(first);
-
     return (
-      rank - getAttentionRank(second) ||
-      (rank <= 1
+      getAttentionRank(first) - getAttentionRank(second) ||
+      (isLevelLow(first)
         ? Math.round(first.fillPercent) - Math.round(second.fillPercent)
         : 0) ||
       first.name.localeCompare(second.name, "id-ID") ||

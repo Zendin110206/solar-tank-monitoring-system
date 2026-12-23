@@ -12,8 +12,8 @@ export const LEVEL_FILL_CLASS: Record<LevelStatus, string> = {
 const VIEW = { height: 72, width: 104 };
 const BODY = { height: 60, width: 96, x: 4, y: 8 };
 
-// Gambar kecil tangki dari samping dengan isi sesuai persennya. Tangki tanpa
-// bacaan digambar kosong dengan garis putus-putus.
+// Gambar kecil tangki dari samping dengan isi sesuai persennya. Tangki yang isinya
+// tidak diketahui digambar kosong dengan garis putus-putus.
 export function TankLevelGlyph({
   className = "",
   fillPercent,

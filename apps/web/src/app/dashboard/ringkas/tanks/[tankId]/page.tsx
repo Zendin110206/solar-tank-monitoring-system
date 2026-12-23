@@ -15,17 +15,23 @@ import { LiveRefreshControl } from "@/features/monitoring/components/live-refres
 import { WATCHING_REFRESH_INTERVAL_MS } from "@/features/monitoring/components/refresh-interval";
 import { RuntimeScale } from "@/features/monitoring/components/runtime-scale";
 import { SimpleTankVolumeChart } from "@/features/monitoring/components/simple-tank-volume-chart";
+import { TankLevelGlyph } from "@/features/monitoring/components/tank-level-glyph";
 import {
   TankHorizontalCylinderScene,
   TankRectangularScene,
 } from "@/features/monitoring/components/tank-scene";
-import { getConnection } from "@/features/monitoring/domain/simple-dashboard-model";
+import { UnusualReadingMark } from "@/features/monitoring/components/unusual-reading-mark";
+import {
+  getConnection,
+  isLevelKnown,
+} from "@/features/monitoring/domain/simple-dashboard-model";
 import {
   buildSimpleTankDetail,
   type SimpleTankDetail,
 } from "@/features/monitoring/domain/simple-tank-detail-model";
 import { getLevelStatus } from "@/features/monitoring/domain/status";
 import { buildTankDetail } from "@/features/monitoring/domain/tank-detail-view-model";
+import { UNUSUAL_READING_TEXT } from "@/features/monitoring/domain/unusual-reading";
 import { formatNumber } from "@/lib/format";
 import { clampPercent } from "@/lib/math";
 import { requirePageUser } from "@web/backend/guards";
@@ -61,6 +67,23 @@ function formatCm(value: number | null) {
 }
 
 function TankScene({ tank }: { tank: SimpleTankDetail }) {
+  // Tangki 3D yang kosong atau penuh sama-sama akan terbaca sebagai isi yang
+  // pasti, jadi yang digambar garis tepinya saja.
+  if (tank.hasUnusualReading) {
+    return (
+      <div className="grid min-h-64 place-items-center rounded-lg bg-zinc-50">
+        <TankLevelGlyph
+          className="h-36 w-52"
+          fillPercent={0}
+          hasReading={false}
+          isStale={false}
+          levelStatus="safe"
+          shape={tank.shape}
+        />
+      </div>
+    );
+  }
+
   const shared = {
     fillPercent: tank.hasReading ? clampPercent(tank.fillPercent) : 0,
     fuelHeightCm: tank.fuelHeightCm,
@@ -98,6 +121,21 @@ function CurrentLevel({
         <p className="mt-2 max-w-sm text-sm leading-6 text-zinc-500">
           Alat di lokasi ini belum pernah mengirim data. Angkanya muncul di sini
           begitu kiriman pertama masuk.
+        </p>
+      </div>
+    );
+  }
+
+  if (tank.hasUnusualReading) {
+    return (
+      <div className="self-center">
+        <UnusualReadingMark />
+        <p className="mt-4 text-2xl font-semibold text-zinc-900">
+          {UNUSUAL_READING_TEXT.level}
+        </p>
+        <p className="mt-2 max-w-sm text-sm leading-6 text-zinc-600">
+          Jarak dari sensor tercatat 0 cm, seolah-olah tangkinya penuh.{" "}
+          {UNUSUAL_READING_TEXT.advice}
         </p>
       </div>
     );
@@ -234,14 +272,25 @@ export default async function SimpleTankDetailPage({
           <div className="mt-4">
             <RuntimeScale
               consumptionLiterPerHour={tank.consumptionLiterPerHour}
-              runtimeHour={tank.hasReading ? tank.runtimeHour : null}
+              runtimeHour={isLevelKnown(tank) ? tank.runtimeHour : null}
+              unknownNote={
+                tank.hasUnusualReading
+                  ? "Belum bisa dihitung, karena isinya belum diketahui."
+                  : undefined
+              }
             />
           </div>
         </Card>
       </div>
 
       <Card className="min-w-0">
-        <CardTitle>Riwayat isi tangki</CardTitle>
+        <CardTitle
+          description={
+            tank.hasUnusualReading ? UNUSUAL_READING_TEXT.history : undefined
+          }
+        >
+          Riwayat isi tangki
+        </CardTitle>
         <div className="mt-4">
           <SimpleTankVolumeChart
             capacityLiter={tank.capacityLiter}
