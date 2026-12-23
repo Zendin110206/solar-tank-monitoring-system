@@ -13,6 +13,7 @@ import { FIRMWARE_V2_TEMPLATE_ID } from "../../domain/firmware-catalog";
 import {
   approveDeviceRequest,
   downloadDevicePackage,
+  findFirmwareChangeForKey,
   listDeviceFirmwareStatus,
   prepareFirmwareChangePackage,
   submitDeviceRequest,
@@ -372,6 +373,18 @@ describe("jarak sensor alat yang sudah aktif (integrasi)", () => {
     ]);
     // Riwayat dari program lama tidak dihitung ulang.
     expect(await olderHistory()).toEqual(before);
+    // Kiriman yang membaca daftar tangki sesaat sebelum pergantian juga mendapat
+    // angka program barunya, tanpa mengulang pergantiannya.
+    expect(
+      await findFirmwareChangeForKey({
+        deviceId,
+        deviceKey: newProgram.deviceKey,
+      }),
+    ).toMatchObject({
+      ok: true,
+      pendingPackageId: null,
+      sensorMountHeightCm: 12.5,
+    });
     expect(await send(oldProgram)).toMatchObject({ status: 401 });
     expect(await send(newProgram)).toMatchObject(ACCEPTED);
   });
