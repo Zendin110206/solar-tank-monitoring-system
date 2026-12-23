@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { mockSites } from "../data/mock-sites";
+import { mockTanks } from "../data/mock-tanks";
 import { buildDashboardOverview } from "../domain/dashboard-view-model";
+import { normalizeCatPayload } from "../domain/normalize-reading";
 
 describe("dashboard overview view model", () => {
   it("builds dashboard rows from monitoring mock data", () => {
@@ -176,5 +178,58 @@ describe("dashboard overview view model", () => {
       consumptionLiterPerHour: 25,
     });
     expect(tph?.note).toContain("Config mismatch perlu review");
+  });
+
+  it("menghitung bacaan tidak wajar sebagai perlu ditindak, bukan sebagai tangki penuh", () => {
+    const now = new Date("2026-12-24T03:00:00.000Z");
+    const read = (
+      tankId: string,
+      payload: Record<string, unknown>,
+      minutesAgo = 0,
+    ) =>
+      normalizeCatPayload({
+        payload,
+        receivedAt: new Date(now.getTime() - minutesAgo * 60_000),
+        tank: mockTanks.find((tank) => tank.id === tankId)!,
+      });
+    const overview = buildDashboardOverview({
+      now,
+      readings: [
+        // Sungguh penuh: sensornya mengukur tepat di garis penuh.
+        read("tank-tph-main", { distance: 0, raw: { distance_raw_cm: 10 } }),
+        read("tank-psn-main", { distance: 10 }),
+        read("tank-nja-main", { distance: -5 }),
+        read("tank-jto-main", { distance: 145 }),
+        read("tank-skp-main", { distance: 0 }, 180),
+      ],
+    });
+    const row = (code: string) =>
+      overview.rows.find((item) => item.code === code);
+
+    expect(row("CONTOH-A")).toMatchObject({
+      fillPercent: 100,
+      hasUnusualReading: false,
+      note: "Isi 100%, cukup sekitar 200 jam.",
+      status: "online",
+    });
+    expect(row("CONTOH-B")).toMatchObject({
+      deviceStatus: "online",
+      hasUnusualReading: true,
+      note: "Bacaan tidak wajar, isi belum diketahui. Periksa sensor di lokasi.",
+      runtimeStatus: "unknown",
+      status: "warning",
+    });
+    expect(row("CONTOH-D")).toMatchObject({
+      hasUnusualReading: true,
+      note: "Bacaan tidak wajar, isi belum diketahui. Periksa sensor di lokasi. Alatnya juga berhenti mengirim, terakhir 3 jam lalu.",
+      status: "offline",
+    });
+    // Tepat di bawah yang kritis, di atas yang cadangannya terbatas.
+    expect(overview.priorityRows.map((item) => item.code)).toEqual([
+      "CONTOH-C",
+      "CONTOH-B",
+      "CONTOH-D",
+      "CONTOH-E",
+    ]);
   });
 });

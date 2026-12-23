@@ -192,6 +192,7 @@ Answer (shortened):
 ```
 
 - `data` is the content of the dashboard, with one entry in `rows` for each tank.
+- `hasUnusualReading` in an entry is `true` when its newest reading is [unusual](domain-model.md#unusual-readings). The `status` is then `warning`, or `offline` when the device is offline. `fillPercent`, `volumeLiter`, and `runtimeHour` still hold the stored numbers, but they must not be shown as the level of the tank.
 - `meta.storage` shows whether the readings come from MySQL or from memory, and `meta.registry` shows the same for the list of sites, tanks, and devices.
 - With MySQL and no readings yet, the answer still comes from MySQL. The sites of the registry appear without a reading.
 - With MySQL, the newest snapshot of a device and its newest entry in the history are compared, and the one with the later `receivedAt` is used.
@@ -210,6 +211,7 @@ The answer contains:
 - the remaining hours;
 - the settings of the sensor;
 - the newest data;
+- `unusualReading`: `null` for a normal reading. For an [unusual one](domain-model.md#unusual-readings) it holds the untouched measurement of the sensor (`measuredDistanceCm`, `null` if it was not sent) and the distance from the sensor to the line of a full tank (`fullLineDistanceCm`);
 - a short history;
 - the position on the map.
 

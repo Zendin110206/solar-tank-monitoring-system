@@ -151,4 +151,51 @@ describe("tank detail view model", () => {
       ]),
     );
   });
+
+  it.each([
+    ["0 cm", { distance: 0 }, null],
+    ["-5 cm", { distance: -5 }, null],
+    [
+      "0 cm dari pantulan yang dekat sekali",
+      { distance: 0, raw: { distance_raw_cm: 2.6 } },
+      2.6,
+    ],
+  ])("menandai bacaan tidak wajar: %s", (_, payload, measuredDistanceCm) => {
+    const tank = mockTanks.find((item) => item.id === "tank-tph-main")!;
+    const detail = buildTankDetail("tank-tph-main", {
+      now,
+      readings: [normalizeCatPayload({ payload, receivedAt: now, tank })],
+    });
+
+    expect(detail).toMatchObject({
+      status: "warning",
+      statusNote:
+        "Bacaan tidak wajar, isi belum diketahui. Periksa sensor di lokasi.",
+      statuses: { deviceStatus: "online", runtimeStatus: "unknown" },
+      unusualReading: { fullLineDistanceCm: 10, measuredDistanceCm },
+    });
+    expect(detail?.nearbySites[0]).toMatchObject({
+      hasUnusualReading: true,
+      status: "warning",
+      tankId: "tank-tph-main",
+    });
+  });
+
+  it("tetap menampilkan tangki yang sungguh penuh sebagai aman", () => {
+    const tank = mockTanks.find((item) => item.id === "tank-tph-main")!;
+    const payload = { distance: 0, raw: { distance_raw_cm: 9.6 } };
+    const detail = buildTankDetail("tank-tph-main", {
+      now,
+      readings: [normalizeCatPayload({ payload, receivedAt: now, tank })],
+    });
+
+    expect(detail).toMatchObject({
+      fillPercent: 100,
+      status: "online",
+      statusNote:
+        "Pembacaan terbaru masih segar dan level bahan bakar berada di zona aman.",
+      unusualReading: null,
+    });
+    expect(detail?.nearbySites[0]?.hasUnusualReading).toBe(false);
+  });
 });

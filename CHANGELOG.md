@@ -18,6 +18,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - The notes in a firmware v2 package (`README_LANGKAH_UPLOAD.md`) name the sensor distance of this package, so that the technician can compare it with the site before the upload.
 
+### Fixed
+
+- A tank whose sensor reports an empty space of 0 cm or less is no longer shown as 100% full. All pages mark it as **Bacaan tidak wajar** (unusual reading), show no percent, liters, or hours, and ask to check the sensor on site. The tank counts as one that needs action: it stands right after the critical tanks, and the main dashboard counts such tanks in a box of their own while there are any. A tank that is really full looks the same as before. The firmware sends 0 cm for it too, but also the untouched measurement of the sensor, and FTM now compares that with the line of a full tank ([the rule](docs/domain-model.md#unusual-readings)). `GET /api/dashboard/overview` and `GET /api/tanks/[tankId]` have a new field for the mark. `/api/ingest`, the database, the charts, and the CSV files do not change.
+
 ## [0.5.1] - 2026-12-23
 
 One clear place for the firmware of a device, and packages that always hold the newest version. No migration and no new setting; update the backend before the web application.

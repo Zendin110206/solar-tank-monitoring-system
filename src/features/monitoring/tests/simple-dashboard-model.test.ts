@@ -26,6 +26,7 @@ const sites: SimpleDashboardSite[] = [
     tankShape: "horizontal-cylinder",
     connection: "online",
     hasReading: true,
+    hasUnusualReading: false,
     fillPercent: 78,
     levelStatus: "safe",
     runtimeHour: 156,
@@ -45,6 +46,7 @@ const sites: SimpleDashboardSite[] = [
     tankShape: "horizontal-cylinder",
     connection: "delayed",
     hasReading: true,
+    hasUnusualReading: false,
     fillPercent: 7,
     levelStatus: "critical",
     runtimeHour: 14,
@@ -64,6 +66,7 @@ const sites: SimpleDashboardSite[] = [
     tankShape: "rectangular",
     connection: "offline",
     hasReading: true,
+    hasUnusualReading: false,
     fillPercent: 64,
     levelStatus: "safe",
     runtimeHour: 128,
@@ -91,6 +94,7 @@ describe("simple dashboard model", () => {
         deviceStatus: "online",
         runtimeStatus: "safe",
         operationalStatus: "safe",
+        hasUnusualReading: false,
         fillPercent: 59,
         volumeLiter: 317,
         runtimeHour: 13,
@@ -144,6 +148,7 @@ describe("simple dashboard model", () => {
       deviceStatus: "delayed",
       runtimeStatus: "safe",
       operationalStatus: "warning",
+      hasUnusualReading: false,
       fillPercent: 59,
       volumeLiter: 317,
       runtimeHour: 13,
@@ -197,6 +202,7 @@ describe("simple dashboard model", () => {
       delayed: 1,
       offline: 1,
       low: 1,
+      unusual: 0,
     });
   });
 
@@ -318,6 +324,50 @@ describe("simple dashboard model", () => {
       "CONTOH-S",
       "CONTOH-T",
     ]);
+  });
+
+  it("menaruh bacaan tidak wajar tepat di bawah isi kritis, dengan hitungan sendiri", () => {
+    const [safe, critical, offline] = sites as [
+      SimpleDashboardSite,
+      SimpleDashboardSite,
+      SimpleDashboardSite,
+    ];
+    const all: SimpleDashboardSite[] = [
+      safe,
+      offline,
+      { ...safe, code: "CONTOH-R", fillPercent: 20, levelStatus: "low" },
+      // Isi dari alatnya sendiri pun tidak dipakai: jaraknya tetap tidak wajar.
+      {
+        ...safe,
+        code: "CONTOH-X",
+        fillPercent: 3,
+        hasUnusualReading: true,
+        levelStatus: "critical",
+      },
+      critical,
+    ];
+
+    expect(sortSimpleDashboardSites(all).map((site) => site.code)).toEqual([
+      "CONTOH-N",
+      "CONTOH-X",
+      "CONTOH-R",
+      "CONTOH-S",
+      "CONTOH-T",
+    ]);
+    expect(getSimpleDashboardSummary(all)).toMatchObject({
+      all: 5,
+      low: 2,
+      unusual: 1,
+    });
+    expect(
+      filterSimpleDashboardSites(all, {
+        query: "",
+        status: "unusual",
+        area: SIMPLE_DASHBOARD_ALL_AREAS,
+        regional: SIMPLE_DASHBOARD_ALL_REGIONALS,
+        wilayah: SIMPLE_DASHBOARD_ALL_WILAYAHS,
+      }).map((site) => site.code),
+    ).toEqual(["CONTOH-X"]);
   });
 
   it("tidak memindahkan kartu hanya karena ada kiriman baru", () => {

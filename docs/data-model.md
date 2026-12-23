@@ -159,27 +159,27 @@ The field `package_purpose` says what a package is for: `initial` for a new devi
 
 ## Reading
 
-| Field                              | Meaning                                                                        |
-| ---------------------------------- | ------------------------------------------------------------------------------ |
-| `id`                               | Name of the reading                                                            |
-| `deviceId`                         | Device that sent it                                                            |
-| `tankId`                           | Tank that was measured                                                         |
-| `measuredAt`                       | Time of the measurement, from the device or from the server                    |
-| `receivedAt`                       | Time at which the server received it                                           |
-| `sensorDistanceCm`                 | Height of the empty space: from the line of a full tank down to the fuel       |
-| `fuelHeightCm`                     | Height of the fuel                                                             |
-| `volumeLiter`                      | Estimated volume                                                               |
-| `fillPercent`                      | Fill level in percent                                                          |
-| `runtimeHour`                      | Estimated remaining hours                                                      |
-| `batteryVolt`                      | Voltage of the device, if it was sent                                          |
-| `rssiDbm`                          | Strength of the Wi-Fi signal, if it was sent                                   |
-| `rawPayload`                       | The complete message, for finding errors                                       |
-| `quality`                          | Where each number comes from, and whether the tank settings need a review      |
-| `resolution`                       | `raw` (single reading), `5m` (5-minute summary), or `latest` (newest snapshot) |
-| `bucketStart`, `bucketEnd`         | Start and end of the 5 minutes                                                 |
-| `sampleCount`                      | Number of readings in one summary                                              |
-| `volumeLiterMin`, `volumeLiterMax` | Lowest and highest volume in these 5 minutes                                   |
-| `fillPercentMin`, `fillPercentMax` | Lowest and highest percent in these 5 minutes                                  |
+| Field                              | Meaning                                                                                                                 |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `id`                               | Name of the reading                                                                                                     |
+| `deviceId`                         | Device that sent it                                                                                                     |
+| `tankId`                           | Tank that was measured                                                                                                  |
+| `measuredAt`                       | Time of the measurement, from the device or from the server                                                             |
+| `receivedAt`                       | Time at which the server received it                                                                                    |
+| `sensorDistanceCm`                 | Height of the empty space: from the line of a full tank down to the fuel. A negative or missing distance is stored as 0 |
+| `fuelHeightCm`                     | Height of the fuel                                                                                                      |
+| `volumeLiter`                      | Estimated volume                                                                                                        |
+| `fillPercent`                      | Fill level in percent                                                                                                   |
+| `runtimeHour`                      | Estimated remaining hours                                                                                               |
+| `batteryVolt`                      | Voltage of the device, if it was sent                                                                                   |
+| `rssiDbm`                          | Strength of the Wi-Fi signal, if it was sent                                                                            |
+| `rawPayload`                       | The complete message, for finding errors                                                                                |
+| `quality`                          | Where each number comes from, and whether the tank settings need a review                                               |
+| `resolution`                       | `raw` (single reading), `5m` (5-minute summary), or `latest` (newest snapshot)                                          |
+| `bucketStart`, `bucketEnd`         | Start and end of the 5 minutes                                                                                          |
+| `sampleCount`                      | Number of readings in one summary                                                                                       |
+| `volumeLiterMin`, `volumeLiterMax` | Lowest and highest volume in these 5 minutes                                                                            |
+| `fillPercentMin`, `fillPercentMax` | Lowest and highest percent in these 5 minutes                                                                           |
 
 `quality` answers these questions:
 

@@ -51,9 +51,11 @@ Do not enter the height of the tank. If this number is too big, the tank looks f
 
 | Real level | Shown when you enter `5` (correct) | Shown when you enter `60` (wrong) |
 | ---------- | ---------------------------------- | --------------------------------- |
-| Full       | 100%                               | 100%                              |
-| Half full  | 50%                                | 100%                              |
+| Full       | 100%                               | **Bacaan tidak wajar**            |
+| Half full  | 50%                                | **Bacaan tidak wajar**            |
 | Empty      | 0%                                 | 92%                               |
+
+**Bacaan tidak wajar** (unusual reading) means that the sensor sees something much closer than the line of a full tank. FTM then shows no level and asks for a check on site ([the rule](domain-model.md#unusual-readings)).
 
 The form refuses an empty value, `0`, and a value that is not smaller than the height of the tank. If the value is half the height or more, it is accepted, but the admin is asked to check it. Leave a few centimeters between the sensor and the highest level: the program ignores everything closer than 2 cm.
 
@@ -84,6 +86,8 @@ These are the answers you may see from the server:
 | `429`  | Too many readings: more than 120 in one minute.                                                 |
 
 All answers are listed in the [API contract](api-contract.md#post-apiingest).
+
+If the reading is saved but the dashboard shows **Bacaan tidak wajar**, check two things: whether something is right in front of the sensor, for example drops or dirt, and whether the distance from the sensor to the full line was entered correctly.
 
 ## The difference between firmware v1 and v2
 

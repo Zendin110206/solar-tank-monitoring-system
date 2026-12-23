@@ -50,6 +50,7 @@ flowchart TB
 | Perangkat          | **Online** bila data terakhir tidak lebih tua dari 2× jeda kirim (paling sedikit 2 menit), **Terlambat** sampai 4× (paling sedikit 5 menit), dan **Offline** sesudah itu. Semua halaman memakai aturan yang sama               |
 | Isi tangki         | Di bawah 15% kritis, di bawah 30% rendah, di bawah 50% perlu perhatian, selebihnya aman                                                                                                                                        |
 | Sisa jam genset    | Di bawah 13 jam kritis, di bawah 16 jam peringatan, sampai 24 jam terbatas, lebih dari 24 jam aman                                                                                                                             |
+| Bacaan terbaru     | **Bacaan tidak wajar** bila sensornya melaporkan 0 cm atau kurang dan tidak ada bukti bahwa tangkinya sungguh penuh. Halaman lalu tidak menampilkan persen, liter, dan jam, dan meminta sensornya diperiksa di lokasi          |
 | Status keseluruhan | Di halaman **Analisis Teknis**, yang hanya bisa dibuka admin: **Offline** bila perangkatnya offline, **Kritis** bila isi tangki atau sisa jam kritis, **Waspada** bila ada hal lain yang belum aman, dan selebihnya **Online** |
 
 Semua grafik digambar dari bacaan yang tersimpan, bukan dari perkiraan. Rentang **24 jam**, **7 hari**, dan **30 hari** berakhir sekarang, sedangkan **Semua** dimulai dari bacaan pertama dan menampilkan satu rata-rata per tanggal. Waktu tanpa data diberi garis miring, jadi alat yang berhenti mengirim langsung terlihat.

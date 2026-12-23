@@ -3,8 +3,10 @@ import type { ReactNode } from "react";
 
 import { STATUS_BADGE_CLASS } from "@/components/ui/status-tone";
 import { ConnectionBadge } from "@/features/monitoring/components/connection-badge";
+import { UnusualReadingMark } from "@/features/monitoring/components/unusual-reading-mark";
 import type { DashboardMonitoringSite } from "@/features/monitoring/domain/dashboard-view-model";
 import {
+  isLevelKnown,
   isLevelLow,
   type SimpleDashboardSite,
 } from "@/features/monitoring/domain/simple-dashboard-model";
@@ -18,6 +20,15 @@ export type AnalysisRow = {
 function LevelBar({ site }: { site: SimpleDashboardSite }) {
   if (!site.hasReading) {
     return <span className="text-zinc-500">Belum ada bacaan</span>;
+  }
+
+  // Di ponsel tanpa ikon, supaya tandanya terlihat utuh di samping nama STO.
+  if (site.hasUnusualReading) {
+    return (
+      <span className="max-sm:[&_svg]:hidden">
+        <UnusualReadingMark />
+      </span>
+    );
   }
 
   const tone = !isLevelLow(site)
@@ -103,12 +114,12 @@ export function TankTable({ rows }: { rows: AnalysisRow[] }) {
                 <LevelBar site={site} />
               </td>
               <td className="hidden whitespace-nowrap px-3 py-3 tabular-nums text-zinc-700 sm:table-cell">
-                {site.hasReading
+                {isLevelKnown(site)
                   ? `${formatNumber(site.volumeLiter, 0)} dari ${formatNumber(site.capacityLiter, 0)} L`
                   : "-"}
               </td>
               <td className="hidden whitespace-nowrap px-3 py-3 tabular-nums text-zinc-700 lg:table-cell">
-                {site.hasReading && site.runtimeHour > 0
+                {isLevelKnown(site) && site.runtimeHour > 0
                   ? `${formatNumber(site.runtimeHour, 0)} jam`
                   : "-"}
               </td>

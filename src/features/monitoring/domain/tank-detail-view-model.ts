@@ -27,6 +27,11 @@ import {
   getRuntimeStatus,
 } from "./status";
 import { getMaxFuelHeightCm } from "./tank-volume";
+import {
+  findUnusualReading,
+  UNUSUAL_READING_TEXT,
+  type UnusualReading,
+} from "./unusual-reading";
 import { buildMapPositionsFromCoordinates } from "./map-position";
 import {
   DEFAULT_NOW,
@@ -56,6 +61,7 @@ export type NearbyTankSite = {
   status: TankDetailStatus;
   left: string;
   top: string;
+  hasUnusualReading: boolean;
   runtimeHour: number;
   fillPercent: number;
   updateLabel: string;
@@ -79,6 +85,8 @@ export type TankDetailView = {
     deviceStatus: DeviceStatus;
     operationalStatus: OperationalStatus;
   };
+  // Bila terisi, isi, volume, dan sisa jam di bawah ini tidak boleh dipercaya.
+  unusualReading: UnusualReading | null;
   fillPercent: number;
   volumeLiter: number;
   capacityLiter: number;
@@ -323,18 +331,24 @@ function buildFallbackReadingQuality(
 function buildStatusNote({
   status,
   hasReading,
+  hasUnusualReading,
   fillPercent,
   runtimeHour,
   deviceStatus,
 }: {
   status: TankDetailStatus;
   hasReading: boolean;
+  hasUnusualReading: boolean;
   fillPercent: number;
   runtimeHour: number;
   deviceStatus: DeviceStatus;
 }): string {
   if (!hasReading) {
     return "Belum ada pembacaan dari perangkat. Detail tetap ditampilkan agar lokasi bisa dicek dan disiapkan sebelum data pertama masuk.";
+  }
+
+  if (hasUnusualReading) {
+    return UNUSUAL_READING_TEXT.note;
   }
 
   if (status === "offline") {
@@ -430,11 +444,12 @@ function buildNearbySites(
         : compareRegistryVsPayloadConfig(bundleTank, null);
       const fillPercent = latestReading?.fillPercent ?? 0;
       const runtimeHour = latestReading?.runtimeHour ?? 0;
-      const runtimeStatus = latestReading
-        ? getRuntimeStatus(latestReading.runtimeHour)
-        : getRuntimeStatus(null);
-      const levelStatus = latestReading
-        ? getLevelStatus(latestReading.fillPercent)
+      const unusualReading =
+        latestReading && findUnusualReading(latestReading, bundleTank);
+      const levelReading = unusualReading ? null : latestReading;
+      const runtimeStatus = getRuntimeStatus(levelReading?.runtimeHour ?? null);
+      const levelStatus = levelReading
+        ? getLevelStatus(levelReading.fillPercent)
         : "low";
       const deviceStatus = latestReading
         ? getDeviceStatus({
@@ -463,6 +478,7 @@ function buildNearbySites(
           status,
           left: position.left,
           top: position.top,
+          hasUnusualReading: unusualReading !== null,
           runtimeHour,
           fillPercent,
           updateLabel: latestReading
@@ -517,10 +533,13 @@ export function buildTankDetail(
   const sensorDistanceCm =
     latestReading?.sensorDistanceCm ?? getMaxFuelHeightCm(displayTank);
   const fuelHeightCm = latestReading?.fuelHeightCm ?? 0;
-  const runtimeStatus = latestReading
-    ? getRuntimeStatus(latestReading.runtimeHour)
-    : getRuntimeStatus(null);
-  const levelStatus = latestReading ? getLevelStatus(fillPercent) : "low";
+  const unusualReading =
+    latestReading && findUnusualReading(latestReading, tank);
+  const levelReading = unusualReading ? null : latestReading;
+  const runtimeStatus = getRuntimeStatus(levelReading?.runtimeHour ?? null);
+  const levelStatus = levelReading
+    ? getLevelStatus(levelReading.fillPercent)
+    : "low";
   const deviceStatus = latestReading
     ? getDeviceStatus({
         lastReceivedAt: latestReading.receivedAt,
@@ -555,6 +574,7 @@ export function buildTankDetail(
     statusLabel: statusLabels[status],
     statusNote: buildStatusNote({
       hasReading,
+      hasUnusualReading: unusualReading !== null,
       status,
       fillPercent,
       runtimeHour,
@@ -566,6 +586,7 @@ export function buildTankDetail(
       deviceStatus,
       operationalStatus,
     },
+    unusualReading,
     fillPercent,
     volumeLiter,
     capacityLiter: displayTank.capacityLiter,
