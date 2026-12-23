@@ -1,49 +1,50 @@
 import type { Metadata } from "next";
-import { ShieldCheck } from "lucide-react";
 
+import {
+  DashboardPage,
+  PageHeader,
+} from "@/components/dashboard/dashboard-page";
+import type { AuthSessionSummary } from "@/features/auth/types/auth";
 import { requirePageUser } from "@web/backend/guards";
 import { listCurrentUserSessions } from "@web/backend/sessions";
-import AccountSecurityPanel from "./security-panel";
-import { Card } from "@/components/ui/card";
+import { PasswordCard } from "./_components/password-card";
+import { SessionsCard } from "./_components/sessions-card";
+import { TelegramCard } from "./_components/telegram-card";
 
 export const metadata: Metadata = {
   title: "Keamanan Akun | FTM",
-  description:
-    "Pengaturan keamanan akun FTM: password, sesi aktif, dan Telegram.",
+  description: "Kata sandi, Telegram, dan sesi akun FTM-mu.",
 };
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
+// Sesi yang sudah berakhir tidak perlu tindakan, jadi tidak ditampilkan.
+function isOpen(session: AuthSessionSummary): boolean {
+  return !session.revokedAt && Date.parse(session.expiresAt) > Date.now();
+}
+
 export default async function AccountSecurityPage() {
   const user = await requirePageUser();
-  const sessions = await listCurrentUserSessions({ user });
+  const sessions = (await listCurrentUserSessions({ user })).filter(isOpen);
 
   return (
-    <div className="bg-[#f5faf8] text-zinc-950">
-      <div className="mx-auto flex max-w-[1540px] flex-col gap-5 px-4 py-5 sm:px-6 lg:px-8">
-        <Card>
-          <div className="flex items-start gap-3">
-            <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-700 ring-1 ring-blue-100">
-              <ShieldCheck className="size-5" aria-hidden="true" />
-            </span>
-            <div>
-              <p className="text-sm font-semibold uppercase text-zinc-500">
-                Keamanan akun
-              </p>
-              <h1 className="mt-1 text-2xl font-semibold sm:text-3xl">
-                Password, sesi, dan Telegram
-              </h1>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-500">
-                Kelola akses akun sendiri. Perubahan password akan mencabut sesi
-                lain, dan sesi mencurigakan bisa dicabut dari daftar ini.
-              </p>
-            </div>
-          </div>
-        </Card>
-
-        <AccountSecurityPanel initialSessions={sessions} user={user} />
+    <DashboardPage width="narrow">
+      <PageHeader
+        back={{ href: "/dashboard/profile", label: "Profil" }}
+        description="Kata sandi, Telegram, dan tempat kamu sedang masuk."
+        title="Keamanan Akun"
+      />
+      <div className="grid min-w-0 gap-5 lg:grid-cols-2">
+        <PasswordCard />
+        <div className="grid min-w-0 gap-5 lg:grid-rows-[auto_1fr]">
+          <TelegramCard
+            connectedAt={user.telegramVerifiedAt}
+            isAdmin={user.role === "admin"}
+          />
+          <SessionsCard sessions={sessions} />
+        </div>
       </div>
-    </div>
+    </DashboardPage>
   );
 }

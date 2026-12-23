@@ -84,6 +84,11 @@ dirilis ke `main`.
 
 ### Diubah
 
+- Halaman **Profil**, **Keamanan Akun**, **Kontak**, dan **Manajemen Pengguna** dibangun ulang dengan gaya halaman lain
+  dan kata-kata yang mudah. Orang yang meminta akses ada di bagian atas manajemen pengguna. Aksi untuk sebuah akun ada
+  di menu kecil dengan nama lengkapnya, bukan lagi deretan ikon kecil, dan hasilnya tampil di tempat yang terlihat dari
+  baris mana pun. Kartu yang berdampingan kini berakhir di garis yang sama.
+
 - Halaman **Audit Keamanan** menampilkan nama dan kalimat biasa, bukan lagi nama teknis, nomor internal, dan data mentah.
   Catatannya bisa ditampilkan per kelompok: penghapusan data, akun, dan masuk. Dulu 100 catatan terbaru kebanyakan berisi
   kegiatan masuk, jadi catatan yang jarang tetapi penting cepat tidak terlihat.
@@ -258,6 +263,8 @@ dirilis ke `main`.
   berubah, dan aplikasi yang dipakai pengguna tidak terpengaruh.
 
 ### Diperbaiki
+
+- Halaman profil tidak lagi menulis bahwa semua orang bekerja di kantor yang sama.
 
 - Membuka tautan unduh yang lama tidak lagi mengunci alat. Bila tautan sebuah paket sudah kedaluwarsa lalu dibuka
   sekali lagi, paketnya dulu ditandai kedaluwarsa walaupun teknisi sudah memasangnya. Server lalu menolak semua kiriman

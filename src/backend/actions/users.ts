@@ -32,7 +32,9 @@ function getRequiredFormValue(formData: FormData, key: string): string {
   const value = String(formData.get(key) ?? "").trim();
 
   if (!value) {
-    throw new Error("Data aksi admin tidak lengkap.");
+    throw new Error(
+      "Datanya belum lengkap. Muat ulang halaman lalu coba lagi.",
+    );
   }
 
   return value;
@@ -42,9 +44,9 @@ function getAdminActionError(error: unknown): AdminActionState {
   return {
     status: "error",
     message: getSafeErrorMessage(error, {
-      fallbackMessage: "Aksi admin belum bisa diproses.",
+      fallbackMessage: "Aksinya belum bisa diproses. Coba lagi sebentar lagi.",
       internalMessage:
-        "Aksi admin belum bisa diproses karena layanan sedang disiapkan. Periksa koneksi database dan konfigurasi email.",
+        "Aksinya belum bisa diproses karena database atau pengirim email belum siap.",
     }),
   };
 }
@@ -72,7 +74,7 @@ function assertValidAdminActionCsrf({
     })
   ) {
     throw new Error(
-      "Sesi admin tidak valid. Muat ulang halaman lalu coba lagi.",
+      "Halaman ini sudah terlalu lama terbuka. Muat ulang lalu coba lagi.",
     );
   }
 }
@@ -99,7 +101,9 @@ export async function approveAccessRequestAction(
 
     revalidatePath(ADMIN_USERS_PATH);
 
-    return getAdminActionSuccess("Pengajuan akses berhasil disetujui.");
+    return getAdminActionSuccess(
+      "Aksesnya disetujui. Akunnya sudah bisa masuk.",
+    );
   } catch (error) {
     return getAdminActionError(error);
   }
@@ -127,7 +131,7 @@ export async function rejectAccessRequestAction(
 
     revalidatePath(ADMIN_USERS_PATH);
 
-    return getAdminActionSuccess("Pengajuan akses berhasil ditolak.");
+    return getAdminActionSuccess("Permintaan aksesnya ditolak.");
   } catch (error) {
     return getAdminActionError(error);
   }
@@ -145,11 +149,13 @@ export async function changeAuthUserRoleAction(
     const roleValue = getRequiredFormValue(formData, "role");
 
     if (!isAuthRole(roleValue)) {
-      throw new Error("Role pengguna tidak valid.");
+      throw new Error("Peran yang dipilih tidak dikenal.");
     }
 
     if (targetUserId === admin.id && roleValue !== "admin") {
-      throw new Error("Admin tidak bisa menurunkan role akun sendiri.");
+      throw new Error(
+        "Kamu tidak bisa mengubah peranmu sendiri. Minta admin lain.",
+      );
     }
 
     await updateAuthUserRole({
@@ -165,7 +171,7 @@ export async function changeAuthUserRoleAction(
 
     revalidatePath(ADMIN_USERS_PATH);
 
-    return getAdminActionSuccess("Role pengguna berhasil diperbarui.");
+    return getAdminActionSuccess("Perannya sudah diganti.");
   } catch (error) {
     return getAdminActionError(error);
   }
@@ -193,7 +199,7 @@ export async function activateAuthUserAction(
 
     revalidatePath(ADMIN_USERS_PATH);
 
-    return getAdminActionSuccess("Pengguna berhasil diaktifkan.");
+    return getAdminActionSuccess("Akunnya sudah aktif lagi.");
   } catch (error) {
     return getAdminActionError(error);
   }
@@ -210,7 +216,7 @@ export async function disableAuthUserAction(
     const targetUserId = getRequiredFormValue(formData, "targetUserId");
 
     if (targetUserId === admin.id) {
-      throw new Error("Admin tidak bisa menonaktifkan akun sendiri.");
+      throw new Error("Kamu tidak bisa menonaktifkan akunmu sendiri.");
     }
 
     await setAuthUserStatus({
@@ -225,7 +231,7 @@ export async function disableAuthUserAction(
 
     revalidatePath(ADMIN_USERS_PATH);
 
-    return getAdminActionSuccess("Pengguna berhasil dinonaktifkan.");
+    return getAdminActionSuccess("Akunnya sudah dinonaktifkan.");
   } catch (error) {
     return getAdminActionError(error);
   }
@@ -242,7 +248,7 @@ export async function revokeAuthUserSessionsAction(
     const targetUserId = getRequiredFormValue(formData, "targetUserId");
 
     if (targetUserId === admin.id) {
-      throw new Error("Cabut sesi akun sendiri dilakukan lewat tombol keluar.");
+      throw new Error("Untuk akunmu sendiri, pakai tombol Keluar.");
     }
 
     await revokeAllUserSessions(targetUserId);
@@ -254,7 +260,9 @@ export async function revokeAuthUserSessionsAction(
 
     revalidatePath(ADMIN_USERS_PATH);
 
-    return getAdminActionSuccess("Semua sesi pengguna berhasil dicabut.");
+    return getAdminActionSuccess(
+      "Akunnya sudah dikeluarkan dari semua perangkat.",
+    );
   } catch (error) {
     return getAdminActionError(error);
   }
@@ -282,7 +290,7 @@ export async function resendUserVerificationEmailAction(
 
     revalidatePath(ADMIN_USERS_PATH);
 
-    return getAdminActionSuccess("Email verifikasi berhasil dikirim.");
+    return getAdminActionSuccess("Email konfirmasinya sudah dikirim.");
   } catch (error) {
     return getAdminActionError(error);
   }
@@ -299,9 +307,7 @@ export async function sendUserPasswordResetAction(
     const targetUserId = getRequiredFormValue(formData, "targetUserId");
 
     if (targetUserId === admin.id) {
-      throw new Error(
-        "Reset password akun sendiri dilakukan dari keamanan akun.",
-      );
+      throw new Error("Untuk akunmu sendiri, buka halaman Keamanan Akun.");
     }
 
     await sendPasswordResetForUserId({
@@ -316,7 +322,7 @@ export async function sendUserPasswordResetAction(
 
     revalidatePath(ADMIN_USERS_PATH);
 
-    return getAdminActionSuccess("Link reset password berhasil dikirim.");
+    return getAdminActionSuccess("Tautan ganti kata sandinya sudah dikirim.");
   } catch (error) {
     return getAdminActionError(error);
   }
@@ -333,7 +339,7 @@ export async function deleteAuthUserAction(
     const targetUserId = getRequiredFormValue(formData, "targetUserId");
 
     if (targetUserId === admin.id) {
-      throw new Error("Admin tidak bisa menghapus akun sendiri.");
+      throw new Error("Kamu tidak bisa menghapus akunmu sendiri.");
     }
 
     const deletedUser = await deleteAuthUser({ targetUserId });
@@ -352,7 +358,7 @@ export async function deleteAuthUserAction(
 
     revalidatePath(ADMIN_USERS_PATH);
 
-    return getAdminActionSuccess("Pengguna berhasil dihapus.");
+    return getAdminActionSuccess("Akunnya sudah dihapus.");
   } catch (error) {
     return getAdminActionError(error);
   }

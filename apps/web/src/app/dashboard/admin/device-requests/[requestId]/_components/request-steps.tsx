@@ -33,7 +33,7 @@ export function RequestSteps({
                     ? "bg-brand-navy-deep text-white"
                     : isWaiting
                       ? "bg-white text-brand-crimson ring-2 ring-brand-crimson"
-                      : "bg-zinc-100 text-zinc-400"
+                      : "bg-zinc-100 text-zinc-500"
               }`}
             >
               {hasEnded ? (
@@ -46,7 +46,7 @@ export function RequestSteps({
             </span>
             <span className="min-w-0 text-sm">
               <span
-                className={`block font-semibold ${isMuted ? "text-zinc-400" : "text-zinc-950"}`}
+                className={`block font-semibold ${isMuted ? "text-zinc-500" : "text-zinc-950"}`}
               >
                 {hasEnded ? endedAs : step.label}
               </span>

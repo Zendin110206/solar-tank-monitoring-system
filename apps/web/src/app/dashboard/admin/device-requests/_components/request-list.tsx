@@ -118,7 +118,7 @@ export function RequestList({
               >
                 {value ? REQUEST_GROUP_LABELS[value] : "Semua"}
                 <span
-                  className={`tabular-nums ${isActive ? "text-white/70" : "text-zinc-400"}`}
+                  className={`tabular-nums ${isActive ? "text-white/70" : "text-zinc-500"}`}
                 >
                   {countOf(value)}
                 </span>

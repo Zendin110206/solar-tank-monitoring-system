@@ -10,16 +10,24 @@ import {
   Send,
   Trash2,
 } from "lucide-react";
-import { unstable_rethrow, useRouter } from "next/navigation";
-import { type ReactNode, useActionState, useState } from "react";
+import { useRouter } from "next/navigation";
+import { type ReactNode, useCallback, useState } from "react";
 
 import {
   AdminConfirmationDialog,
   type AdminConfirmationContent,
 } from "../../../_components/admin-confirmation-dialog";
+import {
+  FloatingResult,
+  IDLE_RESULT,
+  type Report,
+  useReportedAction,
+} from "../../../_components/reported-action";
 import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
 import {
+  APPROVE_BUTTON_CLASS,
   PRIMARY_BUTTON_CLASS,
+  REJECT_BUTTON_CLASS,
   SECONDARY_BUTTON_CLASS,
 } from "@/components/ui/button-class";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -46,13 +54,9 @@ import {
 } from "../../actions";
 import { savePackage } from "./save-package";
 
-const IDLE: DeviceRequestAdminActionState = { message: "", status: "idle" };
+const IDLE: DeviceRequestAdminActionState = IDLE_RESULT;
 
-type AdminAction = (
-  state: DeviceRequestAdminActionState,
-  formData: FormData,
-) => Promise<DeviceRequestAdminActionState>;
-type Report = (state: DeviceRequestAdminActionState) => void;
+type ReportRequest = Report<DeviceRequestAdminActionState>;
 
 export type RequestForActions = {
   deviceCode: string;
@@ -62,32 +66,6 @@ export type RequestForActions = {
   siteName: string;
   status: DeviceRequestStatus;
 };
-
-// Formulirnya hilang begitu status pengajuan berubah (misalnya setelah disetujui),
-// jadi hasilnya dititipkan ke induk yang tetap ada. Server yang tidak menjawab
-// menjadi pesan biasa, bukan halaman galat.
-function useReportedAction(action: AdminAction, report: Report) {
-  return useActionState(
-    async (state: DeviceRequestAdminActionState, formData: FormData) => {
-      let next: DeviceRequestAdminActionState;
-
-      try {
-        next = await action(state, formData);
-      } catch (cause) {
-        unstable_rethrow(cause);
-        next = {
-          message:
-            "Server belum menjawab. Muat ulang halaman ini untuk melihat apakah aksinya sudah tersimpan.",
-          status: "error",
-        };
-      }
-
-      report(next);
-      return next;
-    },
-    IDLE,
-  );
-}
 
 function HiddenFields({
   csrfToken,
@@ -131,40 +109,20 @@ function FirmwareSelect({
   );
 }
 
-function ResultMessage({ state }: { state: DeviceRequestAdminActionState }) {
+function CopyDownloadLink({ url }: { url: string }) {
   const [isCopied, setIsCopied] = useState(false);
-  const { downloadUrl } = state;
 
   return (
-    // Wilayah ini selalu ada supaya pesan baru dibacakan; saat kosong, jarak antar
-    // kartunya ditiadakan.
-    <div aria-live="polite" className="empty:-mb-5">
-      {state.status === "idle" ? null : (
-        <div
-          className={`rounded-xl border p-4 text-sm leading-6 ${
-            state.status === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-900"
-              : "border-red-200 bg-red-50 text-red-900"
-          }`}
-        >
-          <p>{state.message}</p>
-          {downloadUrl ? (
-            <button
-              className="mt-2 inline-flex items-center gap-2 rounded font-semibold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/40"
-              onClick={() =>
-                void navigator.clipboard
-                  .writeText(downloadUrl)
-                  .then(() => setIsCopied(true))
-              }
-              type="button"
-            >
-              <Copy aria-hidden="true" className="size-4" />
-              {isCopied ? "Tautan tersalin" : "Salin tautan untuk teknisi"}
-            </button>
-          ) : null}
-        </div>
-      )}
-    </div>
+    <button
+      className="mt-2 inline-flex items-center gap-2 rounded font-semibold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/40"
+      onClick={() =>
+        void navigator.clipboard.writeText(url).then(() => setIsCopied(true))
+      }
+      type="button"
+    >
+      <Copy aria-hidden="true" className="size-4" />
+      {isCopied ? "Tautan tersalin" : "Salin tautan untuk teknisi"}
+    </button>
   );
 }
 
@@ -178,7 +136,7 @@ function DecisionCard({
   children: ReactNode;
   csrfToken: string;
   firmwareChoices: MonitoringFirmwareTemplate[];
-  report: Report;
+  report: ReportRequest;
   request: RequestForActions;
 }) {
   const [, approve, isApproving] = useReportedAction(
@@ -192,7 +150,7 @@ function DecisionCard({
   const isBusy = isApproving || isRejecting;
 
   return (
-    <Card>
+    <Card className="min-w-0">
       <CardTitle action={children}>Keputusan</CardTitle>
       <form action={approve} className="mt-4 grid gap-4">
         <HiddenFields csrfToken={csrfToken} requestId={request.id} />
@@ -204,7 +162,7 @@ function DecisionCard({
           />
         ) : null}
         <button
-          className={PRIMARY_BUTTON_CLASS}
+          className={APPROVE_BUTTON_CLASS}
           disabled={isBusy}
           type="submit"
         >
@@ -215,9 +173,12 @@ function DecisionCard({
           )}
           {isApproving ? "Membuat paket..." : "Setujui"}
         </button>
-        <p className="text-sm leading-6 text-zinc-500">
+        <p className="break-words text-sm leading-6 text-zinc-500">
           FTM membuat paket berisi kunci alat, lalu mengirim tautannya ke{" "}
-          <span className="break-all">{request.requesterEmail}</span>.
+          <span className="font-medium text-zinc-700">
+            {request.requesterEmail}
+          </span>
+          .
         </p>
       </form>
       <details className="mt-4 border-t border-zinc-100 pt-4">
@@ -237,7 +198,7 @@ function DecisionCard({
             />
           </label>
           <button
-            className={`${SECONDARY_BUTTON_CLASS} !border-red-200 !text-red-700 hover:!bg-red-50`}
+            className={REJECT_BUTTON_CLASS}
             disabled={isBusy}
             type="submit"
           >
@@ -269,7 +230,7 @@ function PackageCard({
   children: ReactNode;
   csrfToken: string;
   devicePackage: DownloadableDevicePackage | null;
-  report: Report;
+  report: ReportRequest;
   request: RequestForActions;
 }) {
   const router = useRouter();
@@ -292,7 +253,7 @@ function PackageCard({
   }
 
   return (
-    <Card>
+    <Card className="min-w-0">
       <CardTitle action={children}>Paket untuk alat</CardTitle>
       {devicePackage ? (
         <>
@@ -364,7 +325,7 @@ function FirmwareChangeCard({
   csrfToken: string;
   firmware: DeviceFirmwareStatus | undefined;
   firmwareChoices: MonitoringFirmwareTemplate[];
-  report: Report;
+  report: ReportRequest;
   request: RequestForActions;
 }) {
   const [isConfirming, setIsConfirming] = useState(false);
@@ -381,14 +342,12 @@ function FirmwareChangeCard({
   );
 
   return (
-    <Card>
-      <CardTitle>Ganti firmware</CardTitle>
-      <p className="mt-2 text-sm leading-6 text-zinc-600">
-        Alat, tangki, dan riwayatnya tetap. Alat yang sekarang tetap bisa
-        mengirim sampai program barunya terpasang.
-      </p>
-      <div className="mt-4 grid gap-3">
-        <label className="grid gap-1.5 text-sm font-medium text-zinc-900">
+    <Card className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-center lg:gap-10">
+      <CardTitle description="Alat, tangki, dan riwayatnya tetap. Alat yang sekarang tetap bisa mengirim sampai program barunya terpasang.">
+        Ganti firmware
+      </CardTitle>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <label className="grid min-w-0 flex-1 gap-1.5 text-sm font-medium text-zinc-900">
           Firmware baru
           <SelectField
             className={FIELD_CLASS}
@@ -421,7 +380,7 @@ function FirmwareChangeCard({
             confirmLabel: "Ya, siapkan paket",
             description:
               "Paket barunya memuat kunci baru. Kunci lama berlaku sampai alat mengirim pertama kali dengan firmware baru. Paket ganti firmware yang belum terpasang akan dicabut.",
-            eyebrow: request.siteName,
+            subject: request.siteName,
             title: "Siapkan paket ganti firmware?",
             tone: "warning",
           }}
@@ -451,7 +410,7 @@ function OtherActions({
   request,
 }: {
   csrfToken: string;
-  report: Report;
+  report: ReportRequest;
   request: RequestForActions;
 }) {
   const [open, setOpen] = useState<OtherAction | null>(null);
@@ -526,7 +485,7 @@ function OtherActions({
         description: mustTypeCode
           ? "Pengajuan, paket, alat, dan seluruh riwayat isi tangkinya dihapus dan tidak bisa dikembalikan."
           : "Pengajuan dan paketnya dihapus dan tidak bisa dikembalikan. Alat dan lokasinya ikut dihapus bila tidak dipakai data lain.",
-        eyebrow: request.siteName,
+        subject: request.siteName,
         title: "Hapus data pengajuan ini?",
         tone: "danger",
       },
@@ -539,7 +498,7 @@ function OtherActions({
         confirmLabel: "Ya, buat ulang",
         description:
           "Paket dan kunci yang lama langsung tidak berlaku. Bila paket lama sudah telanjur dipasang, alatnya harus diprogram lagi dengan paket yang baru.",
-        eyebrow: request.siteName,
+        subject: request.siteName,
         title: "Buat ulang paketnya?",
         tone: "warning",
       },
@@ -552,7 +511,7 @@ function OtherActions({
         confirmLabel: "Ya, cabut akses",
         description:
           "Mulai saat itu server menolak semua kiriman alat ini. Riwayatnya tetap tersimpan.",
-        eyebrow: request.siteName,
+        subject: request.siteName,
         title: "Cabut akses alat ini?",
         tone: "danger",
       },
@@ -617,49 +576,66 @@ function OtherActions({
   );
 }
 
+// Kisi halaman tinjau: dua kartu data (`children`) dan kartu keputusan atau paket
+// sama tinggi dalam satu baris. Di layar kecil kartu tindakannya paling atas.
 export function RequestActions({
+  children,
   csrfToken,
   firmware,
   firmwareChoices,
+  maintenance,
   request,
 }: {
+  children: ReactNode;
   csrfToken: string;
   firmware: DeviceFirmwareStatus | undefined;
   firmwareChoices: MonitoringFirmwareTemplate[];
+  maintenance: ReactNode;
   request: RequestForActions;
 }) {
   const [result, setResult] = useState(IDLE);
+  const closeResult = useCallback(() => setResult(IDLE), []);
   const others = (
     <OtherActions csrfToken={csrfToken} report={setResult} request={request} />
   );
 
   return (
-    <aside className="order-1 flex min-w-0 flex-col gap-5 xl:order-2">
-      <ResultMessage state={result} />
-      {request.status === "pending_admin_review" ? (
-        <DecisionCard
-          csrfToken={csrfToken}
-          firmwareChoices={firmwareChoices}
-          report={setResult}
-          request={request}
-        >
-          {others}
-        </DecisionCard>
-      ) : (
-        <PackageCard
-          canResend={
-            request.status === "approved_package_ready" ||
-            request.status === "waiting_firmware_download" ||
-            request.status === "waiting_first_valid_ping"
-          }
-          csrfToken={csrfToken}
-          devicePackage={firmware?.package ?? null}
-          report={setResult}
-          request={request}
-        >
-          {others}
-        </PackageCard>
-      )}
+    <>
+      <FloatingResult onClose={closeResult} result={result}>
+        {result.downloadUrl ? (
+          <CopyDownloadLink key={result.downloadUrl} url={result.downloadUrl} />
+        ) : null}
+      </FloatingResult>
+      <div className="grid min-w-0 gap-5 lg:grid-cols-2 xl:grid-cols-3">
+        <div className="grid min-w-0 lg:col-span-2 xl:order-last xl:col-span-1">
+          {request.status === "pending_admin_review" ? (
+            <DecisionCard
+              csrfToken={csrfToken}
+              firmwareChoices={firmwareChoices}
+              report={setResult}
+              request={request}
+            >
+              {others}
+            </DecisionCard>
+          ) : (
+            <PackageCard
+              canResend={
+                request.status === "approved_package_ready" ||
+                request.status === "waiting_firmware_download" ||
+                request.status === "waiting_first_valid_ping"
+              }
+              csrfToken={csrfToken}
+              devicePackage={firmware?.package ?? null}
+              report={setResult}
+              request={request}
+            >
+              {others}
+            </PackageCard>
+          )}
+        </div>
+        {children}
+      </div>
+      {maintenance}
       {request.status === "active" && firmwareChoices.length > 0 ? (
         <FirmwareChangeCard
           csrfToken={csrfToken}
@@ -669,6 +645,6 @@ export function RequestActions({
           request={request}
         />
       ) : null}
-    </aside>
+    </>
   );
 }

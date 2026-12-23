@@ -205,20 +205,24 @@ Route handler menjawab lewat `src/lib/http/json-response.ts`: `jsonOk` (`{ ok: t
 
 Bagian bersamanya ada di `src/components/ui/`:
 
-| Berkas                  | Isi                                                                                                             |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `card.tsx`              | `Card`: kartu putih standar (`as` untuk `section`, `article`, atau `div`)                                       |
-| `status-pill.tsx`       | `StatusPill`: lencana status berbentuk pil dengan titik warna                                                   |
-| `section-header.tsx`    | `SectionHeader`: judul bagian (label merah, judul, penjelasan); `limitDescriptionWidth` membatasi lebar teksnya |
-| `message.tsx`           | `FormErrorMessage` (kotak galat formulir), `ActionMessage` (hasil aksi di dialog)                               |
-| `button-class.ts`       | `BRAND_BLOCK_BUTTON_CLASS` (tombol merah halaman akun), `SECONDARY_BUTTON_CLASS` untuk `<button>` dan `<Link>`  |
-| `select-field.tsx`      | `SelectField`: pilihan standar dengan satu ikon panah di tempat yang tetap                                      |
-| `segmented-control.tsx` | `SegmentedControl`: deretan tombol pilihan dengan penanda biru yang bergeser                                    |
-| `status-tone.ts`        | Peta warna status                                                                                               |
+| Berkas                  | Isi                                                                                                                                                                                                                                       |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `card.tsx`              | `Card`: kartu putih standar (`as` untuk `section`, `article`, atau `div`)                                                                                                                                                                 |
+| `form-fields.tsx`       | `TextField` dan `NumberField` (satuan di dalam kotak, pesan server di bawah kotak), `Field` untuk isian lain                                                                                                                              |
+| `password-field.tsx`    | `PasswordField`: kata sandi dengan tombol untuk menampilkannya                                                                                                                                                                            |
+| `action-menu.tsx`       | `ActionMenu`: aksi yang jarang dipakai atau berisiko di balik titik tiga; membuka ke atas di dekat tepi bawah layar                                                                                                                       |
+| `info-list.tsx`         | `InfoList`: nama di kiri, nilai di kanan                                                                                                                                                                                                  |
+| `message.tsx`           | `ActionMessage` (hasil aksi di dialog)                                                                                                                                                                                                    |
+| `button-class.ts`       | Kelas untuk `<button>` dan `<Link>`: `PRIMARY_BUTTON_CLASS` (aksi terpenting), `SECONDARY_BUTTON_CLASS`, `LIGHT_BUTTON_CLASS` (di atas navy), `APPROVE_BUTTON_CLASS` dan `REJECT_BUTTON_CLASS`, `BRAND_BLOCK_BUTTON_CLASS` (halaman akun) |
+| `select-field.tsx`      | `SelectField`: pilihan standar dengan satu ikon panah di tempat yang tetap                                                                                                                                                                |
+| `segmented-control.tsx` | `SegmentedControl`: deretan tombol pilihan dengan penanda yang bergeser                                                                                                                                                                   |
+| `status-tone.ts`        | Peta warna status                                                                                                                                                                                                                         |
 
 Tes `ui-kit.test.tsx` memastikan setiap bagian menghasilkan HTML yang sama persis dengan markup lama.
 
-Setiap pilihan (dropdown) baru memakai `SelectField`, bukan `<select>` polos. Panah bawaan browser disembunyikan (`appearance-none`) dan diganti satu ikon panah, 16 px dari tepi kanan dan di tengah, supaya posisinya sama di semua browser. Per 22 Desember 2026 empat tempat lama masih memakai yang polos: formulir pengajuan perangkat, filter pengajuan perangkat, serta filter dan pilihan peran di manajemen pengguna.
+Setiap pilihan (dropdown) baru memakai `SelectField`, bukan `<select>` polos. Panah bawaan browser disembunyikan (`appearance-none`) dan diganti satu ikon panah, 16 px dari tepi kanan dan di tengah, supaya posisinya sama di semua browser. Satu tempat lama masih memakai yang polos: formulir pengajuan perangkat.
+
+Setiap halaman di bawah `/dashboard` memakai `DashboardPage` dan `PageHeader` (`src/components/dashboard/dashboard-page.tsx`). Judul halaman sama dengan nama menunya. Kartu yang berdampingan berakhir di garis yang sama: biarkan grid menariknya, jangan memakai `items-start`. Satu halaman boleh punya satu `BrandPanel` (navy dengan pita merah) untuk bagian terpentingnya. Bagian yang menunggu tindakan berwarna kuning, dan daftar panjang punya baris abu-abu berisi nama kolomnya.
 
 Warna status (lencana dan titik) diambil dari satu peta, `src/components/ui/status-tone.ts`: `success` hijau, `warning` kuning, `danger` merah, `neutral` abu-abu, `info` biru. Warna isi grafik dan hiasan tidak termasuk.
 
@@ -293,7 +297,7 @@ Butir berikut diperiksa ulang pada 22 Desember 2026. Semuanya menunggu keputusan
 
 - Ambang sisa jam ditulis di dua tempat dengan kelas yang berbeda: `status.ts`, dan `runtime-levels.ts` untuk halaman tangki.
 - Formulir pengajuan perangkat memakai contoh nama lokasi, nama kota, dan koordinat di sekitar pilot. Itu teks yang dilihat pengguna (FTM-028).
-- Tempat lain juga merujuk ke lokasi sungguhan: nama kantor di halaman profil, dan titik tengah peta bila belum ada lokasi berkoordinat. Nama teknis data contoh (`site-tph`, `tank-tph-main`, `demo-tph-01`) dipakai seed, penyimpanan di memori, dan tes; menggantinya ikut mengubah alamat contoh (FTM-028).
+- Nama teknis data contoh (`site-tph`, `tank-tph-main`, `demo-tph-01`) merujuk ke lokasi sungguhan. Nama itu dipakai seed, penyimpanan di memori, dan tes; menggantinya ikut mengubah alamat contoh (FTM-028).
 - `pnpm pilot:smoke` memakai nama perangkat dengan kode lokasi pilot bila `--device` dan `PILOT_DEVICE_ID` kosong.
 - Teks `--help` `pnpm pilot:smoke` dan `pnpm pilot:registry` masih menulis `pnpm <script> -- --option`. Skripnya menolak bentuk itu (`Argumen tidak dikenal: --`), karena pnpm 9 meneruskan tanda `--`. Bentuk yang benar `pnpm <script> --option`.
 - Formulir admin **Bersihkan semua data perangkat** dan **Bersihkan pengajuan terpilih** dicabut dari halaman pada Juli 2026. Aksi `resetMonitoringDeviceDataAction`, layanan, dan SQL di belakangnya masih ada, tetapi tidak ada yang memakainya.

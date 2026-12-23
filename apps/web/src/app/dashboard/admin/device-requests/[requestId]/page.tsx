@@ -151,125 +151,30 @@ export default async function DeviceRequestPage({
         steps={getRequestSteps(request.status)}
       />
 
-      <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
-        <div className="order-2 grid min-w-0 gap-5 xl:order-1">
-          {notes.length > 0 ? (
-            <section className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm leading-6 text-amber-900">
-              <h2 className="font-semibold">Periksa sebelum menyetujui</h2>
-              <ul className="mt-1 grid gap-1">
-                {notes.map((note) => (
-                  <li key={note}>{note}</li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-          {request.rejectionReason ? (
-            <section className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm leading-6 text-red-900">
-              <h2 className="font-semibold">Alasan ditolak</h2>
-              <p className="mt-1">{request.rejectionReason}</p>
-            </section>
-          ) : null}
+      {notes.length > 0 ? (
+        <section className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm leading-6 text-amber-900">
+          <h2 className="font-semibold">Periksa sebelum menyetujui</h2>
+          <ul className="mt-1 grid gap-1">
+            {notes.map((note) => (
+              <li key={note}>{note}</li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {request.rejectionReason ? (
+        <section className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm leading-6 text-red-900">
+          <h2 className="font-semibold">Alasan ditolak</h2>
+          <p className="mt-1">{request.rejectionReason}</p>
+        </section>
+      ) : null}
 
-          <div className="grid min-w-0 gap-5 lg:grid-cols-2">
-            <Card className="min-w-0">
-              <CardTitle>Tangki dan genset</CardTitle>
-              <div className="mt-4">
-                <InfoList
-                  items={[
-                    {
-                      label: "Bentuk",
-                      value:
-                        request.tankShape === "rectangular"
-                          ? "Balok"
-                          : "Silinder horizontal",
-                    },
-                    { label: "Ukuran", value: getSize(request) },
-                    {
-                      label: "Kapasitas",
-                      value: withUnit(request.capacityLiter, "liter"),
-                    },
-                    {
-                      label: "Jarak sensor ke garis penuh",
-                      value: withUnit(request.sensorMountHeightCm, "cm"),
-                    },
-                    {
-                      label: "Batas rendah dan kritis",
-                      value: `${formatNumber(request.lowLevelPercent, 0)}% dan ${formatNumber(request.criticalLevelPercent, 0)}%`,
-                    },
-                    {
-                      label: "Beban lokasi",
-                      value: withUnit(
-                        request.loadValue,
-                        request.loadUnit.toUpperCase(),
-                      ),
-                    },
-                    {
-                      label: "Mesin genset",
-                      value: withUnit(request.dieselEngineCapacityKva, "kVA"),
-                    },
-                    {
-                      label: "Konsumsi",
-                      value: withUnit(
-                        request.consumptionLiterPerHour,
-                        "liter per jam",
-                      ),
-                    },
-                  ]}
-                />
-              </div>
-            </Card>
-
-            <Card className="min-w-0">
-              <CardTitle>Lokasi dan alat</CardTitle>
-              <div className="mt-4">
-                <InfoList
-                  items={[
-                    {
-                      label: "Wilayah",
-                      value: [request.regionalLabel, request.wilayahLabel]
-                        .filter(Boolean)
-                        .join(" · "),
-                    },
-                    { label: "Area", value: request.areaLabel },
-                    { label: "Kode STO", value: request.siteCode },
-                    {
-                      label: "Koordinat",
-                      value: hasCoordinate ? (
-                        <a
-                          className="inline-flex items-center gap-1 font-semibold text-brand-navy-deep underline-offset-4 hover:underline"
-                          href={`https://www.openstreetmap.org/?mlat=${request.latitude}&mlon=${request.longitude}#map=16/${request.latitude}/${request.longitude}`}
-                          rel="noreferrer"
-                          target="_blank"
-                        >
-                          {request.latitude}, {request.longitude}
-                          <ExternalLink
-                            aria-hidden="true"
-                            className="size-3.5"
-                          />
-                        </a>
-                      ) : (
-                        "Belum diisi"
-                      ),
-                    },
-                    { label: "Kode alat", value: request.deviceCode },
-                    { label: "Nama alat", value: request.deviceLabel },
-                    {
-                      label: "Papan",
-                      value: profile?.boardLabel ?? "Profil tidak ditemukan",
-                    },
-                    {
-                      label: "Pin sensor",
-                      value: profile
-                        ? `trigger ${profile.triggerPin}, echo ${profile.echoPin}`
-                        : "-",
-                    },
-                  ]}
-                />
-              </div>
-            </Card>
-          </div>
-
-          {request.status === "active" ? (
+      <RequestActions
+        csrfToken={csrfToken}
+        firmware={firmware}
+        firmwareChoices={getFirmwareChoices(request, templates)}
+        key={request.id}
+        maintenance={
+          request.status === "active" ? (
             <RemoteMaintenance
               csrfToken={csrfToken}
               deviceCode={request.deviceCode}
@@ -278,24 +183,111 @@ export default async function DeviceRequestPage({
                 (item) => item.requestId === request.id,
               )}
             />
-          ) : null}
-        </div>
+          ) : null
+        }
+        request={{
+          deviceCode: request.deviceCode,
+          firmwareTemplateId: request.firmwareTemplateId,
+          id: request.id,
+          requesterEmail: request.requesterEmail,
+          siteName: request.siteName,
+          status: request.status,
+        }}
+      >
+        <Card className="min-w-0">
+          <CardTitle>Tangki dan genset</CardTitle>
+          <div className="mt-4">
+            <InfoList
+              items={[
+                {
+                  label: "Bentuk",
+                  value:
+                    request.tankShape === "rectangular"
+                      ? "Balok"
+                      : "Silinder horizontal",
+                },
+                { label: "Ukuran", value: getSize(request) },
+                {
+                  label: "Kapasitas",
+                  value: withUnit(request.capacityLiter, "liter"),
+                },
+                {
+                  label: "Jarak sensor ke garis penuh",
+                  value: withUnit(request.sensorMountHeightCm, "cm"),
+                },
+                {
+                  label: "Batas rendah dan kritis",
+                  value: `${formatNumber(request.lowLevelPercent, 0)}% dan ${formatNumber(request.criticalLevelPercent, 0)}%`,
+                },
+                {
+                  label: "Beban lokasi",
+                  value: withUnit(
+                    request.loadValue,
+                    request.loadUnit.toUpperCase(),
+                  ),
+                },
+                {
+                  label: "Mesin genset",
+                  value: withUnit(request.dieselEngineCapacityKva, "kVA"),
+                },
+                {
+                  label: "Konsumsi",
+                  value: withUnit(
+                    request.consumptionLiterPerHour,
+                    "liter per jam",
+                  ),
+                },
+              ]}
+            />
+          </div>
+        </Card>
 
-        <RequestActions
-          csrfToken={csrfToken}
-          firmware={firmware}
-          firmwareChoices={getFirmwareChoices(request, templates)}
-          key={request.id}
-          request={{
-            deviceCode: request.deviceCode,
-            firmwareTemplateId: request.firmwareTemplateId,
-            id: request.id,
-            requesterEmail: request.requesterEmail,
-            siteName: request.siteName,
-            status: request.status,
-          }}
-        />
-      </div>
+        <Card className="min-w-0">
+          <CardTitle>Lokasi dan alat</CardTitle>
+          <div className="mt-4">
+            <InfoList
+              items={[
+                {
+                  label: "Wilayah",
+                  value: [request.regionalLabel, request.wilayahLabel]
+                    .filter(Boolean)
+                    .join(" · "),
+                },
+                { label: "Area", value: request.areaLabel },
+                { label: "Kode STO", value: request.siteCode },
+                {
+                  label: "Koordinat",
+                  value: hasCoordinate ? (
+                    <a
+                      className="inline-flex items-center gap-1 font-semibold text-brand-navy-deep underline-offset-4 hover:underline"
+                      href={`https://www.openstreetmap.org/?mlat=${request.latitude}&mlon=${request.longitude}#map=16/${request.latitude}/${request.longitude}`}
+                      rel="noreferrer"
+                      target="_blank"
+                    >
+                      {request.latitude}, {request.longitude}
+                      <ExternalLink aria-hidden="true" className="size-3.5" />
+                    </a>
+                  ) : (
+                    "Belum diisi"
+                  ),
+                },
+                { label: "Kode alat", value: request.deviceCode },
+                { label: "Nama alat", value: request.deviceLabel },
+                {
+                  label: "Papan",
+                  value: profile?.boardLabel ?? "Profil tidak ditemukan",
+                },
+                {
+                  label: "Pin sensor",
+                  value: profile
+                    ? `trigger ${profile.triggerPin}, echo ${profile.echoPin}`
+                    : "-",
+                },
+              ]}
+            />
+          </div>
+        </Card>
+      </RequestActions>
     </DashboardPage>
   );
 }

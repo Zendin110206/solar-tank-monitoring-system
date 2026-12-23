@@ -32,6 +32,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- The pages **Profil**, **Keamanan Akun**, **Kontak**, and **Manajemen Pengguna** were rebuilt in the style of the other pages, with plain words. People who ask for access stand at the top of the user management. Actions on an account are in a small menu with their full names instead of a row of small icons, and the result is shown where it can be seen from every row. Cards that stand side by side now end at the same line.
+
 - The page **Audit Keamanan** (security audit) shows names and plain sentences instead of technical names, internal numbers, and raw data. Entries can be shown by group: deletions, accounts, and signing in. Before, the newest 100 entries were mostly sign-ins, so that a rare but important one was soon out of sight.
 
 - The review of device requests was rebuilt. The list sorts requests by who has to act: to be reviewed, waiting for the installation, active, and closed. Each request has its own page with four steps (asked, approved, package downloaded, device sends), its data, and the actions that fit its state. The download button stays on the page after the approval. Rare or dangerous actions are in a small menu, and deleting an active device with its history asks for the code of the device. The link in a Telegram message opens the right request; before, it opened the whole list.
@@ -103,6 +105,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Development tools were updated: Prettier 3.10.2 to 3.10.3 (formats the code), lefthook 2.2.4 to 2.3.3 (automatic checks at a commit and a push), eslint-config-prettier 10.1.9 to 10.2.0, and `@types/node` 24.19.2 to 24.19.5. The code format does not change, and the application that people use is not affected.
 
 ### Fixed
+
+- The profile page no longer says that everyone works in the same office.
 
 - Opening an old download link no longer locks out a device. When the link of a package had expired and somebody opened it once more, the package was marked as expired even if a technician had already installed it. The server then refused every message of that device, for a new device and for a change of firmware, until somebody programmed it again with a cable. Now an expired link only ends a package that was never downloaded.
 

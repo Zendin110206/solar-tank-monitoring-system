@@ -5,14 +5,18 @@ import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { STATUS_BADGE_CLASS } from "@/components/ui/status-tone";
-import { SECONDARY_BUTTON_CLASS } from "@/components/ui/button-class";
+import {
+  PRIMARY_BUTTON_CLASS,
+  SECONDARY_BUTTON_CLASS,
+} from "@/components/ui/button-class";
 
 export type AdminConfirmationTone = "danger" | "primary" | "warning";
 
 export type AdminConfirmationContent = {
   confirmLabel: string;
   description: ReactNode;
-  eyebrow: string;
+  // Nama STO atau orang yang dikenai, bila judulnya belum menyebutkannya.
+  subject?: string;
   title: string;
   tone?: AdminConfirmationTone;
 };
@@ -40,28 +44,16 @@ type AdminConfirmationDialogCallbackProps = AdminConfirmationDialogBaseProps & {
 type AdminConfirmationDialogProps =
   AdminConfirmationDialogFormProps | AdminConfirmationDialogCallbackProps;
 
-const toneClasses: Record<
+const DANGER_BUTTON_CLASS =
+  "inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-red-600 px-4 text-sm font-semibold text-white transition hover:bg-red-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-600/25 disabled:cursor-not-allowed disabled:opacity-60";
+
+const TONE_CLASS: Record<
   AdminConfirmationTone,
-  { button: string; eyebrow: string; icon: string }
+  { button: string; icon: string }
 > = {
-  danger: {
-    button:
-      "bg-red-600 text-white shadow-red-600/15 hover:bg-red-700 focus-visible:ring-red-600/20 disabled:bg-red-300",
-    eyebrow: "text-red-600",
-    icon: STATUS_BADGE_CLASS.danger,
-  },
-  primary: {
-    button:
-      "bg-blue-600 text-white shadow-blue-600/15 hover:bg-blue-700 focus-visible:ring-blue-600/20 disabled:bg-blue-300",
-    eyebrow: "text-blue-600",
-    icon: STATUS_BADGE_CLASS.info,
-  },
-  warning: {
-    button:
-      "bg-amber-500 text-zinc-950 shadow-amber-500/15 hover:bg-amber-400 focus-visible:ring-amber-600/20 disabled:bg-amber-200",
-    eyebrow: "text-amber-700",
-    icon: "bg-amber-50 text-amber-800 ring-amber-100",
-  },
+  danger: { button: DANGER_BUTTON_CLASS, icon: STATUS_BADGE_CLASS.danger },
+  primary: { button: PRIMARY_BUTTON_CLASS, icon: STATUS_BADGE_CLASS.neutral },
+  warning: { button: PRIMARY_BUTTON_CLASS, icon: STATUS_BADGE_CLASS.warning },
 };
 
 export function AdminConfirmationDialog(props: AdminConfirmationDialogProps) {
@@ -77,8 +69,7 @@ export function AdminConfirmationDialog(props: AdminConfirmationDialogProps) {
   const descriptionId = useId();
   const dialogRef = useRef<HTMLElement>(null);
   const cancelButtonRef = useRef<HTMLButtonElement>(null);
-  const tone = confirmation.tone ?? "danger";
-  const classes = toneClasses[tone];
+  const classes = TONE_CLASS[confirmation.tone ?? "danger"];
 
   useEffect(() => {
     const activeElement =
@@ -143,7 +134,7 @@ export function AdminConfirmationDialog(props: AdminConfirmationDialogProps) {
           Batal
         </button>
         <button
-          className={`inline-flex h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold shadow-lg transition focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed ${classes.button}`}
+          className={classes.button}
           disabled={pending || confirmDisabled}
           onClick={"onConfirm" in props ? props.onConfirm : undefined}
           type={"formAction" in props ? "submit" : "button"}
@@ -186,18 +177,18 @@ export function AdminConfirmationDialog(props: AdminConfirmationDialogProps) {
             >
               {confirmIcon}
             </span>
-            <div className="min-w-0">
-              <p
-                className={`text-xs font-semibold uppercase tracking-[0.18em] ${classes.eyebrow}`}
-              >
-                {confirmation.eyebrow}
-              </p>
+            <div className="min-w-0 pt-0.5">
               <h2
-                className="mt-2 text-xl font-semibold text-zinc-950"
+                className="text-lg font-semibold leading-6 text-zinc-950"
                 id={titleId}
               >
                 {confirmation.title}
               </h2>
+              {confirmation.subject ? (
+                <p className="mt-0.5 text-sm text-zinc-500">
+                  {confirmation.subject}
+                </p>
+              ) : null}
             </div>
           </div>
           <button
