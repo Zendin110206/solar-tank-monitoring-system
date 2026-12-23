@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-24
+
+An admin can correct the sensor distance of an active device, and a broken sensor is no longer shown as a full tank. No migration and no new setting; update the backend before the web application.
+
 ### Added
 
 - An admin can correct the distance from the sensor to the line of a full tank for a device that is already active. The card **Firmware alat** has a field for it: enter the distance that was measured at the site, and prepare the package. The device takes this distance off by itself, so FTM keeps the old number until the first message of the new program has been stored, and changes it together with the device key. Readings that are already stored stay as they are. A value that cannot be right is refused with the same messages as in the request form, also when it is the number that was stored before. Until now, a wrong distance could only be repaired by registering the device again. No migration; update the backend before the web application.
@@ -382,7 +386,8 @@ First release from the branch `dev`. It contains the base for the work (the stru
 
 The version that ran in the pilot from 2 August 2026 on (commit `4bda023`). It receives device data (`/api/ingest`) with a key for each device, and keeps the newest snapshot and the 5-minute summary. The dashboard has a map and the filters Regional/Wilayah/Area/STO (region, district, area, telephone exchange building), and the tank details have charts and CSV export. A device request leads to a firmware package and to the activation with the first message. Accounts have email verification, approval by an admin, and one-time codes for admins. The connection to Telegram and the help desk are part of it, too.
 
-[Unreleased]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.5.1...dev
+[Unreleased]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.5.2...dev
+[0.5.2]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.3.0...v0.4.0
