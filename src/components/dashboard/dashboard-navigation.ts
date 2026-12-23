@@ -84,6 +84,7 @@ export const DASHBOARD_NAV_GROUPS: readonly DashboardNavGroup[] = [
         description: "Setujui atau tolak pengajuan perangkat",
         keywords: "persetujuan firmware paket perangkat",
         href: "/dashboard/admin/device-requests",
+        matchPrefixes: ["/dashboard/admin/device-requests/"],
         icon: ClipboardCheck,
         roles: ADMIN_ONLY,
       },

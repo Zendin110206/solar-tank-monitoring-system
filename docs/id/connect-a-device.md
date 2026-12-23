@@ -36,10 +36,10 @@ Isi alamat itu di pengaturan backend `DEVICE_INGEST_BASE_URL`, misalnya `https:/
 
 1. Masuk dan buka **Pengajuan Perangkat**.
 2. Isi lokasi, bentuk dan ukuran tangki, serta gensetnya. Daftar **Regional** dan **Wilayah** berisi kode organisasi yang menjalankan pilot; untuk percobaan boleh pilih yang mana saja. Kolom **Jarak sensor ke garis penuh (cm)** dijelaskan di bagian berikutnya. Klik **Ajukan perangkat**.
-3. Sebagai admin, buka **Tinjau Pengajuan** dan klik **Tinjau**.
+3. Sebagai admin, buka **Tinjau Pengajuan** dan klik nama STO-nya. Empat langkah di bagian atas menunjukkan sudah sampai mana pengajuannya.
 4. Pilih firmware, yaitu program untuk perangkat. Firmware v1 sudah terpilih. Klik **Setujui**.
 5. Server membuat lokasi, tangki, dan perangkat, yang belum aktif. Server juga membuat kunci rahasia untuk perangkat itu dan berkas ZIP berisi programnya, yaitu paket firmware.
-6. Orang yang mengajukan perangkat menerima email berisi tautan ke berkas ZIP. Selama pengaturannya tidak diubah, tautan itu berlaku 7 hari dan untuk 3 kali unduh.
+6. Orang yang mengajukan perangkat menerima email berisi tautan ke berkas ZIP. Selama pengaturannya tidak diubah, tautan itu berlaku 7 hari dan untuk 3 kali unduh. Admin juga bisa mengklik **Unduh paket** di halaman yang sama kapan saja; jatah tautannya tidak berkurang.
 
 Berkas `device_config.h` di dalam paket berisi kunci rahasia perangkat. Jangan membagikan paketnya, dan jangan pernah memasukkannya ke Git.
 

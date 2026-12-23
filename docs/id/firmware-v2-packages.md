@@ -12,7 +12,7 @@ Sejak 21 Desember 2026, firmware v2 terdaftar di katalog template firmware (migr
 `010_add_firmware_v2_catalog_mysql.sql`) dan bisa dipilih admin saat **menyetujui** pengajuan
 perangkat baru:
 
-1. Admin membuka pengajuan di menu **Tinjau Pengajuan**, memilih **Firmware untuk paket** (bawaannya firmware v1), lalu klik **Setujui**.
+1. Admin membuka pengajuan di menu **Tinjau Pengajuan**, memilih **Firmware untuk alat ini** (bawaannya firmware v1), lalu klik **Setujui**.
 2. Server membuat paket ZIP, mengirim link unduhnya ke pengaju, dan mendaftarkan perangkat
    (belum aktif) dengan interval lapor sesuai firmware: **20 detik untuk v1, 120 detik untuk v2**.
 3. Perangkat aktif seperti biasa pada kiriman pertama dengan kunci dari paket itu.
@@ -58,10 +58,10 @@ Sejak 21 Desember 2026, admin bisa memindahkan perangkat yang **sudah aktif** ke
 (misalnya dari v1 ke v2) tanpa mendaftarkannya ulang. ID perangkat, STO, tangki, dan semua
 riwayat bacaan tetap sama; tidak ada yang dihapus atau dibuat ulang.
 
-1. Admin membuka pengajuan berstatus **Perangkat aktif** di menu **Tinjau Pengajuan**. Kotak **Firmware terpasang** menunjukkan firmware yang sekarang terbukti terpasang.
-2. Admin memilih **Firmware baru**, klik **Siapkan paket ganti firmware**, lalu mengonfirmasi.
-   Server membuat paket baru (dengan kunci perangkat baru) dan mengirim link unduhnya ke pengaju,
-   sama seperti "Buat ulang paket". Status pengajuan tetap **Perangkat aktif**.
+1. Admin membuka pengajuan berstatus **Perangkat aktif** di menu **Tinjau Pengajuan**. Kartu **Paket untuk alat** menunjukkan firmware yang sekarang terbukti terpasang.
+2. Admin memilih **Firmware baru**, klik **Siapkan paket**, lalu mengonfirmasi.
+   Server membuat paket baru (dengan kunci perangkat baru) dan mengirim link unduhnya ke pengaju.
+   Admin juga bisa mengunduhnya dari kartu **Paket untuk alat**. Status pengajuan tetap **Perangkat aktif**.
 3. Teknisi mengunduh paket, mengisi Wi-Fi, dan meng-upload lewat kabel USB.
 4. Kiriman pertama dari firmware baru menyelesaikan pergantian (aturan di bawah).
 

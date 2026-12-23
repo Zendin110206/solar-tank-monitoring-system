@@ -1,5 +1,7 @@
 "use server";
 
+import { redirect } from "next/navigation";
+
 import { runBackendAction } from "@web/backend/client";
 import type { DeviceRequestAdminActionState } from "@/backend/actions/devices";
 export type { DeviceRequestAdminActionState } from "@/backend/actions/devices";
@@ -78,10 +80,17 @@ export async function cleanupDeviceRequestsAction(
   _state: DeviceRequestAdminActionState,
   formData: FormData,
 ): Promise<DeviceRequestAdminActionState> {
-  return runBackendAction<DeviceRequestAdminActionState>(
+  const result = await runBackendAction<DeviceRequestAdminActionState>(
     "devices.cleanupDeviceRequestsAction",
     formData,
   );
+
+  // Halaman pengajuannya sudah tidak ada, jadi admin kembali ke daftarnya.
+  if (result.status === "success") {
+    redirect("/dashboard/admin/device-requests?terhapus=1");
+  }
+
+  return result;
 }
 
 export async function saveRemoteConfigAction(

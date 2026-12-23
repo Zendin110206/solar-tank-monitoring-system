@@ -1,0 +1,80 @@
+import type { DeviceRequestStatus } from "@/features/monitoring/types/monitoring";
+
+// Pengelompokan status pengajuan untuk halaman admin, menurut siapa yang harus
+// bertindak: admin, teknisi di lokasi, tidak ada (alat sudah berjalan), atau
+// pengajuannya sudah selesai.
+export type RequestGroup = "active" | "closed" | "install" | "review";
+
+const GROUP_BY_STATUS: Record<DeviceRequestStatus, RequestGroup> = {
+  active: "active",
+  approved_package_ready: "install",
+  approved_waiting_package: "install",
+  expired: "closed",
+  package_generation_failed: "install",
+  pending_admin_review: "review",
+  rejected: "closed",
+  revoked: "closed",
+  waiting_firmware_download: "install",
+  waiting_first_valid_ping: "install",
+};
+
+export const REQUEST_GROUP_LABELS: Record<RequestGroup, string> = {
+  active: "Aktif",
+  closed: "Selesai",
+  install: "Menunggu dipasang",
+  review: "Perlu ditinjau",
+};
+
+export function getRequestGroup(status: DeviceRequestStatus): RequestGroup {
+  return GROUP_BY_STATUS[status];
+}
+
+// Tautan lama memakai nama status (?status=pending_admin_review); tetap diterima.
+export function parseRequestGroup(
+  value: string | null | undefined,
+): RequestGroup | null {
+  const clean = value?.trim() ?? "";
+
+  if (Object.hasOwn(REQUEST_GROUP_LABELS, clean)) {
+    return clean as RequestGroup;
+  }
+
+  return Object.hasOwn(GROUP_BY_STATUS, clean)
+    ? GROUP_BY_STATUS[clean as DeviceRequestStatus]
+    : null;
+}
+
+export type RequestStep = {
+  label: string;
+  state: "current" | "done" | "todo";
+};
+
+const STEP_LABELS = [
+  "Diajukan",
+  "Disetujui admin",
+  "Paket diunduh teknisi",
+  "Alat mengirim data",
+] as const;
+
+// Berapa langkah yang sudah selesai untuk setiap status.
+const DONE_STEPS: Record<DeviceRequestStatus, number> = {
+  active: 4,
+  approved_package_ready: 2,
+  approved_waiting_package: 2,
+  expired: 2,
+  package_generation_failed: 2,
+  pending_admin_review: 1,
+  rejected: 1,
+  revoked: 1,
+  waiting_firmware_download: 2,
+  waiting_first_valid_ping: 3,
+};
+
+export function getRequestSteps(status: DeviceRequestStatus): RequestStep[] {
+  const done = DONE_STEPS[status];
+
+  return STEP_LABELS.map((label, index) => ({
+    label,
+    state: index < done ? "done" : index === done ? "current" : "todo",
+  }));
+}
