@@ -72,7 +72,7 @@ The last three commands below work with **whatever database or address is set at
 ├── apps/web/             # web application: pages, images (public/), relay to the backend API
 ├── config/               # example of the list of sites, safe to publish
 ├── database/
-│   ├── migrations/       # MySQL migrations in order: 001–009 are in release 0.4.0, 010 to 012 are new on dev
+│   ├── migrations/       # MySQL migrations in order: 001–009 came with release 0.4.0, 010 to 012 with 0.5.0
 │   └── seeds/            # example data, only for development
 ├── deploy/local/         # MySQL and mail catcher for your own computer
 ├── docs/                 # documentation; Indonesian versions are in docs/id/

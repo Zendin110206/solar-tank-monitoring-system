@@ -30,7 +30,7 @@ Dokumen ini menjelaskan apa yang masuk ke repositori ini, apa yang tidak, dan pe
 - pembersihan satu pengajuan atau perangkat uji oleh admin, tanpa menghapus akun;
 - ekspor CSV, penghapusan bacaan, backup MySQL, Telegram, dan helpdesk;
 - tes unit, tes karakterisasi, dan tes integrasi dengan MySQL;
-- di `dev`, belum ada di rilis 0.4.0: firmware v2, paket firmware baru untuk perangkat aktif, serta setelan dan pembaruan program lewat internet;
+- baru di rilis 0.5.0: firmware v2, paket firmware baru untuk perangkat aktif, serta setelan dan pembaruan program lewat internet;
 - dokumentasi dalam bahasa Inggris dan Indonesia.
 
 ## Yang belum ada
@@ -118,7 +118,7 @@ Yang sudah ada:
 - skrip yang menerapkan registry pilot dari berkas lokal yang tidak di-commit;
 - tabel untuk akun, sesi, kode sekali pakai, log audit, dan batas permintaan;
 - tabel untuk pengajuan perangkat, paket firmware, profil perangkat keras, templat firmware, peristiwa perangkat, dan kiriman yang diterima;
-- tabel untuk pemeliharaan jarak jauh (di `dev`);
+- tabel untuk pemeliharaan jarak jauh;
 - tabel untuk helpdesk (sesi dan pesan).
 
 Yang belum final:

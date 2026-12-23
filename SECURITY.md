@@ -12,7 +12,7 @@ FTM is used as an operational pilot, and this repository is public. Everything i
 | `dev`          | Changes on their way to a release | Yes: repairs are made here and then released to `main` |
 | other branches | Temporary work                    | No                                                     |
 
-Only the newest release is supported; on 22 December 2026 that is 0.4.0. Older releases do not get their own repairs. All changes are listed in the [CHANGELOG](CHANGELOG.md).
+Only the newest release is supported; on 24 December 2026 that is 0.5.0. Older releases do not get their own repairs. All changes are listed in the [CHANGELOG](CHANGELOG.md).
 
 ## Report a security hole
 
@@ -64,7 +64,7 @@ Checked against the code on the branch `dev` on 22 December 2026:
 - The Telegram webhook is checked with a secret header.
 - Sign-ins, account changes, admin actions on accounts, and every deletion of readings, tanks, or device requests are written to an audit log. Device requests and firmware packages have a log of their own.
 
-These parts are also on `dev`, but not in release 0.4.0:
+These parts are new in release 0.5.0:
 
 - The backend only answers requests that carry the secret key of the web application. Only the health check and the addresses for devices are open without it, and devices show their own key.
 - Firmware v2 checks the certificate of the server and only installs a remote update that carries a valid signature. One remote update worked on one real device with a test server on 22 December 2026; more tests are needed before the devices in the field use it.
@@ -74,7 +74,7 @@ These parts are also on `dev`, but not in release 0.4.0:
 This summary leaves out technical details that could be misused. State on 22 December 2026:
 
 - The pilot has not been hardened for full production, and there has been no penetration test (a planned attack to find weak points).
-- `pnpm audit --prod` finds no known security hole in the production libraries on `dev`. Release 0.4.0, of 10 November 2026, still has older versions of some libraries. The newer versions are listed in the [CHANGELOG](CHANGELOG.md) and come with the next release. Such a check of the libraries does not replace a security test of the application.
+- `pnpm audit --prod` found no known security hole in the production libraries of release 0.5.0 on 23 December 2026. Release 0.4.0 has older versions with known holes, so an installation of it should be updated. The [CHANGELOG](CHANGELOG.md) lists the newer versions. Such a check of the libraries does not replace a security test of the application.
 - FTM does not make backups by itself: the backup script has to be run or scheduled. Since 19 December 2026 the server of the pilot has a daily schedule for backups. Restoring one is not tested regularly yet.
 - Access to data is not limited per site: every active account sees all sites.
 - Firmware v1, which the installed devices use, does not check the certificate of the server and cannot be updated over the internet. Firmware v2 closes both gaps, but it is not on the installed devices yet.

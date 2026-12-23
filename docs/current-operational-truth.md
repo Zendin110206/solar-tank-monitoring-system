@@ -12,20 +12,19 @@
 | Size                         | 9 registered sites and 8 active devices                                                                                                                                                                                                                                                                                                                                                                     | Snapshot of 11 October 2026, only read |
 | Server                       | The database and the backend of the pilot run on a self-managed server on site. The managed cloud database was retired. The web application runs on Vercel                                                                                                                                                                                                                                                  | Since 19 December 2026                 |
 | Devices in the field         | They run firmware v1 and send about every 20 seconds. Connecting them to the new server is not finished yet. The move to firmware v2 waits for more tests on real hardware                                                                                                                                                                                                                                  | 22 December 2026                       |
-| Latest release               | 0.4.0, on the branch `main`, which only receives approved releases                                                                                                                                                                                                                                                                                                                                          | 10 November 2026                       |
-| Not released yet             | The split into a web application and a backend API, and firmware v2 with remote settings and remote updates. All of this is on the branch `dev`                                                                                                                                                                                                                                                             | 22 December 2026                       |
+| Latest release               | 0.5.0, on the branch `main`, which only receives approved releases. It splits FTM into a web application and a backend API, and it contains firmware v2 with remote settings and remote updates                                                                                                                                                                                                             | 24 December 2026                       |
 | Firmware v2 on real hardware | The first real ESP8266 with firmware v2 connected to a **test** server. Its readings were accepted, it took over new settings that were sent over the internet, and it installed one signed program update in the same way. That update took more than three hours, because the connection was silent for long periods. Not proven yet: memory use, updates over a weak connection, and long-term stability | 22 December 2026                       |
 | Changes to the repository    | They arrive through pull requests into `dev`                                                                                                                                                                                                                                                                                                                                                                | Since 25 October 2026                  |
 | Backups                      | The server has a daily schedule for backups. A backup of the pilot was restored into a separate test database on 7 and 19 December 2026. Restoring is not tested regularly yet                                                                                                                                                                                                                              | Since 19 December 2026                 |
 | Alarms                       | None. Nobody is warned automatically about a critical tank or an offline device                                                                                                                                                                                                                                                                                                                             | Code on 22 December 2026               |
 | Access for each site         | None. Every active account sees all sites                                                                                                                                                                                                                                                                                                                                                                   | Code on 22 December 2026               |
-| Known vulnerabilities        | `pnpm audit` finds none in the dependencies on `dev`. This check only knows problems that are already on its public list. The pilot only gets a security update when a new version is installed there                                                                                                                                                                                                       | `pnpm audit` on 22 December 2026       |
+| Known vulnerabilities        | `pnpm audit` finds none in the dependencies of release 0.5.0. This check only knows problems that are already on its public list. The pilot only gets a security update when a new version is installed there                                                                                                                                                                                               | `pnpm audit` on 23 December 2026       |
 
 The reasons behind the direction of the project are in the [decision records](decisions/README.md). The [README](../README.md#why-ftm-exists) says where the pilot runs and why FTM exists.
 
 ## What FTM can do
 
-All of this is in release 0.4.0, except for the last group.
+All of this is in release 0.5.0. The last group is new in it.
 
 **Accounts**
 
@@ -67,7 +66,7 @@ All of this is in release 0.4.0, except for the last group.
 - Automatic tests. GitHub runs `pnpm check` for every pull request into `dev` or `main`.
 - A help window whose questions admins can answer through Telegram.
 
-**Only on the branch `dev`**
+**New in release 0.5.0**
 
 - The website and the backend API as two separate programs.
 - Firmware v2, which checks the certificate of the server and sends less often.
@@ -81,7 +80,7 @@ All of this is in release 0.4.0, except for the last group.
 - alarms for a critical tank or an offline device;
 - approving or rejecting a device request through Telegram. Today admins decide on the website; Telegram is only for linking an account, notifications, and the help window;
 - a connection to other systems through RTU, Modbus, or OPNIMUS. This is a later step, after the first installations are stable;
-- a check of the server certificate on the installed devices. Firmware v1 does not do it; firmware v2 does, but is not released;
+- a check of the server certificate on the installed devices. Firmware v1 does not do it; firmware v2 does, but it is not on the installed devices yet;
 - compiling and uploading the firmware with one click, for people in the field;
 - more detailed roles than `admin` and `user`, and access limited to certain sites;
 - pages to manage the hardware profiles and the firmware templates;
@@ -131,6 +130,7 @@ Example data, data of the pilot, and other real data stay apart.
 | 9–10 November 2026 | Releases 0.3.0 and 0.4.0. What changed is in the [CHANGELOG](../CHANGELOG.md)                                                                               |
 | 19 December 2026   | The database and the backend moved to a self-managed server on site                                                                                         |
 | 22 December 2026   | The first real ESP8266 with firmware v2 connected to a test server, took over new settings from there, and installed one program update                     |
+| 24 December 2026   | Release 0.5.0. What changed is in the [CHANGELOG](../CHANGELOG.md)                                                                                          |
 
 ### The snapshot of 13–14 July 2026
 

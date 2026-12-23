@@ -2,7 +2,7 @@
 
 **English** | [Bahasa Indonesia](id/data-model.md)
 
-> **Compared with the migrations 001–012, the data types (`src/features/monitoring/types/monitoring.ts`), and the repositories on 22 December 2026.** Release 0.4.0 has the migrations 001–009; 010, 011, and 012 are on `dev`.
+> **Compared with the migrations 001–012, the data types (`src/features/monitoring/types/monitoring.ts`), and the repositories on 22 December 2026.** Release 0.4.0 had the migrations 001–009; 010, 011, and 012 are new in release 0.5.0.
 
 This page explains which data FTM keeps, what the important fields mean, and in which table they are.
 

@@ -11,6 +11,13 @@ dirilis ke `main`.
 
 ## [Belum dirilis]
 
+## [0.5.0] - 2026-12-24
+
+Rilis untuk alat pertama dengan firmware v2. FTM kini berjalan sebagai dua program, aplikasi web dan backend. Database 0.4.0
+butuh migrasi 010, 011, dan 012 sebelum backend baru dinyalakan, dan backend harus diperbarui sebelum aplikasi web
+([langkahnya](deployment.md#menyiapkan-database)). Firmware 2.3.0 lulus semua tes di komputer, tetapi belum pernah berjalan di
+alat sungguhan.
+
 ### Ditambahkan
 
 - `pnpm docs:check`, bagian dari `pnpm check` dan karenanya juga dari pemeriksaan di GitHub. Perintah ini gagal bila
@@ -809,7 +816,8 @@ Regional/Wilayah/Area/STO, detail tangki dengan grafik dan ekspor CSV, pengajuan
 perangkat sampai paket firmware dan aktivasi kiriman pertama, akun dengan
 verifikasi email, persetujuan admin, OTP admin, integrasi Telegram, dan helpdesk.
 
-[Belum dirilis]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.4.0...dev
+[Belum dirilis]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.5.0...dev
+[0.5.0]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/Zendin110206/solar-tank-monitoring-system/compare/v0.2.0...v0.2.1

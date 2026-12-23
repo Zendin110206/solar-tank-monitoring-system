@@ -3,8 +3,8 @@
 [English](../reviewer-quickstart.md) | **Bahasa Indonesia**
 
 > **Dicocokkan dengan kode di branch `dev` pada 22 Desember 2026.** Panduan ini untuk orang yang ingin
-> meninjau FTM di komputer sendiri dengan data karangan. Perubahan di `dev` belum dirilis; versi yang
-> sudah dirilis ada di `main`.
+> meninjau FTM di komputer sendiri dengan data karangan. Perubahan yang lebih baru di `dev` belum
+> dirilis; versi yang sudah dirilis ada di `main`.
 
 ## 1. Siapkan folder pemeriksaan
 

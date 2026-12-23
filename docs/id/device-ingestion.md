@@ -245,7 +245,7 @@ Belum final:
 
 Jangan pernah menaruh kunci produksi di kode.
 
-Sejak 21 Desember 2026 (di `dev`), perangkat aktif bisa sementara punya dua kunci yang berlaku: kunci yang sekarang, dan kunci baru dari ganti firmware yang disiapkan dan paketnya sudah diunduh. Sesudah kiriman pertama dengan kunci baru tersimpan, kunci baru menggantikan yang lama, dan yang lama ditolak dengan HTTP `401`. Alamat, header, isi, kode status, dan jawaban `/api/ingest` tidak berubah. Rinciannya ada di [firmware v2](firmware-v2-packages.md#aturan-kunci-perangkat).
+Sejak rilis 0.5.0, perangkat aktif bisa sementara punya dua kunci yang berlaku: kunci yang sekarang, dan kunci baru dari ganti firmware yang disiapkan dan paketnya sudah diunduh. Sesudah kiriman pertama dengan kunci baru tersimpan, kunci baru menggantikan yang lama, dan yang lama ditolak dengan HTTP `401`. Alamat, header, isi, kode status, dan jawaban `/api/ingest` tidak berubah. Rinciannya ada di [firmware v2](firmware-v2-packages.md#aturan-kunci-perangkat).
 
 Yang sudah berjalan: hash kunci per perangkat di database, HTTPS, dan batas jumlah kiriman.
 

@@ -251,7 +251,7 @@ FTM has one code base, divided into modules in `src/features/`. It runs as two N
 
 ## Database
 
-- Migrations that already exist (001–011) are not changed. Production uses 001–009; 010 and 011 are on `dev` and come with the next release. A change of the structure is a new migration with the next number, and it first only adds things.
+- Migrations that already exist (001–012) are not changed. Release 0.4.0 had 001–009, and release 0.5.0 has all of them. A change of the structure is a new migration with the next number, and it first only adds things.
 - Seeds and example data contain invented data only.
 - Scripts that write to a database (`db:*`, `auth:create-admin`, `pilot:*`) are only run after you have made sure that the target is a local database. The only exception is a maintainer who is allowed to do so as part of an operating procedure.
 

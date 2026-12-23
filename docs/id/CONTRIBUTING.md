@@ -335,8 +335,8 @@ dua program Next.js: backend API di folder utama, dan aplikasi web di `apps/web`
 
 ## Database
 
-- Migrasi yang sudah ada (001–011) tidak diubah. Produksi memakai 001–009; 010 dan 011 sudah ada di
-  `dev` dan ikut rilis berikutnya. Perubahan struktur dibuat sebagai migrasi baru dengan nomor
+- Migrasi yang sudah ada (001–012) tidak diubah. Rilis 0.4.0 punya 001–009, dan rilis 0.5.0
+  punya semuanya. Perubahan struktur dibuat sebagai migrasi baru dengan nomor
   berikutnya, dan sifatnya menambah lebih dulu.
 - Seed dan data contoh hanya berisi data karangan.
 - Skrip yang menulis ke database (`db:*`, `auth:create-admin`, `pilot:*`) hanya

@@ -2,7 +2,7 @@
 
 **English** | [Bahasa Indonesia](id/firmware-v2.md)
 
-> **State on 23 December 2026, program version 2.3.0, on the branch `dev` (not released).** Compared with the code in `firmware/templates/solartank-esp8266-ultrasonic-v2/`; the tests and the 24-hour simulation were run again on that day. One real device works with firmware v2 on a **test** server. The devices in the field still run firmware v1.
+> **State on 23 December 2026, program version 2.3.0, part of release 0.5.0 of FTM.** Compared with the code in `firmware/templates/solartank-esp8266-ultrasonic-v2/`; the tests and the 24-hour simulation were run again on that day. One real device works with firmware v2 on a **test** server. The devices in the field still run firmware v1.
 
 Firmware is the program that runs on the device on top of the tank. Firmware v2 is the newer one. This page explains what it does, how it is set up, and what has been proven. The details are on other pages:
 

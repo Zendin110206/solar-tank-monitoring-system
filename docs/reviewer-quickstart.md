@@ -2,7 +2,7 @@
 
 **English** | [Bahasa Indonesia](id/reviewer-quickstart.md)
 
-> **Compared with the code on the branch `dev` on 22 December 2026.** This guide is for people who want to review FTM on their own computer with invented data. A change on `dev` has not been released yet; the released version is on `main`.
+> **Compared with the code on the branch `dev` on 22 December 2026.** This guide is for people who want to review FTM on their own computer with invented data. Newer changes on `dev` are not released yet; the released version is on `main`.
 
 ## 1. Prepare a folder for the review
 

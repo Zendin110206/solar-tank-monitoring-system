@@ -11,7 +11,7 @@ FTM has **one code base and runs as two Next.js programs** (Next.js is a framewo
 - The **backend API** in the main folder receives data from the ESP8266 devices in the field, stores it in MySQL, and holds all the logic: accounts, email, Telegram, and firmware packages.
 - The **web application** in `apps/web` shows the pages. It has no connection to the database and asks the backend for everything.
 
-Release 0.4.0 is still one program. The split is on `dev` and has not been released yet.
+FTM is two programs since release 0.5.0. Up to release 0.4.0 it was one.
 
 ```mermaid
 flowchart TB
@@ -368,7 +368,7 @@ This format is **device contract v1**. It is frozen (see the [API contract](api-
 
 ## How an active device is changed
 
-These two flows are on `dev` and only work with firmware v2. On 22 December 2026 one real ESP8266 took over new settings from a test server and installed one remote update. Moving a device from firmware v1 to v2 with a new package is not yet proven on real hardware. [Firmware v2](firmware-v2.md) describes them completely.
+These two flows are new in release 0.5.0 and only work with firmware v2. On 22 December 2026 one real ESP8266 took over new settings from a test server and installed one remote update. Moving a device from firmware v1 to v2 with a new package is not yet proven on real hardware. [Firmware v2](firmware-v2.md) describes them completely.
 
 - **Changing the firmware.** An admin prepares a new package for an active device. Its name and history stay. The old key keeps working until the first message with the new key has been stored; after that the old key is refused, and the expected interval becomes the one of the new firmware.
 - **Remote maintenance.** The device checks in at `/api/device-maintenance/check-in`, reports its program and settings, and may get an order: three settings, or a new program for exactly this device. It loads the program piece by piece from `/api/device-maintenance/firmware` and only installs it when its signature is valid. On the website the state only changes after the device has confirmed it.
