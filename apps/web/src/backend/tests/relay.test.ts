@@ -47,6 +47,50 @@ describe("frontend API relay", () => {
     expect(await status("/api/tanks/tank-1/readings/daily/extra")).toBe(404);
     expect(fetchMock).toHaveBeenCalledTimes(4);
   });
+  it("lets the browser keep a profile photo, and nothing else", async () => {
+    fetchMock.mockImplementation(
+      async () =>
+        new Response("x", {
+          headers: { "Cache-Control": "private, max-age=31536000, immutable" },
+        }),
+    );
+    const cacheOf = async (path: string) =>
+      (
+        await relayApi(new NextRequest(`https://web.example.test${path}`))
+      ).headers.get("cache-control");
+
+    expect(await cacheOf("/api/auth/photos/usr_1?v=abc")).toContain(
+      "immutable",
+    );
+    expect(await cacheOf("/api/auth/me")).toBe("no-store");
+    expect(await cacheOf("/api/tanks/tank-1")).toBe("no-store");
+
+    fetchMock.mockImplementation(
+      async () =>
+        new Response("x", {
+          headers: { "Cache-Control": "private, max-age=31536000" },
+          status: 404,
+        }),
+    );
+    expect(await cacheOf("/api/auth/photos/usr_1?v=abc")).toBe("no-store");
+  });
+  it("accepts a photo only from its own pages, and not a large one", async () => {
+    fetchMock.mockImplementation(async () => new Response('{"ok":true}'));
+    const put = async (origin: string, size: number) =>
+      (
+        await relayApi(
+          new NextRequest("https://web.example.test/api/auth/me/photo", {
+            body: new Uint8Array(size),
+            headers: { origin },
+            method: "PUT",
+          }),
+        )
+      ).status;
+
+    expect(await put("https://web.example.test", 30_000)).toBe(200);
+    expect(await put("https://other.example.test", 30_000)).toBe(403);
+    expect(await put("https://web.example.test", 100_000)).toBe(413);
+  });
   it("forwards both ways to download a device package", async () => {
     fetchMock.mockImplementation(async () => new Response("zip"));
     expect(

@@ -48,22 +48,24 @@ Alamat untuk perangkat, hanya di backend:
 
 Alamat untuk akun, semuanya di bawah `/api/auth/`:
 
-| Method | Alamat                                | Akses    | Fungsi                                                 |
-| ------ | ------------------------------------- | -------- | ------------------------------------------------------ |
-| `POST` | `/api/auth/login`                     | publik   | Masuk dengan email atau nama pengguna dan kata sandi   |
-| `POST` | `/api/auth/login/verify-otp`          | publik   | Memeriksa kode sekali pakai admin                      |
-| `POST` | `/api/auth/logout`                    | publik   | Keluar dan mengakhiri sesi yang sekarang               |
-| `GET`  | `/api/auth/me`                        | sesi     | Menunjukkan siapa yang sedang masuk                    |
-| `POST` | `/api/auth/register-request`          | publik   | Mengajukan akses sebagai pengguna baru                 |
-| `GET`  | `/api/auth/email/verify`              | token    | Mengonfirmasi alamat email, lalu membuka halaman masuk |
-| `POST` | `/api/auth/email/resend-verification` | publik   | Mengirim ulang email konfirmasi                        |
-| `POST` | `/api/auth/password/forgot`           | publik   | Meminta tautan untuk mereset kata sandi                |
-| `POST` | `/api/auth/password/reset`            | token    | Memasang kata sandi baru dengan token dari tautan      |
-| `POST` | `/api/auth/password/change`           | sesi     | Mengganti kata sandi pengguna yang sedang masuk        |
-| `GET`  | `/api/auth/sessions`                  | sesi     | Memuat daftar sesi aktif milik pengguna                |
-| `POST` | `/api/auth/sessions/revoke`           | sesi     | Mengakhiri sesi lain milik pengguna                    |
-| `POST` | `/api/auth/telegram/bind/start`       | sesi     | Membuat token yang menghubungkan Telegram ke akun      |
-| `POST` | `/api/auth/telegram/webhook`          | Telegram | Penghubungan, perintah bot, dan jawaban helpdesk       |
+| Method          | Alamat                                | Akses    | Fungsi                                                    |
+| --------------- | ------------------------------------- | -------- | --------------------------------------------------------- |
+| `POST`          | `/api/auth/login`                     | publik   | Masuk dengan email atau nama pengguna dan kata sandi      |
+| `POST`          | `/api/auth/login/verify-otp`          | publik   | Memeriksa kode sekali pakai admin                         |
+| `POST`          | `/api/auth/logout`                    | publik   | Keluar dan mengakhiri sesi yang sekarang                  |
+| `GET`           | `/api/auth/me`                        | sesi     | Menunjukkan siapa yang sedang masuk                       |
+| `PUT`, `DELETE` | `/api/auth/me/photo`                  | sesi     | Menyimpan atau menghapus foto profil sendiri              |
+| `GET`           | `/api/auth/photos/{userId}`           | sesi     | Menampilkan foto profil, hanya untuk pemiliknya dan admin |
+| `POST`          | `/api/auth/register-request`          | publik   | Mengajukan akses sebagai pengguna baru                    |
+| `GET`           | `/api/auth/email/verify`              | token    | Mengonfirmasi alamat email, lalu membuka halaman masuk    |
+| `POST`          | `/api/auth/email/resend-verification` | publik   | Mengirim ulang email konfirmasi                           |
+| `POST`          | `/api/auth/password/forgot`           | publik   | Meminta tautan untuk mereset kata sandi                   |
+| `POST`          | `/api/auth/password/reset`            | token    | Memasang kata sandi baru dengan token dari tautan         |
+| `POST`          | `/api/auth/password/change`           | sesi     | Mengganti kata sandi pengguna yang sedang masuk           |
+| `GET`           | `/api/auth/sessions`                  | sesi     | Memuat daftar sesi aktif milik pengguna                   |
+| `POST`          | `/api/auth/sessions/revoke`           | sesi     | Mengakhiri sesi lain milik pengguna                       |
+| `POST`          | `/api/auth/telegram/bind/start`       | sesi     | Membuat token yang menghubungkan Telegram ke akun         |
+| `POST`          | `/api/auth/telegram/webhook`          | Telegram | Penghubungan, perintah bot, dan jawaban helpdesk          |
 
 Dua alamat lagi, `/api/internal/query` dan `/api/internal/action`, hanya ada untuk aplikasi web. Keduanya membutuhkan kunci rahasianya, dan isinya bisa berubah kapan saja. Jangan membangun apa pun di atasnya.
 
@@ -542,6 +544,8 @@ Yang perlu diketahui:
 - `register-request`, `password/forgot`, dan `email/resend-verification` bisa dilindungi Turnstile (`AUTH_CAPTCHA_PROVIDER="turnstile"`). Buktinya dikirim sebagai `captchaToken`.
 - `password/forgot` dan `email/resend-verification` memberi jawaban yang sama, baik akunnya ada maupun tidak.
 - Server memeriksa peran untuk setiap halaman dan aksi admin. Menyembunyikan tombol bukan pengamannya.
+- `PUT /api/auth/me/photo` menerima fotonya langsung sebagai isi permintaan (`Content-Type: image/jpeg`). Halamannya sudah memotongnya menjadi 320 x 320 piksel; selain itu ditolak dengan `400`, `413`, atau `415`. Karena browser menggambar ulang fotonya, data tersembunyi di berkas aslinya, misalnya tempat pemotretan, tidak sampai ke server.
+- `GET /api/auth/photos/{userId}?v=<versi>` boleh disimpan browser, karena foto baru punya versi baru dan berarti alamat baru. Foto orang lain menghasilkan `404`, sama seperti foto yang tidak ada.
 - Token untuk mereset kata sandi, mengonfirmasi email, dan menghubungkan Telegram hanya berlaku sekali dan disimpan sebagai hash.
 - Gagal masuk menghasilkan HTTP `401`, isi yang salah `400`, pendaftaran yang ditutup `403`, terlalu banyak percobaan `429`, dan Telegram yang belum diatur `503`.
 
@@ -583,6 +587,7 @@ Permintaan di atas batas menerima HTTP `429`. Header `Retry-After` menyebut bera
 | `/api/auth/email/resend-verification` | 5 per jam        | alamat dan akun      |
 | `/api/auth/password/reset`            | 8 per jam        | alamat               |
 | `/api/auth/password/change`           | 8 per jam        | pengguna             |
+| `/api/auth/me/photo` (menyimpan)      | 20 per jam       | pengguna             |
 | `/api/auth/telegram/bind/start`       | 5 per jam        | pengguna             |
 | `/api/helpdesk/session`               | 60 per jam       | alamat               |
 | `/api/helpdesk/messages` (mengirim)   | 30 per jam       | alamat               |

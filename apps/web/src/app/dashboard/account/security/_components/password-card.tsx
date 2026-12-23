@@ -6,7 +6,7 @@ import { type FormEvent, useState } from "react";
 import { PRIMARY_BUTTON_CLASS } from "@/components/ui/button-class";
 import { Card, CardTitle } from "@/components/ui/card";
 import { PasswordField } from "@/components/ui/password-field";
-import { getProblem, requestJson } from "./request-json";
+import { getProblem, postJson } from "../../request-json";
 import { type Result, ResultText } from "./result-text";
 
 export function PasswordCard() {
@@ -31,7 +31,7 @@ export function PasswordCard() {
     setIsPending(true);
 
     try {
-      await requestJson("/api/auth/password/change", {
+      await postJson("/api/auth/password/change", {
         confirmPassword: fields.get("confirmPassword"),
         currentPassword: fields.get("currentPassword"),
         password: fields.get("password"),

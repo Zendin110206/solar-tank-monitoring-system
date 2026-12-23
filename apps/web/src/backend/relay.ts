@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { backendFetch, getBackendConnection } from "./transport";
 
 const allowedRoutes = [
-  /^\/api\/auth\/(?:login(?:\/verify-otp)?|logout|me|register-request|sessions(?:\/revoke)?|password\/(?:forgot|reset|change)|email\/(?:verify|resend-verification)|telegram\/(?:webhook|bind\/start))$/,
+  /^\/api\/auth\/(?:login(?:\/verify-otp)?|logout|me(?:\/photo)?|photos\/[^/]+|register-request|sessions(?:\/revoke)?|password\/(?:forgot|reset|change)|email\/(?:verify|resend-verification)|telegram\/(?:webhook|bind\/start))$/,
   /^\/api\/helpdesk\/(?:session|messages)$/,
   /^\/api\/dashboard\/overview$/,
   /^\/api\/tanks\/[^/]+(?:\/readings(?:\/(?:daily|export))?)?$/,
@@ -11,6 +11,10 @@ const allowedRoutes = [
   /^\/api\/device-maintenance\/images$/,
   /^\/api\/(?:ready|health)$/,
 ];
+
+// Jawaban yang boleh disimpan browser. Alamatnya memuat versi, jadi isinya tidak
+// pernah berubah. Jawaban lain selalu diambil baru.
+const cacheableRoute = /^\/api\/auth\/photos\/[^/]+$/;
 
 const DEFAULT_BODY_LIMIT_BYTES = 65536;
 // Satu-satunya rute dengan batas lebih besar: unggah program pembaruan firmware
@@ -61,7 +65,13 @@ export async function relayApi(request: NextRequest) {
       request.headers,
       { method: request.method, body },
     );
-    const headers = new Headers({ "Cache-Control": "no-store" });
+    const cacheControl =
+      response.ok && cacheableRoute.test(path)
+        ? response.headers.get("cache-control")
+        : null;
+    const headers = new Headers({
+      "Cache-Control": cacheControl ?? "no-store",
+    });
     // fetch decompresses responses; never forward content-encoding or content-length.
     for (const name of ["content-type", "content-disposition", "retry-after"]) {
       const value = response.headers.get(name);

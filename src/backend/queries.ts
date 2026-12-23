@@ -3,6 +3,7 @@ import { getCurrentSessionUser } from "@/features/auth/server/auth-session";
 import { createAdminActionCsrfToken } from "@/features/auth/server/auth-csrf";
 import { isAccessRequestEnabled } from "@/features/auth/server/auth-config";
 import { listCurrentUserSessions } from "@/features/auth/server/auth-service";
+import { withPhotoVersions } from "@/features/auth/server/photo-service";
 import {
   listAuthUsersForAdmin,
   listPendingAccessRequests,
@@ -58,7 +59,8 @@ function record(value: unknown): Record<string, unknown> {
 export async function executeWebQuery(name: string, args: unknown[]) {
   if (name === "settings") return isAccessRequestEnabled();
   const user = await getCurrentSessionUser();
-  if (name === "session") return user;
+  if (name === "session")
+    return user ? (await withPhotoVersions([user]))[0] : null;
   if (!user) throw new QueryAccessError(401);
   if (adminQueries.has(name) && user.role !== "admin")
     throw new QueryAccessError(403);
@@ -126,10 +128,15 @@ export async function executeWebQuery(name: string, args: unknown[]) {
       return listRemoteMaintenanceStatus();
     case "pendingUsers":
       return listPendingAccessRequests();
-    case "users":
-      return listAuthUsersForAdmin(
+    case "users": {
+      const directory = await listAuthUsersForAdmin(
         record(args[0] ?? {}) as Parameters<typeof listAuthUsersForAdmin>[0],
       );
+      return {
+        ...directory,
+        users: await withPhotoVersions(directory.users),
+      };
+    }
     case "audit":
       return listAuthAuditEvents(parseAuditEventGroup(args[0]));
     default:

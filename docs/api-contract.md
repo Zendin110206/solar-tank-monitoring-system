@@ -48,22 +48,24 @@ Addresses for devices, only on the backend:
 
 Addresses for accounts, all under `/api/auth/`:
 
-| Method | Address                               | Access   | What it does                                              |
-| ------ | ------------------------------------- | -------- | --------------------------------------------------------- |
-| `POST` | `/api/auth/login`                     | public   | Signs in with an email address or username and a password |
-| `POST` | `/api/auth/login/verify-otp`          | public   | Checks the one-time code of an admin                      |
-| `POST` | `/api/auth/logout`                    | public   | Signs out and ends the present session                    |
-| `GET`  | `/api/auth/me`                        | session  | Shows who is signed in                                    |
-| `POST` | `/api/auth/register-request`          | public   | Asks for access as a new user                             |
-| `GET`  | `/api/auth/email/verify`              | token    | Confirms an email address, then opens the sign-in page    |
-| `POST` | `/api/auth/email/resend-verification` | public   | Sends the confirmation email again                        |
-| `POST` | `/api/auth/password/forgot`           | public   | Asks for a link to reset the password                     |
-| `POST` | `/api/auth/password/reset`            | token    | Sets a new password with the token from the link          |
-| `POST` | `/api/auth/password/change`           | session  | Changes the password of the signed-in user                |
-| `GET`  | `/api/auth/sessions`                  | session  | Lists the active sessions of the user                     |
-| `POST` | `/api/auth/sessions/revoke`           | session  | Ends another session of the user                          |
-| `POST` | `/api/auth/telegram/bind/start`       | session  | Makes a token that links Telegram to the account          |
-| `POST` | `/api/auth/telegram/webhook`          | Telegram | Linking, bot commands, and help desk answers              |
+| Method          | Address                               | Access   | What it does                                              |
+| --------------- | ------------------------------------- | -------- | --------------------------------------------------------- |
+| `POST`          | `/api/auth/login`                     | public   | Signs in with an email address or username and a password |
+| `POST`          | `/api/auth/login/verify-otp`          | public   | Checks the one-time code of an admin                      |
+| `POST`          | `/api/auth/logout`                    | public   | Signs out and ends the present session                    |
+| `GET`           | `/api/auth/me`                        | session  | Shows who is signed in                                    |
+| `PUT`, `DELETE` | `/api/auth/me/photo`                  | session  | Saves or deletes the own profile photo                    |
+| `GET`           | `/api/auth/photos/{userId}`           | session  | Shows a profile photo, only to its owner and to admins    |
+| `POST`          | `/api/auth/register-request`          | public   | Asks for access as a new user                             |
+| `GET`           | `/api/auth/email/verify`              | token    | Confirms an email address, then opens the sign-in page    |
+| `POST`          | `/api/auth/email/resend-verification` | public   | Sends the confirmation email again                        |
+| `POST`          | `/api/auth/password/forgot`           | public   | Asks for a link to reset the password                     |
+| `POST`          | `/api/auth/password/reset`            | token    | Sets a new password with the token from the link          |
+| `POST`          | `/api/auth/password/change`           | session  | Changes the password of the signed-in user                |
+| `GET`           | `/api/auth/sessions`                  | session  | Lists the active sessions of the user                     |
+| `POST`          | `/api/auth/sessions/revoke`           | session  | Ends another session of the user                          |
+| `POST`          | `/api/auth/telegram/bind/start`       | session  | Makes a token that links Telegram to the account          |
+| `POST`          | `/api/auth/telegram/webhook`          | Telegram | Linking, bot commands, and help desk answers              |
 
 Two more addresses, `/api/internal/query` and `/api/internal/action`, exist only for the web application. They need its secret key, and their content can change at any time. Do not build anything on them.
 
@@ -542,6 +544,8 @@ What to know:
 - `register-request`, `password/forgot`, and `email/resend-verification` can be protected with Turnstile (`AUTH_CAPTCHA_PROVIDER="turnstile"`). The proof is sent as `captchaToken`.
 - `password/forgot` and `email/resend-verification` give the same answer whether the account exists or not.
 - The server checks the role for every admin page and action. Hiding a button is not the protection.
+- `PUT /api/auth/me/photo` takes the photo itself as the body (`Content-Type: image/jpeg`). The page has already cut it to 320 x 320 pixels; anything else is refused with `400`, `413`, or `415`. Because the browser draws the photo again, hidden data of the original file, such as the place where it was taken, does not reach the server.
+- `GET /api/auth/photos/{userId}?v=<version>` may be kept by the browser, because a new photo has a new version and so a new address. The photo of someone else gives `404`, just like a photo that does not exist.
 - The tokens for resetting a password, confirming an email address, and linking Telegram work once and are stored as a hash.
 - A wrong sign-in gives HTTP `401`, wrong content `400`, a closed registration `403`, too many tries `429`, and Telegram without settings `503`.
 
@@ -583,6 +587,7 @@ A request above the limit gets HTTP `429`. The header `Retry-After` says how man
 | `/api/auth/email/resend-verification` | 5 per hour      | address and account |
 | `/api/auth/password/reset`            | 8 per hour      | address             |
 | `/api/auth/password/change`           | 8 per hour      | user                |
+| `/api/auth/me/photo` (saving)         | 20 per hour     | user                |
 | `/api/auth/telegram/bind/start`       | 5 per hour      | user                |
 | `/api/helpdesk/session`               | 60 per hour     | address             |
 | `/api/helpdesk/messages` (sending)    | 30 per hour     | address             |

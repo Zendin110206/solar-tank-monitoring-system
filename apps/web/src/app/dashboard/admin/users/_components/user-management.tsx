@@ -8,6 +8,7 @@ import {
   UserAvatar,
   type UserAvatarTone,
 } from "@/features/auth/components/user-avatar";
+import { getPhotoUrl } from "@/features/auth/domain/profile-photo";
 import type { AuthUserStatus } from "@/features/auth/types/auth";
 import { formatDateTimeJakarta } from "@/lib/format";
 import type { AuthUserDirectoryItem } from "@web/backend/users";
@@ -92,7 +93,11 @@ export function UserManagement({
                   key={user.id}
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <UserAvatar name={user.fullName} tone={getTone(user)} />
+                    <UserAvatar
+                      name={user.fullName}
+                      photoUrl={getPhotoUrl(user)}
+                      tone={getTone(user)}
+                    />
                     <div className="min-w-0 leading-6">
                       <p className="truncate font-semibold text-zinc-950">
                         {user.fullName}

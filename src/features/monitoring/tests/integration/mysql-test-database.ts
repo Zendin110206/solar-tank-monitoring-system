@@ -5,7 +5,7 @@ import path from "node:path";
 import mysql, { type Connection, type Pool } from "mysql2/promise";
 
 // Database MySQL sementara untuk tes integrasi. Setiap berkas tes membuat
-// database baru, menerapkan migrasi 001-010, lalu menghapusnya kembali.
+// database baru, menerapkan semua migrasi, lalu menghapusnya kembali.
 // Hanya mau berjalan terhadap MySQL di mesin sendiri (localhost/127.0.0.1).
 
 const MIGRATIONS = [
@@ -20,6 +20,7 @@ const MIGRATIONS = [
   "009_extend_site_location_taxonomy_mysql.sql",
   "010_add_firmware_v2_catalog_mysql.sql",
   "011_add_device_remote_maintenance_mysql.sql",
+  "012_add_user_photos_mysql.sql",
 ];
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);

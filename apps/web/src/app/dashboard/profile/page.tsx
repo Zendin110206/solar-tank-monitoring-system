@@ -10,14 +10,15 @@ import {
 import { SECONDARY_BUTTON_CLASS } from "@/components/ui/button-class";
 import { Card, CardTitle } from "@/components/ui/card";
 import { InfoList } from "@/components/ui/info-list";
-import { UserAvatar } from "@/features/auth/components/user-avatar";
+import { getPhotoUrl } from "@/features/auth/domain/profile-photo";
 import { getRoleLabel } from "@/features/auth/domain/role-label";
 import { requirePageUser } from "@web/backend/guards";
-import { ProfileForm } from "./profile-form";
+import { ProfileForm } from "./_components/profile-form";
+import { ProfilePhoto } from "./_components/profile-photo";
 
 export const metadata: Metadata = {
   title: "Profil | FTM",
-  description: "Nama, nomor HP, dan data akun FTM-mu.",
+  description: "Foto, nama, nomor HP, dan data akun FTM-mu.",
 };
 
 export const dynamic = "force-dynamic";
@@ -29,26 +30,15 @@ export default async function ProfilePage() {
   return (
     <DashboardPage width="narrow">
       <PageHeader
-        description="Nama dan nomor yang dilihat admin dan rekan kerjamu di FTM."
+        description="Foto, nama, dan nomor HP-mu. Admin juga bisa melihatnya."
         title="Profil"
       />
       <BrandPanel>
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-          <UserAvatar
-            className="ring-4 ring-white/20"
-            name={user.fullName}
-            size="lg"
-            tone="light"
-          />
-          <div className="min-w-0 flex-1">
-            <p className="break-words text-xl font-semibold sm:text-2xl">
-              {user.fullName}
-            </p>
-            <p className="mt-1 break-words text-sm text-white/75">
-              {getRoleLabel(user.role)}, {user.email}
-            </p>
-          </div>
-        </div>
+        <ProfilePhoto
+          detail={`${getRoleLabel(user.role)}, ${user.email}`}
+          name={user.fullName}
+          photoUrl={getPhotoUrl(user)}
+        />
       </BrandPanel>
       <div className="grid min-w-0 gap-5 lg:grid-cols-2">
         <Card className="flex min-w-0 flex-col">
