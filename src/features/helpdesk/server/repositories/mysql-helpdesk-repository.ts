@@ -161,8 +161,12 @@ function buildSessionCode(now = new Date()): string {
   return `HD-${yyyymmdd}-${suffix}`;
 }
 
-async function findSessionByTokenHash(
-  tokenHash: string,
+// Obrolan yang dibuka orang yang sudah masuk hanya terbuka untuk orang itu. Token
+// tersimpan di browser, jadi pengguna berikutnya di komputer yang sama bisa ikut
+// mengirimkannya; bagi orang itu obrolannya dianggap tidak ada.
+async function findSessionByToken(
+  sessionToken: string,
+  user: AuthSessionUser | null,
 ): Promise<HelpdeskSession | null> {
   const pool = getMysqlPool();
   const [rows] = await pool.execute<HelpdeskSessionRow[]>(
@@ -170,8 +174,9 @@ async function findSessionByTokenHash(
             status, last_message_at, closed_at, created_at
        FROM helpdesk_sessions
       WHERE public_token_hash = ?
+        AND (requester_user_id IS NULL OR requester_user_id = ?)
       LIMIT 1`,
-    [tokenHash],
+    [hashOneTimeToken(sessionToken), user?.id ?? null],
   );
   const row = rows[0];
 
@@ -211,6 +216,27 @@ async function listHelpdeskMessages(
   return rows.map(rowToMessage);
 }
 
+// Hanya membaca. Dipakai saat halaman menanyakan pesan baru, jadi token yang tidak
+// dikenal tidak membuat obrolan baru.
+export async function getHelpdeskSession({
+  sessionToken,
+  user,
+}: {
+  sessionToken: string;
+  user: AuthSessionUser | null;
+}): Promise<HelpdeskSessionBundle | null> {
+  const token = sessionToken.trim();
+  const session = token ? await findSessionByToken(token, user) : null;
+
+  return session
+    ? {
+        session,
+        messages: await listHelpdeskMessages(session.id),
+        sessionToken: token,
+      }
+    : null;
+}
+
 export async function getOrCreateHelpdeskSession({
   pagePath,
   sessionToken,
@@ -220,18 +246,16 @@ export async function getOrCreateHelpdeskSession({
   sessionToken: string | null;
   user: AuthSessionUser | null;
 }): Promise<HelpdeskSessionBundle> {
-  const token = sessionToken?.trim() || createRandomToken();
-  const tokenHash = hashOneTimeToken(token);
-  const existingSession = await findSessionByTokenHash(tokenHash);
+  const existing = sessionToken
+    ? await getHelpdeskSession({ sessionToken, user })
+    : null;
 
-  if (existingSession) {
-    return {
-      session: existingSession,
-      messages: await listHelpdeskMessages(existingSession.id),
-      sessionToken: token,
-    };
+  if (existing) {
+    return existing;
   }
 
+  // Token baru selalu dibuat di sini, bukan memakai token kiriman browser.
+  const token = createRandomToken();
   const requester = buildRequester(user);
   const sessionId = createAuthId("hds");
   const sessionCode = buildSessionCode();
@@ -246,7 +270,7 @@ export async function getOrCreateHelpdeskSession({
     [
       sessionId,
       sessionCode,
-      tokenHash,
+      hashOneTimeToken(token),
       requester.userId,
       requester.email,
       requester.name,
@@ -254,14 +278,14 @@ export async function getOrCreateHelpdeskSession({
     ],
   );
 
-  const session = await findSessionByTokenHash(tokenHash);
+  const session = await findSessionByToken(token, user);
 
   if (!session) {
     throw new Error("Sesi helpdesk gagal dibuat.");
   }
 
   await addHelpdeskMessage({
-    body: "Sesi helpdesk dibuat. Admin akan membalas melalui chat ini.",
+    body: "Obrolan dibuka. Admin FTM membalas di sini.",
     senderLabel: "FTM",
     senderType: "system",
     sessionId,

@@ -503,9 +503,9 @@ Mengunduh paket firmware (ZIP) dengan token dari email:
 ## Helpdesk
 
 - `POST /api/helpdesk/session` membuka sesi untuk jendela bantuan, atau melanjutkannya bila `sessionToken` dikirim. Jawabannya memuat sesi dan tokennya.
-- `GET /api/helpdesk/messages?sessionToken=<token>` membaca pesan satu sesi. Tanpa token jawabannya HTTP `400`.
+- `GET /api/helpdesk/messages?sessionToken=<token>` membaca pesan satu sesi. Tanpa token jawabannya HTTP `400`; dengan token yang tidak dikenal HTTP `404`, dan tidak ada sesi yang dibuat.
 - `POST /api/helpdesk/messages` mengirim `message` (paling panjang 1.500 karakter) dengan `sessionToken`. Tanpa token, sesi baru dibuka. Pesan kosong atau sesi yang sudah ditutup menghasilkan HTTP `500` dengan penjelasannya.
-- Ketiganya publik.
+- Ketiganya publik, juga untuk orang yang tidak bisa masuk. Sesi yang dibuka orang yang sudah masuk hanya diberikan kepada orang itu; bagi orang lain tokennya dianggap tidak dikenal.
 
 ## Akun
 

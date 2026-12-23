@@ -503,9 +503,9 @@ Downloads a firmware package (ZIP) with the token from the email:
 ## Help desk
 
 - `POST /api/helpdesk/session` opens a session for the help window, or continues one if `sessionToken` is sent. The answer contains the session and its token.
-- `GET /api/helpdesk/messages?sessionToken=<token>` reads the messages of a session. Without a token the answer is HTTP `400`.
+- `GET /api/helpdesk/messages?sessionToken=<token>` reads the messages of a session. Without a token the answer is HTTP `400`; with a token that is not known it is HTTP `404`, and no session is made.
 - `POST /api/helpdesk/messages` sends `message` (up to 1,500 characters) with the `sessionToken`. Without a token a new session is opened. An empty message or a closed session gives HTTP `500` with an explanation.
-- All three are public.
+- All three are public, also for people who cannot sign in. A session that was opened by a signed-in person is only given to that person; for everybody else its token counts as not known.
 
 ## Accounts
 

@@ -76,6 +76,12 @@ dirilis ke `main`.
 
 ### Diubah
 
+- Jendela bantuan berbahasa Indonesia dan memakai warna FTM. Isinya tiga awal kalimat untuk pertanyaan yang paling
+  sering, Enter untuk mengirim, pesan yang dikelompokkan per hari, dan angka di tombol bulat saat admin sudah membalas.
+  Titik di samping namanya hanya hijau selama server menjawab. Jendela yang terbuka menanyakan pesan baru setiap 5
+  detik; yang tertutup hanya sekali semenit, dan hanya selama jawabannya masih ditunggu. Dulu jendela yang pernah dibuka
+  sekali terus bertanya setiap 5 detik sampai halamannya ditutup.
+
 - Alamat utama `/` langsung membuka halaman masuk, dan dashboard bagi yang sudah masuk. Halaman depan lama beserta
   gambar dan teksnya hilang. Logo perusahaan di halaman akun kini menuju halaman masuk, jadi tidak ada tautan yang
   berputar.
@@ -226,6 +232,9 @@ dirilis ke `main`.
   berubah, dan aplikasi yang dipakai pengguna tidak terpengaruh.
 
 ### Diperbaiki
+
+- Percakapan di jendela bantuan bersifat pribadi di komputer yang dipakai beberapa orang. Percakapan itu hanya tampil
+  untuk orang yang memulainya, dan browser melupakannya saat orang itu keluar.
 
 - Tombol **Coba lagi** di halaman galat berfungsi. Di 0.4.0 tombol itu tidak melakukan apa pun, karena sebuah fungsi
   Next.js berganti nama. Sekarang dipakai tipe yang disediakan Next.js untuk halaman galat, jadi nama yang berubah

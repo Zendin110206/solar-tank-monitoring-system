@@ -28,6 +28,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- The help window speaks Indonesian and uses the colors of FTM. It offers three beginnings for the most common questions, sends with Enter, groups messages by day, and shows a number on the round button when an admin has answered. The dot next to the name is only green while the server answers. An open window asks for new messages every 5 seconds; a closed one only once a minute, and only while an answer is still missing. Before, a window that had been opened once kept asking every 5 seconds until the page was closed.
+
 - The main address `/` opens the sign-in page right away, and the dashboard for people who are already signed in. The old front page with its pictures and texts is gone. The company logos on the pages for signing in now lead to the sign-in page, so no link goes round in a circle.
 
 - When the server does not answer, a page that is already open keeps its last numbers and says since what time they are old. Before, one failed refresh replaced the whole dashboard with an error page, and it stayed there. The error pages now use plain words, and they try again by themselves every 30 seconds, so a screen that is left open recovers on its own. A tab that was in the background for a while is refreshed as soon as it is opened again.
@@ -89,6 +91,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Development tools were updated: Prettier 3.10.2 to 3.10.3 (formats the code), lefthook 2.2.4 to 2.3.3 (automatic checks at a commit and a push), eslint-config-prettier 10.1.9 to 10.2.0, and `@types/node` 24.19.2 to 24.19.5. The code format does not change, and the application that people use is not affected.
 
 ### Fixed
+
+- A conversation in the help window is private on a computer that several people use. It is only shown to the person who started it, and signing out makes the browser forget it.
 
 - The button **Coba lagi** (try again) on the error pages works. In 0.4.0 it did nothing, because a function of Next.js had got a new name. The type that Next.js offers for error pages is used now, so a new name would be noticed by the type check.
 
