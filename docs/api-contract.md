@@ -30,6 +30,7 @@ What the column "Access" means: **public** (no sign-in), **session** (a signed-i
 | `GET`         | `/api/dashboard/overview`             | session        | Summary of all sites and tanks                                |
 | `GET`         | `/api/tanks/[tankId]`                 | session        | Details of one tank                                           |
 | `GET`         | `/api/tanks/[tankId]/readings`        | session        | Newest readings of one tank                                   |
+| `GET`         | `/api/tanks/[tankId]/readings/daily`  | session        | Returns one average per day since the first reading           |
 | `GET`         | `/api/tanks/[tankId]/readings/export` | session        | Downloads the readings of one tank as a CSV file              |
 | `GET`         | `/api/device-packages/download`       | token          | Downloads a firmware package (ZIP) from the link in the email |
 | `POST`        | `/api/device-maintenance/images`      | admin          | Uploads a program update for one device                       |
@@ -168,8 +169,7 @@ Answer (shortened):
     "priorityRows": [],
     "latestRow": null,
     "healthCards": [],
-    "healthSegments": [],
-    "trendBars": []
+    "healthSegments": []
   },
   "meta": {
     "storage": {
@@ -192,7 +192,6 @@ Answer (shortened):
 - `meta.storage` shows whether the readings come from MySQL or from memory, and `meta.registry` shows the same for the list of sites, tanks, and devices.
 - With MySQL and no readings yet, the answer still comes from MySQL. The sites of the registry appear without a reading.
 - With MySQL, the newest snapshot of a device and its newest entry in the history are compared, and the one with the later `receivedAt` is used.
-- **`trendBars` is not measured data.** The nine values are calculated from the newest reading only. Do not use them as a history.
 
 ## GET /api/tanks/[tankId]
 
@@ -255,19 +254,47 @@ Answer:
 }
 ```
 
+## GET /api/tanks/[tankId]/readings/daily
+
+Returns the whole history of one tank as one average per day in Jakarta time, starting with the first reading. It needs a session. The button **Semua** (all) of the charts uses it.
+
+```json
+{
+  "ok": true,
+  "data": {
+    "generatedAt": "2026-12-22T18:45:00.000Z",
+    "items": [
+      {
+        "receivedAt": "2026-06-30T17:00:00.000Z",
+        "sampleCount": 4320,
+        "volumeLiter": 812.4
+      }
+    ],
+    "tankId": "tank-tph-main"
+  }
+}
+```
+
+- `receivedAt` is the beginning of the day (00:00 in Jakarta) in UTC, and `sampleCount` is the number of readings on that day.
+- A day without readings has no entry. A tank without readings gives an empty list.
+- An unknown tank gives HTTP `404`.
+
 ## GET /api/tanks/[tankId]/readings/export
 
 Downloads the readings of one tank as a CSV file (a table that opens in Excel). It needs a session.
 
-| Parameter | Value                  | Without a value | Meaning                          |
-| --------- | ---------------------- | --------------- | -------------------------------- |
-| `range`   | `day`, `week`, `month` | `day`           | 1, 7, or 30 days in Jakarta time |
+| `range` | Period, the same as in the chart                         | Rows                     |
+| ------- | -------------------------------------------------------- | ------------------------ |
+| `day`   | The last 24 hours. This is used when there is no `range` | One for each 5 minutes   |
+| `week`  | The last 7 days in Jakarta time, including today         | One for each 5 minutes   |
+| `month` | The last 30 days in Jakarta time, including today        | One for each 5 minutes   |
+| `all`   | Everything since the first reading                       | One average for each day |
 
-These other names also work: `1d`, `24h`, `daily`, and `harian` for `day`; `7d`, `weekly`, and `mingguan` for `week`; `30d`, `monthly`, and `bulanan` for `month`.
+These other names also work: `1d`, `24h`, `daily`, and `harian` for `day`; `7d`, `weekly`, and `mingguan` for `week`; `30d`, `monthly`, and `bulanan` for `month`; `semua` for `all`.
 
-**The period ends on the day of the newest reading**, not today. If a device has been silent for a week, the file shows its last days.
+**The period ends now**, not at the newest reading. If a device has been silent for a week, the file for `day` only has the row with the names of the columns.
 
-The file has 28 columns with Indonesian names. They hold the times in UTC and in Jakarta time, the values, the resolution, the limits of each 5 minutes, the number of readings, and the lowest and highest volume and percent. The main value of a 5-minute row is the average. Older single readings stand next to the 5-minute rows, with the resolution `raw`. The file name contains the site, the tank, the range, and the dates:
+The file for `all` has 4 columns: the date, the average volume, the average percent, and the number of readings. The other files have 28 columns with Indonesian names. They hold the times in UTC and in Jakarta time, the values, the resolution, the limits of each 5 minutes, the number of readings, and the lowest and highest volume and percent. The main value of a 5-minute row is the average. Older single readings stand next to the 5-minute rows, with the resolution `raw`. The file name contains the site, the tank, the range, and the dates:
 
 ```text
 solartank_contoh-a_tangki-utama_reading_7-hari_2026-07-01_sampai_2026-07-07.csv
@@ -278,7 +305,7 @@ An unknown tank gives HTTP `404`. An unknown `range` gives HTTP `400`:
 ```json
 {
   "ok": false,
-  "error": "Range export tidak dikenal. Gunakan day, week, atau month."
+  "error": "Range export tidak dikenal. Gunakan day, week, month, atau all."
 }
 ```
 

@@ -164,7 +164,7 @@ The rule in `status.ts`, used for the page **Analisis Teknis** (technical analys
 |          `> 24` | **Aman panjang** (safe for long, `safe`)        |
 |       not known | `unknown`                                       |
 
-The two tank pages use a table of their own with 6 levels:
+The two pages of a tank use a table of their own with 6 levels (`domain/runtime-levels.ts`):
 
 | Remaining hours | Label on the page                                |
 | --------------: | ------------------------------------------------ |

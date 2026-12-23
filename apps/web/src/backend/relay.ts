@@ -6,7 +6,7 @@ const allowedRoutes = [
   /^\/api\/auth\/(?:login(?:\/verify-otp)?|logout|me|register-request|sessions(?:\/revoke)?|password\/(?:forgot|reset|change)|email\/(?:verify|resend-verification)|telegram\/(?:webhook|bind\/start))$/,
   /^\/api\/helpdesk\/(?:session|messages)$/,
   /^\/api\/dashboard\/overview$/,
-  /^\/api\/tanks\/[^/]+(?:\/readings(?:\/export)?)?$/,
+  /^\/api\/tanks\/[^/]+(?:\/readings(?:\/(?:daily|export))?)?$/,
   /^\/api\/device-packages\/download$/,
   /^\/api\/device-maintenance\/images$/,
   /^\/api\/(?:ready|health)$/,

@@ -50,7 +50,7 @@ export const DASHBOARD_NAV_GROUPS: readonly DashboardNavGroup[] = [
         keywords: "tangki solar bbm volume genset sto lokasi",
         href: "/dashboard",
         icon: Fuel,
-        matchPrefixes: ["/dashboard/tanks/", "/dashboard/ringkas/tanks/"],
+        matchPrefixes: ["/dashboard/ringkas/tanks/"],
         roles: ALL_ROLES,
       },
       {
@@ -59,6 +59,7 @@ export const DASHBOARD_NAV_GROUPS: readonly DashboardNavGroup[] = [
         description: "Prioritas, log perangkat, dan riwayat bacaan",
         keywords: "grafik log riwayat sensor teknis",
         href: "/dashboard/detail",
+        matchPrefixes: ["/dashboard/tanks/"],
         icon: ChartColumn,
         roles: ADMIN_ONLY,
       },

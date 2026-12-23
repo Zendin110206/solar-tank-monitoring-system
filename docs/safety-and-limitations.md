@@ -48,8 +48,7 @@ What does not exist yet:
 - a calibration and a safety approval of the hardware for every site;
 - a complete admin page to manage the registry, the hardware profiles, and the firmware templates;
 - a final decision about the place where production runs, and a protection around that final environment;
-- approving or rejecting a device through Telegram. The bot only accepts the account commands `/start`, `/help`, `/status`, and `/dashboard`, the help desk commands `/reply` and `/close`, and `/topicid` for the setup of a group. Apart from that it sends notifications to admins;
-- a measured 24-hour chart on the page **Analisis Teknis** (technical analysis): its bars under **Pergerakan stok 24 jam** are calculated from the newest reading only. The charts on the pages of a single tank do use stored readings.
+- approving or rejecting a device through Telegram. The bot only accepts the account commands `/start`, `/help`, `/status`, and `/dashboard`, the help desk commands `/reply` and `/close`, and `/topicid` for the setup of a group. Apart from that it sends notifications to admins.
 
 ## Limits of the data
 

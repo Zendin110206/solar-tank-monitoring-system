@@ -19,8 +19,7 @@ import {
   calculateTankVolumeLiter,
   getMaxFuelHeightCm,
 } from "../domain/tank-volume";
-import { getRuntimeLevelParameter as getDetailRuntimeLevel } from "@/app/dashboard/tanks/[tankId]/_components/runtime-levels";
-import { getRuntimeLevelParameter as getSimpleRuntimeLevel } from "@/app/dashboard/ringkas/tanks/[tankId]/_components/runtime-levels";
+import { formatRuntimeRange, getRuntimeLevel } from "../domain/runtime-levels";
 
 // Tes karakterisasi perhitungan domain. Mengunci perilaku saat ini, termasuk
 // perbedaan yang tercatat (FTM-011, FTM-018) dan akan dibahas di paket kerja
@@ -96,40 +95,36 @@ describe("ambang sisa jam genset di tiga tempat (FTM-018)", () => {
     ]);
   });
 
-  it.each([
-    ["halaman detail tangki", getDetailRuntimeLevel],
-    ["halaman ringkas tangki", getSimpleRuntimeLevel],
-  ])(
-    "%s memakai 6 kelas dengan batas 13, 14, 16, 19, dan < 24 jam",
-    (_pageName, getRuntimeLevelParameter) => {
-      expect(
-        RUNTIME_SAMPLES.map((hour) => {
-          const level = getRuntimeLevelParameter(hour);
-          return `${level.label} (${level.range})`;
-        }),
-      ).toEqual([
-        "Belum terbaca (-)",
-        "Belum terbaca (-)",
-        "Kritis (< 13 jam)",
-        "Kritis (< 13 jam)",
-        "Threshold Under (13 - <14 jam)",
-        "Threshold Under (13 - <14 jam)",
-        "Under (14 - <16 jam)",
-        "Under (14 - <16 jam)",
-        "Threshold Upper (16 - <19 jam)",
-        "Threshold Upper (16 - <19 jam)",
-        "Upper (19 - <24 jam)",
-        "Upper (19 - <24 jam)",
-        "Overstock (>= 24 jam)",
-        "Overstock (>= 24 jam)",
-        "Overstock (>= 24 jam)",
-      ]);
-    },
-  );
+  // Dulu dua halaman tangki punya daftar sendiri-sendiri dengan isi yang sama.
+  // Sekarang satu daftar; batas dan namanya tidak berubah.
+  it("halaman tangki memakai 6 kelas dengan batas 13, 14, 16, 19, dan 24 jam", () => {
+    expect(
+      RUNTIME_SAMPLES.filter(
+        (hour): hour is number => hour !== null && Number.isFinite(hour),
+      ).map((hour) => {
+        const level = getRuntimeLevel(hour);
+        return `${hour}: ${level.label} (${formatRuntimeRange(level)})`;
+      }),
+    ).toEqual([
+      "0: Kritis (di bawah 13 jam)",
+      "12.99: Kritis (di bawah 13 jam)",
+      "13: Threshold Under (13 sampai 14 jam)",
+      "13.99: Threshold Under (13 sampai 14 jam)",
+      "14: Under (14 sampai 16 jam)",
+      "15.99: Under (14 sampai 16 jam)",
+      "16: Threshold Upper (16 sampai 19 jam)",
+      "18.99: Threshold Upper (16 sampai 19 jam)",
+      "19: Upper (19 sampai 24 jam)",
+      "23.99: Upper (19 sampai 24 jam)",
+      "24: Overstock (24 jam ke atas)",
+      "24.01: Overstock (24 jam ke atas)",
+      "100: Overstock (24 jam ke atas)",
+    ]);
+  });
 
   it("mempertahankan perbedaan saat ini: tepat 24 jam = 'limited' di status.ts tetapi 'Overstock' di halaman detail", () => {
     expect(getRuntimeStatus(24)).toBe("limited");
-    expect(getDetailRuntimeLevel(24).label).toBe("Overstock");
+    expect(getRuntimeLevel(24).label).toBe("Overstock");
   });
 });
 

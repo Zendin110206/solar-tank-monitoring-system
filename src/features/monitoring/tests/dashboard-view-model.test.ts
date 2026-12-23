@@ -72,7 +72,6 @@ describe("dashboard overview view model", () => {
 
     expect(overview.healthCards).toHaveLength(4);
     expect(overview.healthSegments).toHaveLength(4);
-    expect(overview.trendBars).toHaveLength(9);
   });
 
   it("uses the newest received reading for the detail overview card", () => {

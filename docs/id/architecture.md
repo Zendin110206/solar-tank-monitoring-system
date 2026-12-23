@@ -276,7 +276,7 @@ Pembantu kecil yang dulu disalin kini hanya ada satu:
 - `src/lib/http/form-data.ts`: `getRequiredFormValue` untuk aksi formulir;
 - `src/lib/database/row-values.ts`: `toNumber`, `toBoolean` untuk repositori.
 
-Di modul `monitoring`, hitungan yang dipakai kedua peta ada di `components/map-tiles.ts`, pembantu view model di `domain/view-model-helpers.ts`, hitungan hari di layar (zona waktu Jakarta) di `domain/display-day.ts`, dan bentuk tangki dari kolom database di `domain/tank-shape.ts`.
+Di modul `monitoring`, hitungan ubin peta ada di `components/map-tiles.ts`, pembantu view model di `domain/view-model-helpers.ts`, hitungan hari di layar (zona waktu Jakarta) di `domain/display-day.ts`, dan bentuk tangki dari kolom database di `domain/tank-shape.ts`.
 
 ### Pengaturan
 
@@ -291,18 +291,13 @@ Nilai dibaca saat dipakai, sama seperti membaca `process.env` langsung. ESLint (
 
 Butir berikut diperiksa ulang pada 22 Desember 2026. Semuanya menunggu keputusan pemilik, karena merapikannya mengubah tampilan atau perilaku:
 
-- Ambang sisa jam ditulis di tiga tempat dengan kelas yang berbeda (`status.ts` dan `runtime-levels.ts` milik kedua halaman tangki).
-- Batang di bawah **Pergerakan stok 24 jam** di `/dashboard/detail` bukan data terukur. `buildTrendBars` di `dashboard-view-model.ts` membuatnya hanya dari bacaan terbaru: 2 poin persen lebih tinggi untuk setiap langkah mundur. Label **data stabil** di sampingnya adalah teks tetap.
-- Kartu angka di halaman tangki dan formulir pengajuan perangkat mirip, tetapi berbeda ukuran dan susunan. Markup yang persis sama sudah memakai kit UI.
-- Kedua halaman tangki (`/dashboard/tanks/[tankId]` dan `/dashboard/ringkas/tanks/[tankId]`) hanya berbagi 3 fungsi yang identik. Ambang, lencana, dan panelnya sengaja berbeda tampilan.
-- Kedua peta interaktif (`operational-map.tsx` dan `simple-dashboard-map.tsx`) memuat rumus proyeksi peta yang sama, kecuali satu hal: hanya peta sederhana yang membatasi lintang ke ±85°.
+- Ambang sisa jam ditulis di dua tempat dengan kelas yang berbeda: `status.ts`, dan `runtime-levels.ts` untuk halaman tangki.
 - Halaman galat dashboard dan halaman tangki menampilkan petunjuk untuk pengembang kepada pengguna (`MYSQL_DATABASE_URL`, `.env.local`, `pnpm dev`).
 - Halaman depan menampilkan tiga kode lokasi pilot. Formulir pengajuan perangkat memakai contoh nama lokasi, nama kota, dan koordinat di sekitar pilot. Keduanya teks yang dilihat pengguna (FTM-028).
-- Tempat lain juga merujuk ke lokasi sungguhan: nama kantor di halaman profil, dan titik tengah kedua peta bila belum ada lokasi berkoordinat. Nama teknis data contoh (`site-tph`, `tank-tph-main`, `demo-tph-01`) dipakai seed, penyimpanan di memori, dan tes; menggantinya ikut mengubah alamat contoh (FTM-028).
+- Tempat lain juga merujuk ke lokasi sungguhan: nama kantor di halaman profil, dan titik tengah peta bila belum ada lokasi berkoordinat. Nama teknis data contoh (`site-tph`, `tank-tph-main`, `demo-tph-01`) dipakai seed, penyimpanan di memori, dan tes; menggantinya ikut mengubah alamat contoh (FTM-028).
 - `pnpm pilot:smoke` memakai nama perangkat dengan kode lokasi pilot bila `--device` dan `PILOT_DEVICE_ID` kosong.
 - Teks `--help` `pnpm pilot:smoke` dan `pnpm pilot:registry` masih menulis `pnpm <script> -- --option`. Skripnya menolak bentuk itu (`Argumen tidak dikenal: --`), karena pnpm 9 meneruskan tanda `--`. Bentuk yang benar `pnpm <script> --option`.
 - Formulir admin **Bersihkan semua data perangkat** dan **Bersihkan pengajuan terpilih** dicabut dari halaman pada Juli 2026. Aksi `resetMonitoringDeviceDataAction`, layanan, dan SQL di belakangnya masih ada, tetapi tidak ada yang memakainya.
-- Liter ditulis dengan dua cara: `/dashboard/detail` (beserta petanya) dan `/dashboard/tanks/[tankId]` menampilkan sampai 3 angka desimal. Dashboard utama, `/dashboard/ringkas/tanks/[tankId]`, dan grafik volume menampilkan bilangan bulat.
 
 ### Berkas yang panjangnya di atas 400 baris
 
@@ -326,7 +321,7 @@ Aturan proyek: berkas di atas kira-kira 400 baris butuh alasan tertulis, dan ber
 | `src/backend/actions/devices.ts`                                                                                                                                                                                                                                                                          | Semua aksi formulir satu halaman admin. Setiap aksi pendek                                                                                                                                       |
 | `dashboard/detail/page.tsx`, `dashboard/ringkas/tanks/[tankId]/page.tsx`, `dashboard/tanks/[tankId]/page.tsx`, `dashboard/admin/users/page.tsx`                                                                                                                                                           | Masing-masing satu halaman dengan markup panjang. Bagian yang dipakai ulang sudah dipisah; pemecahan lanjutan berguna saat tampilannya dibenahi                                                  |
 | `dashboard/devices/request/device-request-form.tsx`, `dashboard/admin/device-requests/` (`admin-device-requests-panel.tsx`, `admin-device-request-controls.tsx`, `remote-maintenance-section.tsx`), `dashboard/admin/users/admin-action-controls.tsx`, `dashboard/account/security/security-panel.tsx`    | Masing-masing satu komponen interaktif beserta keadaannya. Pemecahannya menunggu tampilan dibenahi, supaya tidak ada yang berubah tanpa tes tampilan                                             |
-| `monitoring/components/`: `simple-dashboard-cards.tsx`, `simple-tank-volume-chart.tsx`, `operational-map.tsx`, `simple-dashboard-map.tsx`, `tank-3d/horizontal-cylinder-scene.tsx`                                                                                                                        | Alasannya sama dengan baris di atas                                                                                                                                                              |
+| `monitoring/components/`: `simple-dashboard-cards.tsx`, `simple-tank-volume-chart.tsx`, `simple-dashboard-map.tsx`, `tank-3d/horizontal-cylinder-scene.tsx`                                                                                                                                               | Alasannya sama dengan baris di atas                                                                                                                                                              |
 
 ## Alur penerimaan data perangkat
 

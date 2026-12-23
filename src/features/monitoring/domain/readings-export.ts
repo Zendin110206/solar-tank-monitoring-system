@@ -4,7 +4,12 @@ import {
   type SimpleTankChartRange,
   type SimpleTankChartRangeKey,
 } from "./simple-tank-detail-model";
-import { addDays, parseTime, startOfDisplayDay } from "./display-day";
+import {
+  type ChartHistoryPoint,
+  type ChartRangeKey,
+  getChartWindow,
+} from "./chart-history";
+import { parseTime } from "./display-day";
 import { DISPLAY_TIME_ZONE } from "@/lib/format";
 
 const TANK_READING_CSV_HEADERS = [
@@ -48,16 +53,11 @@ type ReadingExportPeriod = {
   filenameSegment: string;
 };
 
-type ReadingExportOptions = {
-  period?: ReadingExportPeriod;
-  rangeKey?: ReadingExportRangeKey;
-};
-
 type TankReadingsCsvFilenameOptions = {
   siteCode?: string | null;
   tankId: string;
   tankName: string;
-  period: ReadingExportPeriod;
+  period: Pick<ReadingExportPeriod, "filenameSegment">;
 };
 
 const READING_EXPORT_RANGE_ALIASES: Record<string, ReadingExportRangeKey> = {
@@ -74,6 +74,8 @@ const READING_EXPORT_RANGE_ALIASES: Record<string, ReadingExportRangeKey> = {
   month: "month",
   bulanan: "month",
   monthly: "month",
+  all: "all",
+  semua: "all",
 };
 
 function escapeCsvValue(value: string | number | boolean | null | undefined) {
@@ -172,38 +174,24 @@ export function parseReadingExportRange(
 
   return READING_EXPORT_RANGE_ALIASES[value.trim().toLowerCase()] ?? null;
 }
+
+// Rentang yang sama dengan grafik di halaman tangki (getChartWindow).
 export function buildReadingExportPeriod(
-  readings: Reading[],
-  rangeKey: ReadingExportRangeKey = "day",
+  rangeKey: ChartRangeKey,
+  now: Date,
 ): ReadingExportPeriod {
   const range = getChartRange(rangeKey);
-  const sortedReadings = sortReadingsByReceivedAt(readings);
-  const latestTime =
-    sortedReadings
-      .map((reading) => parseTime(reading.receivedAt))
-      .filter((time): time is number => time !== null)
-      .at(-1) ?? Date.now();
-  const latestDayStart = startOfDisplayDay(latestTime);
-  const start = addDays(latestDayStart, -(range.days - 1));
-  const end = addDays(latestDayStart, 1);
+  const { end, start } = getChartWindow(rangeKey, now);
   const lastDisplayDate = new Date(end.getTime() - 1);
-  const startDateLabel = formatPeriodDate(start);
-  const endDateLabel = formatPeriodDate(lastDisplayDate);
-  const startFilenameDate = formatFilenameDate(start);
-  const endFilenameDate = formatFilenameDate(lastDisplayDate);
-  const dateRangeLabel =
-    startDateLabel === endDateLabel
-      ? startDateLabel
-      : `${startDateLabel} sampai ${endDateLabel}`;
-  const filenameDateRange =
-    startFilenameDate === endFilenameDate
-      ? startFilenameDate
-      : `${startFilenameDate}_sampai_${endFilenameDate}`;
+  const label =
+    rangeKey === "day"
+      ? `${formatCsvDateTime(start.toISOString())} sampai ${formatCsvDateTime(end.toISOString())}`
+      : `${formatPeriodDate(start)} sampai ${formatPeriodDate(lastDisplayDate)}`;
 
   return {
     end,
-    filenameSegment: `${sanitizeFilenameSegment(range.label)}_${filenameDateRange}`,
-    label: `${range.label} (${dateRangeLabel})`,
+    filenameSegment: `${sanitizeFilenameSegment(range.label)}_${formatFilenameDate(start)}_sampai_${formatFilenameDate(lastDisplayDate)}`,
+    label: `${range.label} (${label})`,
     range,
     start,
   };
@@ -229,10 +217,8 @@ export function filterReadingsForExportPeriod(
 
 export function createTankReadingsCsv(
   readings: Reading[],
-  options: ReadingExportOptions = {},
+  period: ReadingExportPeriod,
 ): string {
-  const period =
-    options.period ?? buildReadingExportPeriod(readings, options.rangeKey);
   const rows = filterReadingsForExportPeriod(readings, period).map(
     (reading) => [
       reading.id,
@@ -272,6 +258,47 @@ export function createTankReadingsCsv(
   ]
     .join("\r\n")
     .concat("\r\n");
+}
+
+const TANK_DAILY_CSV_HEADERS = [
+  "tanggal_wib",
+  "volume_rata_rata_liter",
+  "persentase_rata_rata",
+  "jumlah_sampel",
+] as const;
+
+// Unduhan "Semua": satu baris per tanggal sejak bacaan pertama. Rinciannya per
+// 5 menit tetap tersedia di unduhan 24 jam, 7 hari, dan 30 hari.
+export function createTankDailyCsv(
+  history: ChartHistoryPoint[],
+  capacityLiter: number,
+): string {
+  const rows = history.map((point) => [
+    formatFilenameDate(new Date(point.receivedAt)),
+    point.volumeLiter,
+    capacityLiter > 0
+      ? Math.round((point.volumeLiter / capacityLiter) * 10_000) / 100
+      : "",
+    point.sampleCount,
+  ]);
+
+  return [
+    TANK_DAILY_CSV_HEADERS.join(","),
+    ...rows.map((row) => row.map(escapeCsvValue).join(",")),
+  ]
+    .join("\r\n")
+    .concat("\r\n");
+}
+
+export function getDailyExportFilenameSegment(
+  history: ChartHistoryPoint[],
+): string {
+  const [first] = history;
+  const last = history.at(-1);
+
+  return first && last
+    ? `harian_${formatFilenameDate(new Date(first.receivedAt))}_sampai_${formatFilenameDate(new Date(last.receivedAt))}`
+    : "harian_kosong";
 }
 
 export function createTankReadingsCsvFilename({

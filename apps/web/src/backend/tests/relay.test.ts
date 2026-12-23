@@ -28,6 +28,25 @@ describe("frontend API relay", () => {
     }
     expect(fetchMock).not.toHaveBeenCalled();
   });
+  it("forwards only the known reading routes of a tank", async () => {
+    fetchMock.mockImplementation(async () => new Response('{"ok":true}'));
+    const status = async (path: string) =>
+      (await relayApi(new NextRequest(`https://web.example.test${path}`)))
+        .status;
+
+    for (const path of [
+      "/api/tanks/tank-1",
+      "/api/tanks/tank-1/readings",
+      "/api/tanks/tank-1/readings/daily",
+      "/api/tanks/tank-1/readings/export",
+    ]) {
+      expect(await status(path)).toBe(200);
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(await status("/api/tanks/tank-1/readings/delete")).toBe(404);
+    expect(await status("/api/tanks/tank-1/readings/daily/extra")).toBe(404);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
   it("keeps device maintenance routes off the frontend", async () => {
     for (const path of [
       "/api/device-maintenance/check-in",

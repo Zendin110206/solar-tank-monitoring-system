@@ -54,7 +54,7 @@ function normalizeSearchValue(value: string) {
   return value.toLocaleLowerCase("id-ID").trim();
 }
 
-function getConnection(
+export function getConnection(
   deviceStatus: DashboardMonitoringSite["deviceStatus"],
 ): SimpleDashboardConnection {
   return deviceStatus === "online" || deviceStatus === "delayed"

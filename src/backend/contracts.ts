@@ -6,6 +6,7 @@ import type { getMonitoringReferenceData as reference } from "@/features/monitor
 import type { getMonitoringReferenceDataWithSource as referenceSource } from "@/features/monitoring/server/monitoring-registry";
 import type { listLatestMonitoringReadingsByTankWithSource as latestReadings } from "@/features/monitoring/server/monitoring-storage";
 import type { listMonitoringReadingsForTank as readings } from "@/features/monitoring/server/monitoring-storage";
+import type { getTankChartHistory as tankHistory } from "@/features/monitoring/server/monitoring-storage";
 import type { listMonitoringReadingsForTankInRange as readingsRange } from "@/features/monitoring/server/monitoring-storage";
 import type { listCurrentUserSessions as sessions } from "@/features/auth/server/auth-service";
 import type { listAuthUsersForAdmin as users } from "@/features/auth/server/user-admin-service";
@@ -27,6 +28,7 @@ export type WebQueryResults = {
   referenceSource: Awaited<ReturnType<typeof referenceSource>>;
   latestReadings: Awaited<ReturnType<typeof latestReadings>>;
   readings: Awaited<ReturnType<typeof readings>>;
+  tankHistory: Awaited<ReturnType<typeof tankHistory>>;
   readingsRange: Awaited<ReturnType<typeof readingsRange>>;
   sessions: Awaited<ReturnType<typeof sessions>>;
   users: Awaited<ReturnType<typeof users>>;

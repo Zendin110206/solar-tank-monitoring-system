@@ -52,7 +52,7 @@ flowchart TB
 | Sisa jam genset    | Di bawah 13 jam kritis, di bawah 16 jam peringatan, sampai 24 jam terbatas, lebih dari 24 jam aman                                                                                                                             |
 | Status keseluruhan | Di halaman **Analisis Teknis**, yang hanya bisa dibuka admin: **Offline** bila perangkatnya offline, **Kritis** bila isi tangki atau sisa jam kritis, **Waspada** bila ada hal lain yang belum aman, dan selebihnya **Online** |
 
-Satu grafik belum menampilkan data terukur: batang di bawah **Pergerakan stok 24 jam** pada halaman **Analisis Teknis** dihitung hanya dari bacaan terbaru. Grafik riwayat di halaman satu tangki memakai bacaan yang tersimpan.
+Semua grafik digambar dari bacaan yang tersimpan, bukan dari perkiraan. Rentang **24 jam**, **7 hari**, dan **30 hari** berakhir sekarang, sedangkan **Semua** dimulai dari bacaan pertama dan menampilkan satu rata-rata per tanggal. Waktu tanpa data diberi garis miring, jadi alat yang berhenti mengirim langsung terlihat.
 
 ## Bagian-bagian FTM, diibaratkan sebuah kantor
 

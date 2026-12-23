@@ -1,24 +1,29 @@
-import type { DeviceStatus, Reading, TankShape } from "../types/monitoring";
+import type { DeviceStatus, TankShape } from "../types/monitoring";
+import {
+  CHART_BUCKET_MINUTES,
+  type ChartHistoryPoint,
+  type ChartRangeKey,
+  getChartWindow,
+  getFullHistoryWindow,
+  type TankChartHistory,
+} from "./chart-history";
+import { addDays, parseTime } from "./display-day";
 import type {
   TankDetailStatus,
   TankDetailView,
-  TankReadingPoint,
 } from "./tank-detail-view-model";
-import { addDays, parseTime, startOfDisplayDay } from "./display-day";
 import { DISPLAY_TIME_ZONE } from "@/lib/format";
 
-const SIMPLE_TANK_DETAIL_CHART_INTERVAL_MINUTES = 5;
-const SIMPLE_TANK_DETAIL_CHART_MAX_POINTS = 48;
 const SIMPLE_TANK_OFFLINE_GAP_THRESHOLD_MINUTES = 15;
 
-export type SimpleTankChartRangeKey = "day" | "week" | "month";
+// "all" = dari bacaan pertama; datanya baru diminta saat rentang itu dipilih.
+export type SimpleTankChartRangeKey = ChartRangeKey | "all";
 
 export type SimpleTankChartRange = {
   key: SimpleTankChartRangeKey;
   label: string;
   bucketLabel: string;
   bucketMinutes: number;
-  days: number;
 };
 
 type SimpleTankTrendTick = {
@@ -26,18 +31,12 @@ type SimpleTankTrendTick = {
   xRatio: number;
 };
 
-export type SimpleTankDetailChartPoint = {
-  receivedAt: string;
-  timeLabel: string;
-  fullTimeLabel: string;
-  volumeLiter: number;
-  sampleCount?: number;
-};
-
-type SimpleTankTrendPoint = SimpleTankDetailChartPoint & {
-  bucketStart: string;
+type SimpleTankTrendPoint = {
   bucketEnd: string;
+  bucketStart: string;
+  fullTimeLabel: string;
   sampleCount: number;
+  volumeLiter: number;
   xRatio: number;
 };
 
@@ -58,20 +57,31 @@ type SimpleTankTrendGap = {
   xEndRatio: number;
 };
 
+// Bagian grafik tanpa data: sebelum bacaan pertama, di antara dua bacaan, atau
+// sejak bacaan terakhir sampai sekarang. Digambar kosong, tidak disambung garis.
+export type SimpleTankEmptyRange = {
+  durationLabel: string;
+  id: string;
+  xEndRatio: number;
+  xStartRatio: number;
+};
+
 export type SimpleTankTrendModel = {
   range: SimpleTankChartRange;
   domainStart: string;
   domainEnd: string;
   gapThresholdMinutes: number;
-  totalSlots: number;
+  periodLabel: string;
   points: SimpleTankTrendPoint[];
   segments: SimpleTankTrendSegment[];
   gaps: SimpleTankTrendGap[];
+  emptyRanges: SimpleTankEmptyRange[];
+  longestEmptyLabel: string | null;
   xTicks: SimpleTankTrendTick[];
 };
 
 export type SimpleTankTrendByRange = Record<
-  SimpleTankChartRangeKey,
+  ChartRangeKey,
   SimpleTankTrendModel
 >;
 
@@ -106,36 +116,33 @@ export type SimpleTankDetail = {
   lastUpdateLabel: string;
   measuredAtLabel: string;
   receivedAtLabel: string;
-  chartPoints: SimpleTankDetailChartPoint[];
   chartTrends: SimpleTankTrendByRange;
-};
-
-type ChartSamplingOptions = {
-  minIntervalMinutes?: number;
-  maxPoints?: number;
 };
 
 export const SIMPLE_TANK_CHART_RANGES: SimpleTankChartRange[] = [
   {
     key: "day",
-    label: "1 hari",
-    bucketLabel: "Bucket 5 menit",
-    bucketMinutes: 5,
-    days: 1,
+    label: "24 jam",
+    bucketLabel: "rata-rata per 5 menit",
+    bucketMinutes: CHART_BUCKET_MINUTES.day,
   },
   {
     key: "week",
     label: "7 hari",
-    bucketLabel: "Rata-rata per jam",
-    bucketMinutes: 60,
-    days: 7,
+    bucketLabel: "rata-rata per jam",
+    bucketMinutes: CHART_BUCKET_MINUTES.week,
   },
   {
     key: "month",
     label: "30 hari",
-    bucketLabel: "Rata-rata per tanggal",
-    bucketMinutes: 60 * 24,
-    days: 30,
+    bucketLabel: "rata-rata per tanggal",
+    bucketMinutes: CHART_BUCKET_MINUTES.month,
+  },
+  {
+    key: "all",
+    label: "Semua",
+    bucketLabel: "rata-rata per tanggal",
+    bucketMinutes: CHART_BUCKET_MINUTES.all,
   },
 ];
 
@@ -162,6 +169,15 @@ function formatDateLabel(date: Date) {
     day: "2-digit",
     month: "short",
     timeZone: DISPLAY_TIME_ZONE,
+  }).format(date);
+}
+
+function formatDateWithYearLabel(date: Date) {
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "2-digit",
+    month: "short",
+    timeZone: DISPLAY_TIME_ZONE,
+    year: "numeric",
   }).format(date);
 }
 
@@ -235,8 +251,8 @@ function buildTrendContinuity(
   for (let index = 1; index < points.length; index += 1) {
     const previousPoint = points[index - 1];
     const currentPoint = points[index];
-    const previousTime = parseTime(previousPoint.receivedAt);
-    const currentTime = parseTime(currentPoint.receivedAt);
+    const previousTime = parseTime(previousPoint.bucketStart);
+    const currentTime = parseTime(currentPoint.bucketStart);
     const durationMs =
       previousTime === null || currentTime === null
         ? 0
@@ -270,12 +286,39 @@ function buildTrendContinuity(
   };
 }
 
-function formatTrendPointLabel(date: Date, rangeKey: SimpleTankChartRangeKey) {
-  if (rangeKey === "month") {
-    return formatDateLabel(date);
+// Rentang "Semua": tanggal bila riwayatnya masih pendek, selebihnya awal bulan.
+// Tahun hanya ditulis saat berganti supaya labelnya tetap pendek.
+function buildFullHistoryTicks(start: Date, end: Date): SimpleTankTrendTick[] {
+  const MAX_TICKS = 6;
+  const startMs = start.getTime();
+  const durationMs = end.getTime() - startMs;
+  const days = Math.round(durationMs / (24 * 60 * 60 * 1000));
+
+  if (days <= 60) {
+    const step = Math.ceil(days / MAX_TICKS);
+
+    return Array.from({ length: Math.ceil(days / step) }, (_, index) => ({
+      label: formatDateLabel(addDays(start, index * step)),
+      xRatio: (index * step) / days,
+    }));
   }
 
-  return formatClockLabel(date);
+  const monthStarts = Array.from({ length: days }, (_, index) =>
+    addDays(start, index),
+  ).filter((date) => formatDateLabel(date).startsWith("01"));
+  const step = Math.ceil(monthStarts.length / MAX_TICKS);
+  let shownYear = "";
+
+  return monthStarts
+    .filter((_, index) => index % step === 0)
+    .map((date) => {
+      const [, month = "", year = ""] =
+        formatDateWithYearLabel(date).split(" ");
+      const label = year === shownYear ? month : `${month} ${year}`;
+      shownYear = year;
+
+      return { label, xRatio: (date.getTime() - startMs) / durationMs };
+    });
 }
 
 function buildTrendTicks({
@@ -293,14 +336,28 @@ function buildTrendTicks({
     return [];
   }
 
+  if (rangeKey === "all") {
+    return buildFullHistoryTicks(domainStart, domainEnd);
+  }
+
+  // 24 jam terakhir: garis bantu tetap di jam 00, 06, 12, dan 18 WIB.
   if (rangeKey === "day") {
-    return [
-      { label: "00:00", xRatio: 0 },
-      { label: "06:00", xRatio: 0.25 },
-      { label: "12:00", xRatio: 0.5 },
-      { label: "18:00", xRatio: 0.75 },
-      { label: "23:59", xRatio: 1 },
-    ];
+    const sixHoursMs = 6 * 60 * 60 * 1000;
+    const jakartaOffsetMs = 7 * 60 * 60 * 1000;
+    const firstTick =
+      Math.ceil((domainStart.getTime() + jakartaOffsetMs) / sixHoursMs) *
+        sixHoursMs -
+      jakartaOffsetMs;
+
+    return Array.from(
+      { length: 5 },
+      (_, index) => firstTick + index * sixHoursMs,
+    )
+      .filter((time) => time <= domainEnd.getTime())
+      .map((time) => ({
+        label: formatClockLabel(new Date(time)),
+        xRatio: (time - domainStart.getTime()) / domainDuration,
+      }));
   }
 
   if (rangeKey === "week") {
@@ -325,217 +382,141 @@ function buildTrendTicks({
   });
 }
 
-type ChartPointInput = Reading | TankReadingPoint | SimpleTankDetailChartPoint;
-
-function toSimpleChartPoint(
-  reading: ChartPointInput,
-): SimpleTankDetailChartPoint | null {
-  if ("fullTimeLabel" in reading) {
-    return reading;
+function formatPeriodLabel(
+  start: Date,
+  end: Date,
+  rangeKey: SimpleTankChartRangeKey,
+): string {
+  if (rangeKey === "day") {
+    return `${formatDateLabel(start)}, ${formatClockLabel(start)} sampai ${formatDateLabel(end)}, ${formatClockLabel(end)}`;
   }
 
-  const time = parseTime(reading.receivedAt);
+  const format = rangeKey === "all" ? formatDateWithYearLabel : formatDateLabel;
 
-  if (time === null) {
-    return null;
-  }
+  return `${format(start)} sampai ${format(new Date(end.getTime() - 1))}`;
+}
+
+function buildEmptyRanges({
+  endMs,
+  points,
+  startMs,
+  thresholdMs,
+  untilMs,
+}: {
+  endMs: number;
+  points: SimpleTankTrendPoint[];
+  startMs: number;
+  thresholdMs: number;
+  untilMs: number;
+}): { longestLabel: string | null; ranges: SimpleTankEmptyRange[] } {
+  const covered = points.map((point) => ({
+    from: Date.parse(point.bucketStart),
+    to: Date.parse(point.bucketEnd),
+  }));
+  const edges = [
+    { from: startMs, to: startMs },
+    ...covered,
+    { from: untilMs, to: untilMs },
+  ];
+  const empty = edges.slice(1).flatMap((edge, index) => {
+    const from = edges[index]!.to;
+    return edge.from - from > thresholdMs ? [{ from, to: edge.from }] : [];
+  });
+  const longest = Math.max(0, ...empty.map((range) => range.to - range.from));
 
   return {
-    receivedAt: reading.receivedAt,
-    timeLabel:
-      "timeLabel" in reading
-        ? reading.timeLabel
-        : formatClockLabel(new Date(reading.receivedAt)),
-    fullTimeLabel: formatFullTimeLabel(reading.receivedAt),
-    sampleCount: "sampleCount" in reading ? reading.sampleCount : undefined,
-    volumeLiter: reading.volumeLiter,
+    longestLabel: longest > 0 ? formatDurationLabel(longest) : null,
+    ranges: empty.map(({ from, to }, index) => ({
+      durationLabel: formatDurationLabel(to - from),
+      id: `kosong-${index + 1}`,
+      xEndRatio: (to - startMs) / (endMs - startMs),
+      xStartRatio: (from - startMs) / (endMs - startMs),
+    })),
   };
 }
 
-export function sampleSimpleTankDetailChartPoints(
-  readings: ChartPointInput[],
-  options: ChartSamplingOptions = {},
-): SimpleTankDetailChartPoint[] {
-  const minIntervalMs =
-    (options.minIntervalMinutes ?? SIMPLE_TANK_DETAIL_CHART_INTERVAL_MINUTES) *
-    60 *
-    1000;
-  const maxPoints = options.maxPoints ?? SIMPLE_TANK_DETAIL_CHART_MAX_POINTS;
-  const sortedPoints = readings
-    .map(toSimpleChartPoint)
-    .filter((point): point is SimpleTankDetailChartPoint => point !== null)
-    .sort((first, second) => {
-      return Date.parse(first.receivedAt) - Date.parse(second.receivedAt);
-    });
-
-  const sampledPoints: SimpleTankDetailChartPoint[] = [];
-  let lastIncludedTime = Number.NEGATIVE_INFINITY;
-
-  sortedPoints.forEach((point, index) => {
-    const pointTime = Date.parse(point.receivedAt);
-    const isLatestPoint = index === sortedPoints.length - 1;
-    const isFarEnough = pointTime - lastIncludedTime >= minIntervalMs;
-
-    if (sampledPoints.length === 0 || isFarEnough) {
-      sampledPoints.push(point);
-      lastIncludedTime = pointTime;
-      return;
-    }
-
-    if (isLatestPoint) {
-      sampledPoints[sampledPoints.length - 1] = point;
-      lastIncludedTime = pointTime;
-    }
-  });
-
-  if (sampledPoints.length <= maxPoints) {
-    return sampledPoints;
-  }
-
-  return sampledPoints.slice(-maxPoints);
-}
-
 export function buildSimpleTankTrend(
-  points: SimpleTankDetailChartPoint[],
+  history: ChartHistoryPoint[],
   rangeKey: SimpleTankChartRangeKey,
+  now: Date,
 ): SimpleTankTrendModel {
   const range = getChartRange(rangeKey);
-  const sortedPoints = points
-    .filter((point) => parseTime(point.receivedAt) !== null)
-    .sort((first, second) => {
-      return Date.parse(first.receivedAt) - Date.parse(second.receivedAt);
-    });
-  const latestTime = sortedPoints
-    .map((point) => parseTime(point.receivedAt))
-    .filter((time): time is number => time !== null)
-    .at(-1);
-
-  if (latestTime === undefined) {
-    const now = new Date();
-    const domainStart = startOfDisplayDay(now.getTime());
-    const domainEnd = addDays(domainStart, range.days);
-    const gapThresholdMinutes = getGapThresholdMinutes(range);
-
-    return {
-      range,
-      domainStart: domainStart.toISOString(),
-      domainEnd: domainEnd.toISOString(),
-      gapThresholdMinutes,
-      totalSlots: Math.ceil(
-        (domainEnd.getTime() - domainStart.getTime()) /
-          (range.bucketMinutes * 60 * 1000),
-      ),
-      points: [],
-      segments: [],
-      gaps: [],
-      xTicks: buildTrendTicks({ domainStart, domainEnd, rangeKey }),
-    };
-  }
-
-  const latestDayStart = startOfDisplayDay(latestTime);
-  const domainStart = addDays(latestDayStart, -(range.days - 1));
-  const domainEnd = addDays(latestDayStart, 1);
-  const domainStartTime = domainStart.getTime();
-  const domainEndTime = domainEnd.getTime();
-  const domainDuration = domainEndTime - domainStartTime;
+  const { end: domainEnd, start: domainStart } =
+    rangeKey === "all"
+      ? getFullHistoryWindow(history, now)
+      : getChartWindow(rangeKey, now);
+  const startMs = domainStart.getTime();
+  const endMs = domainEnd.getTime();
   const bucketMs = range.bucketMinutes * 60 * 1000;
   const gapThresholdMinutes = getGapThresholdMinutes(range);
-  const totalSlots = Math.ceil(domainDuration / bucketMs);
-  const buckets = new Map<
-    number,
-    {
-      totalVolume: number;
-      sampleCount: number;
-    }
-  >();
+  const points = history.flatMap((point): SimpleTankTrendPoint[] => {
+    const time = parseTime(point.receivedAt);
 
-  sortedPoints.forEach((point) => {
-    const pointTime = parseTime(point.receivedAt);
-
-    if (
-      pointTime === null ||
-      pointTime < domainStartTime ||
-      pointTime >= domainEndTime
-    ) {
-      return;
+    // Titik di luar rentang tidak digeser ke tepi grafik, tetapi dilewati.
+    if (time === null || time < startMs || time >= endMs) {
+      return [];
     }
 
-    const bucketIndex = Math.floor((pointTime - domainStartTime) / bucketMs);
-    const bucket = buckets.get(bucketIndex) ?? {
-      totalVolume: 0,
-      sampleCount: 0,
-    };
-    const pointSampleCount = Math.max(1, Math.round(point.sampleCount ?? 1));
-
-    bucket.totalVolume += point.volumeLiter * pointSampleCount;
-    bucket.sampleCount += pointSampleCount;
-    buckets.set(bucketIndex, bucket);
-  });
-
-  const trendPoints = Array.from(buckets.entries())
-    .sort(([firstIndex], [secondIndex]) => firstIndex - secondIndex)
-    .map(([bucketIndex, bucket]): SimpleTankTrendPoint => {
-      const bucketStart = new Date(domainStartTime + bucketIndex * bucketMs);
-      const bucketEnd = addMinutes(bucketStart, range.bucketMinutes);
-      const bucketCenterTime = bucketStart.getTime() + bucketMs / 2;
-      const volumeLiter = bucket.totalVolume / bucket.sampleCount;
-
-      return {
+    const bucketStart = new Date(time);
+    return [
+      {
+        bucketEnd: addMinutes(bucketStart, range.bucketMinutes).toISOString(),
         bucketStart: bucketStart.toISOString(),
-        bucketEnd: bucketEnd.toISOString(),
-        fullTimeLabel: formatFullTimeLabel(bucketStart.toISOString()),
-        receivedAt: bucketStart.toISOString(),
-        sampleCount: bucket.sampleCount,
-        timeLabel: formatTrendPointLabel(bucketStart, range.key),
-        volumeLiter,
-        xRatio:
-          domainDuration > 0
-            ? (bucketCenterTime - domainStartTime) / domainDuration
-            : 0,
-      };
-    });
-  const continuity = buildTrendContinuity(trendPoints, gapThresholdMinutes);
+        fullTimeLabel:
+          rangeKey === "all"
+            ? formatDateWithYearLabel(bucketStart)
+            : rangeKey === "month"
+              ? formatDateLabel(bucketStart)
+              : formatFullTimeLabel(point.receivedAt),
+        sampleCount: point.sampleCount,
+        volumeLiter: point.volumeLiter,
+        xRatio: Math.min(
+          1,
+          (time + bucketMs / 2 - startMs) / (endMs - startMs),
+        ),
+      },
+    ];
+  });
+  const continuity = buildTrendContinuity(points, gapThresholdMinutes);
+  const empty = buildEmptyRanges({
+    endMs,
+    points,
+    startMs,
+    thresholdMs: gapThresholdMinutes * 60 * 1000,
+    untilMs: Math.min(now.getTime(), endMs),
+  });
 
   return {
     range,
     domainStart: domainStart.toISOString(),
     domainEnd: domainEnd.toISOString(),
     gapThresholdMinutes,
-    totalSlots,
-    points: trendPoints,
+    periodLabel: formatPeriodLabel(domainStart, domainEnd, rangeKey),
+    points,
     segments: continuity.segments,
     gaps: continuity.gaps,
+    emptyRanges: empty.ranges,
+    longestEmptyLabel: empty.longestLabel,
     xTicks: buildTrendTicks({ domainStart, domainEnd, rangeKey }),
   };
 }
 
-function buildSimpleTankTrends(
-  points: SimpleTankDetailChartPoint[],
+export function buildTankChartTrends(
+  history: TankChartHistory,
+  now: Date,
 ): SimpleTankTrendByRange {
-  return SIMPLE_TANK_CHART_RANGES.reduce((trendByRange, range) => {
-    return {
-      ...trendByRange,
-      [range.key]: buildSimpleTankTrend(points, range.key),
-    };
-  }, {} as SimpleTankTrendByRange);
+  return {
+    day: buildSimpleTankTrend(history.day, "day", now),
+    week: buildSimpleTankTrend(history.week, "week", now),
+    month: buildSimpleTankTrend(history.month, "month", now),
+  };
 }
 
 export function buildSimpleTankDetail(
   view: TankDetailView,
-  historyReadings: Reading[] = [],
+  history: TankChartHistory,
+  now: Date,
 ): SimpleTankDetail {
-  const chartReadings =
-    historyReadings.length > 0
-      ? historyReadings.filter((reading) => reading.tankId === view.id)
-      : view.readings;
-
-  const chartPoints = chartReadings
-    .map(toSimpleChartPoint)
-    .filter((point): point is SimpleTankDetailChartPoint => point !== null)
-    .sort((first, second) => {
-      return Date.parse(first.receivedAt) - Date.parse(second.receivedAt);
-    });
-
   return {
     id: view.id,
     siteCode: view.siteCode,
@@ -567,7 +548,6 @@ export function buildSimpleTankDetail(
     lastUpdateLabel: view.lastUpdateLabel,
     measuredAtLabel: view.measuredAtLabel,
     receivedAtLabel: view.receivedAtLabel,
-    chartPoints,
-    chartTrends: buildSimpleTankTrends(chartPoints),
+    chartTrends: buildTankChartTrends(history, now),
   };
 }

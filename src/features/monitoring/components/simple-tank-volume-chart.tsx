@@ -1,84 +1,120 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import type { PointerEvent } from "react";
-import { Download } from "lucide-react";
+import { Download, LoaderCircle } from "lucide-react";
 import {
+  type KeyboardEvent,
+  type PointerEvent,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+
+import { SECONDARY_BUTTON_CLASS } from "@/components/ui/button-class";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { formatNumber } from "@/lib/format";
+import type { ChartHistoryPoint } from "../domain/chart-history";
+import {
+  buildSimpleTankTrend,
   SIMPLE_TANK_CHART_RANGES,
   type SimpleTankChartRangeKey,
   type SimpleTankTrendByRange,
+  type SimpleTankTrendModel,
 } from "../domain/simple-tank-detail-model";
-import { formatNumber } from "@/lib/format";
-import { clamp } from "@/lib/math";
 
-type SimpleTankVolumeChartProps = {
-  trends: SimpleTankTrendByRange;
-  capacityLiter: number;
-  exportHrefBase?: string;
+const FALLBACK_SIZE = { height: 288, width: 960 };
+const PADDING = { bottom: 32, left: 48, right: 16, top: 16 };
+const PERCENT_TICKS = [0, 25, 50, 75, 100] as const;
+// Lebar yang dibutuhkan satu label tanggal supaya tidak menempel ke tetangganya.
+const MIN_TICK_SPACING = 56;
+// Batas yang sama dengan status isi tangki (getLevelStatus).
+const LEVEL_LINES = [
+  { className: "stroke-amber-500", label: "Rendah 30%", percent: 30 },
+  { className: "stroke-red-600", label: "Kritis 15%", percent: 15 },
+] as const;
+const RANGE_OPTIONS = SIMPLE_TANK_CHART_RANGES.map((range) => ({
+  label: range.label,
+  value: range.key,
+}));
+
+const EMPTY_TEXT: Record<SimpleTankChartRangeKey, string> = {
+  all: "Belum ada bacaan yang tersimpan.",
+  day: "Tidak ada bacaan dalam 24 jam terakhir.",
+  month: "Tidak ada bacaan dalam 30 hari terakhir.",
+  week: "Tidak ada bacaan dalam 7 hari terakhir.",
 };
 
-const FALLBACK_CHART_SIZE = {
-  width: 960,
-  height: 288,
-};
+type FullHistory =
+  | { status: "failed" | "idle" | "loading" }
+  | { status: "ready"; trend: SimpleTankTrendModel };
 
-function isDefined<T>(value: T | undefined): value is T {
-  return value !== undefined;
-}
+async function fetchFullHistory(tankId: string): Promise<SimpleTankTrendModel> {
+  const response = await fetch(
+    `/api/tanks/${encodeURIComponent(tankId)}/readings/daily`,
+    { cache: "no-store" },
+  );
 
-function buildLinePath(points: Array<{ x: number; y: number }>) {
-  return points
-    .map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`)
-    .join(" ");
-}
-
-function buildAreaPath(
-  points: Array<{ x: number; y: number }>,
-  bottom: number,
-) {
-  if (points.length < 2) {
-    return "";
+  if (!response.ok) {
+    throw new Error(`Riwayat tidak terkirim (${response.status}).`);
   }
 
-  const linePath = buildLinePath(points);
+  const { data } = (await response.json()) as {
+    data: { generatedAt: string; items: ChartHistoryPoint[] };
+  };
 
-  return `${linePath} L ${points.at(-1)?.x} ${bottom} L ${points[0].x} ${bottom} Z`;
+  return buildSimpleTankTrend(data.items, "all", new Date(data.generatedAt));
 }
 
-function buildExportHref(base: string, rangeKey: SimpleTankChartRangeKey) {
-  const separator = base.includes("?") ? "&" : "?";
-
-  return `${base}${separator}range=${rangeKey}`;
-}
-
+// Grafik isi tangki dari riwayat yang tersimpan. Bagian tanpa data dibiarkan
+// kosong dan diberi garis miring; garisnya tidak pernah disambung melewatinya.
+// 24 jam, 7 hari, dan 30 hari ikut dikirim bersama halaman; "Semua" baru diambil
+// saat dipilih.
 export function SimpleTankVolumeChart({
-  trends,
   capacityLiter,
-  exportHrefBase,
-}: SimpleTankVolumeChartProps) {
+  tankId,
+  trends,
+}: {
+  capacityLiter: number;
+  tankId: string;
+  trends: SimpleTankTrendByRange;
+}) {
+  const emptyPatternId = useId();
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const rangeMenuRef = useRef<HTMLDivElement | null>(null);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
-  const [selectedRange, setSelectedRange] =
-    useState<SimpleTankChartRangeKey>("day");
-  const [isRangeMenuOpen, setIsRangeMenuOpen] = useState(false);
-  const [chartSize, setChartSize] = useState(FALLBACK_CHART_SIZE);
-  const trend = trends[selectedRange] ?? trends.day;
-  const exportHref = exportHrefBase
-    ? buildExportHref(exportHrefBase, selectedRange)
-    : null;
-  const selectedRangeOption =
-    SIMPLE_TANK_CHART_RANGES.find((option) => option.key === selectedRange) ??
-    SIMPLE_TANK_CHART_RANGES[0];
-  const padding = useMemo(
-    () => ({
-      top: 20,
-      right: chartSize.width < 560 ? 18 : 34,
-      bottom: 44,
-      left: chartSize.width < 560 ? 54 : 70,
-    }),
-    [chartSize.width],
+  const [rangeKey, setRangeKey] = useState<SimpleTankChartRangeKey>("day");
+  const [size, setSize] = useState(FALLBACK_SIZE);
+  const [fullHistory, setFullHistory] = useState<FullHistory>({
+    status: "idle",
+  });
+  const waitingTrend = useMemo(
+    () => buildSimpleTankTrend([], "all", new Date(trends.day.domainEnd)),
+    [trends.day.domainEnd],
   );
+  const trend =
+    rangeKey !== "all"
+      ? trends[rangeKey]
+      : fullHistory.status === "ready"
+        ? fullHistory.trend
+        : waitingTrend;
+  const waitingFor =
+    rangeKey === "all" && fullHistory.status !== "ready"
+      ? fullHistory.status
+      : null;
+
+  const loadFullHistory = useCallback(async () => {
+    setFullHistory({ status: "loading" });
+
+    try {
+      setFullHistory({
+        status: "ready",
+        trend: await fetchFullHistory(tankId),
+      });
+    } catch {
+      setFullHistory({ status: "failed" });
+    }
+  }, [tankId]);
 
   useEffect(() => {
     const svg = svgRef.current;
@@ -87,478 +123,366 @@ export function SimpleTankVolumeChart({
       return;
     }
 
-    function syncChartSize() {
-      if (!svg) {
-        return;
-      }
-
+    const observer = new ResizeObserver(() => {
       const rect = svg.getBoundingClientRect();
-      const nextWidth = Math.max(Math.round(rect.width), 320);
-      const nextHeight = Math.max(Math.round(rect.height), 220);
-
-      setChartSize((currentSize) => {
-        if (
-          currentSize.width === nextWidth &&
-          currentSize.height === nextHeight
-        ) {
-          return currentSize;
-        }
-
-        return {
-          height: nextHeight,
-          width: nextWidth,
-        };
+      setSize({
+        height: Math.max(200, Math.round(rect.height)),
+        width: Math.max(280, Math.round(rect.width)),
       });
-    }
+    });
+    observer.observe(svg);
 
-    syncChartSize();
-
-    const resizeObserver = new ResizeObserver(syncChartSize);
-    resizeObserver.observe(svg);
-
-    return () => {
-      resizeObserver.disconnect();
-    };
+    return () => observer.disconnect();
   }, []);
 
-  useEffect(() => {
-    if (!isRangeMenuOpen) {
-      return;
-    }
+  const plot = useMemo(() => {
+    const width = size.width - PADDING.left - PADDING.right;
+    const height = size.height - PADDING.top - PADDING.bottom;
+    const bottom = PADDING.top + height;
+    const toPercent = (liter: number) =>
+      capacityLiter > 0 ? (liter / capacityLiter) * 100 : 0;
+    // Bacaan di atas kapasitas tetap terlihat, jadi sumbunya boleh lewat 100%.
+    const maxPercent = Math.max(
+      100,
+      ...trend.points.map((point) => toPercent(point.volumeLiter)),
+    );
+    const toX = (ratio: number) => PADDING.left + ratio * width;
+    const toY = (percent: number) =>
+      bottom - Math.max(0, percent / maxPercent) * height;
+    const points = trend.points.map((point) => {
+      const percent = toPercent(point.volumeLiter);
 
-    function handlePointerDown(event: globalThis.PointerEvent) {
-      if (!rangeMenuRef.current?.contains(event.target as Node)) {
-        setIsRangeMenuOpen(false);
-      }
-    }
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setIsRangeMenuOpen(false);
-      }
-    }
-
-    window.addEventListener("pointerdown", handlePointerDown);
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      window.removeEventListener("pointerdown", handlePointerDown);
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isRangeMenuOpen]);
-
-  const chart = useMemo(() => {
-    const maxVolume = Math.max(
-      capacityLiter,
-      ...trend.points.map((point) => point.volumeLiter),
+      return { ...point, percent, x: toX(point.xRatio), y: toY(percent) };
+    });
+    const tickStep = Math.max(
       1,
+      Math.ceil((trend.xTicks.length * MIN_TICK_SPACING) / width),
     );
-    const innerWidth = chartSize.width - padding.left - padding.right;
-    const innerHeight = chartSize.height - padding.top - padding.bottom;
-    const bottom = chartSize.height - padding.bottom;
-
-    const coordinates = trend.points.map((point) => {
-      const x = padding.left + clamp(point.xRatio, 0, 1) * innerWidth;
-      const y =
-        padding.top +
-        (1 - clamp(point.volumeLiter / maxVolume, 0, 1)) * innerHeight;
+    const xTicks = trend.xTicks.filter((_, index) => index % tickStep === 0);
+    const byStart = new Map(points.map((point) => [point.bucketStart, point]));
+    const segments = trend.segments.map((segment) => {
+      const coordinates = segment.points.flatMap(
+        (point) => byStart.get(point.bucketStart) ?? [],
+      );
+      const line = coordinates
+        .map(
+          (point, index) => `${index === 0 ? "M" : "L"}${point.x} ${point.y}`,
+        )
+        .join(" ");
 
       return {
-        ...point,
-        x,
-        y,
-      };
-    });
-    const coordinateByBucketStart = new Map(
-      coordinates.map((point) => [point.bucketStart, point]),
-    );
-    const segments = trend.segments
-      .map((segment) => ({
+        area:
+          coordinates.length > 1
+            ? `${line} L${coordinates.at(-1)!.x} ${bottom} L${coordinates[0]!.x} ${bottom} Z`
+            : "",
+        // Satu bacaan yang berdiri sendiri tidak punya garis, jadi diberi titik.
+        dot: coordinates.length === 1 ? coordinates[0]! : null,
         id: segment.id,
-        points: segment.points
-          .map((point) => coordinateByBucketStart.get(point.bucketStart))
-          .filter(isDefined),
-      }))
-      .filter((segment) => segment.points.length > 0);
-    const linePaths = segments.map((segment) => ({
-      id: segment.id,
-      path: buildLinePath(segment.points),
-    }));
-    const areaPaths = segments
-      .map((segment) => ({
-        id: segment.id,
-        path: buildAreaPath(segment.points, bottom),
-      }))
-      .filter((segment) => segment.path.length > 0);
-    const gapBridges = trend.gaps
-      .map((gap) => {
-        const start = coordinateByBucketStart.get(gap.fromBucketStart);
-        const end = coordinateByBucketStart.get(gap.toBucketStart);
-
-        if (!start || !end) {
-          return undefined;
-        }
-
-        return {
-          ...gap,
-          path: buildLinePath([start, end]),
-        };
-      })
-      .filter(isDefined);
-    const yTicks = [0, 0.25, 0.5, 0.75, 1].map((ratio) => {
-      const value = maxVolume * ratio;
-      const y = padding.top + (1 - ratio) * innerHeight;
-
-      return {
-        value,
-        y,
+        line,
       };
     });
 
-    return {
-      coordinates,
-      linePaths,
-      areaPaths,
-      gapBridges,
-      yTicks,
-      bottom,
-      innerWidth,
-    };
-  }, [
-    capacityLiter,
-    chartSize.height,
-    chartSize.width,
-    padding,
-    trend.gaps,
-    trend.points,
-    trend.segments,
-  ]);
+    return { bottom, points, segments, toX, toY, xTicks };
+  }, [capacityLiter, size, trend]);
 
-  const activePoint =
-    activeIndex === null ? null : (chart.coordinates[activeIndex] ?? null);
+  const active = activeIndex === null ? null : plot.points[activeIndex];
 
   function handlePointerMove(event: PointerEvent<SVGSVGElement>) {
-    const svg = svgRef.current;
-
-    if (!svg || chart.coordinates.length === 0) {
+    if (plot.points.length === 0) {
       return;
     }
 
-    const rect = svg.getBoundingClientRect();
-    const pointerX =
-      ((event.clientX - rect.left) / rect.width) * chartSize.width;
-    const nearestIndex = chart.coordinates.reduce((nearest, point, index) => {
-      const nearestDistance = Math.abs(chart.coordinates[nearest].x - pointerX);
-      const pointDistance = Math.abs(point.x - pointerX);
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = ((event.clientX - rect.left) / rect.width) * size.width;
+    let nearest = 0;
 
-      return pointDistance < nearestDistance ? index : nearest;
-    }, 0);
-
-    setActiveIndex(nearestIndex);
+    plot.points.forEach((point, index) => {
+      if (Math.abs(point.x - x) < Math.abs(plot.points[nearest]!.x - x)) {
+        nearest = index;
+      }
+    });
+    setActiveIndex(nearest);
   }
 
-  function handleSelectRange(rangeKey: SimpleTankChartRangeKey) {
-    setSelectedRange(rangeKey);
-    setActiveIndex(null);
-    setIsRangeMenuOpen(false);
-  }
+  function handleKeyDown(event: KeyboardEvent<SVGSVGElement>) {
+    const step =
+      event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
 
-  if (trend.points.length === 0) {
-    return (
-      <div className="mt-5 grid min-h-72 place-items-center rounded-lg border border-dashed border-zinc-200 bg-zinc-50 p-6 text-center">
-        <div>
-          <p className="text-base font-semibold text-zinc-950">
-            Belum ada riwayat volume
-          </p>
-          <p className="mt-2 max-w-md text-sm leading-6 text-zinc-500">
-            Grafik akan tampil setelah perangkat mengirim pembacaan volume.
-          </p>
-        </div>
-      </div>
+    if (step === 0 || plot.points.length === 0) {
+      return;
+    }
+
+    event.preventDefault();
+    setActiveIndex((current) =>
+      Math.min(
+        plot.points.length - 1,
+        Math.max(0, (current ?? plot.points.length) + step),
+      ),
     );
   }
 
   return (
-    <div className="mt-5 min-w-0 max-w-full">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        {/* Filter rentang tren */}
-        <div className="relative w-full sm:w-56" ref={rangeMenuRef}>
-          <button
-            aria-expanded={isRangeMenuOpen}
-            aria-haspopup="listbox"
-            aria-label="Pilih rentang grafik"
-            className="flex h-12 w-full items-center justify-between gap-3 rounded-lg border border-zinc-300 bg-white px-4 text-left text-sm font-semibold text-zinc-950 shadow-sm transition hover:border-blue-200 hover:bg-blue-50/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-600/15"
-            onClick={() => setIsRangeMenuOpen((current) => !current)}
-            type="button"
-          >
-            <span className="min-w-0">
-              <span className="block text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-400">
-                Rentang waktu
-              </span>
-              <span className="mt-0.5 block truncate">
-                {selectedRangeOption.label}
-              </span>
-            </span>
-            <span
-              className={`grid size-7 shrink-0 place-items-center rounded-full bg-zinc-100 text-zinc-600 transition ${
-                isRangeMenuOpen ? "rotate-180 bg-blue-100 text-blue-700" : ""
-              }`}
-              aria-hidden="true"
-            >
-              ▾
-            </span>
-          </button>
+    <div className="min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SegmentedControl
+          className="w-full sm:w-96"
+          label="Rentang waktu grafik"
+          onChange={(value) => {
+            setRangeKey(value);
+            setActiveIndex(null);
 
-          {isRangeMenuOpen ? (
-            <div
-              className="absolute left-0 top-full z-20 mt-2 w-full overflow-hidden rounded-xl border border-zinc-200 bg-white p-1 shadow-2xl shadow-zinc-950/10"
-              role="listbox"
-              style={{
-                animation:
-                  "login-shell-enter 160ms cubic-bezier(0.22, 1, 0.36, 1) both",
-              }}
-            >
-              {SIMPLE_TANK_CHART_RANGES.map((option) => (
-                <button
-                  aria-selected={selectedRange === option.key}
-                  className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-600/15 ${
-                    selectedRange === option.key
-                      ? "bg-blue-600 text-white"
-                      : "text-zinc-700 hover:bg-blue-50 hover:text-blue-700"
-                  }`}
-                  key={option.key}
-                  onClick={() => handleSelectRange(option.key)}
-                  role="option"
-                  type="button"
-                >
-                  {option.label}
-                  {selectedRange === option.key ? (
-                    <span className="text-xs text-white/80">Aktif</span>
-                  ) : null}
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="w-fit rounded-full bg-blue-50 px-3 py-1 text-sm font-semibold text-blue-700 ring-1 ring-blue-100">
-            {trend.points.length} titik data
-          </span>
-          {trend.gaps.length > 0 ? (
-            <span className="w-fit rounded-full bg-amber-50 px-3 py-1 text-sm font-semibold text-amber-700 ring-1 ring-amber-100">
-              {trend.gaps.length} jeda data
-            </span>
-          ) : null}
-          {exportHref ? (
-            <a
-              aria-label={`Unduh CSV untuk rentang ${selectedRangeOption.label}`}
-              className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-700 shadow-sm transition hover:border-blue-200 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-600/15"
-              href={exportHref}
-            >
-              <Download className="size-4" aria-hidden="true" />
-              Unduh CSV
-            </a>
-          ) : null}
-        </div>
+            if (
+              value === "all" &&
+              (fullHistory.status === "idle" || fullHistory.status === "failed")
+            ) {
+              void loadFullHistory();
+            }
+          }}
+          options={RANGE_OPTIONS}
+          value={rangeKey}
+        />
+        <a
+          aria-label={
+            rangeKey === "all"
+              ? "Unduh CSV rata-rata per tanggal sejak bacaan pertama"
+              : `Unduh CSV untuk ${trend.range.label} terakhir`
+          }
+          className={SECONDARY_BUTTON_CLASS}
+          href={`/api/tanks/${encodeURIComponent(tankId)}/readings/export?range=${rangeKey}`}
+        >
+          <Download aria-hidden="true" className="size-4" />
+          Unduh CSV
+        </a>
       </div>
 
-      <div className="mt-3 flex flex-col gap-1 text-sm text-zinc-500 sm:flex-row sm:items-center sm:justify-between">
-        <span>{trend.range.bucketLabel}</span>
-        <span>
-          {trend.totalSlots} slot waktu, jeda lebih dari{" "}
-          {trend.gapThresholdMinutes} menit ditandai garis putus-putus
-        </span>
-      </div>
-
-      <div className="mt-4 relative min-w-0 max-w-full overflow-hidden rounded-lg bg-zinc-50 p-3 ring-1 ring-zinc-100">
+      <div
+        aria-busy={waitingFor === "loading"}
+        className="relative mt-4 min-w-0"
+      >
         <svg
-          ref={svgRef}
-          className="block aspect-[640/260] h-auto w-full min-w-0 max-w-full touch-pan-y sm:aspect-auto sm:h-72"
-          role="img"
-          aria-label="Grafik garis perubahan volume solar"
-          viewBox={`0 0 ${chartSize.width} ${chartSize.height}`}
+          aria-label={
+            waitingFor
+              ? "Grafik isi tangki, riwayat sejak bacaan pertama belum dimuat."
+              : `Grafik isi tangki, ${trend.periodLabel}. ${
+                  trend.points.length === 0
+                    ? EMPTY_TEXT[rangeKey]
+                    : "Pakai panah kiri dan kanan untuk membaca nilainya."
+                }`
+          }
+          className="block h-64 w-full min-w-0 touch-pan-y rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy-deep/40 sm:h-72"
+          onBlur={() => setActiveIndex(null)}
+          onKeyDown={handleKeyDown}
           onPointerLeave={() => setActiveIndex(null)}
           onPointerMove={handlePointerMove}
+          ref={svgRef}
+          role="img"
+          tabIndex={0}
+          viewBox={`0 0 ${size.width} ${size.height}`}
         >
           <defs>
-            <linearGradient id="simple-volume-area" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor="#2563eb" stopOpacity="0.22" />
-              <stop offset="100%" stopColor="#2563eb" stopOpacity="0.02" />
-            </linearGradient>
+            <pattern
+              height="8"
+              id={emptyPatternId}
+              patternTransform="rotate(45)"
+              patternUnits="userSpaceOnUse"
+              width="8"
+            >
+              <line className="stroke-zinc-300" x1="0" x2="0" y1="0" y2="8" />
+            </pattern>
           </defs>
+          {(waitingFor ? [] : trend.emptyRanges).map((range) => (
+            <rect
+              fill={`url(#${emptyPatternId})`}
+              height={plot.bottom - PADDING.top}
+              key={range.id}
+              width={Math.max(
+                0,
+                plot.toX(range.xEndRatio) - plot.toX(range.xStartRatio),
+              )}
+              x={plot.toX(range.xStartRatio)}
+              y={PADDING.top}
+            />
+          ))}
 
-          <rect
-            fill="#fafafa"
-            height={chartSize.height}
-            rx="12"
-            width={chartSize.width}
-          />
+          {PERCENT_TICKS.map((percent) => {
+            const y = plot.toY(percent);
 
-          {chart.yTicks.map((tick) => (
-            <g key={tick.y}>
-              <line
-                stroke="#e4e4e7"
-                strokeDasharray="4 6"
-                strokeWidth="1"
-                x1={padding.left}
-                x2={chartSize.width - padding.right}
-                y1={tick.y}
-                y2={tick.y}
+            return (
+              <g key={percent}>
+                <line
+                  className="stroke-zinc-200"
+                  x1={PADDING.left}
+                  x2={size.width - PADDING.right}
+                  y1={y}
+                  y2={y}
+                />
+                <text
+                  className="fill-zinc-500 text-xs tabular-nums"
+                  textAnchor="end"
+                  x={PADDING.left - 8}
+                  y={y + 4}
+                >
+                  {percent}%
+                </text>
+              </g>
+            );
+          })}
+
+          {(waitingFor ? [] : plot.xTicks).map((tick) => (
+            <text
+              className="fill-zinc-500 text-xs tabular-nums"
+              key={tick.label + tick.xRatio}
+              textAnchor={
+                tick.xRatio < 0.03
+                  ? "start"
+                  : tick.xRatio > 0.97
+                    ? "end"
+                    : "middle"
+              }
+              x={plot.toX(tick.xRatio)}
+              y={size.height - 10}
+            >
+              {tick.label}
+            </text>
+          ))}
+
+          {LEVEL_LINES.map((level) => {
+            const y = plot.toY(level.percent);
+
+            return (
+              <g key={level.label}>
+                <line
+                  className={level.className}
+                  strokeDasharray="3 5"
+                  strokeWidth="1"
+                  x1={PADDING.left}
+                  x2={size.width - PADDING.right}
+                  y1={y}
+                  y2={y}
+                />
+                <text
+                  className="fill-zinc-600 text-[11px]"
+                  x={PADDING.left + 6}
+                  y={y - 4}
+                >
+                  {level.label}
+                </text>
+              </g>
+            );
+          })}
+
+          {plot.segments.map((segment) => (
+            <g key={segment.id}>
+              {segment.area ? (
+                <path className="fill-brand-navy-deep/10" d={segment.area} />
+              ) : null}
+              <path
+                className="fill-none stroke-brand-navy-deep"
+                d={segment.line}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
               />
-              <text
-                fill="#71717a"
-                fontSize="12"
-                fontWeight="600"
-                textAnchor="end"
-                x={padding.left - 12}
-                y={tick.y + 4}
-              >
-                {formatNumber(tick.value, 0)} L
-              </text>
+              {segment.dot ? (
+                <circle
+                  className="fill-brand-navy-deep"
+                  cx={segment.dot.x}
+                  cy={segment.dot.y}
+                  r="3"
+                />
+              ) : null}
             </g>
           ))}
 
-          {chart.areaPaths.map((area) => (
-            <path d={area.path} fill="url(#simple-volume-area)" key={area.id} />
-          ))}
-
-          {chart.gapBridges.map((gap) => (
-            <path
-              d={gap.path}
-              fill="none"
-              key={gap.id}
-              stroke="#f59e0b"
-              strokeDasharray="6 7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2.25"
-            />
-          ))}
-
-          {chart.linePaths.map((line) => (
-            <path
-              d={line.path}
-              fill="none"
-              key={line.id}
-              stroke="#2563eb"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2.75"
-            />
-          ))}
-
-          {chart.coordinates.map((point, index) => (
-            <circle
-              className="transition"
-              cx={point.x}
-              cy={point.y}
-              fill={activeIndex === index ? "#ffffff" : "#2563eb"}
-              key={`${point.receivedAt}-${index}`}
-              r={activeIndex === index ? 5.5 : 2.4}
-              stroke="#2563eb"
-              strokeWidth={activeIndex === index ? "3" : "1.5"}
-            />
-          ))}
-
-          {activePoint ? (
+          {active ? (
             <g>
               <line
-                stroke="#2563eb"
-                strokeDasharray="4 6"
-                strokeOpacity="0.45"
-                strokeWidth="1.5"
-                x1={activePoint.x}
-                x2={activePoint.x}
-                y1={padding.top}
-                y2={chart.bottom}
+                className="stroke-brand-navy-deep/40"
+                x1={active.x}
+                x2={active.x}
+                y1={PADDING.top}
+                y2={plot.bottom}
               />
               <circle
-                cx={activePoint.x}
-                cy={activePoint.y}
-                fill="#1d4ed8"
-                r="7"
-                stroke="#ffffff"
-                strokeWidth="3"
+                className="fill-brand-navy-deep stroke-white"
+                cx={active.x}
+                cy={active.y}
+                r="5"
+                strokeWidth="2"
               />
             </g>
-          ) : null}
-
-          {trend.xTicks.length > 0 ? (
-            <>
-              {trend.xTicks.map((tick, index) => {
-                const x = padding.left + tick.xRatio * chart.innerWidth;
-                const isFirst = index === 0;
-                const isLast = index === trend.xTicks.length - 1;
-
-                return (
-                  <text
-                    fill="#71717a"
-                    fontSize="12"
-                    fontWeight="600"
-                    key={`${tick.label}-${index}`}
-                    textAnchor={isFirst ? "start" : isLast ? "end" : "middle"}
-                    x={x}
-                    y={chartSize.height - 12}
-                  >
-                    {tick.label}
-                  </text>
-                );
-              })}
-            </>
           ) : null}
         </svg>
 
-        {activePoint ? (
+        {waitingFor ? (
+          <div className="absolute inset-0 grid place-items-center pb-8 pl-12 text-center">
+            {waitingFor === "failed" ? (
+              <div className="rounded-lg bg-white px-4 py-3 text-sm text-zinc-600">
+                <p className="font-semibold text-zinc-950">
+                  Riwayat belum bisa dimuat.
+                </p>
+                <button
+                  className={`mt-3 ${SECONDARY_BUTTON_CLASS}`}
+                  onClick={() => void loadFullHistory()}
+                  type="button"
+                >
+                  Coba lagi
+                </button>
+              </div>
+            ) : (
+              <p
+                className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-3 text-sm font-semibold text-zinc-600"
+                role="status"
+              >
+                <LoaderCircle
+                  aria-hidden="true"
+                  className="size-4 animate-spin motion-reduce:animate-none"
+                />
+                Memuat riwayat
+              </p>
+            )}
+          </div>
+        ) : trend.points.length === 0 ? (
+          <div className="pointer-events-none absolute inset-0 grid place-items-center px-16 pb-8 text-center">
+            <p className="max-w-xs rounded-lg bg-white/90 px-4 py-3 text-sm text-zinc-600">
+              <span className="block font-semibold text-zinc-950">
+                {EMPTY_TEXT[rangeKey]}
+              </span>
+              {rangeKey === "all"
+                ? "Grafik muncul setelah alat mengirim."
+                : "Pilih rentang yang lebih panjang untuk melihat bacaan sebelumnya."}
+            </p>
+          </div>
+        ) : null}
+
+        {active ? (
           <div
-            className={`pointer-events-none absolute max-w-52 rounded-lg bg-white px-3 py-2 text-sm shadow-lg ring-1 ring-zinc-200 ${
-              activePoint.x > chartSize.width * 0.7
-                ? "-translate-x-full"
-                : "translate-x-3"
+            className={`pointer-events-none absolute top-2 z-10 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm shadow-md ${
+              active.x > size.width * 0.6 ? "-translate-x-full" : ""
             }`}
             style={{
-              left: `${(activePoint.x / chartSize.width) * 100}%`,
-              top: `${Math.max((activePoint.y / chartSize.height) * 100, 8)}%`,
+              left: `calc(${(active.x / size.width) * 100}% + ${active.x > size.width * 0.6 ? "-12px" : "12px"})`,
             }}
           >
-            <p className="font-semibold text-zinc-950">
-              {formatNumber(activePoint.volumeLiter, 0)} /{" "}
-              {formatNumber(capacityLiter, 0)} L
+            <p className="font-semibold tabular-nums text-zinc-950">
+              {formatNumber(active.percent, 0)}% ·{" "}
+              {formatNumber(active.volumeLiter, 0)} L
             </p>
-            <p className="mt-1 text-xs font-medium text-zinc-500">
-              {activePoint.fullTimeLabel}
+            <p className="mt-0.5 text-xs text-zinc-500">
+              {active.fullTimeLabel}
             </p>
-            {activePoint.sampleCount > 1 ? (
-              <p className="mt-1 text-xs font-medium text-zinc-500">
-                rata-rata {activePoint.sampleCount} data
-              </p>
-            ) : null}
           </div>
         ) : null}
       </div>
 
-      {trend.gaps.length > 0 ? (
-        <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          <p className="font-semibold">Jeda data terdeteksi</p>
-          <div className="mt-2 grid gap-2">
-            {trend.gaps.slice(0, 3).map((gap) => (
-              <div
-                className="flex flex-col gap-1 rounded-md bg-white/70 px-3 py-2 sm:flex-row sm:items-center sm:justify-between"
-                key={gap.id}
-              >
-                <span>
-                  {gap.fromLabel} sampai {gap.toLabel}
-                </span>
-                <span className="font-semibold">{gap.durationLabel}</span>
-              </div>
-            ))}
-          </div>
-          {trend.gaps.length > 3 ? (
-            <p className="mt-2 text-xs font-medium">
-              {trend.gaps.length - 3} jeda lain tersedia pada rentang ini.
-            </p>
-          ) : null}
-        </div>
-      ) : null}
+      <p className="mt-2 text-xs leading-5 text-zinc-500">
+        {waitingFor
+          ? "Rata-rata per tanggal sejak bacaan pertama."
+          : `${trend.range.bucketLabel.replace(/^r/, "R")}, ${trend.periodLabel} WIB. 100% = ${formatNumber(capacityLiter, 0)} liter.`}
+        {!waitingFor && trend.points.length > 0 && trend.longestEmptyLabel
+          ? ` Bagian bergaris miring berarti tidak ada data, paling lama ${trend.longestEmptyLabel}.`
+          : ""}
+      </p>
     </div>
   );
 }

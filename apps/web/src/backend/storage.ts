@@ -12,11 +12,11 @@ export async function listLatestMonitoringReadingsByTankWithSource(
 ) {
   return backendQuery("latestReadings", args);
 }
-import type { listMonitoringReadingsForTank as listMonitoringReadingsForTankType } from "@/features/monitoring/server/monitoring-storage";
-export async function listMonitoringReadingsForTank(
-  ...args: Parameters<typeof listMonitoringReadingsForTankType>
+import type { getTankChartHistory as getTankChartHistoryType } from "@/features/monitoring/server/monitoring-storage";
+export async function getTankChartHistory(
+  ...args: Parameters<typeof getTankChartHistoryType>
 ) {
-  return backendQuery("readings", args);
+  return backendQuery("tankHistory", args);
 }
 import type { listMonitoringReadingsForTankInRange as listMonitoringReadingsForTankInRangeType } from "@/features/monitoring/server/monitoring-storage";
 export async function listMonitoringReadingsForTankInRange(
