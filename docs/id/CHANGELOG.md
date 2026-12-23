@@ -91,6 +91,13 @@ dirilis ke `main`.
 
 ### Diubah
 
+- Halaman dashboard lebih ringan. Membuka dashboard utama mengirim 20 permintaan, bukan sekitar 50, dan memuat 170 KB
+  skrip, bukan 473 KB, karena sebuah halaman baru disiapkan saat tautannya ditunjuk, disentuh, atau dicapai dengan
+  papan ketik. Daftar pengajuan perangkat 132 KB lebih kecil. Gambar 3D tangki dimuat setelah halamannya bisa dipakai,
+  dan hanya digambar ulang saat berubah; sebelumnya digambar 60 kali per detik sepanjang hari. Logo dan bendera
+  disimpan browser selama seminggu. Halaman analisis dan halaman ringkas tangki memuat data baru setiap menit, bukan
+  setiap 20 detik; halaman teknis tangki tetap 20 detik.
+
 - Halaman **Profil**, **Keamanan Akun**, **Kontak**, **Manajemen Pengguna**, dan **Pengajuan Perangkat** dibangun ulang
   dengan gaya halaman lain dan kata-kata yang mudah. Orang yang meminta akses ada di bagian atas manajemen pengguna.
   Aksi untuk sebuah akun ada di menu kecil dengan nama lengkapnya, bukan lagi deretan ikon kecil, dan hasilnya tampil

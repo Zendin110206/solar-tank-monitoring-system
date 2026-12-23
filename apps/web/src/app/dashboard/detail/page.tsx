@@ -8,7 +8,7 @@ import {
 import { Card, CardTitle } from "@/components/ui/card";
 import { EmptyMonitoringState } from "@/features/monitoring/components/empty-monitoring-state";
 import { LiveRefreshControl } from "@/features/monitoring/components/live-refresh-control";
-import { getMonitoringRefreshIntervalMs } from "@/features/monitoring/components/refresh-interval";
+import { WATCHING_REFRESH_INTERVAL_MS } from "@/features/monitoring/components/refresh-interval";
 import { SimpleTankVolumeChart } from "@/features/monitoring/components/simple-tank-volume-chart";
 import { buildDashboardOverview } from "@/features/monitoring/domain/dashboard-view-model";
 import {
@@ -123,7 +123,7 @@ export default async function TechnicalAnalysisPage({
         actions={
           <LiveRefreshControl
             className="flex"
-            intervalMs={getMonitoringRefreshIntervalMs()}
+            intervalMs={WATCHING_REFRESH_INTERVAL_MS}
             lastSyncedLabel={overview.summary.syncLabel}
           />
         }

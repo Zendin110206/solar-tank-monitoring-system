@@ -9,8 +9,10 @@ import {
 import { Card, CardTitle } from "@/components/ui/card";
 import { InfoList } from "@/components/ui/info-list";
 import { getDeviceRequestStatusClass } from "@/features/devices/components/device-request-status";
-import { getDeviceRequestStatusLabel } from "@/features/devices/domain/device-request";
-import { getRequestSteps } from "@/features/devices/domain/request-progress";
+import {
+  getDeviceRequestStatusLabel,
+  getRequestSteps,
+} from "@/features/devices/domain/request-progress";
 import { LOAD_UNIT_LABELS } from "@/features/devices/domain/tank-calculation";
 import { checkSensorReference } from "@/features/devices/domain/sensor-reference";
 import type {

@@ -5,7 +5,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { PageLink } from "@/components/ui/page-link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
@@ -232,12 +232,12 @@ export default async function TechnicalTankPage({
               intervalMs={getMonitoringRefreshIntervalMs()}
               lastSyncedLabel={`Kiriman ${tank.lastUpdateLabel}`}
             />
-            <Link
+            <PageLink
               className={SECONDARY_BUTTON_CLASS}
               href={`/dashboard/ringkas/tanks/${tank.id}`}
             >
               Ringkasan tangki
-            </Link>
+            </PageLink>
           </>
         }
         back={{ href: "/dashboard/detail", label: "Analisis Teknis" }}

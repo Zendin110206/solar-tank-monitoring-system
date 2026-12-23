@@ -140,6 +140,33 @@ html:has(#konten-utama) {
   }
 }
 
+/* Garis di atas layar selama halaman berikutnya belum datang (PageLink). */
+@keyframes page-pending {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(0.92);
+  }
+}
+
+.page-pending {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 100;
+  height: 3px;
+  background: var(--color-brand-accent);
+  transform-origin: left;
+  animation: page-pending 8s cubic-bezier(0.1, 0.8, 0.2, 1) 150ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-pending {
+    animation-duration: 1ms;
+  }
+}
+
 *,
 *::before,
 *::after {

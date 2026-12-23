@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { PageLink } from "@/components/ui/page-link";
 import { useRouter } from "next/navigation";
 import { ChevronDown, KeyRound, LogOut, UserRound } from "lucide-react";
 import { useId, useState } from "react";
@@ -124,7 +124,7 @@ export function DashboardUserMenu({ user }: DashboardUserMenuProps) {
 
           <ul className="grid gap-0.5 border-y border-zinc-100 py-2">
             <li>
-              <Link
+              <PageLink
                 className={itemClass}
                 href="/dashboard/profile"
                 onClick={close}
@@ -134,10 +134,10 @@ export function DashboardUserMenu({ user }: DashboardUserMenuProps) {
                   className="size-4 text-zinc-500"
                 />
                 {copy.profile}
-              </Link>
+              </PageLink>
             </li>
             <li>
-              <Link
+              <PageLink
                 className={itemClass}
                 href="/dashboard/account/security"
                 onClick={close}
@@ -154,7 +154,7 @@ export function DashboardUserMenu({ user }: DashboardUserMenuProps) {
                     </span>
                   </span>
                 ) : null}
-              </Link>
+              </PageLink>
             </li>
           </ul>
 

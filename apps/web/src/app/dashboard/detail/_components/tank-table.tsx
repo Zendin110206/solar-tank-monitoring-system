@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageLink } from "@/components/ui/page-link";
 import type { ReactNode } from "react";
 
 import { STATUS_BADGE_CLASS } from "@/components/ui/status-tone";
@@ -89,12 +89,12 @@ export function TankTable({ rows }: { rows: AnalysisRow[] }) {
               key={site.tankId}
             >
               <td className="max-w-56 py-3 pl-5 pr-3">
-                <Link
+                <PageLink
                   className="block truncate font-semibold text-brand-navy-deep underline-offset-4 hover:underline focus-visible:outline-none focus-visible:underline"
                   href={`/dashboard/tanks/${site.tankId}`}
                 >
                   {site.name}
-                </Link>
+                </PageLink>
                 <span className="block truncate text-xs text-zinc-500">
                   {site.code} · {site.areaLabel}
                 </span>

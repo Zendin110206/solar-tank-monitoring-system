@@ -1,5 +1,5 @@
 import { ChevronRight, CircleCheck } from "lucide-react";
-import Link from "next/link";
+import { PageLink } from "@/components/ui/page-link";
 
 import type { DashboardMonitoringSite } from "@/features/monitoring/domain/dashboard-view-model";
 
@@ -15,7 +15,7 @@ const TONE_CLASS = {
 function AttentionRow({ site }: { site: DashboardMonitoringSite }) {
   return (
     <li>
-      <Link
+      <PageLink
         className="group flex items-start gap-3 rounded-lg px-2 py-2.5 transition hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy-deep/40"
         href={`/dashboard/tanks/${site.tankId}`}
       >
@@ -35,7 +35,7 @@ function AttentionRow({ site }: { site: DashboardMonitoringSite }) {
           aria-hidden="true"
           className="mt-0.5 size-4 shrink-0 text-zinc-400 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
         />
-      </Link>
+      </PageLink>
     </li>
   );
 }

@@ -27,7 +27,7 @@ flowchart TB
 3. **Check.** FTM refuses a message with a wrong key. Numbers outside sensible limits are tidied up. Big differences between the numbers of the device and the calculation of FTM are marked.
 4. **Calculate.** FTM uses the liters and the percent of the device. It calculates them itself from the size of the tank when they are missing, or when the size of the tank in the message differs too much from the size in FTM's own records. The remaining hours always come from FTM: the liters divided by the consumption of the generator (liters per hour).
 5. **Store.** The database keeps two things: the newest numbers, and a summary of every 5 minutes (average, lowest, highest) for the history charts.
-6. **Show.** The dashboard shows the numbers with a status. All pages with readings load new data by themselves while the browser tab is visible: the main dashboard every minute, the pages of a single tank and the page **Analisis Teknis** (technical analysis) normally every 20 seconds.
+6. **Show.** The dashboard shows the numbers with a status. All pages with readings load new data by themselves while the browser tab is visible: every minute, and the technical page of a tank normally every 20 seconds, because there someone often waits for the next message of a device.
 
 ### What the statuses mean
 

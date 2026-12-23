@@ -5,9 +5,9 @@ import {
   calculateDeviceRequestCapacityLiter,
   calculateOperationalConsumptionLiterPerHour,
   evaluateDeviceRequestCapacity,
-  getDeviceRequestStatusLabel,
   validateDeviceRequestDraft,
 } from "../domain/device-request";
+import { getDeviceRequestStatusLabel } from "../domain/request-progress";
 import type {
   DeviceRequestDraft,
   MonitoringFirmwareTemplate,

@@ -2,7 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- Map tiles use OpenStreetMap's slippy-tile URLs directly. */
 
-import Link from "next/link";
+import { PageLink } from "@/components/ui/page-link";
 import { ChevronRight, Crosshair, MapPin, Minus, Plus } from "lucide-react";
 import { useMemo, useRef, useState, type PointerEvent } from "react";
 import { formatCoordinatePair } from "../domain/number";
@@ -450,13 +450,13 @@ export function SimpleDashboardMap({
               ))}
             </dl>
 
-            <Link
+            <PageLink
               className={`${PRIMARY_BUTTON_CLASS} mt-4 w-full`}
               href={`/dashboard/ringkas/tanks/${activeSite.tankId}`}
             >
               Buka detail tangki
               <ChevronRight aria-hidden="true" className="size-4" />
-            </Link>
+            </PageLink>
           </>
         ) : (
           <p className="text-sm text-zinc-500">Belum ada STO yang dipilih.</p>

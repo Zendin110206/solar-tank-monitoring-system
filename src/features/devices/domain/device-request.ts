@@ -4,7 +4,6 @@ import type {
   DeviceSensorType,
   DeviceRequestCapacityCheck,
   DeviceRequestDraft,
-  DeviceRequestStatus,
   DeviceRequestValidationIssue,
   LoadPowerUnit,
   MonitoringDeviceRequest,
@@ -686,31 +685,4 @@ export function buildPendingDeviceRequest({
     request,
     validation,
   };
-}
-
-export function getDeviceRequestStatusLabel(
-  status: DeviceRequestStatus,
-): string {
-  switch (status) {
-    case "pending_admin_review":
-      return "Menunggu admin";
-    case "rejected":
-      return "Ditolak";
-    case "approved_waiting_package":
-      return "Disetujui, menunggu paket firmware";
-    case "approved_package_ready":
-      return "Paket firmware siap";
-    case "waiting_firmware_download":
-      return "Menunggu download firmware";
-    case "waiting_first_valid_ping":
-      return "Menunggu perangkat online";
-    case "active":
-      return "Perangkat aktif";
-    case "expired":
-      return "Kedaluwarsa";
-    case "revoked":
-      return "Dicabut";
-    case "package_generation_failed":
-      return "Pembuatan paket gagal";
-  }
 }

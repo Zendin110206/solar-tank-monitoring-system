@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { PageLink } from "@/components/ui/page-link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
@@ -12,13 +12,13 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { InfoList } from "@/components/ui/info-list";
 import { ConnectionBadge } from "@/features/monitoring/components/connection-badge";
 import { LiveRefreshControl } from "@/features/monitoring/components/live-refresh-control";
-import { getMonitoringRefreshIntervalMs } from "@/features/monitoring/components/refresh-interval";
+import { WATCHING_REFRESH_INTERVAL_MS } from "@/features/monitoring/components/refresh-interval";
 import { RuntimeScale } from "@/features/monitoring/components/runtime-scale";
 import { SimpleTankVolumeChart } from "@/features/monitoring/components/simple-tank-volume-chart";
 import {
-  TankHorizontalCylinderScene3D,
-  TankRectangularScene3D,
-} from "@/features/monitoring/components/tank-rectangular-scene-3d";
+  TankHorizontalCylinderScene,
+  TankRectangularScene,
+} from "@/features/monitoring/components/tank-scene";
 import { getConnection } from "@/features/monitoring/domain/simple-dashboard-model";
 import {
   buildSimpleTankDetail,
@@ -72,16 +72,13 @@ function TankScene({ tank }: { tank: SimpleTankDetail }) {
   return (
     <div className="relative min-h-64 overflow-hidden rounded-lg bg-zinc-50">
       {tank.shape === "rectangular" ? (
-        <TankRectangularScene3D
+        <TankRectangularScene
           {...shared}
           heightCm={tank.heightCm}
           widthCm={tank.widthCm}
         />
       ) : (
-        <TankHorizontalCylinderScene3D
-          {...shared}
-          diameterCm={tank.diameterCm}
-        />
+        <TankHorizontalCylinderScene {...shared} diameterCm={tank.diameterCm} />
       )}
     </div>
   );
@@ -198,16 +195,16 @@ export default async function SimpleTankDetailPage({
             <ConnectionBadge connection={connectionStatus} />
             <LiveRefreshControl
               className="flex"
-              intervalMs={getMonitoringRefreshIntervalMs()}
+              intervalMs={WATCHING_REFRESH_INTERVAL_MS}
               lastSyncedLabel={`Kiriman ${tank.lastUpdateLabel}`}
             />
             {user.role === "admin" ? (
-              <Link
+              <PageLink
                 className={SECONDARY_BUTTON_CLASS}
                 href={`/dashboard/tanks/${tank.id}`}
               >
                 Data teknis
-              </Link>
+              </PageLink>
             ) : null}
           </>
         }

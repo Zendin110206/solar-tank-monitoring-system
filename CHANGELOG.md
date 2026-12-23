@@ -34,6 +34,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- The pages of the dashboard are lighter. Opening the main dashboard sends 20 requests instead of about 50, and loads 170 KB of scripts instead of 473 KB, because a page is only prepared when its link is pointed at, touched, or reached with the keyboard. The list of device requests is 132 KB smaller. The 3D picture of a tank is loaded after the page can be used, and is only drawn again when it changes; before, it was drawn 60 times per second all day. Logos and flags are kept by the browser for a week. The analysis page and the simple page of a tank load new data every minute instead of every 20 seconds; the technical page of a tank keeps its 20 seconds.
+
 - The pages **Profil**, **Keamanan Akun**, **Kontak**, **Manajemen Pengguna**, and **Pengajuan Perangkat** were rebuilt in the style of the other pages, with plain words. People who ask for access stand at the top of the user management. Actions on an account are in a small menu with their full names instead of a row of small icons, and the result is shown where it can be seen from every row. The request form has three numbered steps, draws the tank with the numbers that were typed, and shows the capacity, the fuel use, and the remaining hours before the request is sent. Cards that stand side by side now end at the same line on every page.
 
 - The technical page of a tank starts with its warnings, followed by the calculation from the sensor to the remaining hours in five steps.

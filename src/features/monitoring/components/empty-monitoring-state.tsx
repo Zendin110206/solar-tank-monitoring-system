@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageLink } from "@/components/ui/page-link";
 import { Card } from "@/components/ui/card";
 import { SECONDARY_BUTTON_CLASS } from "@/components/ui/button-class";
 
@@ -12,12 +12,12 @@ export function EmptyMonitoringState() {
         Daftarkan perangkat pertama untuk menampilkan lokasi, tangki, dan data
         pemantauan.
       </p>
-      <Link
+      <PageLink
         href="/dashboard/devices/request"
         className={`mt-5 ${SECONDARY_BUTTON_CLASS}`}
       >
         Ajukan Perangkat
-      </Link>
+      </PageLink>
     </Card>
   );
 }
