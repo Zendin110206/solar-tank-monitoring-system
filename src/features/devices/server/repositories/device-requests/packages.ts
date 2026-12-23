@@ -500,7 +500,7 @@ export async function downloadDevicePackageByTokenFromMysql(
     return {
       ok: false,
       status: 400,
-      message: "Token download tidak valid.",
+      message: "Tautannya tidak lengkap.",
     };
   }
 
@@ -520,7 +520,7 @@ export async function downloadDevicePackageByTokenFromMysql(
       return {
         ok: false,
         status: 404,
-        message: "Paket firmware tidak ditemukan.",
+        message: "Paketnya sudah tidak ada.",
       };
     }
 
@@ -536,7 +536,7 @@ export async function downloadDevicePackageByTokenFromMysql(
       return {
         ok: false,
         status: 410,
-        message: "Link download firmware sudah tidak berlaku.",
+        message: "Tautannya sudah tidak berlaku.",
       };
     }
 
@@ -564,7 +564,7 @@ export async function downloadDevicePackageByTokenFromMysql(
       return {
         ok: false,
         status: 410,
-        message: "Link download firmware sudah kedaluwarsa.",
+        message: "Masa berlaku tautannya sudah habis.",
       };
     }
 
@@ -573,7 +573,7 @@ export async function downloadDevicePackageByTokenFromMysql(
       return {
         ok: false,
         status: 429,
-        message: "Batas download paket firmware sudah habis.",
+        message: "Tautannya sudah dipakai sebanyak yang diizinkan.",
       };
     }
 

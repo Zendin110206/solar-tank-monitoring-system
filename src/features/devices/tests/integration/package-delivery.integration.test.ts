@@ -4,6 +4,7 @@ import path from "node:path";
 import type { RowDataPacket } from "mysql2/promise";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { GET as openDownloadLink } from "@/app/api/device-packages/download/route";
 import { POST } from "@/app/api/ingest/route";
 import {
   createTestDatabase,
@@ -285,5 +286,27 @@ describe("penyerahan paket perangkat di MySQL (integrasi)", () => {
     });
     expect(await packageStatuses(request.id)).toEqual(["expired"]);
     expect(await sendReading(request.deviceCode, deviceKey)).not.toBe(201);
+  });
+
+  it("menjelaskan tautan kedaluwarsa kepada orang, dan tetap JSON untuk program", async () => {
+    const request = await submit("STO Contoh Tautan Lama");
+    const { token } = await approve(request.id);
+    await expireLinks(request.id);
+    const open = (accept: string) =>
+      openDownloadLink(
+        new Request(
+          `http://localhost/api/device-packages/download?token=${token}`,
+          { headers: { accept } },
+        ),
+      );
+    const forPeople = await open("text/html,application/xhtml+xml");
+    const forPrograms = await open("*/*");
+
+    expect(forPeople.status).toBe(410);
+    expect(await forPeople.text()).toContain("Minta admin mengirim ulang");
+    expect(forPrograms.status).toBe(410);
+    expect(await forPrograms.json()).toEqual({
+      error: "Tautannya sudah tidak berlaku.",
+    });
   });
 });

@@ -8,8 +8,8 @@ import {
   normalizeHelpdeskMessage,
 } from "@/features/helpdesk/server/helpdesk-service";
 import { notifyAdminsHelpdeskMessageCreated } from "@/features/helpdesk/server/helpdesk-notifications";
-import { getSafeErrorMessage } from "@/lib/safe-error-message";
 import {
+  jsonCaughtError,
   jsonError,
   jsonOk,
   jsonTooManyRequests,
@@ -37,14 +37,11 @@ export async function GET(request: NextRequest) {
       ? jsonOk(bundle)
       : jsonError("Obrolan bantuan tidak ditemukan.", 404);
   } catch (error) {
-    return jsonError(
-      getSafeErrorMessage(error, {
-        fallbackMessage: "Pesan helpdesk belum bisa dimuat.",
-        internalMessage:
-          "Pesan helpdesk belum bisa dimuat karena layanan database belum siap.",
-      }),
-      500,
-    );
+    return jsonCaughtError(error, {
+      fallbackMessage: "Pesan helpdesk belum bisa dimuat.",
+      internalMessage:
+        "Pesan helpdesk belum bisa dimuat karena layanan database belum siap.",
+    });
   }
 }
 
@@ -79,13 +76,10 @@ export async function POST(request: NextRequest) {
 
     return jsonOk(result);
   } catch (error) {
-    return jsonError(
-      getSafeErrorMessage(error, {
-        fallbackMessage: "Pesan helpdesk belum bisa dikirim.",
-        internalMessage:
-          "Pesan helpdesk belum bisa dikirim karena layanan database belum siap.",
-      }),
-      500,
-    );
+    return jsonCaughtError(error, {
+      fallbackMessage: "Pesan helpdesk belum bisa dikirim.",
+      internalMessage:
+        "Pesan helpdesk belum bisa dikirim karena layanan database belum siap.",
+    });
   }
 }

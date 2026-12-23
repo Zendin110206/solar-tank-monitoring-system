@@ -268,6 +268,14 @@ dirilis ke `main`.
 
 ### Diperbaiki
 
+- Orang tidak lagi melihat teks mentah galat database, misalnya nama tabel. Galat dari database, jaringan, dan program
+  dikenali dari kode atau jenisnya, lalu diganti kalimat biasa. Sebelumnya hanya sebagian teks yang dikenali.
+
+- Teknisi yang membuka tautan unduhan lama melihat halaman yang menjelaskan langkah berikutnya, bukan JSON mentah.
+  Program lain tetap mendapat JSON.
+
+- Pesan kosong di chat bantuan dijawab 400, bukan 500, karena bukan kesalahan server.
+
 - Formulir pengajuan menyimpan semua yang sudah diketik saat server menolaknya atau tidak menjawab. Kolom yang salah
   ditandai dan langsung dibuka. Sebelumnya nama lokasi, regional, dan koordinatnya hilang.
 
