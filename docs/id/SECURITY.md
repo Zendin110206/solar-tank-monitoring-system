@@ -75,7 +75,7 @@ Dicocokkan dengan kode di branch `dev` pada 22 Desember 2026:
 - Paket firmware disimpan terenkripsi. Paket diunduh lewat token berbatas waktu dan
   jumlah unduhan.
 - Webhook Telegram diperiksa dengan header rahasia.
-- Kegiatan masuk, perubahan akun, dan aksi admin pada akun dicatat di log audit. Pengajuan perangkat dan paket firmware punya log sendiri.
+- Kegiatan masuk, perubahan akun, aksi admin pada akun, dan setiap penghapusan bacaan, tangki, atau pengajuan perangkat dicatat di log audit. Pengajuan perangkat dan paket firmware punya log sendiri.
 
 Bagian berikut juga sudah ada di `dev`, tetapi belum ada di rilis 0.4.0:
 
@@ -90,7 +90,6 @@ Ringkasan ini sengaja tidak memuat rincian teknis yang bisa disalahgunakan. Kead
 - `pnpm audit --prod` tidak menemukan celah yang diketahui pada pustaka produksi di `dev`. Rilis 0.4.0, dari 10 November 2026, masih memakai versi lama dari sebagian pustaka. Versi yang lebih baru tercatat di [CHANGELOG](CHANGELOG.md) dan ikut rilis berikutnya. Pemeriksaan pustaka seperti ini tidak menggantikan uji keamanan aplikasi.
 - FTM tidak membuat backup sendiri: skrip backup harus dijalankan atau dijadwalkan. Sejak 19 Desember 2026 server pilot punya jadwal backup harian. Pemulihannya belum diuji secara berkala.
 - Akses data belum dibatasi per lokasi: setiap akun aktif melihat semua lokasi.
-- Saat admin menghapus bacaan atau membersihkan data uji, aksi itu tidak dicatat di log audit.
 - Firmware v1, yang dipakai perangkat terpasang, tidak memeriksa sertifikat server dan tidak bisa diperbarui lewat internet. Firmware v2 menutup kedua kekurangan itu, tetapi belum ada di perangkat terpasang.
 - Header keamanan browser belum lengkap.
 

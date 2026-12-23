@@ -40,8 +40,10 @@ export type AuthAccessRequest = {
 
 export type AuthAuditEvent = {
   id: string;
+  actorName: string | null;
   actorUserId: string | null;
   eventType: string;
+  targetName: string | null;
   targetUserId: string | null;
   metadata: Record<string, unknown> | null;
   createdAt: string;

@@ -58,7 +58,10 @@ export async function cleanupDashboardTankAction(
       throw new Error("Konfirmasi hapus data STO tidak valid.");
     }
 
-    const result = await cleanupMonitoringTanks({ tankIds: [tankId] });
+    const result = await cleanupMonitoringTanks({
+      actor: admin,
+      tankIds: [tankId],
+    });
 
     revalidateDashboardMonitoringPages(tankId);
 
@@ -103,7 +106,10 @@ export async function resetDashboardTankReadingsAction(
       throw new Error("Konfirmasi reset reading STO tidak valid.");
     }
 
-    const result = await resetMonitoringReadings({ tankIds: [tankId] });
+    const result = await resetMonitoringReadings({
+      actor: admin,
+      tankIds: [tankId],
+    });
 
     revalidateDashboardMonitoringPages(tankId);
 
@@ -149,7 +155,7 @@ export async function resetAllDashboardReadingsAction(
       throw new Error("Konfirmasi reset semua reading tidak valid.");
     }
 
-    const result = await resetMonitoringReadings();
+    const result = await resetMonitoringReadings({ actor: admin });
 
     revalidateDashboardMonitoringPages();
 

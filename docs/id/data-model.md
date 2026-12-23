@@ -238,7 +238,7 @@ Ada 26 tabel. Migrasi adalah skrip bernomor yang mengubah struktur database.
 | `auth_access_requests`                  | Pengajuan akses                                                                                | 002           |
 | `auth_sessions`                         | Sesi yang sudah masuk, dengan hash tokennya                                                    | 002           |
 | `auth_otp_codes`                        | Kode sekali pakai, berupa hash                                                                 | 002           |
-| `auth_audit_events`                     | Log audit akun                                                                                 | 002           |
+| `auth_audit_events`                     | Log audit akun dan penghapusan                                                                 | 002           |
 | `auth_rate_limits`                      | Penghitung untuk batas permintaan                                                              | 002           |
 | `auth_password_reset_tokens`            | Token untuk kata sandi baru, berupa hash                                                       | 003           |
 | `auth_email_verification_tokens`        | Token untuk mengonfirmasi alamat email, berupa hash                                            | 003           |
@@ -270,7 +270,7 @@ Penghapusan dimaksudkan untuk data uji, misalnya untuk memulai ulang pengujian s
 | **Kosongkan riwayat bacaan** satu STO, di dashboard       | `RESET READING STO`     | Snapshot dan seluruh riwayat tangki itu. Tangki dan perangkatnya tetap ada                                                                |
 | **Kosongkan riwayat semua STO**, di dashboard             | `RESET SEMUA READING`   | Semua snapshot dan seluruh riwayat semua tangki. Lokasi, tangki, dan perangkat tetap ada                                                  |
 
-Yang sudah dihapus hilang selamanya; hanya [backup](database-backup.md) yang bisa mengembalikannya. Aksi ini tidak dicatat di log audit.
+Yang sudah dihapus hilang selamanya; hanya [backup](database-backup.md) yang bisa mengembalikannya. Setiap aksi ini meninggalkan catatan di log audit: siapa yang melakukannya, kapan, lokasi, perangkat, dan pengajuan yang mana, berapa baris riwayat, dan rentang waktu dari bacaan pertama sampai terakhir yang dihapus. Isi bacaannya tidak ada di log. Catatannya ditulis dalam transaksi yang sama dengan penghapusannya, jadi bila catatannya tidak bisa ditulis, tidak ada yang dihapus.
 
 Formulir untuk membersihkan beberapa pengajuan atau semua data perangkat sekaligus dicabut dari halaman pada Juli 2026. Kode server untuk "semua data perangkat" masih ada, tetapi tidak ada yang memakainya ([penyimpangan yang masih ada](architecture.md#penyimpangan-yang-masih-ada)). Bila semuanya sudah dihapus, dashboard kosong sampai ada perangkat baru yang disetujui atau registry diisi lagi.
 
