@@ -18,6 +18,7 @@ import {
   normalizeWilayahLabel,
 } from "@/features/monitoring/domain/location-taxonomy";
 import { roundTo } from "@/features/monitoring/domain/number";
+import { checkSensorReference } from "./sensor-reference";
 
 // Ambang awal tangki baru (persen isi), dipakai pengajuan perangkat dan pembuatan perangkat otomatis.
 export const DEFAULT_LOW_LEVEL_PERCENT = 30;
@@ -476,16 +477,21 @@ export function validateDeviceRequestDraft(
     );
   }
 
-  const inferredSensorMountHeightCm =
-    normalizePositiveNumber(draft.sensorMountHeightCm) ??
-    (draft.tankShape === "rectangular" ? heightCm : diameterCm);
+  const sensorMountHeightCm = normalizePositiveNumber(
+    draft.sensorMountHeightCm,
+  );
+  const sensorReference = checkSensorReference({
+    diameterCm,
+    heightCm,
+    sensorMountHeightCm,
+    tankShape: draft.tankShape,
+  });
 
-  if (!inferredSensorMountHeightCm) {
-    errors.push(
-      createIssue(
-        "sensorMountHeightCm",
-        "Tinggi acuan sensor wajib tersedia dari input atau dimensi tangki.",
-      ),
+  if (sensorReference.status === "invalid") {
+    errors.push(createIssue("sensorMountHeightCm", sensorReference.message));
+  } else if (sensorReference.status === "review") {
+    warnings.push(
+      createIssue("sensorMountHeightCm", sensorReference.message, "warning"),
     );
   }
 
@@ -636,7 +642,7 @@ export function validateDeviceRequestDraft(
           typeof diameterCm === "number"
             ? { diameterCm }
             : {}),
-          sensorMountHeightCm: inferredSensorMountHeightCm ?? 0,
+          sensorMountHeightCm: sensorMountHeightCm ?? 0,
           loadValue,
           loadUnit,
           dieselEngineCapacityKva,

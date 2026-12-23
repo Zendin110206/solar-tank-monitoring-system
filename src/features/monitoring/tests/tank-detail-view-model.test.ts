@@ -123,7 +123,7 @@ describe("tank detail view model", () => {
       lengthCm: 283,
       widthCm: null,
       heightCm: null,
-      sensorMountHeightCm: 150,
+      sensorMountHeightCm: 10,
       consumptionLiterPerHour: 25,
       volumeLiter: 4853.59,
       fillPercent: 97.07,

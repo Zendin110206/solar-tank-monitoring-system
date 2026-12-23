@@ -265,10 +265,11 @@ function normalizeTank(site, tank, allowPlaceholder) {
     widthCm: optionalNumber(tank.widthCm, `tank ${siteCode}.widthCm`, {
       min: 1,
     }),
+    // Jarak dari sensor ke garis penuh, sama dengan di firmware perangkatnya.
     sensorMountHeightCm: ensureNumber(
       tank.sensorMountHeightCm,
       `tank ${siteCode}.sensorMountHeightCm`,
-      { min: 1 },
+      { min: 2 },
     ),
     lowLevelPercent: ensureNumber(
       tank.lowLevelPercent,
@@ -307,6 +308,15 @@ function normalizeTank(site, tank, allowPlaceholder) {
         `tank ${siteCode} horizontal-cylinder wajib punya lengthCm dan diameterCm.`,
       );
     }
+  }
+
+  const tankHeightCm =
+    shape === "rectangular" ? normalized.heightCm : normalized.diameterCm;
+
+  if (normalized.sensorMountHeightCm >= tankHeightCm) {
+    throw new Error(
+      `tank ${siteCode}.sensorMountHeightCm harus jarak dari sensor ke garis penuh, jadi lebih kecil dari tinggi tangki (${tankHeightCm} cm).`,
+    );
   }
 
   if (!allowPlaceholder && normalized.capacityLiter <= 0) {

@@ -13,6 +13,7 @@ import type {
 } from "@/features/monitoring/types/monitoring";
 import { formatCoordinatePair } from "@/features/monitoring/domain/number";
 import type { DeviceFirmwareStatus } from "@/features/devices/domain/firmware-catalog";
+import { checkSensorReference } from "@/features/devices/domain/sensor-reference";
 import {
   ApproveDeviceRequestForm,
   CleanupDeviceRequestForm,
@@ -109,6 +110,19 @@ function getCoordinateSummary(request: MonitoringDeviceRequest) {
   return formatCoordinatePair(request.latitude, request.longitude);
 }
 
+// Acuan sensor selalu diperiksa ulang di sini, jadi pengajuan dan perangkat yang
+// disimpan sebelum aturannya ada juga mendapat peringatan.
+function getReviewNotes(request: MonitoringDeviceRequest): string[] {
+  const sensorReference = checkSensorReference(request);
+  const storedNotes = request.validationWarnings
+    .filter((warning) => warning.field !== "sensorMountHeightCm")
+    .map((warning) => warning.message);
+
+  return sensorReference.status === "ok"
+    ? storedNotes
+    : [sensorReference.message, ...storedNotes];
+}
+
 function DetailItem({
   children,
   label,
@@ -199,6 +213,7 @@ function RequestDetailModal({
   remoteMaintenance: RemoteMaintenanceOverview | null;
   request: MonitoringDeviceRequest;
 }) {
+  const reviewNotes = getReviewNotes(request);
   const canReview = request.status === "pending_admin_review";
   const canResend =
     request.status === "approved_package_ready" ||
@@ -265,6 +280,19 @@ function RequestDetailModal({
           <div className="grid gap-4 xl:grid-cols-[1fr_320px]">
             {/* Modal detail fields */}
             <div className="grid gap-4">
+              {reviewNotes.length > 0 ? (
+                <section className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+                  <p className="text-sm font-semibold text-amber-900">
+                    Catatan validasi
+                  </p>
+                  <ul className="mt-2 grid gap-2 text-sm leading-6 text-amber-800">
+                    {reviewNotes.map((note) => (
+                      <li key={note}>{note}</li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
+
               <section className="rounded-xl border border-zinc-200 bg-white p-4">
                 <p className="text-xs font-semibold uppercase tracking-[0.22em] text-red-600">
                   Data lokasi
@@ -305,7 +333,7 @@ function RequestDetailModal({
                   <DetailItem label="Dimensi">
                     {getDimensionSummary(request)}
                   </DetailItem>
-                  <DetailItem label="Tinggi sensor">
+                  <DetailItem label="Jarak sensor ke garis penuh">
                     {formatOptionalNumber(request.sensorMountHeightCm, " cm")}
                   </DetailItem>
                   <DetailItem label="Low level">
@@ -392,21 +420,6 @@ function RequestDetailModal({
                   overview={remoteMaintenance}
                   status={maintenanceStatus}
                 />
-              ) : null}
-
-              {request.validationWarnings.length > 0 ? (
-                <section className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-                  <p className="text-sm font-semibold text-amber-900">
-                    Catatan validasi
-                  </p>
-                  <ul className="mt-2 grid gap-2 text-sm leading-6 text-amber-800">
-                    {request.validationWarnings.map((warning) => (
-                      <li key={`${warning.field}-${warning.message}`}>
-                        {warning.message}
-                      </li>
-                    ))}
-                  </ul>
-                </section>
               ) : null}
 
               {request.rejectionReason ? (

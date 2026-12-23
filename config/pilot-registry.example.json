@@ -21,7 +21,7 @@
         "lengthCm": 150,
         "widthCm": 60,
         "heightCm": 60,
-        "sensorMountHeightCm": 60,
+        "sensorMountHeightCm": 10,
         "lowLevelPercent": 30,
         "criticalLevelPercent": 15,
         "consumptionLiterPerHour": 25
@@ -52,7 +52,7 @@
         "lengthCm": 150,
         "widthCm": 60,
         "heightCm": 60,
-        "sensorMountHeightCm": 60,
+        "sensorMountHeightCm": 10,
         "lowLevelPercent": 30,
         "criticalLevelPercent": 15,
         "consumptionLiterPerHour": 25
@@ -83,7 +83,7 @@
         "lengthCm": 150,
         "widthCm": 60,
         "heightCm": 60,
-        "sensorMountHeightCm": 60,
+        "sensorMountHeightCm": 10,
         "lowLevelPercent": 30,
         "criticalLevelPercent": 15,
         "consumptionLiterPerHour": 25
@@ -114,7 +114,7 @@
         "lengthCm": 150,
         "widthCm": 60,
         "heightCm": 60,
-        "sensorMountHeightCm": 60,
+        "sensorMountHeightCm": 10,
         "lowLevelPercent": 30,
         "criticalLevelPercent": 15,
         "consumptionLiterPerHour": 25
@@ -145,7 +145,7 @@
         "lengthCm": 150,
         "widthCm": 60,
         "heightCm": 60,
-        "sensorMountHeightCm": 60,
+        "sensorMountHeightCm": 10,
         "lowLevelPercent": 30,
         "criticalLevelPercent": 15,
         "consumptionLiterPerHour": 25

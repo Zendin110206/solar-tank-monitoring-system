@@ -47,7 +47,7 @@ A real sensor hangs above the line of a full tank. The firmware takes off this p
 distance that is sent = measured distance - sensorMountHeightCm
 ```
 
-So `sensorMountHeightCm` in a device request (the field **Acuan sensor cm** on the website) is the **distance from the sensor to the line of a full tank**, and not the height of the tank. If it is too large, the tank looks fuller than it is. If the field is empty or 0, FTM uses the height or the diameter of the tank, and then the tank always looks almost full. [Connect a device](connect-a-device.md) shows how to measure it.
+So `sensorMountHeightCm` in a device request (the field **Jarak sensor ke garis penuh (cm)** on the website) is the **distance from the sensor to the line of a full tank**, and not the height of the tank. If it is too large, the tank looks fuller than it is. So FTM refuses a value that is empty, 0, below 2 cm, or not smaller than the height (or diameter) of the tank. From half the height on, FTM accepts the value but asks the admin to check it. Until 22 December 2026 an empty value was stored as the height of the tank; the page of such a device shows a warning now. [Connect a device](connect-a-device.md) shows how to measure it.
 
 ## Volume of a lying cylinder
 

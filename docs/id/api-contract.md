@@ -370,7 +370,7 @@ Perangkat sungguhan juga mengirim pengaturan tangkinya, misalnya:
   "length_cm": 150,
   "width_cm": 60,
   "height_cm": 60,
-  "sensor_mount_height_cm": 60,
+  "sensor_mount_height_cm": 10,
   "consumption_liter_per_hour": 25,
   "distance": 10.2,
   "voltage": 3.7,

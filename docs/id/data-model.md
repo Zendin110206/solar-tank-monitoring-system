@@ -75,7 +75,7 @@ Nilai yang mungkin untuk `regionalLabel` dan `wilayahLabel` tertanam di kode (`l
 | `criticalLevelPercent`    | Batas kritis; ditampilkan dan dibandingkan, tetapi tidak dipakai untuk status |
 | `isActive`                | Apakah tangkinya aktif                                                        |
 
-[Model domain dan perhitungan](domain-model.md#acuan-sensor) menjelaskan kenapa `sensorMountHeightCm` yang salah membuat tangki terlihat terlalu penuh. Data contoh lebih tua dari arti ini: nilainya di sana adalah tinggi tangki, dan simulator sudah mengirim ruang kosongnya.
+[Model domain dan perhitungan](domain-model.md#acuan-sensor) menjelaskan kenapa `sensorMountHeightCm` yang salah membuat tangki terlihat terlalu penuh. Situs web dan server menolak angka yang kosong, 0, atau tidak lebih kecil dari tinggi tangki.
 
 ## Perangkat
 
@@ -104,23 +104,23 @@ Perangkat terpasang mengirim kira-kira setiap 20 detik. Jeda ini menentukan kapa
 
 Pengajuan perangkat menyimpan datanya sebelum perangkat benar-benar aktif. Berkat itu, orang di lapangan tidak perlu mengarang nama perangkat atau kunci.
 
-| Isian                                                        | Arti                                                                    |
-| ------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| `requestCode`                                                | Kode pengajuan, mudah dicari admin                                      |
-| `requesterEmail`                                             | Alamat email orang yang mengajukan                                      |
-| `status`                                                     | Keadaan peninjauan dan pemasangannya                                    |
-| `siteName`                                                   | Nama STO di dashboard                                                   |
-| `regionalLabel` / `wilayahLabel` / `areaLabel`               | Wilayah, dari kelompok paling besar sampai yang paling dekat dengan STO |
-| `latitude` / `longitude`                                     | Koordinat untuk peta, diketik manual                                    |
-| `deviceCode`                                                 | Nama perangkat, dibuat FTM                                              |
-| `deviceSensorType`                                           | Jenis sensor; sekarang hanya untuk solar                                |
-| `tankShape`                                                  | Bentuk tangki                                                           |
-| `capacityLiter`                                              | Kapasitas yang dihitung FTM dari ukurannya; tidak ada yang mengetiknya  |
-| `lengthCm`, `widthCm`, `heightCm`, `diameterCm`              | Ukuran tangki, tergantung bentuknya                                     |
-| `sensorMountHeightCm`                                        | Jarak dari sensor ke garis tangki penuh (isian **Acuan sensor cm**)     |
-| `loadValue`, `loadUnit`, `dieselEngineCapacityKva`, `cosPhi` | Beban genset, yang dipakai untuk memperkirakan konsumsi                 |
-| `hardwareProfileId`                                          | Model ESP8266, sensor, dan pin yang dipakai firmware                    |
-| `firmwareTemplateId`                                         | Templat firmware untuk paketnya                                         |
+| Isian                                                        | Arti                                                                                 |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| `requestCode`                                                | Kode pengajuan, mudah dicari admin                                                   |
+| `requesterEmail`                                             | Alamat email orang yang mengajukan                                                   |
+| `status`                                                     | Keadaan peninjauan dan pemasangannya                                                 |
+| `siteName`                                                   | Nama STO di dashboard                                                                |
+| `regionalLabel` / `wilayahLabel` / `areaLabel`               | Wilayah, dari kelompok paling besar sampai yang paling dekat dengan STO              |
+| `latitude` / `longitude`                                     | Koordinat untuk peta, diketik manual                                                 |
+| `deviceCode`                                                 | Nama perangkat, dibuat FTM                                                           |
+| `deviceSensorType`                                           | Jenis sensor; sekarang hanya untuk solar                                             |
+| `tankShape`                                                  | Bentuk tangki                                                                        |
+| `capacityLiter`                                              | Kapasitas yang dihitung FTM dari ukurannya; tidak ada yang mengetiknya               |
+| `lengthCm`, `widthCm`, `heightCm`, `diameterCm`              | Ukuran tangki, tergantung bentuknya                                                  |
+| `sensorMountHeightCm`                                        | Jarak dari sensor ke garis tangki penuh (isian **Jarak sensor ke garis penuh (cm)**) |
+| `loadValue`, `loadUnit`, `dieselEngineCapacityKva`, `cosPhi` | Beban genset, yang dipakai untuk memperkirakan konsumsi                              |
+| `hardwareProfileId`                                          | Model ESP8266, sensor, dan pin yang dipakai firmware                                 |
+| `firmwareTemplateId`                                         | Templat firmware untuk paketnya                                                      |
 
 Penting:
 

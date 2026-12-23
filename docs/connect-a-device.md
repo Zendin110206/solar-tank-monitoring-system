@@ -35,7 +35,7 @@ Put that address in the backend setting `DEVICE_INGEST_BASE_URL`, for example `h
 ## Create the program for your device
 
 1. Sign in and open **Pengajuan Perangkat** (device request).
-2. Fill in the site, the shape and size of the tank, and the generator. The lists **Regional** and **Wilayah** (two levels of regions) hold the codes of the organization that runs the pilot; for a test you can choose any. The next part explains the field **Acuan sensor cm**. Click **Ajukan perangkat** (send the request).
+2. Fill in the site, the shape and size of the tank, and the generator. The lists **Regional** and **Wilayah** (two levels of regions) hold the codes of the organization that runs the pilot; for a test you can choose any. The next part explains the field **Jarak sensor ke garis penuh (cm)**. Click **Ajukan perangkat** (send the request).
 3. As an admin, open **Tinjau Pengajuan** (review requests) and click **Tinjau** (review).
 4. Choose the firmware, which is the program for the device. Firmware v1 is already selected. Click **Setujui** (approve).
 5. The server creates the site, the tank, and the device, which is not active yet. It also creates a secret key for the device and a ZIP file with the program, the firmware package.
@@ -45,9 +45,9 @@ The file `device_config.h` in the package contains the secret key of the device.
 
 ## The number you must measure yourself
 
-The form asks for **Acuan sensor cm** (sensor reference). Enter the distance from the sensor down to the **highest fuel level**, the level at which the tank is full.
+The form asks for **Jarak sensor ke garis penuh (cm)** (distance from the sensor to the full line; also called the sensor reference). Enter the distance from the sensor down to the **highest fuel level**, the level at which the tank is full. A small drawing in the form shows which distance is meant.
 
-Do **not** copy the example `60` from the form, and do not enter the height of the tank. If this number is too big, the tank looks fuller than it is. This is what happens with a tank of 60 cm, when the sensor sits 5 cm above the highest level:
+Do not enter the height of the tank. If this number is too big, the tank looks fuller than it is. This is what happens with a tank of 60 cm, when the sensor sits 5 cm above the highest level:
 
 | Real level | Shown when you enter `5` (correct) | Shown when you enter `60` (wrong) |
 | ---------- | ---------------------------------- | --------------------------------- |
@@ -55,7 +55,7 @@ Do **not** copy the example `60` from the form, and do not enter the height of t
 | Half full  | 50%                                | 100%                              |
 | Empty      | 0%                                 | 92%                               |
 
-Do not enter `0` either. FTM treats it as "not filled in" and uses the height of the tank instead, which gives the same wrong result. Leave a few centimeters between the sensor and the highest level: the program ignores everything closer than 2 cm.
+The form refuses an empty value, `0`, and a value that is not smaller than the height of the tank. If the value is half the height or more, it is accepted, but the admin is asked to check it. Leave a few centimeters between the sensor and the highest level: the program ignores everything closer than 2 cm.
 
 ## Upload the program
 

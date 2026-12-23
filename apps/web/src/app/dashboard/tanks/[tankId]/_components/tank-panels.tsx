@@ -285,7 +285,10 @@ export function TankConfigurationPanel({ tank }: { tank: TankDetail }) {
     ["Tipe visual", tank.shapeLabel],
     ["Kapasitas", `${formatNumber(tank.capacityLiter)} L`],
     ...dimensionRows,
-    ["Tinggi sensor", formatMeasurement(tank.sensorMountHeightCm, "cm")],
+    [
+      "Jarak sensor ke garis penuh",
+      formatMeasurement(tank.sensorMountHeightCm, "cm"),
+    ],
     ["Konsumsi per jam", `${tank.consumptionLiterPerHour} L/jam`],
     ["Low level", formatPercent(tank.lowLevelPercent)],
     ["Critical level", formatPercent(tank.criticalLevelPercent)],
