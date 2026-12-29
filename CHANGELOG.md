@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- The development tool Vite, which Vitest uses to run the tests, was updated from 8.4.4 to 8.4.6. The application that people use is not affected.
+
 ## [0.5.2] - 2026-12-24
 
 An admin can correct the sensor distance of an active device, and a broken sensor is no longer shown as a full tank. No migration and no new setting; update the backend before the web application.
