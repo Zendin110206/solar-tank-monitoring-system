@@ -11,6 +11,10 @@ dirilis ke `main`.
 
 ## [Belum dirilis]
 
+### Diubah
+
+- Alat pengembangan Vite, yang dipakai Vitest untuk menjalankan tes, dinaikkan dari 8.4.4 ke 8.4.6. Aplikasi yang dipakai orang tidak terpengaruh.
+
 ## [0.5.2] - 2026-12-24
 
 Admin bisa membetulkan jarak sensor alat yang sudah aktif, dan sensor yang rusak tidak lagi tampil sebagai tangki penuh.
